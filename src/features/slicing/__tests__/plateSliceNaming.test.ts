@@ -10,8 +10,8 @@ test('a batch file lands in the chosen folder, named for its plate', () => {
   );
   // A trailing separator is not doubled, and a Unix path keeps its own separator.
   assert.equal(
-    joinSliceOutputPath('/home/paul/batch/', 'Left_bed', '.ctb'),
-    '/home/paul/batch/Left_bed.ctb',
+    joinSliceOutputPath('/home/example/batch/', 'Left_bed', '.ctb'),
+    '/home/example/batch/Left_bed.ctb',
   );
   // Nothing to name it for still yields a usable file.
   assert.equal(joinSliceOutputPath('/tmp/out', '', ''), '/tmp/out/slice_export');
