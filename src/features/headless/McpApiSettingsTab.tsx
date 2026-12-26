@@ -33,6 +33,7 @@ export function McpApiSettingsTab() {
   }, []);
 
   const entry = info ? claudeDesktopEntry(info) : '';
+  const overrides = info?.envOverrides?.join(', ') ?? '';
   const copy = React.useCallback(() => {
     if (!entry) return;
     void navigator.clipboard.writeText(entry).then(() => {
@@ -94,12 +95,23 @@ export function McpApiSettingsTab() {
             <h3 className="text-sm font-semibold" style={{ color: 'var(--text-strong)' }}><Trans>Folders</Trans></h3>
             <PathRow label={<Trans>The tools read and write only in this folder (put models here):</Trans>} value={info.workDir} />
             <PathRow label={<Trans>Program files of this installation:</Trans>} value={info.headlessDir} />
+            {overrides ? (
+              <p className="text-xs" style={{ color: 'var(--text-strong)' }}>
+                <Trans>Changed by environment variables of RayCraft: {overrides}</Trans>
+              </p>
+            ) : null}
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              <Trans>These are the folders without extra settings. Variables such as RAYCRAFT_HEADLESS_DATA, RAYCRAFT_HEADLESS_ROOTS or RAYCRAFT_API_TOKEN_FILE in the "env" part of the client's entry replace them; RayCraft cannot see those.</Trans>
+            </p>
           </section>
 
           <section className={card} style={cardStyle}>
             <h3 className="text-sm font-semibold" style={{ color: 'var(--text-strong)' }}><Trans>HTTP API (off by default)</Trans></h3>
             <PathRow label={<Trans>Start by hand (ends when the window is closed):</Trans>} value={info.apiStarter} />
-            <PathRow label={<Trans>The token is created anew at every start, readable only by you:</Trans>} value={info.tokenFile} />
+            <PathRow label={<Trans>Token file: created with a random token at the first start and kept after that; at every start it is written anew so that only you can read it:</Trans>} value={info.tokenFile} />
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              <Trans>A new token: delete the file; the next start creates one. RAYCRAFT_API_TOKEN (at least 32 characters) replaces the file.</Trans>
+            </p>
           </section>
         </>
       ) : null}

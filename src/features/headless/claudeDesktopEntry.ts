@@ -11,6 +11,8 @@ export type HeadlessInfo = {
   dataDir: string;
   workDir: string;
   tokenFile: string;
+  /** Variables in RayCraft's own environment that changed the folders or the token. */
+  envOverrides: string[];
 };
 
 /** Name of the server entry under `mcpServers`. */

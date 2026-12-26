@@ -60,6 +60,20 @@ const have = /^v(\d+)\.(\d+)\.(\d+)$/.exec(nodeVersion)?.slice(1).map(Number);
 if (!have || !minNode) fail(`Node-Version nicht lesbar: ${nodeVersion}`);
 const cmp = have[0] - minNode[0] || have[1] - minNode[1] || have[2] - minNode[2];
 if (cmp < 0 || have[0] !== minNode[0]) fail(`Node ${nodeVersion} passt nicht zu engines.node ${pkg.engines.node}`);
+// Only the exact official build is shipped: version and SHA-256 from
+// https://nodejs.org/dist/v24.22.3/SHASUMS256.txt (line "win-x64/node.exe"), and the full
+// LICENSE of the same tag (github.com/nodejs/node/blob/v24.22.3/LICENSE, LF as published).
+// A newer Node needs both values updated from the official sources.
+const NODE_PINNED_VERSION = 'v24.22.3';
+const NODE_PINNED_SHA256 = '86FC4785327DB5F5C7558DC6156C543B433C313E813A222E088086222AB4AFA6';
+const NODE_LICENSE_SHA256 = '5888DBB9A1D2B18F2C3E6C5F6AF1B39DE658372B402A0577B002777F14C62ACE';
+const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex').toUpperCase();
+if (process.platform === 'win32') {
+  if (nodeVersion !== NODE_PINNED_VERSION) fail(`Node ${nodeVersion} ist nicht die festgeschriebene ${NODE_PINNED_VERSION}`);
+  if (sha(nodeSrc) !== NODE_PINNED_SHA256) fail(`node.exe weicht von der offiziellen SHASUMS256 ab (${sha(nodeSrc)})`);
+}
+const nodeLicense = join(repo, 'scripts', 'headless', 'node-LICENSE.txt');
+if (sha(nodeLicense) !== NODE_LICENSE_SHA256) fail(`node-LICENSE.txt ist nicht die vollständige LICENSE von ${NODE_PINNED_VERSION}`);
 
 // ── Rust programs ────────────────────────────────────────────────────────────
 const exe = process.platform === 'win32' ? '.exe' : '';
@@ -181,13 +195,12 @@ mkdirSync(join(out, 'bin'));
 for (const r of rust) copyFileSync(r.built, join(out, 'bin', r.bin));
 mkdirSync(join(out, 'node'));
 copyFileSync(nodeSrc, join(out, 'node', `node${exe}`));
-copyFileSync(join(repo, 'scripts', 'headless', 'node-LICENSE.txt'), join(out, 'node', 'LICENSE.txt'));
-const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex').toUpperCase();
+copyFileSync(nodeLicense, join(out, 'node', 'LICENSE.txt'));
 writeFileSync(join(out, 'node', 'SOURCE.txt'), [
-  `Node.js ${nodeVersion} (win-x64), unmodified`,
-  `SHA-256 ${sha(nodeSrc)}`,
-  'Licence: LICENSE.txt in this folder; full texts of the built-in libraries:',
-  `https://github.com/nodejs/node/blob/${nodeVersion}/LICENSE`,
+  `Node.js ${nodeVersion} (win-x64), unmodified official build`,
+  `SHA-256 ${sha(nodeSrc)} (= https://nodejs.org/dist/${nodeVersion}/SHASUMS256.txt, win-x64/node.exe)`,
+  'Licence: LICENSE.txt in this folder, the complete LICENSE of this tag including the',
+  `built-in libraries: https://github.com/nodejs/node/blob/${nodeVersion}/LICENSE`,
   '',
 ].join('\r\n'));
 for (const plugin of readdirSync(join(repo, 'plugins'))) {
@@ -222,6 +235,14 @@ const walk = (dir) => {
   }
 };
 walk(out);
-const manifest = files.sort().map((f) => `${sha(f)}  ${statSync(f).size}  ${relative(out, f)}`);
+// The installer deletes on update/uninstall exactly the paths listed here
+// (src-tauri/nsis/headless-hooks.nsh reads them as plain ASCII, "<sha>  <size>  <path>").
+const manifest = files.sort().map((f) => {
+  const rel = relative(out, f);
+  if (!/^[\x21-\x7e]+(?: [\x21-\x7e]+)*$/.test(rel) || rel.includes('  ') || /[:*?"<>|/]|\.\./.test(rel)) {
+    fail(`Pfad im Headless-Ordner ist für das Manifest ungeeignet (nur ASCII, keine Sonderzeichen): ${rel}`);
+  }
+  return `${sha(f)}  ${statSync(f).size}  ${rel}`;
+});
 writeFileSync(join(out, 'MANIFEST.txt'), `${manifest.join('\r\n')}\r\n`);
 log(`fertig: ${files.length + 1} Dateien in ${out}; Bündel ${statSync(bundleFile).size} Bytes; ${packages.size} npm-Pakete; Node ${nodeVersion}`);

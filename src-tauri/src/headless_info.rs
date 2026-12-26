@@ -23,9 +23,32 @@ pub struct HeadlessInfo {
     pub data_dir: String,
     /// Default allowed folder for models and results (`<data>\arbeit`).
     pub work_dir: String,
-    /// Default token file of the HTTP API (`<data>\api-token`).
+    /// Token file of the HTTP API (`<data>\api-token`, or `RAYCRAFT_API_TOKEN_FILE`).
     pub token_file: String,
+    /// Variables of RayCraft's own environment that change the folders above (or the token).
+    /// The MCP client starts the server with its own environment ("env" of its entry), which
+    /// RayCraft cannot see; the card says so.
+    pub env_overrides: Vec<String>,
 }
+
+/// Variables that move the headless folders (scripts/headless/runtimeLayout.ts) or replace
+/// the token (scripts/headless/httpGuard.ts).
+pub const OVERRIDE_VARS: [&str; 5] = [
+    "RAYCRAFT_HEADLESS_DATA",
+    "RAYCRAFT_HEADLESS_ROOTS",
+    "RAYCRAFT_HEADLESS_TMP",
+    "RAYCRAFT_API_TOKEN_FILE",
+    "RAYCRAFT_API_TOKEN",
+];
+
+/// Programs of the headless folder that run while the MCP server / API (or one of its jobs)
+/// is active; the installer checks exactly these (src-tauri/nsis/thumbnail-hooks.nsh).
+pub const RUNNING_PROGRAMS: [&str; 4] = [
+    "node\\node.exe",
+    "bin\\dragonfruit-cli.exe",
+    "bin\\dragonfruit-mesh-repair.exe",
+    "bin\\raycraft-hive.exe",
+];
 
 fn exe_name(base: &str) -> String {
     if cfg!(windows) {
@@ -35,33 +58,80 @@ fn exe_name(base: &str) -> String {
     }
 }
 
-/// Pure part, separated for tests.
-pub fn headless_info_for(install_dir: &Path, app_data_dir: &Path) -> HeadlessInfo {
+/// Pure part, separated for tests. `env` reads a variable (empty counts as unset, as in
+/// runtimeLayout.ts); the folders follow the same precedence as the server.
+pub fn headless_info_for(
+    install_dir: &Path,
+    app_data_dir: &Path,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> HeadlessInfo {
+    let var = |name: &str| env(name).filter(|v| !v.trim().is_empty());
     let headless = install_dir.join("headless");
     let node = headless.join("node").join(exe_name("node"));
     let script = headless.join(BUNDLE_FILE);
-    let data: PathBuf = app_data_dir.join("headless");
+    let data: PathBuf = var("RAYCRAFT_HEADLESS_DATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| app_data_dir.join("headless"));
+    let work_dir = var("RAYCRAFT_HEADLESS_ROOTS")
+        .unwrap_or_else(|| data.join("arbeit").display().to_string());
+    let token_file = var("RAYCRAFT_API_TOKEN_FILE")
+        .unwrap_or_else(|| data.join("api-token").display().to_string());
     HeadlessInfo {
         available: node.is_file() && script.is_file(),
         headless_dir: headless.display().to_string(),
         node_exe: node.display().to_string(),
         script: script.display().to_string(),
         api_starter: headless.join("RayCraft-API.cmd").display().to_string(),
-        work_dir: data.join("arbeit").display().to_string(),
-        token_file: data.join("api-token").display().to_string(),
+        work_dir,
+        token_file,
         data_dir: data.display().to_string(),
+        env_overrides: OVERRIDE_VARS
+            .iter()
+            .filter(|name| var(name).is_some())
+            .map(|name| name.to_string())
+            .collect(),
     }
+}
+
+/// True when one of the headless programs of `install_dir` is running: a running .exe
+/// cannot be opened for writing (the same probe as the installer). Opening with write
+/// access but without truncating changes nothing in the file.
+pub fn headless_running_in(install_dir: &Path) -> bool {
+    let headless = install_dir.join("headless");
+    let in_use = |path: PathBuf| {
+        path.is_file()
+            && std::fs::OpenOptions::new()
+                .append(true)
+                .open(&path)
+                .is_err()
+    };
+    // An update renames running programs to "<name>.rc-old<N>" (thumbnail-hooks.nsh);
+    // such a copy still runs the old version.
+    RUNNING_PROGRAMS.iter().any(|rel| {
+        in_use(headless.join(rel))
+            || (1..=5).any(|n| in_use(headless.join(format!("{rel}.rc-old{n}"))))
+    })
+}
+
+fn install_dir() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    exe.parent()
+        .map(Path::to_path_buf)
+        .ok_or_else(|| "no install folder".to_string())
+}
+
+/// Asked by the update card before an update starts.
+#[tauri::command]
+pub fn headless_running_command() -> Result<bool, String> {
+    Ok(headless_running_in(&install_dir()?))
 }
 
 #[tauri::command]
 pub fn headless_info_command<R: Runtime>(app: AppHandle<R>) -> Result<HeadlessInfo, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let install_dir = exe
-        .parent()
-        .ok_or_else(|| "no install folder".to_string())?
-        .to_path_buf();
     let data = crate::portable::app_data_dir(&app).map_err(|e| e.to_string())?;
-    Ok(headless_info_for(&install_dir, &data))
+    Ok(headless_info_for(&install_dir()?, &data, &|name| {
+        std::env::var(name).ok()
+    }))
 }
 
 #[cfg(test)]
@@ -73,8 +143,10 @@ mod tests {
         let base = std::env::temp_dir().join(format!("raycraft headless ä {}", std::process::id()));
         let install = base.join("Programme Größe").join("RayCraft");
         let data = base.join("Daten ü").join("io.github.hellraicer.raycraft");
-        let info = headless_info_for(&install, &data);
+        let none = |_: &str| None;
+        let info = headless_info_for(&install, &data, &none);
         assert!(!info.available);
+        assert!(info.env_overrides.is_empty());
         assert_eq!(PathBuf::from(&info.script), install.join("headless").join(BUNDLE_FILE));
         assert_eq!(PathBuf::from(&info.work_dir), data.join("headless").join("arbeit"));
         assert_eq!(PathBuf::from(&info.token_file), data.join("headless").join("api-token"));
@@ -82,7 +154,25 @@ mod tests {
         std::fs::create_dir_all(install.join("headless").join("node")).unwrap();
         std::fs::write(install.join("headless").join("node").join(exe_name("node")), b"x").unwrap();
         std::fs::write(install.join("headless").join(BUNDLE_FILE), b"x").unwrap();
-        assert!(headless_info_for(&install, &data).available);
+        assert!(headless_info_for(&install, &data, &none).available);
+        assert!(!headless_running_in(&install), "a file that is not running is not reported");
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn environment_overrides_are_followed_and_named() {
+        let install = Path::new("C:\\RayCraft");
+        let data = Path::new("C:\\Daten\\io.github.hellraicer.raycraft");
+        let env = |name: &str| match name {
+            "RAYCRAFT_HEADLESS_DATA" => Some("D:\\eigen".to_string()),
+            "RAYCRAFT_API_TOKEN" => Some("x".repeat(40)),
+            "RAYCRAFT_HEADLESS_TMP" => Some("  ".to_string()),
+            _ => None,
+        };
+        let info = headless_info_for(install, data, &env);
+        assert_eq!(PathBuf::from(&info.data_dir), PathBuf::from("D:\\eigen"));
+        assert_eq!(PathBuf::from(&info.work_dir), PathBuf::from("D:\\eigen").join("arbeit"));
+        assert_eq!(PathBuf::from(&info.token_file), PathBuf::from("D:\\eigen").join("api-token"));
+        assert_eq!(info.env_overrides, vec!["RAYCRAFT_HEADLESS_DATA", "RAYCRAFT_API_TOKEN"]);
     }
 }

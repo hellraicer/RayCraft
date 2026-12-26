@@ -34,13 +34,24 @@ installed Node.js and no `npm install` are needed:
   folder when `RAYCRAFT_HEADLESS_ROOTS` is not set, `tmp\` the job folders,
   `api-token` the token file. `RAYCRAFT_HEADLESS_DATA` moves the whole folder;
   the variables below still override single parts.
-- An update or the uninstaller first checks whether a program of
-  `<install>\headless\` is running (MCP server opened by an AI client). It asks
-  before ending it and ends only processes from that folder; without consent
-  nothing is changed. The old folder is removed, the data folder stays unless
-  "delete app data" is chosen when uninstalling.
+- An update or the uninstaller first checks whether one of the four programs
+  (`node\node.exe`, the three in `bin\`) is running (MCP server opened by an AI
+  client); RayCraft's update card says so before the installer starts. Update:
+  Yes ends exactly these programs, No (also silent mode) keeps them running on
+  the old version until their client restarts them, Cancel changes nothing.
+  Uninstall: Yes (also silent) ends them, No changes nothing. Rules in
+  `src-tauri/nsis/headless-hooks.nsh`: running programs are renamed to
+  `<name>.rc-old<N>` before the copy (put back if the installation fails, deleted
+  later); only files listed in the `MANIFEST.txt` of the installed version are
+  deleted (files a new version drops: after the copy), then empty folders;
+  other files stay; links (junctions) are not followed. The data folder stays
+  unless "delete app data" is chosen when uninstalling.
 - Built by `scripts/headless/build-headless-bundle.mjs` (esbuild, cargo
-  `--locked --offline`) as part of `beforeBundleCommand`.
+  `--locked --offline`) as part of `beforeBundleCommand`. Only the official
+  Node.js build is shipped: version and SHA-256 of `node.exe` are fixed in the
+  script (from `nodejs.org/dist/<version>/SHASUMS256.txt`), as is the hash of the
+  complete Node `LICENSE` (`scripts/headless/node-LICENSE.txt`); any difference
+  stops the build.
 
 ## Requirements (running from the repo)
 

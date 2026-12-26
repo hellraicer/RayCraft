@@ -201,6 +201,19 @@ export async function flushSceneAutosave(win: unknown = typeof window !== 'undef
   }
 }
 
+/**
+ * Whether the MCP server / HTTP API of this installation (or one of its jobs) is running,
+ * so the update card can say so before the installer asks. False when unknown.
+ */
+export async function isHeadlessRunning(): Promise<boolean> {
+  if (!isTauriAvailable()) return false;
+  try {
+    return (await invoke<boolean>('headless_running_command')) === true;
+  } catch {
+    return false;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Channel preference (kept for compatibility; one feed serves both)
 // ---------------------------------------------------------------------------

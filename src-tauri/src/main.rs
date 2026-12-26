@@ -4440,6 +4440,7 @@ fn main() {
             updater_channel::check_updates,
             updater_channel::updater_status_command,
             headless_info::headless_info_command,
+            headless_info::headless_running_command,
             updater_channel::perform_update,
             updater_channel::install_downloaded_update,
             updater_channel::discard_downloaded_update,

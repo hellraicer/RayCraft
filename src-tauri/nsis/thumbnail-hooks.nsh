@@ -4,7 +4,8 @@
 ; Provides:
 ;   - Dark-mode page backgrounds via WM_CTLCOLOR message handling
 ;   - Direct-from-Microsoft Visual C++ prerequisite deployment
-;   - Headless MCP/API folder: in-use check before update/uninstall, stale files removed
+;   - Headless MCP/API folder: in-use check before update/uninstall, only manifest-listed
+;     files removed, running programs renamed aside with rollback (headless-hooks.nsh)
 ;   - VOXL thumbnail COM DLL registration (own CLSID, restores previous handler)
 ;   - Safe .voxl/.lumen association: a previous owner (e.g. DragonFruit) gets its
 ;     association back on uninstall, also after an update re-ran the installer.
@@ -89,101 +90,21 @@ Var RC_LumenOwnerAtUninstall
 !macroend
 
 ; ── Headless MCP/API (folder "$INSTDIR\headless") ────────────────────────────
-; The MCP server runs as "$INSTDIR\headless\node\node.exe" while an AI client
-; (e.g. Claude Desktop) is open; its programs in "bin\" run during a job. Before
-; an update or the uninstall replaces/deletes them, a running one is detected by
-; opening the file for writing (a running .exe cannot be), the user is asked, and
-; only processes whose image lies inside "$INSTDIR\headless\" are ended - never
-; any other node.exe. Without consent nothing is changed (Abort).
-
-!macro RC_HEADLESS_FUNCS UN
-; Push 1 if a program of the headless folder is in use, else 0.
-Function ${UN}RC_HeadlessInUse
-  Push $0
-  Push $1
-  StrCpy $1 0
-  !insertmacro RC_HEADLESS_PROBE "$INSTDIR\headless\node\node.exe"
-  !insertmacro RC_HEADLESS_PROBE "$INSTDIR\headless\bin\dragonfruit-cli.exe"
-  !insertmacro RC_HEADLESS_PROBE "$INSTDIR\headless\bin\dragonfruit-mesh-repair.exe"
-  !insertmacro RC_HEADLESS_PROBE "$INSTDIR\headless\bin\raycraft-hive.exe"
-  Exch $1
-  Exch
-  Pop $0
-FunctionEnd
-
-; Ends the processes whose executable lies inside "$INSTDIR\headless\" (the
-; folder goes through an environment variable, so spaces, quotes and umlauts
-; in the path need no escaping).
-Function ${UN}RC_HeadlessStop
-  Push $0
-  System::Call 'kernel32::SetEnvironmentVariable(t "RC_HEADLESS_DIR", t "$INSTDIR\headless")'
-  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$d = [IO.Path]::GetFullPath($$env:RC_HEADLESS_DIR).TrimEnd([char]92) + [char]92; Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -and $$_.ExecutablePath.StartsWith($$d, [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }"'
-  Pop $0
-  Sleep 1500
-  Pop $0
-FunctionEnd
-
-Function ${UN}RC_HeadlessEnsureStopped
-  Push $0
-  IfFileExists "$INSTDIR\headless\*.*" 0 rc_hl_done
-  Call ${UN}RC_HeadlessInUse
-  Pop $0
-  StrCmp $0 0 rc_hl_done
-  ${If} $LANGUAGE == 1031
-    MessageBox MB_YESNO|MB_ICONQUESTION "Der RayCraft MCP-Server oder die API läuft noch (zum Beispiel, weil Claude Desktop geöffnet ist).$\r$\n$\r$\nJetzt beenden und fortfahren? Beendet werden nur Programme aus$\r$\n$INSTDIR\headless$\r$\n$\r$\nNein bricht ab, ohne etwas zu ändern." /SD IDNO IDYES rc_hl_stop
-  ${Else}
-    MessageBox MB_YESNO|MB_ICONQUESTION "The RayCraft MCP server or API is still running (for example because Claude Desktop is open).$\r$\n$\r$\nEnd it now and continue? Only programs from$\r$\n$INSTDIR\headless$\r$\nare ended.$\r$\n$\r$\nNo cancels without changing anything." /SD IDNO IDYES rc_hl_stop
-  ${EndIf}
-  Goto rc_hl_abort
-  rc_hl_stop:
-  Call ${UN}RC_HeadlessStop
-  Call ${UN}RC_HeadlessInUse
-  Pop $0
-  StrCmp $0 0 rc_hl_done
-  ${If} $LANGUAGE == 1031
-    MessageBox MB_OK|MB_ICONSTOP "Der RayCraft MCP-Server bzw. die API ließ sich nicht beenden. Bitte Claude Desktop (oder das Programm, das ihn nutzt) schließen und es erneut versuchen. Es wurde nichts geändert." /SD IDOK
-  ${Else}
-    MessageBox MB_OK|MB_ICONSTOP "The RayCraft MCP server or API could not be ended. Please close Claude Desktop (or the program using it) and try again. Nothing was changed." /SD IDOK
-  ${EndIf}
-  rc_hl_abort:
-  Pop $0
-  Abort
-  rc_hl_done:
-  Pop $0
-FunctionEnd
-!macroend
-
-; Sets $1 to 1 when FILE exists and cannot be opened for writing (in use).
-!macro RC_HEADLESS_PROBE FILE
-  IfFileExists "${FILE}" 0 +7
-  ClearErrors
-  FileOpen $0 "${FILE}" a
-  IfErrors 0 +3
-  StrCpy $1 1
-  Goto +2
-  FileClose $0
-!macroend
-
-!insertmacro RC_HEADLESS_FUNCS ""
-!insertmacro RC_HEADLESS_FUNCS "un."
-
-; Removes the headless folder of an earlier version, so no stale file survives
-; an update (all of it is program files; user data lives in the app data folder).
-!macro RC_REMOVE_OLD_HEADLESS
-  IfFileExists "$INSTDIR\headless\raycraft-headless.mjs" 0 +2
-  RMDir /r "$INSTDIR\headless"
-!macroend
+; Update/uninstall rules (manifest-only deletion, links, renaming running programs
+; aside, rollback): headless-hooks.nsh.
+!include "${__FILEDIR__}\headless-hooks.nsh"
 
 !macro NSIS_HOOK_PREINSTALL
   !if "${ARCH}" != "x64"
     !error "The RayCraft Visual C++ prerequisite supports x64 packages only."
   !endif
-  Call RC_HeadlessEnsureStopped
-  ; The template's own check comes right after this hook; run it first, so an
-  ; aborted update never leaves a removed headless folder behind.
+  ; Nothing old is deleted here: links/running MCP first (may abort without change), the
+  ; template's own app check, then the programs go aside (.onInstFailed undoes it). Old
+  ; files the new version no longer ships go only after the copy (POSTINSTALL).
+  Call RC_HeadlessPrepareInstall
   !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
-  !insertmacro RC_REMOVE_OLD_HEADLESS
   Call DF_EnsureVcRuntime
+  Call RC_HeadlessSetAside
   !insertmacro RC_REMEMBER_OWNER "voxl" "${RC_VOXL_CLASS}"
   !insertmacro RC_REMEMBER_OWNER "lumen" "${RC_LUMEN_CLASS}"
 !macroend
@@ -212,19 +133,35 @@ FunctionEnd
   ; Update from beta.1: the old file belongs to RayCraft only if RayCraft's own
   ; class points at it. A DragonFruit DLL in the same folder is left alone.
   Push $0
+  Push $1
   ReadRegStr $0 HKCU "Software\Classes\CLSID\${RC_THUMB_CLSID}\InProcServer32" ""
-  ; Register the thumbnail provider (per-user, no elevation needed)
-  ExecWait '"$SYSDIR\regsvr32.exe" /s "$INSTDIR\raycraft_voxl_thumbnail_com.dll"'
-  ${If} $0 == "$INSTDIR\${RC_OLD_THUMB_DLL}"
-    Delete "$INSTDIR\${RC_OLD_THUMB_DLL}"
+  ; Register the thumbnail provider (per-user, no elevation needed). The old DLL goes only
+  ; when the new one registered (exit code 0) and the class now points at the new file;
+  ; otherwise Explorer still uses the old one.
+  StrCpy $1 ""
+  ClearErrors
+  ExecWait '"$SYSDIR\regsvr32.exe" /s "$INSTDIR\raycraft_voxl_thumbnail_com.dll"' $1
+  ${If} ${Errors}
+    StrCpy $1 "error"
   ${EndIf}
+  ${If} $1 == "0"
+  ${AndIf} $0 == "$INSTDIR\${RC_OLD_THUMB_DLL}"
+    ReadRegStr $0 HKCU "Software\Classes\CLSID\${RC_THUMB_CLSID}\InProcServer32" ""
+    ${If} $0 == "$INSTDIR\raycraft_voxl_thumbnail_com.dll"
+      Delete "$INSTDIR\${RC_OLD_THUMB_DLL}"
+    ${EndIf}
+  ${ElseIf} $1 != "0"
+    DetailPrint "regsvr32 raycraft_voxl_thumbnail_com.dll: $1 (old thumbnail DLL kept)"
+  ${EndIf}
+  Pop $1
   Pop $0
+  Call RC_HeadlessCleanupInstall
   ; Notify Explorer so open windows pick up the new handler immediately
   System::Call 'shell32::SHChangeNotify(i 0x8000000, i 0, p 0, p 0)'
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  Call un.RC_HeadlessEnsureStopped
+  Call un.RC_HeadlessPrepareUninstall
   ReadRegStr $RC_VoxlOwnerAtUninstall SHCTX "Software\Classes\.voxl" ""
   ReadRegStr $RC_LumenOwnerAtUninstall SHCTX "Software\Classes\.lumen" ""
   ; Restores the previous thumbnail handler where the key still points at us.
@@ -232,11 +169,11 @@ FunctionEnd
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
-  ; Files of the headless folder are deleted one by one by the template; drop
-  ; whatever an earlier version left there, once RayCraft itself is gone.
-  IfFileExists "$INSTDIR\${MAINBINARYNAME}.exe" +3 0
-  IfFileExists "$INSTDIR\headless\*.*" 0 +2
-  RMDir /r "$INSTDIR\headless"
+  ; The template deleted the current files one by one; remove what else the installed
+  ; manifest lists (never other files), once RayCraft itself is gone.
+  ${IfNot} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    Call un.RC_HeadlessCleanupUninstall
+  ${EndIf}
   !insertmacro RC_RESTORE_OWNER "voxl" "${RC_VOXL_CLASS}" $RC_VoxlOwnerAtUninstall
   !insertmacro RC_RESTORE_OWNER "lumen" "${RC_LUMEN_CLASS}" $RC_LumenOwnerAtUninstall
   System::Call 'shell32::SHChangeNotify(i 0x8000000, i 0, p 0, p 0)'

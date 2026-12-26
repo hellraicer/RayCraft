@@ -655,6 +655,10 @@ msgstr "Uma coluna à esquerda ou uma barra centralizada sob a barra do aplicati
 msgid "A model dropped on another bed makes that bed the one you work on."
 msgstr "Soltar um modelo em outra mesa torna essa a mesa de trabalho ativa."
 
+#: src/features/headless/McpApiSettingsTab.tsx:113
+msgid "A new token: delete the file; the next start creates one. RAYCRAFT_API_TOKEN (at least 32 characters) replaces the file."
+msgstr ""
+
 #: src/components/settings/PluginsSettingsTab.tsx:912
 msgid "A profile pack is data only — presets and material templates — so installing it cannot add code. The values it declares are still yours to check."
 msgstr ""
@@ -821,7 +825,7 @@ msgctxt "Undo history entry"
 msgid "Add stump"
 msgstr "Adicionar toco"
 
-#: src/features/headless/McpApiSettingsTab.tsx:71
+#: src/features/headless/McpApiSettingsTab.tsx:72
 msgid "Add this entry under \"mcpServers\" in Claude Desktop's configuration file (in Claude Desktop: Settings → Developer → Edit Config), save it and restart Claude Desktop. RayCraft does not change that file."
 msgstr ""
 
@@ -1760,7 +1764,7 @@ msgstr "Não é possível abrir esta cena"
 #: src/features/slicing/components/SlicingPanel.tsx:3258
 #: src/features/slicing/components/SlicingPanel.tsx:3297
 #: src/features/updater/UpdateCheckerSection.tsx:258
-#: src/features/updater/UpdateCheckerSection.tsx:401
+#: src/features/updater/UpdateCheckerSection.tsx:422
 #: src/supports/Settings/components/PresetSelector.tsx:835
 #: src/supports/Settings/components/PresetSelector.tsx:878
 #: src/supports/Settings/components/PresetSelector.tsx:927
@@ -1768,7 +1772,7 @@ msgstr "Não é possível abrir esta cena"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: src/features/updater/UpdateCheckerSection.tsx:390
+#: src/features/updater/UpdateCheckerSection.tsx:411
 msgid "Cancel and save the scene first. If you continue, changes that are not saved may be lost."
 msgstr ""
 
@@ -1893,6 +1897,10 @@ msgstr "Alterar configurações de corte"
 msgctxt "Undo history entry"
 msgid "Change tenon settings"
 msgstr "Alterar configurações de espiga"
+
+#: src/features/headless/McpApiSettingsTab.tsx:100
+msgid "Changed by environment variables of RayCraft: {overrides}"
+msgstr ""
 
 #: src/components/layout/TopBar.tsx:1198
 msgid "Changing print settings invalidates the current sliced file."
@@ -2025,7 +2033,7 @@ msgstr "Classificando casca da malha…"
 msgid "Classifying Mesh Shells…"
 msgstr "Classificando cascas da malha…"
 
-#: src/features/headless/McpApiSettingsTab.tsx:69
+#: src/features/headless/McpApiSettingsTab.tsx:70
 msgid "Claude Desktop"
 msgstr ""
 
@@ -2238,7 +2246,7 @@ msgstr "Fechar monitor da impressora"
 msgid "Close program"
 msgstr "Fechar programa"
 
-#: src/features/updater/UpdateCheckerSection.tsx:404
+#: src/features/updater/UpdateCheckerSection.tsx:425
 msgid "Close RayCraft and install"
 msgstr ""
 
@@ -2635,7 +2643,7 @@ msgid "Continue to Slicing"
 msgstr "Continuar para o fatiamento"
 
 #: src/features/updater/UpdateCheckerSection.tsx:287
-#: src/features/updater/UpdateCheckerSection.tsx:394
+#: src/features/updater/UpdateCheckerSection.tsx:415
 msgid "Continue without saving"
 msgstr ""
 
@@ -2661,7 +2669,7 @@ msgid "Cool"
 msgstr "Frio"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1427
-#: src/features/headless/McpApiSettingsTab.tsx:85
+#: src/features/headless/McpApiSettingsTab.tsx:86
 msgid "Copied"
 msgstr ""
 
@@ -2671,7 +2679,7 @@ msgstr "Copiado!"
 
 #: src/components/controls/AutoSupportPanel.tsx:421
 #: src/components/ui/EditorContextMenu.tsx:118
-#: src/features/headless/McpApiSettingsTab.tsx:85
+#: src/features/headless/McpApiSettingsTab.tsx:86
 msgid "Copy"
 msgstr "Copiar"
 
@@ -3395,7 +3403,7 @@ msgstr ""
 msgid "Download and install the update?"
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:373
+#: src/features/updater/UpdateCheckerSection.tsx:386
 msgid "Download complete, signature OK. When you continue, RayCraft closes and the installer opens."
 msgstr ""
 
@@ -4096,7 +4104,7 @@ msgstr "Virar cartão de estatísticas do modelo"
 msgid "Flip Tenon"
 msgstr "Inverter espiga"
 
-#: src/features/headless/McpApiSettingsTab.tsx:94
+#: src/features/headless/McpApiSettingsTab.tsx:95
 msgid "Folders"
 msgstr ""
 
@@ -4581,7 +4589,7 @@ msgstr ""
 msgid "How to use Split"
 msgstr "Como usar o Dividir"
 
-#: src/features/headless/McpApiSettingsTab.tsx:100
+#: src/features/headless/McpApiSettingsTab.tsx:109
 msgid "HTTP API (off by default)"
 msgstr ""
 
@@ -4647,7 +4655,7 @@ msgstr "Mãos ociosas não fatiam."
 msgid "If GitHub has a newer backup, RayCraft pauses sync and asks whether to restore remote or force-push local."
 msgstr "Se o GitHub tiver um backup mais recente, o RayCraft pausa a sincronização e pergunta se deve restaurar o remoto ou forçar o envio do local."
 
-#: src/features/headless/McpApiSettingsTab.tsx:89
+#: src/features/headless/McpApiSettingsTab.tsx:90
 msgid "If the file already has other servers, add only the \"raycraft\" part inside the existing \"mcpServers\"."
 msgstr ""
 
@@ -6536,7 +6544,7 @@ msgctxt "Mesh repair summary"
 msgid "not watertight"
 msgstr "não estanque"
 
-#: src/features/headless/McpApiSettingsTab.tsx:54
+#: src/features/headless/McpApiSettingsTab.tsx:55
 msgid "Nothing starts by itself, neither with Windows nor with RayCraft. The MCP server is started by the client that uses it. The HTTP API is off; it runs only when you start it, then only on 127.0.0.1 and with a token."
 msgstr ""
 
@@ -6693,7 +6701,7 @@ msgstr "SIM"
 msgid "ON (Required)"
 msgstr "SIM (obrigatório)"
 
-#: src/features/updater/UpdateCheckerSection.tsx:449
+#: src/features/updater/UpdateCheckerSection.tsx:470
 msgid "On Linux, RayCraft is not updated in-app. New versions are on the release page."
 msgstr ""
 
@@ -7629,7 +7637,7 @@ msgstr ""
 msgid "Profiles"
 msgstr "Perfis"
 
-#: src/features/headless/McpApiSettingsTab.tsx:96
+#: src/features/headless/McpApiSettingsTab.tsx:97
 msgid "Program files of this installation:"
 msgstr ""
 
@@ -7703,7 +7711,7 @@ msgstr "Apenas máscaras brutas."
 msgid "RayCraft app menu"
 msgstr "Menu do aplicativo RayCraft"
 
-#: src/features/headless/McpApiSettingsTab.tsx:51
+#: src/features/headless/McpApiSettingsTab.tsx:52
 msgid "RayCraft can check, repair, hollow and slice models without a window: through an MCP server for AI clients such as Claude Desktop, or through a local HTTP API. Neither can send anything to a printer."
 msgstr ""
 
@@ -7711,7 +7719,7 @@ msgstr ""
 msgid "RayCraft cannot confirm who published this repository."
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:421
+#: src/features/updater/UpdateCheckerSection.tsx:442
 msgid "RayCraft closes now. Follow the steps in the installer window."
 msgstr ""
 
@@ -7922,7 +7930,7 @@ msgstr "Regiões onde as ilhas de voxels e geométricas se sobrepõem"
 msgid "Release {releaseDate}"
 msgstr "Versão {releaseDate}"
 
-#: src/features/updater/UpdateCheckerSection.tsx:459
+#: src/features/updater/UpdateCheckerSection.tsx:480
 msgid "Releases"
 msgstr "Versões"
 
@@ -8483,7 +8491,7 @@ msgstr "Retomando…"
 
 #: src/components/organisms/modals/PrintingModals.tsx:2006
 #: src/components/organisms/modals/PrintingModals.tsx:2190
-#: src/features/updater/UpdateCheckerSection.tsx:498
+#: src/features/updater/UpdateCheckerSection.tsx:519
 msgid "Retry"
 msgstr "Tentar novamente"
 
@@ -9433,7 +9441,7 @@ msgstr ""
 msgid "Sideloading is on"
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:418
+#: src/features/updater/UpdateCheckerSection.tsx:439
 msgid "Signature OK – starting the installer…"
 msgstr ""
 
@@ -9772,7 +9780,7 @@ msgstr "Erro persistente de salvamento automático"
 msgid "Start a new scene now?"
 msgstr "Iniciar uma nova cena agora?"
 
-#: src/features/headless/McpApiSettingsTab.tsx:101
+#: src/features/headless/McpApiSettingsTab.tsx:110
 msgid "Start by hand (ends when the window is closed):"
 msgstr ""
 
@@ -10086,7 +10094,7 @@ msgid "Target printer"
 msgstr "Impressora de destino"
 
 #: src/components/scene/MeshRepairReportModal.tsx:496
-#: src/features/updater/UpdateCheckerSection.tsx:486
+#: src/features/updater/UpdateCheckerSection.tsx:507
 msgid "Technical details"
 msgstr "Detalhes técnicos"
 
@@ -10285,7 +10293,7 @@ msgid "The open scene has no unsaved changes."
 msgstr ""
 
 #: src/features/updater/UpdateCheckerSection.tsx:280
-#: src/features/updater/UpdateCheckerSection.tsx:381
+#: src/features/updater/UpdateCheckerSection.tsx:402
 msgid "The open scene has unsaved changes."
 msgstr ""
 
@@ -10363,7 +10371,11 @@ msgstr "A impressora selecionada no momento, <0>{currentPrinterName}</0>, tem um
 msgid "the printer this scene was built for"
 msgstr "a impressora para a qual esta cena foi criada"
 
-#: src/features/updater/UpdateCheckerSection.tsx:386
+#: src/features/updater/UpdateCheckerSection.tsx:392
+msgid "The RayCraft MCP server or API is running (for example because Claude Desktop is open). The installer asks whether to end it. If it keeps running, it stays on the old version until its program (for example Claude Desktop) is restarted. Cancelling the installer leaves the current version unchanged."
+msgstr ""
+
+#: src/features/updater/UpdateCheckerSection.tsx:407
 msgid "The recovery autosave could not be written."
 msgstr ""
 
@@ -10445,10 +10457,10 @@ msgid "The tenon's silhouette lines."
 msgstr "As linhas de silhueta da espiga."
 
 #: src/features/headless/McpApiSettingsTab.tsx:102
-msgid "The token is created anew at every start, readable only by you:"
-msgstr ""
+#~ msgid "The token is created anew at every start, readable only by you:"
+#~ msgstr ""
 
-#: src/features/headless/McpApiSettingsTab.tsx:95
+#: src/features/headless/McpApiSettingsTab.tsx:96
 msgid "The tools read and write only in this folder (put models here):"
 msgstr ""
 
@@ -10484,6 +10496,10 @@ msgstr "Não foi possível carregar a imagem da webcam."
 msgid "Theme and custom UI token customization"
 msgstr "Tema e personalização dos tokens de interface"
 
+#: src/features/headless/McpApiSettingsTab.tsx:104
+msgid "These are the folders without extra settings. Variables such as RAYCRAFT_HEADLESS_DATA, RAYCRAFT_HEADLESS_ROOTS or RAYCRAFT_API_TOKEN_FILE in the \"env\" part of the client's entry replace them; RayCraft cannot see those."
+msgstr ""
+
 #: src/supports/Settings/components/RaftSettingsCard.tsx:137
 msgid "Thickness"
 msgstr "Espessura"
@@ -10511,7 +10527,7 @@ msgstr "Isto não pode ser desfeito."
 msgid "This copy cannot update itself. Download the new version from the release page."
 msgstr ""
 
-#: src/features/headless/McpApiSettingsTab.tsx:61
+#: src/features/headless/McpApiSettingsTab.tsx:62
 msgid "This copy of RayCraft has no MCP/API part (for example a development build). The Windows installer includes it."
 msgstr ""
 
@@ -10734,6 +10750,10 @@ msgstr "Alternar voxels de território"
 #: src/components/controls/TerritoryVoxelControls.tsx:124
 msgid "Toggles between internal centroid (OFF) and surface neighbor (ON) logic. Requires Re-Scan."
 msgstr "Alterna entre a lógica de centroide interno (DESATIVADO) e vizinho de superfície (ATIVADO). Requer nova verificação."
+
+#: src/features/headless/McpApiSettingsTab.tsx:111
+msgid "Token file: created with a random token at the first start and kept after that; at every start it is written anew so that only you can read it:"
+msgstr ""
 
 #: src/supports/PlacementLogic/SupportLimitations.tsx:15
 msgid "Too close to an existing support."
@@ -11014,7 +11034,7 @@ msgstr "Atualização disponível!"
 #~ msgid "Update failed"
 #~ msgstr "Falha na atualização"
 
-#: src/features/updater/UpdateCheckerSection.tsx:433
+#: src/features/updater/UpdateCheckerSection.tsx:454
 msgid "Update installed. RayCraft will restart."
 msgstr "Atualização instalada. O RayCraft será reiniciado."
 
@@ -11026,7 +11046,7 @@ msgstr "Atualize o nome de exibição para este perfil de curva LUT."
 msgid "Updates"
 msgstr "Atualizações"
 
-#: src/features/updater/UpdateCheckerSection.tsx:446
+#: src/features/updater/UpdateCheckerSection.tsx:467
 msgid "Updates outside the app"
 msgstr ""
 

@@ -11,7 +11,7 @@ import {
   Package,
   RotateCcw,
 } from 'lucide-react';
-import { RAYCRAFT_RELEASES_URL, flushSceneAutosave, hasUnsavedSceneChanges } from '@/features/updater/updateBridge';
+import { RAYCRAFT_RELEASES_URL, flushSceneAutosave, hasUnsavedSceneChanges, isHeadlessRunning } from '@/features/updater/updateBridge';
 import { StructuredDialogModal } from '@/components/ui/StructuredDialogModal';
 import { Button, Spinner } from '@/components/atoms';
 import { useUpdateChecker } from '@/features/updater/useUpdateChecker';
@@ -343,20 +343,33 @@ function ReadyState({
   const [autosaveFailed, setAutosaveFailed] = React.useState(false);
   const [acceptLoss, setAcceptLoss] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  const [headlessRunning, setHeadlessRunning] = React.useState(false);
+
+  React.useEffect(() => {
+    let alive = true;
+    void isHeadlessRunning().then((running) => { if (alive) setHeadlessRunning(running); });
+    return () => { alive = false; };
+  }, []);
 
   const install = async () => {
     setBusy(true);
-    const nowUnsaved = hasUnsavedSceneChanges();
+    const unsavedBefore = hasUnsavedSceneChanges();
     const flushed = await flushSceneAutosave();
+    // A change made while the autosave ran is not in it: look again afterwards.
+    const unsavedAfter = hasUnsavedSceneChanges();
+    const nowUnsaved = unsavedBefore || unsavedAfter;
+    const changedDuringFlush = !unsavedBefore && unsavedAfter;
+    setHeadlessRunning(await isHeadlessRunning());
     setBusy(false);
     // Unsaved work (or an unknown state) needs a fresh "yes" here; a failed
     // recovery autosave is named explicitly instead of being swallowed.
     const newlyFailed = !flushed && !autosaveFailed;
-    if (nowUnsaved && (!acceptLoss || newlyFailed)) {
+    if (nowUnsaved && (!acceptLoss || newlyFailed || changedDuringFlush)) {
       setUnsaved(true);
       setAutosaveFailed(!flushed);
-      // The consent was given without knowing the autosave failed: ask again.
-      if (newlyFailed) setAcceptLoss(false);
+      // The consent was given without knowing the autosave failed, or before the
+      // latest change: ask again.
+      if (newlyFailed || changedDuringFlush) setAcceptLoss(false);
       return;
     }
     onInstall(s.info);
@@ -372,6 +385,14 @@ function ReadyState({
       <span className="block text-sm max-w-md" style={{ color: 'var(--text-muted)' }}>
         <Trans>Download complete, signature OK. When you continue, RayCraft closes and the installer opens.</Trans>
       </span>
+      {headlessRunning && (
+        <div data-testid="update-headless-running" className="rounded-md border px-3 py-2.5 flex gap-2.5 text-left text-xs max-w-md" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--warning, var(--accent))' }} />
+          <p>
+            <Trans>The RayCraft MCP server or API is running (for example because Claude Desktop is open). The installer asks whether to end it. If it keeps running, it stays on the old version until its program (for example Claude Desktop) is restarted. Cancelling the installer leaves the current version unchanged.</Trans>
+          </p>
+        </div>
+      )}
       {needsConsent && (
         <div className="rounded-md border px-3 py-2.5 flex gap-2.5 text-left text-xs max-w-md" style={{ borderColor: 'color-mix(in srgb, var(--danger), var(--border-subtle) 40%)', background: 'color-mix(in srgb, var(--danger), var(--surface-1) 90%)' }}>
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--danger)' }} />

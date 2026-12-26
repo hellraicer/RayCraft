@@ -331,7 +331,7 @@ lines.push('--- Other components ---');
 lines.push('Microsoft Visual C++ Redistributable – installed by the setup only if missing; Microsoft licence terms.');
 lines.push('Microsoft Edge WebView2 Runtime – provided by Windows / Microsoft; Microsoft licence terms.');
 lines.push('NSIS (installer) and the InetC plug-in – zlib/libpng licence (full text below and in licenses/InetC.txt).');
-lines.push('Node.js (headless\\node\\node.exe, Windows installer only) – MIT licence of Node.js; its built-in libraries (V8, OpenSSL, ICU, libuv …) keep their own licences, listed in the LICENSE file of the Node.js source release of the shipped version (headless\\node\\SOURCE.txt).');
+lines.push('Node.js (headless\\node\\node.exe, Windows installer only) – MIT licence of Node.js; its built-in libraries (V8, OpenSSL, ICU, libuv …) keep their own licences; their full texts are in the complete Node.js LICENSE of the shipped version, included below and as headless\\node\\LICENSE.txt (version in headless\\node\\SOURCE.txt).');
 lines.push('TetGen – AGPL-3.0 (rust/dragonfruit-tetgen/vendor/LICENSE; same licence text as RayCraft, see LICENSE).');
 lines.push('Components shipped with RayCraft, full texts in the next section: '
   + BUNDLED.map((b) => b.label).join('; ') + '.');
