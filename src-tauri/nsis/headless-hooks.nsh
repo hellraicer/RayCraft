@@ -512,6 +512,12 @@ Function RC_HeadlessSetAside
     ${If} ${FileExists} "${RC_HL}\MANIFEST.txt"
       CreateDirectory "$PLUGINSDIR\rcold"
       CopyFiles /SILENT /FILESONLY "${RC_HL}\MANIFEST.txt" "$PLUGINSDIR\rcold"
+      ; Without this copy the cleanup after the update cannot tell old files from new ones
+      ; (and later updates no longer can either): one more try, e.g. after a virus scanner.
+      ${IfNot} ${FileExists} "$PLUGINSDIR\rcold\MANIFEST.txt"
+        Sleep 1000
+        CopyFiles /SILENT /FILESONLY "${RC_HL}\MANIFEST.txt" "$PLUGINSDIR\rcold"
+      ${EndIf}
     ${EndIf}
   ${EndIf}
   !insertmacro RC_HL_RESTORE
@@ -550,6 +556,11 @@ Function RC_HeadlessCleanupInstall
         ; An incomplete new manifest would let files of the new version look old.
         StrCpy $R5 "${RC_HL}\MANIFEST.txt"
         Call RC_ManifestComplete
+        ${If} $R9 <> 1
+          ; One more try (a scanner may hold the freshly written file).
+          Sleep 1000
+          Call RC_ManifestComplete
+        ${EndIf}
         ${If} $R9 = 1
           StrCpy $R6 "$PLUGINSDIR\rcold\MANIFEST.txt"
           Call RC_RemoveListed

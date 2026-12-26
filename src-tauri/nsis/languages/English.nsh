@@ -28,3 +28,9 @@ LangString webview2Downloading ${LANG_ENGLISH} "Downloading WebView2 bootstrappe
 LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 failed with exit code $1"
 LangString webview2InstallSuccess ${LANG_ENGLISH} "WebView2 installed successfully"
 LangString deleteAppData ${LANG_ENGLISH} "Delete the application data"
+
+; RayCraft: preselection on the page "already installed" (thumbnail-hooks.nsh). Inserted
+; here because the template declares $ReinstallPageCheck only before this file is included.
+!ifmacrodef RC_REINSTALL_DEFAULT_FUNCTION
+  !insertmacro RC_REINSTALL_DEFAULT_FUNCTION
+!endif

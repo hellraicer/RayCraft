@@ -115,6 +115,32 @@ Var RC_LumenOwnerAtUninstall
   Pop $0
 !macroend
 
+; ── Page "already installed": preselect the recommended choice ────────────────
+; Tauri's page checks its second choice when $ReinstallPageCheck is 2 (installer.nsi,
+; PageReinstall). Only when upgrading is that choice the recommended "Do not uninstall";
+; for the same version it means "uninstall", for a downgrade it is a disabled button
+; (allowDowngrades false). So 2 is set only when the installed version is older, compared like the template
+; (same registry value, SemverCompare). Runs once in .onGUIInit, before any page.
+; The variable is declared by the template after this file, so the function body is
+; inserted from the language file (nsis/languages/English.nsh), included after it.
+!define MUI_CUSTOMFUNCTION_GUIINIT RC_ReinstallDefault
+!macro RC_REINSTALL_DEFAULT_FUNCTION
+Function RC_ReinstallDefault
+  Push $0
+  ${If} $ReinstallPageCheck == ""
+    ReadRegStr $0 SHCTX "${UNINSTKEY}" "DisplayVersion"
+    ${If} $0 != ""
+      nsis_tauri_utils::SemverCompare "${VERSION}" $0
+      Pop $0
+      ${If} $0 = 1
+        StrCpy $ReinstallPageCheck 2
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+  Pop $0
+FunctionEnd
+!macroend
+
 ; ── Headless MCP/API (folder "$INSTDIR\headless") ────────────────────────────
 ; Update/uninstall rules (manifest-only deletion, links, renaming running programs
 ; aside, rollback): headless-hooks.nsh.
