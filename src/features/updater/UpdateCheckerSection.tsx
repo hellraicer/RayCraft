@@ -11,7 +11,7 @@ import {
   Package,
   RotateCcw,
 } from 'lucide-react';
-import { RAYCRAFT_RELEASES_URL, flushSceneAutosave, hasUnsavedSceneChanges, isHeadlessRunning } from '@/features/updater/updateBridge';
+import { RAYCRAFT_RELEASES_URL, hasUnsavedSceneChanges, isHeadlessRunning, runPreInstallChecks } from '@/features/updater/updateBridge';
 import { StructuredDialogModal } from '@/components/ui/StructuredDialogModal';
 import { Button, Spinner } from '@/components/atoms';
 import { useUpdateChecker } from '@/features/updater/useUpdateChecker';
@@ -353,13 +353,11 @@ function ReadyState({
 
   const install = async () => {
     setBusy(true);
-    const unsavedBefore = hasUnsavedSceneChanges();
-    const flushed = await flushSceneAutosave();
-    // A change made while the autosave ran is not in it: look again afterwards.
-    const unsavedAfter = hasUnsavedSceneChanges();
+    // Nothing is awaited after this: the decision below uses the last look at the scene.
+    const { headlessRunning: running, flushed, unsavedBefore, unsavedAfter } = await runPreInstallChecks();
     const nowUnsaved = unsavedBefore || unsavedAfter;
     const changedDuringFlush = !unsavedBefore && unsavedAfter;
-    setHeadlessRunning(await isHeadlessRunning());
+    setHeadlessRunning(running);
     setBusy(false);
     // Unsaved work (or an unknown state) needs a fresh "yes" here; a failed
     // recovery autosave is named explicitly instead of being swallowed.

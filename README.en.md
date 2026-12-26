@@ -7,7 +7,7 @@ RayCraft is a modified version of [DragonFruit](https://github.com/Open-Resin-Al
 and is neither published nor supported by the Open Resin Alliance. Please report RayCraft questions and bugs
 only here: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** version `0.4.0-beta.2`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
+> **Beta:** version `0.4.0-beta.3`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
 > Hive infill) are covered by tests and file comparisons but have **not yet been tried in real prints**.
 > Please start with a test part.
 

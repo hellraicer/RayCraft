@@ -17,6 +17,11 @@
       "allowDowngrades": false,
       "nsis": {
         "installerHooks": "nsis/thumbnail-hooks.nsh",
+        "languages": ["English", "German"],
+        "customLanguageFiles": {
+          "English": "nsis/languages/English.nsh",
+          "German": "nsis/languages/German.nsh"
+        },
         "headerImage": "nsis/assets/header.bmp",
         "sidebarImage": "nsis/assets/sidebar.bmp"
       }

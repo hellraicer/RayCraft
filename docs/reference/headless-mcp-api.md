@@ -43,7 +43,8 @@ installed Node.js and no `npm install` are needed:
   `src-tauri/nsis/headless-hooks.nsh`: running programs are renamed to
   `<name>.rc-old<N>` before the copy (put back if the installation fails, deleted
   later); only files listed in the `MANIFEST.txt` of the installed version are
-  deleted (files a new version drops: after the copy), then empty folders;
+  deleted (files a new version drops: after the copy, only while they still have
+  the listed size and only when the new manifest was read completely), then empty folders;
   other files stay; links (junctions) are not followed. The data folder stays
   unless "delete app data" is chosen when uninstalling.
 - Built by `scripts/headless/build-headless-bundle.mjs` (esbuild, cargo

@@ -7,8 +7,10 @@
 //!     Nothing is downloaded at this point.
 //!  3. Only after the user explicitly confirms in the UI, the frontend calls
 //!     `perform_update()` → downloads, verifies the minisign signature against
-//!     the pubkey in `tauri.conf.json`, and starts the NSIS installer with its
-//!     normal UI (`installMode: basicUi`), so the user sees every step.
+//!     the pubkey in `tauri.conf.json`, and starts the NSIS installer in
+//!     `installMode: passive` (`/P /R /UPDATE`): no pages to click, but the
+//!     progress window, every question (running MCP server, locked file) and
+//!     every error stay visible; RayCraft restarts after a successful install.
 //!
 //! Feed: one fixed file `latest.json` on the `update-feed` branch of the public
 //! repo `hellraicer/RayCraft`, served by raw.githubusercontent.com. It always
@@ -634,7 +636,9 @@ mod raycraft_updater_tests {
         assert!(upd.get("dangerousInsecureTransportProtocol").is_none());
         assert!(upd.get("dangerousAcceptInvalidCerts").is_none());
         assert!(upd.get("dangerousAcceptInvalidHostnames").is_none());
-        assert_eq!(upd["windows"]["installMode"], "basicUi", "installer must show its UI");
+        // Passive keeps the progress window and the installer's questions/errors visible;
+        // "quiet" would hide them (and answer every question with its silent default).
+        assert_eq!(upd["windows"]["installMode"], "passive", "installer must stay visible, never quiet");
         let cargo = include_str!("../Cargo.toml");
         let default_line = cargo.lines().find(|l| l.starts_with("default = ")).unwrap();
         assert!(!default_line.contains("updater-test-feed"));

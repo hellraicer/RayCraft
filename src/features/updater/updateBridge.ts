@@ -214,6 +214,41 @@ export async function isHeadlessRunning(): Promise<boolean> {
   }
 }
 
+/** What the update card knows right before the installer starts. */
+export interface PreInstallCheck {
+  headlessRunning: boolean;
+  flushed: boolean;
+  unsavedBefore: boolean;
+  unsavedAfter: boolean;
+}
+
+export interface PreInstallDeps {
+  headlessRunning: () => Promise<boolean>;
+  hasUnsaved: () => boolean;
+  flush: () => Promise<boolean>;
+}
+
+/**
+ * The checks before the installer, in a fixed order: the headless probe (an IPC round
+ * trip) runs first, so nothing is awaited between the last look at unsaved changes and
+ * the start of the installer. Probed after the flush, a change made while the probe ran
+ * was neither in the autosave nor noticed.
+ */
+export async function runPreInstallChecks(
+  deps: PreInstallDeps = {
+    headlessRunning: isHeadlessRunning,
+    hasUnsaved: () => hasUnsavedSceneChanges(),
+    flush: () => flushSceneAutosave(),
+  },
+): Promise<PreInstallCheck> {
+  const headlessRunning = await deps.headlessRunning();
+  const unsavedBefore = deps.hasUnsaved();
+  const flushed = await deps.flush();
+  // A change made while the autosave ran is not in it: look again afterwards.
+  const unsavedAfter = deps.hasUnsaved();
+  return { headlessRunning, flushed, unsavedBefore, unsavedAfter };
+}
+
 // ---------------------------------------------------------------------------
 // Channel preference (kept for compatibility; one feed serves both)
 // ---------------------------------------------------------------------------

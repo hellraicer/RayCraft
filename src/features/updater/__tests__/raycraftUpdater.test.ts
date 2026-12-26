@@ -17,6 +17,7 @@ import {
   isAutoCheckEnabled,
   parseUpdaterError,
   releaseTagUrl,
+  runPreInstallChecks,
   setAutoCheckEnabled,
   STORAGE_KEY_AUTO_CHECK,
 } from '@/features/updater/updateBridge';
@@ -113,6 +114,40 @@ test('autosave before the installer reports failure instead of swallowing it', a
   assert.equal(await flushSceneAutosave({ __df_flushAutosave: async () => {} }), false);
   assert.equal(await flushSceneAutosave({ __df_flushAutosave: async () => { throw new Error('disk full'); } }), false);
   assert.equal(await flushSceneAutosave({}), false);
+});
+
+test('pre-install checks: headless probe before the flush, nothing awaited after the last look', async () => {
+  const log: string[] = [];
+  let dirty = false;
+  const deps = (opts: { changeDuringProbe?: boolean; changeDuringFlush?: boolean; flushOk?: boolean }) => ({
+    headlessRunning: async () => {
+      log.push('probe');
+      await new Promise((r) => setTimeout(r, 5));
+      if (opts.changeDuringProbe) dirty = true;
+      return true;
+    },
+    hasUnsaved: () => { log.push('look'); return dirty; },
+    flush: async () => {
+      log.push('flush');
+      await new Promise((r) => setTimeout(r, 5));
+      if (opts.changeDuringFlush) dirty = true;
+      return opts.flushOk ?? true;
+    },
+  });
+
+  const clean = await runPreInstallChecks(deps({}));
+  assert.deepEqual(log, ['probe', 'look', 'flush', 'look'], 'probe first, the final look comes last');
+  assert.deepEqual(clean, { headlessRunning: true, flushed: true, unsavedBefore: false, unsavedAfter: false });
+
+  // A change while the (slow) probe runs is seen before the flush, so the autosave has it.
+  log.length = 0; dirty = false;
+  const duringProbe = await runPreInstallChecks(deps({ changeDuringProbe: true }));
+  assert.equal(duringProbe.unsavedBefore, true);
+
+  // A change while the autosave runs is seen by the final look.
+  dirty = false;
+  const duringFlush = await runPreInstallChecks(deps({ changeDuringFlush: true, flushOk: false }));
+  assert.deepEqual([duringFlush.unsavedBefore, duringFlush.unsavedAfter, duringFlush.flushed], [false, true, false]);
 });
 
 test('a changed update is its own error class', () => {

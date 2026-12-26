@@ -9,6 +9,9 @@
 ;   - VOXL thumbnail COM DLL registration (own CLSID, restores previous handler)
 ;   - Safe .voxl/.lumen association: a previous owner (e.g. DragonFruit) gets its
 ;     association back on uninstall, also after an update re-ran the installer.
+;   - Uninstall leaves no empty ShellEx keys and no install-folder/language values behind
+;     (only RayCraft's own values, keys only when empty); saves the installer language
+;     for the uninstaller (two languages: English first = fallback, German).
 ;
 ; Note on dark mode: NSIS MUI2 does not support dark mode natively.
 ; The dark appearance in the branded regions (header/sidebar) comes from
@@ -89,6 +92,29 @@ Var RC_LumenOwnerAtUninstall
   Pop $0
 !macroend
 
+; Deletes KEY only when it holds nothing: no subkey, no named value and no default value.
+; ("DeleteRegKey /ifempty" alone checks subkeys only and would drop values.)
+!macro RC_DELETE_KEY_IF_EMPTY ROOT KEY
+  Push $0
+  Push $1
+  Push $2
+  ClearErrors
+  ReadRegStr $2 ${ROOT} "${KEY}" ""
+  ${IfNot} ${Errors}
+    StrCpy $2 "default"
+  ${EndIf}
+  EnumRegValue $0 ${ROOT} "${KEY}" 0
+  EnumRegKey $1 ${ROOT} "${KEY}" 0
+  ${If} $0 == ""
+  ${AndIf} $1 == ""
+  ${AndIf} $2 != "default"
+    DeleteRegKey /ifempty ${ROOT} "${KEY}"
+  ${EndIf}
+  Pop $2
+  Pop $1
+  Pop $0
+!macroend
+
 ; ── Headless MCP/API (folder "$INSTDIR\headless") ────────────────────────────
 ; Update/uninstall rules (manifest-only deletion, links, renaming running programs
 ; aside, rollback): headless-hooks.nsh.
@@ -151,10 +177,19 @@ Var RC_LumenOwnerAtUninstall
       Delete "$INSTDIR\${RC_OLD_THUMB_DLL}"
     ${EndIf}
   ${ElseIf} $1 != "0"
-    DetailPrint "regsvr32 raycraft_voxl_thumbnail_com.dll: $1 (old thumbnail DLL kept)"
+    ${If} $LANGUAGE == 1031
+      DetailPrint "regsvr32 raycraft_voxl_thumbnail_com.dll: $1 (alte Vorschau-DLL bleibt)"
+    ${Else}
+      DetailPrint "regsvr32 raycraft_voxl_thumbnail_com.dll: $1 (old thumbnail DLL kept)"
+    ${EndIf}
   ${EndIf}
   Pop $1
   Pop $0
+  ; The uninstaller takes its language from here (MUI_UNGETLANGUAGE); without it, two
+  ; installer languages make it ask for one. Tauri's template never saves it.
+  !ifdef MUI_LANGDLL_REGISTRY_ROOT & MUI_LANGDLL_REGISTRY_KEY & MUI_LANGDLL_REGISTRY_VALUENAME
+    WriteRegStr "${MUI_LANGDLL_REGISTRY_ROOT}" "${MUI_LANGDLL_REGISTRY_KEY}" "${MUI_LANGDLL_REGISTRY_VALUENAME}" $LANGUAGE
+  !endif
   Call RC_HeadlessCleanupInstall
   ; Notify Explorer so open windows pick up the new handler immediately
   System::Call 'shell32::SHChangeNotify(i 0x8000000, i 0, p 0, p 0)'
@@ -173,6 +208,27 @@ Var RC_LumenOwnerAtUninstall
   ; manifest lists (never other files), once RayCraft itself is gone.
   ${IfNot} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
     Call un.RC_HeadlessCleanupUninstall
+  ${EndIf}
+  ; regsvr32 /u (PREUNINSTALL) removes the handler subkey but leaves "ShellEx" behind.
+  ; Only empty keys go; a handler of another program keeps its key. Before
+  ; RC_RESTORE_OWNER, which removes the extension key only when it is empty.
+  !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "Software\Classes\.voxl\ShellEx"
+  !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "Software\Classes\.lumen\ShellEx"
+  !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "Software\Classes\SystemFileAssociations\.voxl\ShellEx"
+  !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "Software\Classes\SystemFileAssociations\.voxl"
+  !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "Software\Classes\SystemFileAssociations\.lumen\ShellEx"
+  !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "Software\Classes\SystemFileAssociations\.lumen"
+  ; Install folder and language: the template removes them only with "delete app data".
+  ; Not during an update and not while RayCraft is still there (the next install reads
+  ; the folder; it rewrites both). Only RayCraft's two values, then the keys if empty.
+  ${If} $UpdateMode <> 1
+  ${AndIfNot} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    DeleteRegValue SHCTX "${MANUPRODUCTKEY}" ""
+    DeleteRegValue HKCU "${MANUPRODUCTKEY}" "Installer Language"
+    !insertmacro RC_DELETE_KEY_IF_EMPTY SHCTX "${MANUPRODUCTKEY}"
+    !insertmacro RC_DELETE_KEY_IF_EMPTY SHCTX "${MANUKEY}"
+    !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "${MANUPRODUCTKEY}"
+    !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "${MANUKEY}"
   ${EndIf}
   !insertmacro RC_RESTORE_OWNER "voxl" "${RC_VOXL_CLASS}" $RC_VoxlOwnerAtUninstall
   !insertmacro RC_RESTORE_OWNER "lumen" "${RC_LUMEN_CLASS}" $RC_LumenOwnerAtUninstall

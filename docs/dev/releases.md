@@ -454,7 +454,8 @@ and a VC14 version at least as new as the build requires, then setup runs
 **`/q /norestart`** and rechecks the runtime. Failure or cancellation stops setup;
 exit `3010` requests a manual restart and rerun, never an automatic reboot/launch.
 Silent `/S` and passive `/P` installations must have the prerequisite provisioned
-first. Only NSIS installers are built (`bundle.targets` in
+first; `/P` (the in-app update, `installMode: passive`) shows the error and exits
+without changing RayCraft, `/S` only writes it to an attached console. Only NSIS installers are built (`bundle.targets` in
 `src-tauri/tauri.windows.conf.json`); there is no MSI (#979).
 
 There is no Microsoft installer checksum pin or update bot: Microsoft may update

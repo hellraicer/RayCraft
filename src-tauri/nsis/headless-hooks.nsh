@@ -6,7 +6,9 @@
 ;     version that installed them ("<sha256>  <size>  <relative path>"). Files of the old
 ;     version that the new one no longer ships are deleted after a successful copy; files
 ;     nobody listed (the user's own) stay. Folders are removed only when empty (RMDir
-;     without /r).
+;     without /r). A listed file goes only while it still has the listed size (else the
+;     user changed or replaced it). Old files go only when the new manifest was read to its
+;     end and lists the bundle; a manifest read that stops early counts as "listed".
 ;   - A manifest path is used only when it is relative, has no "..", ":", "/", wildcards or
 ;     empty parts, and no part of it below "headless" is a link (junction/symlink: reparse
 ;     point). A linked "headless", "bin", "node" or "printers" folder stops the installer or
@@ -22,6 +24,8 @@
 
 !define RC_HL "$INSTDIR\headless"
 !define RC_HL_ASIDE_MAX 5
+; Shipped by every version (src-tauri/src/headless_info.rs BUNDLE_FILE).
+!define RC_HL_BUNDLE "raycraft-headless.mjs"
 
 Var RC_AsideNode
 Var RC_AsideCli
@@ -207,8 +211,10 @@ Function ${UN}RC_SafeRel
   StrCpy $R9 1
 FunctionEnd
 
-; $R1 manifest line -> $R1 its path (third field) or "" (uses $R2-$R4).
+; $R1 manifest line -> $R1 its path (third field) or "", $R8 its size (second field) or ""
+; (uses $R2-$R4).
 Function ${UN}RC_LinePath
+  StrCpy $R8 ""
   ${Do}
     StrCpy $R2 $R1 1 -1
     ${If} $R2 == "$\r"
@@ -227,6 +233,9 @@ Function ${UN}RC_LinePath
       Return
     ${EndIf}
     ${If} $R4 == "  "
+      ${If} $R3 = 1
+        StrCpy $R8 $R1 $R2
+      ${EndIf}
       IntOp $R2 $R2 + 2
       StrCpy $R1 $R1 "" $R2
       IntOp $R3 $R3 + 1
@@ -240,8 +249,20 @@ Function ${UN}RC_LinePath
   ${Loop}
 FunctionEnd
 
-; $R5 manifest file, $R7 path -> $R9 1 when listed. An unreadable manifest counts as
-; "listed", so a read error never deletes a file of the new version.
+; Open file $1 -> $R9 1 when the read position is at its end. FileRead reports the end of
+; the file and a read error the same way; only the position tells them apart.
+Function ${UN}RC_AtEnd
+  FileSeek $1 0 CUR $R2
+  FileSeek $1 0 END $R3
+  StrCpy $R9 0
+  ${If} $R2 == $R3
+    StrCpy $R9 1
+  ${EndIf}
+FunctionEnd
+
+; $R5 manifest file, $R7 path -> $R9 1 when listed. An unreadable manifest, or one whose
+; reading stopped before its end, counts as "listed", so a read error never deletes a file
+; of the new version.
 Function ${UN}RC_ManifestHas
   StrCpy $R9 1
   ClearErrors
@@ -262,7 +283,39 @@ Function ${UN}RC_ManifestHas
       ${ExitDo}
     ${EndIf}
   ${Loop}
+  ${If} $R9 = 0
+    Call ${UN}RC_AtEnd
+    ${If} $R9 = 0
+      StrCpy $R9 1
+    ${Else}
+      StrCpy $R9 0
+    ${EndIf}
+  ${EndIf}
   FileClose $1
+FunctionEnd
+
+; $R7 relative path, $R8 size from the manifest -> $R9 1 when the file is absent or has
+; exactly that size. A file that differs (changed or replaced by the user) or cannot be
+; opened is not ours to delete.
+Function ${UN}RC_SizeMatches
+  StrCpy $R9 1
+  ${IfNot} ${FileExists} "${RC_HL}\$R7"
+    Return
+  ${EndIf}
+  StrCpy $R9 0
+  ${If} $R8 == ""
+    Return
+  ${EndIf}
+  ClearErrors
+  FileOpen $1 "${RC_HL}\$R7" r
+  ${If} ${Errors}
+    Return
+  ${EndIf}
+  FileSeek $1 0 END $R4
+  FileClose $1
+  ${If} $R4 == $R8
+    StrCpy $R9 1
+  ${EndIf}
 FunctionEnd
 
 ; $R7 relative path: removes its parent folders below "headless" while they are empty.
@@ -306,6 +359,9 @@ Function ${UN}RC_RemoveListed
       StrCpy $R7 $R1
       Call ${UN}RC_SafeRel
       ${If} $R9 = 1
+        Call ${UN}RC_SizeMatches
+      ${EndIf}
+      ${If} $R9 = 1
         StrCpy $R9 0
         ${If} $R5 != ""
           Call ${UN}RC_ManifestHas
@@ -338,6 +394,34 @@ FunctionEnd
 !insertmacro RC_HL_FUNCS "un."
 
 ; ── Installer ────────────────────────────────────────────────────────────────
+
+; $R5 manifest -> $R9 1 when it opens, reads to its end and lists the bundle (every
+; version ships it). Only then may it decide which old files go.
+Function RC_ManifestComplete
+  StrCpy $R9 0
+  ClearErrors
+  FileOpen $1 "$R5" r
+  ${If} ${Errors}
+    Return
+  ${EndIf}
+  StrCpy $R7 0
+  ${Do}
+    ClearErrors
+    FileRead $1 $R1
+    ${If} ${Errors}
+      ${ExitDo}
+    ${EndIf}
+    Call RC_LinePath
+    ${If} $R1 == "${RC_HL_BUNDLE}"
+      StrCpy $R7 1
+    ${EndIf}
+  ${Loop}
+  Call RC_AtEnd
+  FileClose $1
+  ${If} $R7 <> 1
+    StrCpy $R9 0
+  ${EndIf}
+FunctionEnd
 
 ; Before anything is changed: links stop the installer; a running MCP server / API is
 ; reported. Yes ends exactly our programs; No continues and leaves them running (they keep
@@ -463,9 +547,19 @@ Function RC_HeadlessCleanupInstall
     ${If} $R9 = 0
       ${If} ${FileExists} "$PLUGINSDIR\rcold\MANIFEST.txt"
       ${AndIf} ${FileExists} "${RC_HL}\MANIFEST.txt"
-        StrCpy $R6 "$PLUGINSDIR\rcold\MANIFEST.txt"
+        ; An incomplete new manifest would let files of the new version look old.
         StrCpy $R5 "${RC_HL}\MANIFEST.txt"
-        Call RC_RemoveListed
+        Call RC_ManifestComplete
+        ${If} $R9 = 1
+          StrCpy $R6 "$PLUGINSDIR\rcold\MANIFEST.txt"
+          Call RC_RemoveListed
+        ${Else}
+          ${If} $LANGUAGE == 1031
+            DetailPrint "headless\MANIFEST.txt unvollständig: alte Dateien bleiben"
+          ${Else}
+            DetailPrint "headless\MANIFEST.txt incomplete: old files kept"
+          ${EndIf}
+        ${EndIf}
       ${EndIf}
       Call RC_DeleteAside
     ${EndIf}
