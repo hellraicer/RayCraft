@@ -1,0 +1,1284 @@
+"use client";
+
+import React, { useState } from 'react';
+import { useEscapeToClose } from '@/hotkeys/useEscapeToClose';
+import { useLingui } from '@lingui/react';
+import { msg } from '@lingui/core/macro';
+import type { MessageDescriptor } from '@lingui/core';
+import { ViewTypeDropdown } from '@/components/controls/ViewTypeDropdown';
+import { SettingsModal, type SettingsTabKey } from '@/components/settings/SettingsModal';
+import { ProfileSettingsModal } from '@/components/settings/ProfileSettingsModal';
+import type { SupportMode } from '@/supports/types';
+import type { MatcapVariant, MeshShaderType } from '@/features/shaders/mesh';
+import { AlertDiamondIcon, Button } from '@/components/atoms';
+import { StructuredDialogModal } from '@/components/ui/StructuredDialogModal';
+import { ContextMenu, type ContextMenuEntry } from '@/components/ui/ContextMenu';
+import { Activity, AlertTriangle, Anchor, ChevronDown, FilePlus2, FolderInput, FolderOpen, Lock, Maximize2, Minimize2, Power, Printer, Save, SaveAll, Settings, Square, Upload, X } from 'lucide-react';
+import {
+  applyThemeCustomColors,
+  getSavedThemeCustomColors,
+  getSavedThemePreference,
+} from '@/components/settings/themeCustomizations';
+import {
+  OPEN_PROFILE_SETTINGS_MODAL_EVENT,
+  dispatchProfileSettingsModalOpenChange,
+  type ProfileSettingsTab,
+} from '@/components/settings/profileModalEvents';
+import { OPEN_SETTINGS_MODAL_EVENT } from '@/components/settings/settingsModalEvents';
+import {
+  getActivePrinterProfile,
+  getProfileStoreSnapshot,
+  getProfileStoreServerSnapshot,
+  hydrateProfilesFromStorage,
+  selectPrinterNetworkDevice,
+  subscribeToProfileStore,
+} from '@/features/profiles/profileStore';
+
+import type { View3DSettings } from '@/components/settings/view3dPreferences';
+import type { SlicingThumbnailRenderSettings } from '@/components/settings/PerformanceSettingsTab';
+import { useSceneFileInputAccept } from '@/features/plugins/pluginFileTypeExtensions';
+import { formatTopbarPrinterAriaLabel, formatTopbarPrinterTitle } from '@/components/layout/topBarMessages';
+import { WindowResizeHandles } from '@/components/layout/WindowResizeHandles';
+import { useIsLinux } from '@/hooks/usePlatform';
+
+// Dynamic imports live outside components: the React Compiler cannot lower `import()`.
+const loadWindow = () => import('@tauri-apps/api/window');
+
+interface TopBarProps {
+  meshColor: string;
+  onMeshColorChange: (color: string) => void;
+  /** The type the Mesh tab in Settings is configuring. */
+  configuredShaderType: MeshShaderType;
+  onConfiguredShaderTypeChange: (shaderType: MeshShaderType) => void;
+  matcapVariant: MatcapVariant;
+  onMatcapVariantChange: (variant: MatcapVariant) => void;
+  flatUseVertexColors: boolean;
+  onFlatUseVertexColorsChange: (value: boolean) => void;
+  ambientIntensity: number;
+  onAmbientIntensityChange: (value: number) => void;
+  directionalIntensity: number;
+  onDirectionalIntensityChange: (value: number) => void;
+  materialRoughness: number;
+  /** Multiplier on the baked occlusion's strength; 0 means the bake is off. */
+  bakedAoIntensity: number;
+  onMaterialRoughnessChange: (value: number) => void;
+  onBakedAoIntensityChange: (value: number) => void;
+  xrayOpacity: number;
+  onXrayOpacityChange: (value: number) => void;
+  heatmapMinAngle: number;
+  onHeatmapMinAngleChange: (value: number) => void;
+  heatmapMaxAngle: number;
+  onHeatmapMaxAngleChange: (value: number) => void;
+  hoverTintStrength: number;
+  onHoverTintStrengthChange: (value: number) => void;
+  selectedTintStrength: number;
+  onSelectedTintStrengthChange: (value: number) => void;
+  view3dSettings: View3DSettings;
+  onView3dSettingsChange: (settings: View3DSettings) => void;
+  slicingThumbnailRenderSettings: SlicingThumbnailRenderSettings;
+  onSlicingThumbnailRenderSettingsChange: (settings: SlicingThumbnailRenderSettings) => void;
+  // New: global application mode (prepare vs support)
+  mode: SupportMode;
+  onModeChange: (mode: SupportMode) => void;
+  hasModels: boolean;
+  hasPrintingData: boolean;
+  /** The persisted view mode: what the camera dropdown shows and the viewport renders. */
+  viewType: MeshShaderType;
+  onViewTypeChange: (value: MeshShaderType) => void;
+  /** True while the Overhangs view mode is active, so the quick toggle can show it. */
+  overhangViewActive: boolean;
+  onOverhangViewChange: (value: boolean) => void;
+  heatmapColors: string[];
+  onHeatmapColorChange: (index: number, color: string) => void;
+  isSlicingBusy?: boolean;
+  onNewScene?: () => void;
+  onSaveScene?: () => void;
+  onSaveSceneAs?: () => void;
+  onOpenScene?: () => void;
+  onLoadMeshChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onImportSceneChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onCloseProgram?: () => void;
+  showMonitorButton?: boolean;
+  monitorButtonActive?: boolean;
+  monitorButtonPaused?: boolean;
+  monitorButtonOffline?: boolean;
+  printerReachabilityByDeviceId?: Record<string, boolean | null>;
+  onOpenMonitor?: () => void;
+  warnBeforeProfileSettingsOpen?: boolean;
+  /** During first-run onboarding, hide the workflow-mode steps and the
+   *  scene/view controls so the app bar reads as minimal chrome. */
+  hideWorkflowControls?: boolean;
+}
+
+type Translate = (descriptor: MessageDescriptor) => string;
+
+// Interpolating messages live at module level so React Compiler cannot rename their
+// placeholders (see AGENTS.md).
+function formatPrinterProfileTitle(translate: Translate, activePrinterProfile: { name: string }): string {
+  return translate(msg`Printer profile: ${activePrinterProfile.name}`);
+}
+
+function formatPrinterProfileAriaLabel(translate: Translate, activePrinterProfile: { name: string }): string {
+  return translate(msg`Printer profile ${activePrinterProfile.name}`);
+}
+
+export function TopBar({
+  meshColor,
+  onMeshColorChange,
+  configuredShaderType,
+  onConfiguredShaderTypeChange,
+  matcapVariant,
+  onMatcapVariantChange,
+  flatUseVertexColors,
+  onFlatUseVertexColorsChange,
+  ambientIntensity,
+  onAmbientIntensityChange,
+  directionalIntensity,
+  onDirectionalIntensityChange,
+  materialRoughness,
+  bakedAoIntensity,
+  onBakedAoIntensityChange,
+  onMaterialRoughnessChange,
+  xrayOpacity,
+  onXrayOpacityChange,
+  heatmapMinAngle,
+  onHeatmapMinAngleChange,
+  heatmapMaxAngle,
+  onHeatmapMaxAngleChange,
+  hoverTintStrength,
+  onHoverTintStrengthChange,
+  selectedTintStrength,
+  onSelectedTintStrengthChange,
+  view3dSettings,
+  onView3dSettingsChange,
+  slicingThumbnailRenderSettings,
+  onSlicingThumbnailRenderSettingsChange,
+  mode,
+  onModeChange,
+  hasModels,
+  hasPrintingData,
+  viewType,
+  onViewTypeChange,
+  overhangViewActive,
+  onOverhangViewChange,
+  heatmapColors,
+  onHeatmapColorChange,
+  isSlicingBusy = false,
+  onLoadMeshChange,
+  onImportSceneChange,
+  onNewScene,
+  onSaveScene,
+  onSaveSceneAs,
+  onOpenScene,
+  onCloseProgram,
+  showMonitorButton = false,
+  monitorButtonActive = false,
+  monitorButtonPaused = false,
+  monitorButtonOffline = false,
+  printerReachabilityByDeviceId,
+  onOpenMonitor,
+  warnBeforeProfileSettingsOpen = false,
+  hideWorkflowControls = false,
+}: TopBarProps) {
+  const { _ } = useLingui();
+  const sceneFileAccept = useSceneFileInputAccept();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabKey>('general');
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [profileModalTab, setProfileModalTab] = useState<'printer' | 'material'>('printer');
+  const [profileModalOpenPrinterLibraryToken, setProfileModalOpenPrinterLibraryToken] = useState(0);
+  const [profileModalOpenNetworkSettingsToken, setProfileModalOpenNetworkSettingsToken] = useState(0);
+  const [profileModalOpenMaterialAntiAliasingToken, setProfileModalOpenMaterialAntiAliasingToken] = useState(0);
+  const [showProfileChangeWarning, setShowProfileChangeWarning] = useState(false);
+  useEscapeToClose(showProfileChangeWarning, () => setShowProfileChangeWarning(false));
+  const [isDesktopWindow, setIsDesktopWindow] = useState(false);
+  const [isDesktopWindowMaximized, setIsDesktopWindowMaximized] = useState(false);
+  const isLinux = useIsLinux();
+  const [isLightTheme, setIsLightTheme] = useState(() => {
+    if (typeof document === 'undefined') return false;
+    const attr = document.documentElement.getAttribute('data-theme');
+    if (attr === 'light') return true;
+    if (attr === 'dark') return false;
+    return window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false;
+  });
+  // Key of the thumbnail that failed to load; a new profile or image retries.
+  const [failedPrinterThumbnailKey, setFailedPrinterThumbnailKey] = useState<string | null>(null);
+  const topbarActionsDisabled = isSlicingBusy;
+  const [isAppMenuOpen, setIsAppMenuOpen] = useState(false);
+  const [appMenuPosition, setAppMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const [isPrinterQuickMenuOpen, setIsPrinterQuickMenuOpen] = useState(false);
+  const [printerQuickMenuPosition, setPrinterQuickMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const appMenuButtonRef = React.useRef<HTMLButtonElement | null>(null);
+  const printerQuickMenuButtonRef = React.useRef<HTMLButtonElement | null>(null);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const savedTheme = getSavedThemePreference();
+    if (savedTheme === 'dark' || savedTheme === 'light') {
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+
+    applyThemeCustomColors(getSavedThemeCustomColors());
+
+    const updateLightTheme = () => {
+      const attr = document.documentElement.getAttribute('data-theme');
+      if (attr === 'light') { setIsLightTheme(true); return; }
+      if (attr === 'dark') { setIsLightTheme(false); return; }
+      setIsLightTheme(window.matchMedia?.('(prefers-color-scheme: light)').matches ?? false);
+    };
+    const themeObserver = new MutationObserver(updateLightTheme);
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const mq = window.matchMedia?.('(prefers-color-scheme: light)');
+    mq?.addEventListener('change', updateLightTheme);
+    return () => { themeObserver.disconnect(); mq?.removeEventListener('change', updateLightTheme); };
+  }, []);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    let cancelled = false;
+    let unlistenResized: (() => void) | undefined;
+
+    const hydrateDesktopWindowState = async () => {
+      const isLikelyDesktopRuntime =
+        window.location.protocol === 'tauri:'
+        || window.location.protocol === 'file:'
+        || window.location.hostname === 'tauri.localhost'
+        || typeof (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ !== 'undefined';
+
+      if (!isLikelyDesktopRuntime) {
+        if (!cancelled) {
+          setIsDesktopWindow(false);
+        }
+        return;
+      }
+
+      try {
+        const { getCurrentWindow } = await loadWindow();
+        const currentWindow = getCurrentWindow();
+        const maximized = await currentWindow.isMaximized();
+        if (!cancelled) {
+          setIsDesktopWindow(true);
+          setIsDesktopWindowMaximized(maximized);
+        }
+        // The window manager can maximize or restore the window too (double-click
+        // on the title, Super+Up), so follow every resize, not only our button.
+        try {
+          const off = await currentWindow.onResized(() => {
+            void currentWindow.isMaximized().then((value) => {
+              if (!cancelled) setIsDesktopWindowMaximized(value);
+            }, () => {});
+          });
+          if (cancelled) off();
+          else unlistenResized = off;
+        } catch {
+          // Without resize events the maximize button still keeps the state.
+        }
+      } catch {
+        if (!cancelled) {
+          setIsDesktopWindow(false);
+        }
+      }
+    };
+
+    void hydrateDesktopWindowState();
+
+    return () => {
+      cancelled = true;
+      unlistenResized?.();
+    };
+  }, []);
+
+  const handleDesktopWindowMinimize = React.useCallback(async () => {
+    try {
+      const { getCurrentWindow } = await loadWindow();
+      await getCurrentWindow().minimize();
+    } catch {
+      // no-op in web runtime or restricted capability mode
+    }
+  }, []);
+
+  const handleDesktopWindowToggleMaximize = React.useCallback(async () => {
+    try {
+      const { getCurrentWindow } = await loadWindow();
+      const currentWindow = getCurrentWindow();
+      await currentWindow.toggleMaximize();
+      const maximized = await currentWindow.isMaximized();
+      setIsDesktopWindowMaximized(maximized);
+    } catch {
+      // no-op in web runtime or restricted capability mode
+    }
+  }, []);
+
+  const handleDesktopWindowClose = React.useCallback(async () => {
+    try {
+      const { getCurrentWindow } = await loadWindow();
+      await getCurrentWindow().close();
+    } catch {
+      // no-op in web runtime or restricted capability mode
+    }
+  }, []);
+
+  const handleCloseProgram = React.useCallback(async () => {
+    if (onCloseProgram) {
+      onCloseProgram();
+      return;
+    }
+    await handleDesktopWindowClose();
+  }, [handleDesktopWindowClose, onCloseProgram]);
+
+  const openAppMenu = React.useCallback(() => {
+    const button = appMenuButtonRef.current;
+    if (!button) return;
+
+    const rect = button.getBoundingClientRect();
+    setAppMenuPosition({ x: rect.left, y: rect.bottom + 6 });
+    setIsAppMenuOpen(true);
+  }, []);
+
+  const closeAppMenu = React.useCallback(() => {
+    setIsAppMenuOpen(false);
+  }, []);
+
+  const openPrinterQuickMenu = React.useCallback(() => {
+    const button = printerQuickMenuButtonRef.current;
+    if (!button) return;
+
+    const rect = button.getBoundingClientRect();
+    setPrinterQuickMenuPosition({ x: rect.left, y: rect.bottom + 6 });
+    setIsPrinterQuickMenuOpen(true);
+  }, []);
+
+  const closePrinterQuickMenu = React.useCallback(() => {
+    setIsPrinterQuickMenuOpen(false);
+  }, []);
+
+  React.useEffect(() => {
+    if (!isPrinterQuickMenuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+
+      const quickMenuNode = document.querySelector('[data-printer-quick-menu="true"]');
+      const quickMenuButtonNode = printerQuickMenuButtonRef.current;
+
+      if (quickMenuNode?.contains(target)) return;
+      if (quickMenuButtonNode?.contains(target)) return;
+      closePrinterQuickMenu();
+    };
+
+    const handleEscape = (event: CustomEvent) => {
+      if (event.detail.key === 'Escape') {
+        closePrinterQuickMenu();
+      }
+    };
+
+    window.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('app-hotkey-keydown', handleEscape as EventListener);
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('app-hotkey-keydown', handleEscape as EventListener);
+    };
+  }, [closePrinterQuickMenu, isPrinterQuickMenuOpen]);
+
+  const handleTopBarPointerDown = React.useCallback(async (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!isDesktopWindow) return;
+    if (event.button !== 0) return;
+
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+    const topbarRoot = event.currentTarget;
+    const topbarRect = topbarRoot.getBoundingClientRect();
+
+    // Guardrail: only allow drag starts from the visible topbar strip itself.
+    // This prevents nested modals/menus rendered under TopBar from dragging the app window.
+    if (
+      event.clientX < topbarRect.left
+      || event.clientX > topbarRect.right
+      || event.clientY < topbarRect.top
+      || event.clientY > topbarRect.bottom
+    ) {
+      return;
+    }
+
+    const interactiveSelector = [
+      'button',
+      'a',
+      'input',
+      'select',
+      '[role="button"]',
+      // The desktop window drag keeps its own opt-out. `data-no-drag` belongs to
+      // the floating panel stack (see FloatingPanelStack.isDragBlockedByTarget);
+      // the two are not interchangeable.
+      '[data-no-window-drag="true"]',
+    ].join(',');
+
+    let node: HTMLElement | null = target;
+    while (node && node !== topbarRoot) {
+      if (node.matches(interactiveSelector)) return;
+      node = node.parentElement;
+    }
+
+    // Linux: the window manager never sees clicks on this custom titlebar, so double-click maximizes here.
+    if (isLinux && event.detail === 2) {
+      void handleDesktopWindowToggleMaximize();
+      return;
+    }
+
+    try {
+      const { getCurrentWindow } = await loadWindow();
+      await getCurrentWindow().startDragging();
+    } catch {
+      // no-op if not available in current runtime/capability
+    }
+  }, [handleDesktopWindowToggleMaximize, isDesktopWindow, isLinux]);
+
+  React.useEffect(() => {
+    hydrateProfilesFromStorage();
+  }, []);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleOpenProfileModal = (event: Event) => {
+      const customEvent = event as CustomEvent<{ tab?: ProfileSettingsTab; openPrinterLibrary?: boolean; openNetworkSettings?: boolean; openMaterialAntiAliasing?: boolean }>;
+      const requestedTab = customEvent.detail?.tab;
+      const shouldOpenPrinterLibrary = customEvent.detail?.openPrinterLibrary === true;
+      const shouldOpenNetworkSettings = customEvent.detail?.openNetworkSettings === true;
+      const shouldOpenMaterialAntiAliasing = customEvent.detail?.openMaterialAntiAliasing === true;
+      if (requestedTab === 'printer' || requestedTab === 'material') {
+        setProfileModalTab(requestedTab);
+      } else {
+        setProfileModalTab('printer');
+      }
+
+      if (shouldOpenPrinterLibrary) {
+        setProfileModalOpenPrinterLibraryToken((prev) => prev + 1);
+      }
+
+      if (shouldOpenNetworkSettings) {
+        setProfileModalOpenNetworkSettingsToken((prev) => prev + 1);
+      }
+
+      if (shouldOpenMaterialAntiAliasing) {
+        setProfileModalOpenMaterialAntiAliasingToken((prev) => prev + 1);
+      }
+
+      setIsProfileModalOpen(true);
+      dispatchProfileSettingsModalOpenChange(true);
+    };
+
+    window.addEventListener(OPEN_PROFILE_SETTINGS_MODAL_EVENT, handleOpenProfileModal as EventListener);
+    return () => {
+      window.removeEventListener(OPEN_PROFILE_SETTINGS_MODAL_EVENT, handleOpenProfileModal as EventListener);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleOpenSettings = (e: Event) => {
+      const detail = (e as CustomEvent).detail as { tab?: string } | undefined;
+      const tab = detail?.tab as SettingsTabKey | undefined;
+      if (tab && ['general', 'camera', 'workspaces', 'multiPlate', 'mesh', 'performance', 'spacemouse', 'ui', 'hotkeys', 'plugins', 'experiments', 'sceneAutosave', 'backups', 'uvtools', 'logging', 'updates', 'about'].includes(tab)) {
+        setSettingsInitialTab(tab as SettingsTabKey);
+      } else {
+        setSettingsInitialTab('general');
+      }
+      setIsSettingsOpen(true);
+    };
+
+    window.addEventListener(OPEN_SETTINGS_MODAL_EVENT, handleOpenSettings as EventListener);
+    return () => {
+      window.removeEventListener(OPEN_SETTINGS_MODAL_EVENT, handleOpenSettings as EventListener);
+    };
+  }, []);
+
+  const profileState = React.useSyncExternalStore(subscribeToProfileStore, getProfileStoreSnapshot, getProfileStoreServerSnapshot);
+  const activePrinterProfile = React.useMemo(() => getActivePrinterProfile(profileState), [profileState]);
+
+
+  const printerThumbnailKey = `${activePrinterProfile?.id ?? ''}|${activePrinterProfile?.imageDataUrl ?? ''}`;
+  const printerThumbnailFailed = failedPrinterThumbnailKey === printerThumbnailKey;
+  const markPrinterThumbnailFailed = () => setFailedPrinterThumbnailKey(printerThumbnailKey);
+  const activePrinterThumbnailSrc = printerThumbnailFailed ? undefined : activePrinterProfile?.imageDataUrl;
+  const topbarFleetPrinterName = React.useMemo(() => {
+    const fleet = activePrinterProfile?.networkFleet ?? [];
+    if (fleet.length === 0) return null;
+
+    const preferred = fleet.find((device) => device.id === activePrinterProfile?.activeNetworkDeviceId)
+      ?? fleet.find((device) => device.connected)
+      ?? fleet[0]
+      ?? null;
+    if (!preferred) return null;
+
+    return preferred.displayName || preferred.hostName || preferred.ipAddress || null;
+  }, [activePrinterProfile?.activeNetworkDeviceId, activePrinterProfile?.networkFleet]);
+  const topbarUsesFleetLabelOrder = React.useMemo(() => {
+    return (activePrinterProfile?.networkFleet?.length ?? 0) > 1;
+  }, [activePrinterProfile?.networkFleet]);
+  const topbarPrinterLabelTop = React.useMemo(() => {
+    if (topbarUsesFleetLabelOrder) {
+      return activePrinterProfile?.name ?? _(msg`Select profile`);
+    }
+    return _(msg({ message: 'Printer', comment: 'Static field-label shown above the printer name in the topbar badge (like "Printer: <name>"), not an instruction. Only shown when a profile has a single printer, so there is no fleet to pick from.' }));
+  }, [_, activePrinterProfile?.name, topbarUsesFleetLabelOrder]);
+  const topbarPrinterLabelBottom = React.useMemo(() => {
+    if (topbarUsesFleetLabelOrder) {
+      return topbarFleetPrinterName ?? _(msg`No active printer`);
+    }
+    return activePrinterProfile?.name ?? _(msg`Select printer`);
+  }, [_, activePrinterProfile?.name, topbarFleetPrinterName, topbarUsesFleetLabelOrder]);
+  const topbarPrinterButtonTitle = React.useMemo(() => {
+    if (topbarUsesFleetLabelOrder) {
+      const profileName = activePrinterProfile?.name ?? _(msg`Select profile`);
+      const printerName = topbarFleetPrinterName ?? _(msg`No active printer`);
+      return formatTopbarPrinterTitle(profileName, printerName, _);
+    }
+    return activePrinterProfile ? formatPrinterProfileTitle(_, activePrinterProfile) : _(msg`Select printer profile`);
+  }, [_, activePrinterProfile, topbarFleetPrinterName, topbarUsesFleetLabelOrder]);
+  const topbarPrinterButtonAriaLabel = React.useMemo(() => {
+    if (topbarUsesFleetLabelOrder) {
+      const profileName = activePrinterProfile?.name ?? _(msg`Select profile`);
+      const printerName = topbarFleetPrinterName ?? _(msg`No active printer`);
+      return formatTopbarPrinterAriaLabel(profileName, printerName, _);
+    }
+    return activePrinterProfile ? formatPrinterProfileAriaLabel(_, activePrinterProfile) : _(msg`Select printer profile`);
+  }, [_, activePrinterProfile, topbarFleetPrinterName, topbarUsesFleetLabelOrder]);
+  const monitorButtonAnimationClass = monitorButtonPaused
+    ? 'ui-topbar-monitor-paused'
+    : (monitorButtonActive ? 'ui-topbar-monitor-active' : '');
+  const monitorButtonLabel = monitorButtonOffline ? _(msg`Offline`) : _(msg({ message: 'Monitor', comment: 'Topbar button that opens the live print-progress monitoring view for the active printer. Refers to the monitoring feature, not a display screen.' }));
+  const monitorButtonTone = monitorButtonOffline
+    ? '#f87171'
+    : 'var(--text-strong)';
+
+  const openProfileSettings = React.useCallback((tab: 'printer' | 'material' = 'printer') => {
+    setProfileModalTab(tab);
+    setIsProfileModalOpen(true);
+    dispatchProfileSettingsModalOpenChange(true);
+  }, []);
+
+  const requestOpenProfileSettings = React.useCallback((tab: 'printer' | 'material' = 'printer') => {
+    if (topbarActionsDisabled) return;
+    if (warnBeforeProfileSettingsOpen) {
+      setProfileModalTab(tab);
+      setShowProfileChangeWarning(true);
+      return;
+    }
+    openProfileSettings(tab);
+  }, [openProfileSettings, topbarActionsDisabled, warnBeforeProfileSettingsOpen]);
+
+  const topbarFleetUnits = React.useMemo(() => {
+    const fleet = activePrinterProfile?.networkFleet ?? [];
+    return fleet.filter((device) => (device.ipAddress || '').trim().length > 0);
+  }, [activePrinterProfile?.networkFleet]);
+  const hasTopbarFleetUnits = topbarFleetUnits.length > 1;
+
+  const handleOpenPrinterManagerFromQuickMenu = React.useCallback(() => {
+    closePrinterQuickMenu();
+    requestOpenProfileSettings('printer');
+  }, [closePrinterQuickMenu, requestOpenProfileSettings]);
+
+  const activePrinterProfileId = activePrinterProfile?.id;
+  const handleSelectFleetUnitFromQuickMenu = React.useCallback((deviceId: string) => {
+    if (!activePrinterProfileId) return;
+    selectPrinterNetworkDevice(activePrinterProfileId, deviceId);
+    closePrinterQuickMenu();
+  }, [activePrinterProfileId, closePrinterQuickMenu]);
+
+  const stepsContainerRef = React.useRef<HTMLDivElement>(null);
+  const [hideBadges, setHideBadges] = React.useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth < 800;
+  });
+  // The view mode trigger shows the selected shader's name when the bar has room
+  // and falls back to its icon when it does not. Its own width feeds the
+  // measurement it is based on, so the thresholds are asymmetric: appearing
+  // needs more room than staying does.
+  const [showViewModeLabel, setShowViewModeLabel] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = stepsContainerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const gapPx = 4;
+      const perButton = (entry.contentRect.width - 3 * gapPx) / 4;
+      setHideBadges(perButton < 120);
+      setShowViewModeLabel((previous) => (previous ? perButton >= 130 : perButton >= 155));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+    // The steps container is unmounted while the workflow controls are hidden
+    // (onboarding), so re-observe it when they come back to avoid measuring a
+    // detached node (which pinned the icons hidden).
+  }, [hideWorkflowControls]);
+
+  const steps: Array<{
+    mode: SupportMode;
+    label: string;
+    step: number;
+    icon: React.ReactNode;
+    hint: string;
+    locked: boolean;
+  }> = [
+    {
+      mode: 'prepare',
+      label: _(msg`Prepare`),
+      step: 1,
+      icon: <FolderOpen className="h-3 w-3" strokeWidth={2.5} />,
+      hint: _(msg`Arrange model and transforms`),
+      locked: false,
+    },
+    {
+      mode: 'support',
+      label: _(msg`Support`),
+      step: 2,
+      icon: <Anchor className="h-3 w-3" strokeWidth={2.5} />,
+      hint: _(msg`Build and tune supports`),
+      locked: !hasModels,
+    },
+    {
+      mode: 'export',
+      label: _(msg`Export`),
+      step: 3,
+      icon: <Upload className="h-3 w-3" strokeWidth={2.5} />,
+      hint: _(msg`Finalize and export output`),
+      locked: !hasModels,
+    },
+    {
+      mode: 'printing',
+      label: _(msg`Printing`),
+      step: 4,
+      icon: <Printer className="h-3 w-3" strokeWidth={2.5} />,
+      hint: _(msg`Inspect sliced layers before printing`),
+      locked: !hasModels || !hasPrintingData,
+    },
+  ];
+
+  // Same rows the DragonFruit dropdown has always offered; placement, grouping
+  // rules and dismissal belong to ContextMenu.
+  const appMenuEntries: ContextMenuEntry[] = [
+    {
+      id: 'new-scene',
+      label: _(msg`New scene`),
+      icon: FilePlus2,
+      disabled: topbarActionsDisabled || !onNewScene || !hasModels,
+    },
+    {
+      id: 'save-scene',
+      label: _(msg`Save scene`),
+      icon: Save,
+      disabled: topbarActionsDisabled || !onSaveScene,
+      startsGroup: true,
+    },
+    {
+      id: 'save-scene-as',
+      label: _(msg`Save scene as…`),
+      icon: SaveAll,
+      disabled: topbarActionsDisabled || !onSaveSceneAs,
+    },
+    {
+      id: 'open-scene',
+      label: _(msg`Open scene…`),
+      icon: FolderOpen,
+      disabled: topbarActionsDisabled || !onOpenScene,
+    },
+    {
+      id: 'import-mesh',
+      label: _(msg`Import mesh…`),
+      icon: Upload,
+      disabled: topbarActionsDisabled || !onLoadMeshChange,
+      startsGroup: true,
+    },
+    {
+      id: 'import-scene',
+      label: _(msg`Import scene…`),
+      icon: FolderInput,
+      disabled: topbarActionsDisabled || !onImportSceneChange,
+    },
+    {
+      id: 'close-program',
+      label: _(msg`Close program`),
+      icon: Power,
+      startsGroup: true,
+    },
+  ];
+
+  const handleAppMenuSelect = (id: string) => {
+    switch (id) {
+      case 'new-scene':
+        onNewScene?.();
+        break;
+      case 'save-scene':
+        onSaveScene?.();
+        break;
+      case 'save-scene-as':
+        onSaveSceneAs?.();
+        break;
+      case 'open-scene':
+        onOpenScene?.();
+        break;
+      case 'import-mesh':
+        if (typeof document === 'undefined') break;
+        (document.getElementById('topbar-mesh-input') as HTMLInputElement | null)?.click();
+        break;
+      case 'import-scene':
+        if (typeof document === 'undefined') break;
+        (document.getElementById('topbar-scene-input') as HTMLInputElement | null)?.click();
+        break;
+      case 'close-program':
+        void handleCloseProgram();
+        break;
+      default:
+        break;
+    }
+  };
+
+  return (
+    <>
+      {isDesktopWindow && isLinux && !isDesktopWindowMaximized && <WindowResizeHandles />}
+      <div className={`ui-topbar-blur ${hideWorkflowControls ? 'ui-topbar-blur-transparent' : ''}`} aria-hidden="true" />
+      <div
+        className={`ui-topbar fixed top-0 left-0 right-0 z-50 flex items-center relative ${hideWorkflowControls ? 'justify-between ui-topbar-transparent' : ''}`}
+        onMouseDownCapture={handleTopBarPointerDown}
+      >
+      <div
+        className={`flex flex-1 max-w-[430px] items-center gap-2.5 pl-0 pr-4 py-1.5 transition-opacity ${topbarActionsDisabled ? 'opacity-45 pointer-events-none' : ''}`}
+        data-no-window-drag="false"
+        aria-disabled={topbarActionsDisabled}
+      >
+        <button
+          ref={appMenuButtonRef}
+          type="button"
+          disabled={topbarActionsDisabled}
+          onClick={() => {
+            if (isAppMenuOpen) {
+              closeAppMenu();
+            } else {
+              openAppMenu();
+            }
+          }}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-md transition-colors"
+          style={{
+            background: isAppMenuOpen
+              ? 'color-mix(in srgb, var(--accent), transparent 80%)'
+              : 'transparent',
+          }}
+          title={_(msg({ message: 'DragonFruit menu', comment: '"DragonFruit" is the product name and should stay untranslated/unchanged; only "menu" needs translating.' }))}
+          aria-label={_(msg({ message: 'Open DragonFruit menu', comment: '"DragonFruit" is the product name and should stay untranslated/unchanged.' }))}
+          data-no-window-drag="true"
+        >
+          <img
+            src="/dragonfruit_assets/branding/simple_icon.svg"
+            // i18n-ignore: product name
+            alt="DragonFruit"
+            className="h-7 w-7 object-contain"
+            draggable={false}
+            style={isLightTheme ? { filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.35))' } : undefined}
+          />
+        </button>
+
+        {!hideWorkflowControls && (
+        <>
+        <div
+          className="h-6 w-px mx-0.5 shrink-0"
+          style={{ background: 'color-mix(in srgb, var(--border-subtle), transparent 24%)' }}
+          aria-hidden="true"
+        />
+
+        <button
+          ref={printerQuickMenuButtonRef}
+          type="button"
+          disabled={topbarActionsDisabled}
+          onClick={() => {
+            if (hasTopbarFleetUnits) {
+              if (isPrinterQuickMenuOpen) {
+                closePrinterQuickMenu();
+              } else {
+                openPrinterQuickMenu();
+              }
+              return;
+            }
+            requestOpenProfileSettings('printer');
+          }}
+          className="group inline-flex h-10 max-w-[300px] items-center gap-2 rounded-md px-2 transition-colors"
+          style={{
+            background: 'transparent',
+          }}
+          title={topbarPrinterButtonTitle}
+          aria-label={topbarPrinterButtonAriaLabel}
+          data-no-window-drag="true"
+        >
+          <div className="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-sm shrink-0" style={{ background: 'color-mix(in srgb, var(--surface-1), transparent 6%)', ...(hideBadges ? { display: 'none' } : {}) }}>
+            {activePrinterThumbnailSrc ? (
+              <img
+                src={activePrinterThumbnailSrc}
+                alt={activePrinterProfile?.name ?? _(msg`Selected printer`)}
+                className="h-full w-full object-contain"
+                draggable={false}
+                onError={markPrinterThumbnailFailed}
+              />
+            ) : (
+              <Printer className="h-4 w-4" style={{ color: 'var(--text-muted)' }} />
+            )}
+          </div>
+          <span className="min-w-0 flex flex-col items-start leading-none gap-[2px]">
+            <span
+              className={topbarUsesFleetLabelOrder
+                ? 'truncate text-[11px] tracking-[0.01em]'
+                : 'text-[11px] uppercase tracking-[0.11em]'}
+              style={{ color: 'var(--text-muted)' }}
+              title={topbarPrinterLabelTop}
+            >
+              {topbarPrinterLabelTop}
+            </span>
+            <span className="truncate text-[12px] font-semibold" style={{ color: 'var(--text-strong)' }}>
+              {topbarPrinterLabelBottom}
+            </span>
+          </span>
+          <ChevronDown className={`h-3.5 w-3.5 ml-auto shrink-0 transition-transform ${isPrinterQuickMenuOpen ? 'rotate-180' : ''}`} style={{ color: 'color-mix(in srgb, var(--text-muted), white 8%)' }} />
+        </button>
+        </>
+        )}
+
+        {showMonitorButton && (
+          <button
+            type="button"
+            disabled={topbarActionsDisabled || !onOpenMonitor}
+            onClick={() => onOpenMonitor?.()}
+            className="group inline-flex h-10 items-center gap-1.5 rounded-md px-2 transition-colors"
+            style={{
+              background: 'transparent',
+              color: monitorButtonTone,
+            }}
+            title={monitorButtonOffline ? _(msg`Selected printer is offline`) : _(msg`Open printer monitor`)}
+            aria-label={monitorButtonOffline ? _(msg`Selected printer is offline`) : _(msg`Open printer monitor`)}
+            data-no-window-drag="true"
+          >
+            <Activity
+              className={`h-3.5 w-3.5 ${monitorButtonAnimationClass}`}
+              style={{ color: monitorButtonTone }}
+            />
+            <span
+              className={`text-[11px] font-semibold ${monitorButtonAnimationClass}`}
+              style={{ color: monitorButtonTone }}
+            >
+              {monitorButtonLabel}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {isAppMenuOpen && appMenuPosition && (
+        <ContextMenu
+          position={appMenuPosition}
+          entries={appMenuEntries}
+          onSelect={handleAppMenuSelect}
+          onClose={closeAppMenu}
+          dismissIgnoreRef={appMenuButtonRef}
+          // i18n-ignore: product name
+          title="DragonFruit"
+          ariaLabel={_(msg({ message: 'DragonFruit app menu', comment: '"DragonFruit" is the product name and should stay untranslated/unchanged.' }))}
+        />
+      )}
+
+      <input
+        id="topbar-mesh-input"
+        type="file"
+        accept=".stl,.obj,.3mf,.zip"
+        multiple
+        onChange={onLoadMeshChange}
+        className="hidden"
+      />
+      <input
+        id="topbar-scene-input"
+        type="file"
+        accept={sceneFileAccept}
+        onChange={onImportSceneChange}
+        className="hidden"
+      />
+
+      {isPrinterQuickMenuOpen && printerQuickMenuPosition && hasTopbarFleetUnits && activePrinterProfile && (
+        <div
+          data-printer-quick-menu="true"
+          className="fixed z-[121] w-[280px] rounded-lg border p-1.5 shadow-xl backdrop-blur-sm"
+          style={{
+            left: printerQuickMenuPosition.x,
+            top: printerQuickMenuPosition.y,
+            borderColor: 'var(--border-subtle)',
+            background: 'color-mix(in srgb, var(--surface-0), #000 10%)',
+          }}
+          role="menu"
+          aria-label={_(msg({ message: 'Fleet quick switch', comment: '"Fleet" means the set of physical network printers discovered under the current printer profile, not a literal fleet of vehicles.' }))}
+        >
+          <div className="mb-1 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+            {_(msg({ message: 'Fleet units', comment: 'Section heading above the list of network printers belonging to the current profile. "Units" = individual printers.' }))}
+          </div>
+
+          <div className="max-h-[260px] overflow-y-auto custom-scrollbar space-y-0.5">
+            {topbarFleetUnits.map((device) => {
+              const active = device.id === activePrinterProfile.activeNetworkDeviceId;
+              const deviceName = device.displayName || device.hostName || device.ipAddress || _(msg({ message: `Printer ${device.id}`, comment: 'Fallback shown only when a network printer has no display name, host name, or IP address yet. {0} is an internal device identifier, not a human-friendly value.' }));
+              const isOffline = printerReachabilityByDeviceId?.[device.id] === false;
+              return (
+                <button
+                  key={device.id}
+                  type="button"
+                  onClick={() => {
+                    if (isOffline) return;
+                    handleSelectFleetUnitFromQuickMenu(device.id);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-[12px] transition-colors"
+                  style={isOffline
+                    ? {
+                      borderColor: 'color-mix(in srgb, var(--border-subtle), black 18%)',
+                      background: 'color-mix(in srgb, var(--surface-1), black 8%)',
+                      opacity: 0.55,
+                    }
+                    : active
+                    ? {
+                      borderColor: 'color-mix(in srgb, var(--accent), var(--border-subtle) 30%)',
+                      background: 'color-mix(in srgb, var(--accent), var(--surface-1) 89%)',
+                      color: 'var(--text-strong)',
+                    }
+                    : {
+                      borderColor: 'var(--border-subtle)',
+                      background: 'var(--surface-1)',
+                      color: 'var(--text-muted)',
+                    }}
+                  disabled={isOffline}
+                  role="menuitem"
+                  title={device.ipAddress || undefined}
+                >
+                  <span className="inline-flex h-6 w-6 items-center justify-center overflow-hidden rounded-sm shrink-0" style={{ background: 'color-mix(in srgb, var(--surface-1), transparent 6%)' }}>
+                    {activePrinterThumbnailSrc ? (
+                      <img
+                        src={activePrinterThumbnailSrc}
+                        alt={activePrinterProfile?.name ?? deviceName}
+                        className="h-full w-full object-contain"
+                        draggable={false}
+                        onError={markPrinterThumbnailFailed}
+                      />
+                    ) : (
+                      <Printer className="h-3.5 w-3.5" style={{ color: 'var(--text-muted)' }} />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{deviceName}</span>
+                    <span className="block truncate text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                      {device.ipAddress || _(msg`No IP`)} • {isOffline ? _(msg`Offline`) : _(msg`Online`)}
+                    </span>
+                  </span>
+                  {active && (
+                    <span className="text-[10px] rounded-full border px-1.5 py-0.5" style={{ borderColor: 'color-mix(in srgb, var(--accent-secondary), var(--border-subtle) 45%)', color: 'var(--accent-secondary)', background: 'color-mix(in srgb, var(--accent-secondary), var(--surface-1) 92%)' }}>
+                      {_(msg({ message: 'Active', comment: 'Badge next to the currently-selected printer in the fleet list (adjective describing the device, e.g. "the active one").' }))}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-1 border-t pt-1" style={{ borderColor: 'var(--border-subtle)' }}>
+            <button
+              type="button"
+              onClick={handleOpenPrinterManagerFromQuickMenu}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] font-semibold transition-colors"
+              style={{ color: 'var(--accent-secondary)' }}
+              role="menuitem"
+            >
+              <ChevronDown className="h-3.5 w-3.5 rotate-[-90deg]" />
+              {_(msg({ message: 'Show manager', comment: 'Opens the printer manager screen (printer profile settings), reached from this quick-switch popover. "Manager" refers to that screen.' }))}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!hideWorkflowControls && (
+      <div className="flex min-w-0 flex-1 justify-center px-2">
+        <div
+          className={`relative w-full transition-opacity ${topbarActionsDisabled ? 'opacity-45' : ''}`}
+          aria-disabled={topbarActionsDisabled}
+        >
+          <div ref={stepsContainerRef} className="flex items-center justify-center gap-2">
+            {steps.map((item) => {
+              const active = mode === item.mode;
+              const locked = item.locked;
+              const disabled = locked || topbarActionsDisabled;
+              const nativeDisabled = disabled;
+              const visuallyDimmed = topbarActionsDisabled || locked;
+              const printingLocked = item.mode === 'printing' && locked;
+
+              return (
+                <button
+                  key={item.mode}
+                  type="button"
+                  onClick={() => {
+                    if (disabled) return;
+                    onModeChange(item.mode);
+                  }}
+                  disabled={nativeDisabled}
+                  aria-disabled={disabled}
+                  className={`group relative flex cursor-pointer items-center gap-1.5 rounded-[5.5px] border px-1.5 py-1.5 transition-all duration-200 flex-1 min-w-[90px] max-w-[190px] h-[32px] ${
+                    active
+                      ? 'shadow-[0_6px_16px_rgba(0,0,0,0.25)]'
+                      : 'hover:-translate-y-[1px] hover:shadow-[0_6px_14px_rgba(0,0,0,0.18)]'
+                  } ${visuallyDimmed ? 'opacity-45' : ''} ${disabled ? 'cursor-not-allowed hover:translate-y-0 hover:shadow-none' : ''} ${printingLocked ? 'grayscale saturate-0' : ''}`}
+                  style={active
+                    ? {
+                      borderColor: 'color-mix(in srgb, var(--accent), white 8%)',
+                      background: 'color-mix(in srgb, var(--accent), var(--surface-0) 84%)',
+                    }
+                    : {
+                        borderColor: printingLocked
+                          ? 'color-mix(in srgb, var(--border-subtle), black 30%)'
+                          : 'var(--border-subtle)',
+                        background: printingLocked
+                          ? 'color-mix(in srgb, var(--surface-2), black 12%)'
+                          : 'color-mix(in srgb, var(--surface-1), transparent 4%)',
+                      }
+                  }
+                  title={topbarActionsDisabled
+                    ? _(msg`Slicing in progress. Topbar actions are temporarily disabled.`)
+                    : locked
+                    ? (item.mode === 'printing'
+                      ? _(msg`Run slicing in Export to unlock Printing preview`)
+                      : _(msg`Load a model in Prepare to unlock this stage`))
+                    : item.hint}
+                >
+                  <span
+                    className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold"
+                    style={{
+                      ...(active
+                        ? {
+                          color: 'var(--accent)',
+                          background: 'transparent',
+                        }
+                        : {
+                          color: 'var(--text-muted)',
+                          background: 'var(--surface-2)',
+                        }),
+                      ...(hideBadges ? { display: 'none' } : {}),
+                    }}
+                  >
+                    {item.icon}
+                  </span>
+
+                  <span
+                    className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center text-xs font-bold leading-none tracking-[0.01em]"
+                    style={{ color: active ? 'var(--text-strong)' : 'var(--text-strong)' }}
+                  >
+                    {item.label}
+                  </span>
+
+                  {printingLocked && !hideBadges && (
+                    <Lock className="h-3 w-3 ml-auto flex-shrink-0" style={{ color: 'var(--text-muted)' }} />
+                  )}
+
+
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      )}
+
+      <div className="flex flex-1 max-w-[430px] items-center justify-end gap-2 pr-[3px]">
+        <div className={`flex items-center gap-2 transition-opacity ${topbarActionsDisabled ? 'opacity-45 pointer-events-none' : ''}`}>
+          {!hideWorkflowControls && (
+          <>
+          <ViewTypeDropdown
+            value={viewType}
+            onChange={onViewTypeChange}
+            iconOnly={!showViewModeLabel}
+            title={_(msg`View mode`)}
+          />
+          <Button
+            type="button"
+            variant={overhangViewActive ? 'primary' : 'secondary'}
+            className="!p-2"
+            onClick={() => onOverhangViewChange(!overhangViewActive)}
+            disabled={topbarActionsDisabled}
+            title={overhangViewActive ? _(msg({ message: 'Overhangs view: On', comment: 'Tooltip for a toggle button showing its current state, format "Feature name: state". The Overhangs view colours surfaces by how steeply they overhang, which is where supports are needed.' })) : _(msg`Overhangs view: Off`)}
+            aria-label={overhangViewActive ? _(msg`Overhangs view: On`) : _(msg`Overhangs view: Off`)}
+            data-no-window-drag="true"
+          >
+            <AlertDiamondIcon className="w-4 h-4" />
+          </Button>
+          </>
+          )}
+            <Button
+              type="button"
+              variant="secondary"
+              className="!p-2"
+            onClick={() => setIsSettingsOpen(true)}
+            disabled={topbarActionsDisabled}
+            title={_(msg`Settings`)}
+            aria-label={_(msg`Settings`)}
+              data-no-window-drag="true"
+            >
+            <Settings className="w-4 h-4" />
+            </Button>
+        </div>
+        {isDesktopWindow && (
+          <div className="ml-1 flex items-center gap-1" aria-label={_(msg`Window controls`)}>
+            <button
+              type="button"
+              onClick={handleDesktopWindowMinimize}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
+              style={isLightTheme ? {
+                borderColor: 'color-mix(in srgb, #c8920a, var(--border-subtle) 35%)',
+                background: 'color-mix(in srgb, #c8920a, var(--surface-1) 50%)',
+                color: 'var(--text-strong)',
+              } : {
+                borderColor: 'color-mix(in srgb, #f4bf4f, var(--border-subtle) 55%)',
+                background: 'color-mix(in srgb, #f4bf4f, var(--surface-1) 86%)',
+                color: 'color-mix(in srgb, #f4bf4f, var(--text-strong) 16%)',
+              }}
+              title={_(msg`Minimize`)}
+              aria-label={_(msg`Minimize window`)}
+            >
+              <Minimize2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleDesktopWindowToggleMaximize}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
+              style={isLightTheme ? {
+                borderColor: 'color-mix(in srgb, #1a7a3a, var(--border-subtle) 35%)',
+                background: 'color-mix(in srgb, #1a7a3a, var(--surface-1) 50%)',
+                color: 'var(--text-strong)',
+              } : {
+                borderColor: 'color-mix(in srgb, #40c463, var(--border-subtle) 55%)',
+                background: 'color-mix(in srgb, #40c463, var(--surface-1) 86%)',
+                color: 'color-mix(in srgb, #40c463, var(--text-strong) 16%)',
+              }}
+              title={isDesktopWindowMaximized ? _(msg`Restore`) : _(msg`Maximize`)}
+              aria-label={isDesktopWindowMaximized ? _(msg`Restore window`) : _(msg`Maximize window`)}
+            >
+              {isDesktopWindowMaximized ? (
+                <Square className="h-4 w-4" />
+              ) : (
+                <Maximize2 className="h-4 w-4" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={handleDesktopWindowClose}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
+              style={isLightTheme ? {
+                borderColor: 'color-mix(in srgb, #c0160a, var(--border-subtle) 35%)',
+                background: 'color-mix(in srgb, #c0160a, var(--surface-1) 50%)',
+                color: 'var(--text-strong)',
+              } : {
+                borderColor: 'color-mix(in srgb, #ff6b6b, var(--border-subtle) 55%)',
+                background: 'color-mix(in srgb, #ff6b6b, var(--surface-1) 88%)',
+                color: 'color-mix(in srgb, #ff6b6b, var(--text-strong) 18%)',
+              }}
+              title={_(msg`Close`)}
+              aria-label={_(msg`Close window`)}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {showProfileChangeWarning && (
+        <StructuredDialogModal
+          open
+          ariaLabel={_(msg`Changing printer profile requires re-slice`)}
+          title={_(msg({ message: 'Re-slice required after profile change', comment: '"Slice"/"re-slice" is the 3D-printing step that converts a model into printer instructions (G-code). This dialog warns that switching printer profile invalidates the already-sliced file.' }))}
+          subtitle={_(msg`Changing print settings invalidates the current sliced file.`)}
+          icon={<AlertTriangle className="h-4 w-4" />}
+          iconTone="warning"
+          zIndexClassName="z-[220]"
+          closeAriaLabel={_(msg`Close warning`)}
+          onClose={() => setShowProfileChangeWarning(false)}
+          actions={(
+            <>
+              <Button
+                variant="secondary"
+                size="md"
+                className="w-full"
+                onClick={() => setShowProfileChangeWarning(false)}
+              >
+                {_(msg({ message: 'Keep current profiles', comment: 'Cancels the pending profile change and closes this warning dialog, leaving the previous profile selection untouched. Paired with the "Continue" button below.' }))}
+              </Button>
+              <Button
+                variant="tinted-warning"
+                size="md"
+                className="w-full"
+                onClick={() => {
+                  setShowProfileChangeWarning(false);
+                  openProfileSettings(profileModalTab);
+                }}
+              >
+                {_(msg({ message: 'Continue', comment: 'Confirms proceeding with the profile change despite the re-slice warning above (paired with "Keep current profiles", which cancels).' }))}
+              </Button>
+            </>
+          )}
+        >
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+            {_(msg`You can continue to adjust profiles, but you’ll be prompted to re-slice before printing with the updated settings.`)}
+          </p>
+        </StructuredDialogModal>
+      )}
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => { setIsSettingsOpen(false); setSettingsInitialTab('general'); }}
+        initialTab={settingsInitialTab}
+        meshColor={meshColor}
+        onMeshColorChange={onMeshColorChange}
+        configuredShaderType={configuredShaderType}
+        onConfiguredShaderTypeChange={onConfiguredShaderTypeChange}
+        matcapVariant={matcapVariant}
+        onMatcapVariantChange={onMatcapVariantChange}
+        flatUseVertexColors={flatUseVertexColors}
+        onFlatUseVertexColorsChange={onFlatUseVertexColorsChange}
+        ambientIntensity={ambientIntensity}
+        onAmbientIntensityChange={onAmbientIntensityChange}
+        directionalIntensity={directionalIntensity}
+        onDirectionalIntensityChange={onDirectionalIntensityChange}
+        materialRoughness={materialRoughness}
+        bakedAoIntensity={bakedAoIntensity}
+        onBakedAoIntensityChange={onBakedAoIntensityChange}
+        onMaterialRoughnessChange={onMaterialRoughnessChange}
+        xrayOpacity={xrayOpacity}
+        onXrayOpacityChange={onXrayOpacityChange}
+        heatmapMinAngle={heatmapMinAngle}
+        onHeatmapMinAngleChange={onHeatmapMinAngleChange}
+        heatmapMaxAngle={heatmapMaxAngle}
+        onHeatmapMaxAngleChange={onHeatmapMaxAngleChange}
+        hoverTintStrength={hoverTintStrength}
+        onHoverTintStrengthChange={onHoverTintStrengthChange}
+        selectedTintStrength={selectedTintStrength}
+        onSelectedTintStrengthChange={onSelectedTintStrengthChange}
+        view3dSettings={view3dSettings}
+        onView3dSettingsChange={onView3dSettingsChange}
+        slicingThumbnailRenderSettings={slicingThumbnailRenderSettings}
+        onSlicingThumbnailRenderSettingsChange={onSlicingThumbnailRenderSettingsChange}
+        activeOutputFormat={activePrinterProfile?.display.outputFormat ?? null}
+        heatmapColors={heatmapColors}
+        onHeatmapColorChange={onHeatmapColorChange}
+      />
+
+      <ProfileSettingsModal
+        isOpen={isProfileModalOpen}
+        onClose={() => { setIsProfileModalOpen(false); dispatchProfileSettingsModalOpenChange(false); }}
+        initialTab={profileModalTab}
+        openPrinterLibraryToken={profileModalOpenPrinterLibraryToken}
+        openNetworkSettingsToken={profileModalOpenNetworkSettingsToken}
+        openMaterialAntiAliasingToken={profileModalOpenMaterialAntiAliasingToken}
+      />
+    </div>
+    </>
+  );
+}

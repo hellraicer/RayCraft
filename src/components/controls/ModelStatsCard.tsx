@@ -1,0 +1,504 @@
+
+import React from 'react';
+import { useLingui } from '@lingui/react';
+import { msg } from '@lingui/core/macro';
+import type { MessageDescriptor } from '@lingui/core';
+import { Trans } from '@lingui/react/macro';
+import type { LoadedModel } from '@/features/scene/useSceneCollectionManager';
+import { useIsLinux } from '@/hooks/usePlatform';
+import { formatFileSize, formatPolygonCountCompact } from '@/utils/meshStatsFormatting';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { resolveCompositeMaterialLabel } from '@/utils/materialLabel';
+import {
+  getActiveMaterialProfile,
+  getActivePrinterProfile,
+  getProfileStoreSnapshot,
+  getProfileStoreServerSnapshot,
+  subscribeToProfileStore,
+} from '@/features/profiles/profileStore';
+import {
+  getPrinterReachabilityServerSnapshot,
+  getPrinterReachabilitySnapshot,
+  subscribeToPrinterReachability,
+} from '@/features/network/printerReachabilityStore';
+import { getProfileNetworkUiAdapter } from '@/features/plugins/pluginRegistry';
+import { openProfileSettingsModal } from '@/components/settings/profileModalEvents';
+import { sumScaledResinMl, useModelBaseResinMl } from '@/features/printing/useModelBaseResinMl';
+import { recomputeOn } from '@/utils/compilerControlFlow';
+
+interface ModelStatsCardProps {
+  model: LoadedModel | null;
+  models: LoadedModel[];
+  selectedModelIds: string[];
+  inBoundsModelIds: string[];
+  numLayers: number;
+  heightMm: number;
+  estimatedPrintTimeLabelOverride?: string | null;
+  estimatedResinLabelOverride?: string | null;
+  /**
+   * The plate's layer count, as text. Distinct from `numLayers` because a plate
+   * with nothing on it has zero layers, and zero must not fall back to the
+   * scene's own count the way an unknown one does.
+   */
+  estimatedLayerCountLabelOverride?: string | null;
+  /** The same estimate for every plate. Absent when there is only one plate. */
+  estimatedResinTotalLabel?: string | null;
+}
+
+// Interpolating messages live at module level so React Compiler cannot rename their
+// placeholders (see AGENTS.md).
+function formatHoursMinutes(translate: (descriptor: MessageDescriptor) => string, hours: number, minutes: number): string {
+  return translate(msg`${hours} h ${minutes} min`);
+}
+
+function formatMinutesSeconds(translate: (descriptor: MessageDescriptor) => string, minutes: number, seconds: number): string {
+  return translate(msg`${minutes} min ${seconds} s`);
+}
+
+function formatSeconds(translate: (descriptor: MessageDescriptor) => string, seconds: number): string {
+  return translate(msg`${seconds} s`);
+}
+
+export function ModelStatsCard({
+  model,
+  models,
+  selectedModelIds,
+  inBoundsModelIds,
+  numLayers,
+  heightMm,
+  estimatedPrintTimeLabelOverride,
+  estimatedResinLabelOverride,
+  estimatedLayerCountLabelOverride,
+  estimatedResinTotalLabel,
+}: ModelStatsCardProps) {
+  const { _ } = useLingui();
+  const fmt = useLocaleFormat();
+  const [isFlipped, setIsFlipped] = React.useState(false);
+  // The app forces WebKitGTK's SHM software renderer on Linux
+  // (WEBKIT_DISABLE_DMABUF_RENDERER=1 in main.rs, issue #83), and that path
+  // flattens preserve-3d and ignores backface-visibility — the true 3D flip
+  // renders both faces superimposed. There, use a two-phase "flat flip"
+  // instead: rotate the card edge-on, swap the visible face while it is
+  // invisible, and rotate back. Only one face is ever shown, so no backface
+  // culling is needed and it renders correctly even in software.
+  const useFlatFlip = useIsLinux();
+  const [flatFlipShownFace, setFlatFlipShownFace] = React.useState<'front' | 'back'>('front');
+  const [flatFlipEdgeOn, setFlatFlipEdgeOn] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!useFlatFlip) return;
+    const target = isFlipped ? 'back' : 'front';
+    if (flatFlipShownFace === target) {
+      setFlatFlipEdgeOn(false);
+      return;
+    }
+    setFlatFlipEdgeOn(true);
+    const timer = window.setTimeout(() => {
+      setFlatFlipShownFace(target);
+      setFlatFlipEdgeOn(false);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [isFlipped, flatFlipShownFace, useFlatFlip]);
+  const profileState = React.useSyncExternalStore(subscribeToProfileStore, getProfileStoreSnapshot, getProfileStoreServerSnapshot);
+  const printerReachabilityByDeviceId = React.useSyncExternalStore(
+    subscribeToPrinterReachability,
+    getPrinterReachabilitySnapshot,
+    getPrinterReachabilityServerSnapshot,
+  );
+  const activePrinterProfile = React.useMemo(() => getActivePrinterProfile(profileState), [profileState]);
+  const networkUiAdapter = React.useMemo(
+    () => {
+      // The profile snapshot moves with the plugin registry, where the adapters live.
+      const networkSupport = activePrinterProfile?.networkSupport;
+      return recomputeOn(profileState, () => getProfileNetworkUiAdapter(networkSupport));
+    },
+    [profileState, activePrinterProfile?.networkSupport],
+  );
+  const activeMaterialProfile = React.useMemo(() => getActiveMaterialProfile(profileState), [profileState]);
+  const selectedNetworkDeviceId = React.useMemo(() => {
+    const directId = activePrinterProfile?.activeNetworkDeviceId?.trim();
+    if (directId) return directId;
+
+    const connectionIp = activePrinterProfile?.networkConnection?.ipAddress?.trim().toLowerCase() ?? '';
+    if (!connectionIp) return null;
+
+    const fleet = activePrinterProfile?.networkFleet ?? [];
+    return fleet.find((device) => (device.ipAddress || '').trim().toLowerCase() === connectionIp)?.id ?? null;
+  }, [
+    activePrinterProfile?.activeNetworkDeviceId,
+    activePrinterProfile?.networkConnection?.ipAddress,
+    activePrinterProfile?.networkFleet,
+  ]);
+  const selectedNetworkDeviceReachability = selectedNetworkDeviceId
+    ? (printerReachabilityByDeviceId[selectedNetworkDeviceId] ?? null)
+    : null;
+  const showRemoteOfflineMaterialPlaceholder = Boolean(networkUiAdapter)
+    && networkUiAdapter?.supportsRemoteMaterialProfiles !== false
+    && (
+      activePrinterProfile?.networkConnection?.connected !== true
+      || selectedNetworkDeviceReachability === false
+    );
+  const isNetworkPrinterOffline = Boolean(activePrinterProfile?.networkSupport) && (
+    activePrinterProfile?.networkConnection?.connected !== true
+    || selectedNetworkDeviceReachability === false
+  );
+  const connectedHostName = React.useMemo(() => {
+    const networkConnection = activePrinterProfile?.networkConnection;
+    if (!networkConnection?.connected) return null;
+    return networkConnection.hostName || networkConnection.ipAddress || null;
+  }, [activePrinterProfile]);
+
+  const effectiveMaterialName = React.useMemo(() => {
+    // A multi-tank printer has no single active material: the tanks carry their own.
+    if (activePrinterProfile?.materialMode === 'multiTank') {
+      return _(msg({ message: 'Multi-Tank', comment: 'Material value for a printer whose resin is split across tanks.' }));
+    }
+
+    if (showRemoteOfflineMaterialPlaceholder) {
+      return _(msg({ message: 'N/A', comment: 'Value placeholder shown when the material is unknown because the printer is offline. Keep it as short as "N/A".' }));
+    }
+
+    const networkConnection = activePrinterProfile?.networkConnection;
+    if (activePrinterProfile?.networkSupport === 'nanodlp' && networkConnection?.connected) {
+      return networkConnection.selectedMaterialName || networkConnection.selectedMaterialId || '-';
+    }
+    return resolveCompositeMaterialLabel(activeMaterialProfile) ?? activeMaterialProfile?.name ?? '-';
+  }, [_, activeMaterialProfile, activePrinterProfile, showRemoteOfflineMaterialPlaceholder]);
+
+  const effectiveLayerHeightMm = React.useMemo(() => {
+    const networkConnection = activePrinterProfile?.networkConnection;
+    if (
+      activePrinterProfile?.networkSupport === 'nanodlp'
+      && networkConnection?.connected
+      && Number.isFinite(Number(networkConnection.selectedMaterialLayerHeightMm))
+    ) {
+      const value = Number(networkConnection.selectedMaterialLayerHeightMm);
+      if (value > 0) return value;
+    }
+    return activeMaterialProfile?.layerHeightMm;
+  }, [activeMaterialProfile, activePrinterProfile]);
+
+  const effectiveNormalExposureSec = React.useMemo(() => {
+    const networkConnection = activePrinterProfile?.networkConnection;
+    if (
+      activePrinterProfile?.networkSupport === 'nanodlp'
+      && networkConnection?.connected
+      && Number.isFinite(Number(networkConnection.selectedMaterialNormalExposureSec))
+    ) {
+      const value = Number(networkConnection.selectedMaterialNormalExposureSec);
+      if (value > 0) return value;
+    }
+    return activeMaterialProfile?.normalExposureSec;
+  }, [activeMaterialProfile, activePrinterProfile]);
+
+  const effectiveBottomExposureSec = React.useMemo(() => {
+    const networkConnection = activePrinterProfile?.networkConnection;
+    if (
+      activePrinterProfile?.networkSupport === 'nanodlp'
+      && networkConnection?.connected
+      && Number.isFinite(Number(networkConnection.selectedMaterialBottomExposureSec))
+    ) {
+      const value = Number(networkConnection.selectedMaterialBottomExposureSec);
+      if (value > 0) return value;
+    }
+    return activeMaterialProfile?.bottomExposureSec;
+  }, [activeMaterialProfile, activePrinterProfile]);
+
+  const effectiveBottomLayerCount = React.useMemo(() => {
+    const networkConnection = activePrinterProfile?.networkConnection;
+    if (
+      activePrinterProfile?.networkSupport === 'nanodlp'
+      && networkConnection?.connected
+      && Number.isFinite(Number(networkConnection.selectedMaterialBottomLayerCount))
+    ) {
+      const value = Number(networkConnection.selectedMaterialBottomLayerCount);
+      if (value > 0) return value;
+    }
+    return activeMaterialProfile?.bottomLayerCount ?? 0;
+  }, [activeMaterialProfile, activePrinterProfile]);
+
+  // Compute per-model layer counts
+
+  // Compact duration for the narrow "Est. print time" row. The trailing letters
+  // are unit abbreviations — h(ours), min(utes), s(econds) — so "5 s" is five
+  // seconds, and "min" is minutes rather than the SI symbol for metres. Each
+  // form is one whole string so locales can set their own spacing and units.
+  const formatDuration = (totalSeconds: number) => {
+    const safeSeconds = Number.isFinite(totalSeconds) ? Math.max(0, Math.round(totalSeconds)) : 0;
+    const hours = Math.floor(safeSeconds / 3600);
+    const minutes = Math.floor((safeSeconds % 3600) / 60);
+    const seconds = safeSeconds % 60;
+
+    if (hours > 0) return formatHoursMinutes(_, hours, minutes);
+    if (minutes > 0) return formatMinutesSeconds(_, minutes, seconds);
+    return formatSeconds(_, seconds);
+  };
+
+
+  // Sets of model IDs used by memoized selectors; must be declared before hooks that use them
+  const selectedModelSet = React.useMemo(() => new Set(selectedModelIds), [selectedModelIds]);
+  const inBoundsModelSet = React.useMemo(() => new Set(inBoundsModelIds), [inBoundsModelIds]);
+
+  const getModelLayerCount = React.useCallback((entry: LoadedModel): number | null => {
+    // Use model height and effective layer height
+    const bbox = entry.geometry.bbox;
+    const minZ = bbox.min.z;
+    const maxZ = bbox.max.z;
+    const height = Math.max(0, maxZ - minZ) * Math.abs(entry.transform.scale.z || 1);
+    if (!effectiveLayerHeightMm || effectiveLayerHeightMm <= 0) return null;
+    return Math.ceil(height / effectiveLayerHeightMm);
+  }, [effectiveLayerHeightMm]);
+
+  // Compute per-selected or plate layer count
+  const selectedLayerCounts = React.useMemo(() => {
+    if (selectedModelSet.size > 0) {
+      return models.filter((entry) => selectedModelSet.has(entry.id) && entry.visible)
+        .map((entry) => ({ count: getModelLayerCount(entry) }));
+    }
+    if (inBoundsModelSet.size > 0) {
+      return models.filter((entry) => inBoundsModelSet.has(entry.id) && entry.visible)
+        .map((entry) => ({ count: getModelLayerCount(entry) }));
+    }
+    return [];
+  }, [getModelLayerCount, inBoundsModelSet, models, selectedModelSet]);
+
+  const maxLayerCount = React.useMemo(() => {
+    if (selectedLayerCounts.length === 0) return null;
+    return selectedLayerCounts.reduce((max, entry) => (entry.count != null && entry.count > max ? entry.count : max), 0);
+  }, [selectedLayerCounts]);
+
+  const resolvedLayerCount = React.useMemo(() => {
+    if (Number.isFinite(numLayers) && numLayers > 0) {
+      return Math.max(0, Math.round(numLayers));
+    }
+    return maxLayerCount;
+  }, [maxLayerCount, numLayers]);
+
+  const resinTargetModels = React.useMemo(() => {
+    const visibleModels = models.filter((entry) => entry.visible);
+
+    if (selectedModelSet.size > 0) {
+      return visibleModels.filter((entry) => selectedModelSet.has(entry.id));
+    }
+
+    if (inBoundsModelSet.size > 0) {
+      return visibleModels.filter((entry) => inBoundsModelSet.has(entry.id));
+    }
+
+    return [] as LoadedModel[];
+  }, [inBoundsModelSet, models, selectedModelSet]);
+
+  const estimatedExposureOnlySeconds = React.useMemo(() => {
+    if (resinTargetModels.length === 0 || numLayers <= 0 || effectiveNormalExposureSec == null) return null;
+
+    const bottomLayers = Math.max(0, Math.min(numLayers, Math.round(effectiveBottomLayerCount || 0)));
+    const normalLayers = Math.max(0, numLayers - bottomLayers);
+
+    const bottomTime = bottomLayers * Math.max(0, effectiveBottomExposureSec ?? effectiveNormalExposureSec);
+    const normalTime = normalLayers * Math.max(0, effectiveNormalExposureSec);
+
+    // A small fixed overhead per layer for lift/retract + settle.
+    const movementOverheadSec = numLayers * 3.0;
+    return bottomTime + normalTime + movementOverheadSec;
+  }, [effectiveBottomExposureSec, effectiveBottomLayerCount, effectiveNormalExposureSec, numLayers, resinTargetModels.length]);
+
+  // Derived from the shared base-volume cache: a scale step sets no state here.
+  const baseResinMl = useModelBaseResinMl(resinTargetModels);
+  const estimatedResinMl = React.useMemo(() => {
+    const resin = sumScaledResinMl(resinTargetModels, baseResinMl);
+    return resin.pending ? null : resin.ml;
+  }, [baseResinMl, resinTargetModels]);
+
+  const estimatedResinCost = React.useMemo(() => {
+    if (estimatedResinMl == null || !activeMaterialProfile) return null;
+    const bottleMl = Math.max(1, activeMaterialProfile.bottleCapacityMl || 0);
+    const price = Math.max(0, activeMaterialProfile.bottlePrice || 0);
+    const currency = (activeMaterialProfile.currencyCode || 'USD').toUpperCase();
+    const cost = (estimatedResinMl / bottleMl) * price;
+    return `${currency} ${fmt.fixed(cost, 2)}`;
+  }, [activeMaterialProfile, estimatedResinMl, fmt]);
+
+  const frontHeader = connectedHostName || activePrinterProfile?.name || _(msg`No printer connected`);
+  const frontHeaderColor = isNetworkPrinterOffline
+    ? 'color-mix(in srgb, #f87171, var(--text-strong) 58%)'
+    : (connectedHostName ? 'color-mix(in srgb, #22c55e, var(--text-strong) 18%)' : 'var(--text-strong)');
+
+  const handleToggleFlip = React.useCallback(() => {
+    setIsFlipped((prev) => !prev);
+  }, []);
+
+  const handleCardKeyDown = React.useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      setIsFlipped((prev) => !prev);
+    }
+  }, []);
+
+  const stopEvent = (event: React.MouseEvent) => {
+    event.stopPropagation();
+  };
+
+  return (
+    <div className="pointer-events-auto select-none" style={{ width: 320, maxWidth: 320 }}>
+      <div
+        className="w-full [perspective:1200px]"
+      >
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label={_(msg`Flip model stats card`)}
+          onClick={handleToggleFlip}
+          onKeyDown={handleCardKeyDown}
+          className={useFlatFlip
+            ? 'grid w-full min-w-0 focus:outline-none'
+            : 'grid w-full min-w-0 transition-transform duration-500 ease-out [transform-style:preserve-3d] focus:outline-none'}
+          style={useFlatFlip
+            ? {
+                transform: flatFlipEdgeOn ? 'rotateY(90deg)' : 'rotateY(0deg)',
+                transition: 'transform 250ms',
+                transitionTimingFunction: flatFlipEdgeOn ? 'ease-in' : 'ease-out',
+              }
+            : { transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)' }}
+        >
+          <div
+            className="[grid-area:1/1] w-full min-w-0 ui-panel rounded-md px-3 py-2.5 shadow-md space-y-1.5 flex flex-col"
+            style={{
+              background: 'color-mix(in srgb, var(--surface-0), transparent 8%)',
+              ...(useFlatFlip
+                ? { visibility: flatFlipShownFace === 'front' ? ('visible' as const) : ('hidden' as const) }
+                // The explicit identity transform forces Blink to backface-cull
+                // this face; without it Chrome renders it mirrored through the
+                // back face when flipped (WebKit culls correctly either way).
+                : { backfaceVisibility: 'hidden' as const, transform: 'rotateY(0deg)' }),
+            }}
+          >
+            <div className="font-semibold text-[12px] truncate" style={{ color: frontHeaderColor }}>
+              {frontHeader}
+            </div>
+
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              <span><Trans>Printer:</Trans></span>
+              <button
+                type="button"
+                onMouseDown={stopEvent}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  openProfileSettingsModal('printer');
+                }}
+                className="min-w-0 truncate text-left underline decoration-dotted underline-offset-2 hover:opacity-85 transition-opacity"
+                style={{ color: 'var(--text-strong)' }}
+                title={_(msg`Open printer profiles`)}
+              >
+                {activePrinterProfile?.name ?? '-'}
+              </button>
+
+              <span><Trans>Material:</Trans></span>
+              <button
+                type="button"
+                onMouseDown={stopEvent}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  openProfileSettingsModal('material');
+                }}
+                className="min-w-0 truncate text-left underline decoration-dotted underline-offset-2 hover:opacity-85 transition-opacity"
+                style={{ color: 'var(--text-strong)' }}
+                title={_(msg`Open material profiles`)}
+              >
+                {effectiveMaterialName}
+              </button>
+
+              <span><Trans>Layer profile:</Trans></span>
+              <span className="min-w-0 truncate" style={{ color: 'var(--text-strong)' }}>
+                {effectiveLayerHeightMm != null ? fmt.quantity(effectiveLayerHeightMm * 1000, 0, 'um') : '-'}
+              </span>
+
+              <span><Trans>Exposure:</Trans></span>
+              <span className="min-w-0 truncate" style={{ color: 'var(--text-strong)' }}>
+                {effectiveNormalExposureSec != null
+                  ? `${fmt.quantity(effectiveNormalExposureSec, 1, 's')} • ${fmt.quantity(effectiveBottomExposureSec ?? effectiveNormalExposureSec, 1, 's')}`
+                  : '-'}
+              </span>
+
+
+              <span><Trans>Layers:</Trans></span>
+              <span className="min-w-0 truncate" style={{ color: 'var(--text-strong)' }}>
+                {estimatedLayerCountLabelOverride ?? (resolvedLayerCount != null ? resolvedLayerCount : '-')}
+              </span>
+
+              <span><Trans comment='Row label on the printer card. "Est." is short for "estimated"; keep the abbreviation terse — the label column is narrow.'>Est. print time:</Trans></span>
+              <span className="min-w-0 truncate" style={{ color: 'var(--text-strong)' }}>
+                {estimatedPrintTimeLabelOverride ?? (estimatedExposureOnlySeconds != null ? formatDuration(estimatedExposureOnlySeconds) : '-')}
+              </span>
+
+              <span><Trans comment='Row label on the printer card: estimated resin volume. Keep it terse — the label column is narrow.'>Est. resin:</Trans></span>
+              <span className="min-w-0 truncate" style={{ color: 'var(--text-strong)' }}>
+                {estimatedResinLabelOverride ?? (estimatedResinMl != null
+                  ? `${fmt.quantity(estimatedResinMl, 2, 'ml')}${estimatedResinCost ? ` (${estimatedResinCost})` : ''}`
+                  : '-')}
+              </span>
+
+              {estimatedResinTotalLabel != null && (
+                <>
+                  <span><Trans comment='Row label on the printer card: estimated resin for every plate in the scene, beside the row for the plate being worked on. Keep it terse — the label column is narrow.'>Est. resin (all):</Trans></span>
+                  <span className="min-w-0 truncate" style={{ color: 'var(--text-strong)' }}>
+                    {estimatedResinTotalLabel}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <div className="pt-0.5 text-[10px] mt-auto" style={{ color: 'var(--text-muted)' }}>
+              <Trans>Click card to view model details</Trans>
+            </div>
+          </div>
+
+          <div
+            className="[grid-area:1/1] w-full min-w-0 ui-panel rounded-md px-3 py-2.5 shadow-md space-y-1.5 flex flex-col"
+            style={{
+              background: 'color-mix(in srgb, var(--surface-0), transparent 8%)',
+              ...(useFlatFlip
+                ? { visibility: flatFlipShownFace === 'back' ? ('visible' as const) : ('hidden' as const) }
+                : { backfaceVisibility: 'hidden' as const, transform: 'rotateY(180deg)' }),
+            }}
+          >
+            <div className="w-full min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-semibold text-[12px]" style={{ color: 'var(--text-strong)' }} title={model ? model.name : _(msg`No model selected`)}>
+              {model ? model.name : _(msg`No model selected`)}
+            </div>
+
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              <span><Trans>STL size:</Trans></span>
+              <span className="min-w-0 truncate" style={{ color: 'var(--text-strong)' }}>{model?.fileSizeBytes != null ? formatFileSize(model.fileSizeBytes, fmt) : '-'}</span>
+
+              <span><Trans>Triangles:</Trans></span>
+              <span className="min-w-0 truncate" style={{ color: 'var(--text-strong)' }}>{model ? formatPolygonCountCompact(model.polygonCount, fmt) : '-'}</span>
+
+              <span><Trans comment='Row label on the model details card: number of separate connected surfaces ("shells"/bodies) in the mesh.'>Shells:</Trans></span>
+              <span className="min-w-0 truncate" style={{ color: 'var(--text-strong)' }}>{model?.geometry.meshDefects?.nativeRepairReport?.post.component_count ?? '-'}</span>
+
+              <span><Trans>Height:</Trans></span>
+              <span className="min-w-0 truncate" style={{ color: 'var(--text-strong)' }}>{model ? fmt.quantity(heightMm, 2, 'mm') : '-'}</span>
+            </div>
+
+            {model?.geometry.meshDefects?.hasDefects && (
+              <div
+                className="flex items-start gap-1.5 rounded px-2 py-1 text-[10px]"
+                style={{
+                  background: 'color-mix(in srgb, #f59e0b, var(--surface-1) 82%)',
+                  color: 'color-mix(in srgb, #f59e0b, var(--text-strong) 20%)',
+                  border: '1px solid color-mix(in srgb, #f59e0b, transparent 55%)',
+                }}
+              >
+                <span>⚠</span>
+                <span><Trans>Defective — {model.geometry.meshDefects.repairedFloats} errors</Trans></span>
+              </div>
+            )}
+
+            <div className="pt-0.5 text-[10px] mt-auto" style={{ color: 'var(--text-muted)' }}>
+              <Trans>Click card to return to print settings</Trans>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

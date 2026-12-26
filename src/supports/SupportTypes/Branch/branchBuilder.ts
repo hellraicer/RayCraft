@@ -1,0 +1,513 @@
+import * as THREE from 'three';
+import { v4 as uuidv4 } from 'uuid';
+import { Branch, Joint, Knot, Segment, Vec3 } from '../../types';
+import type { ContactCone, SupportTipProfile } from '../../SupportPrimitives/ContactCone/types';
+import { getFinalSocketPosition } from '../../SupportPrimitives/ContactCone/contactConeUtils';
+import { calculateDiskThickness } from '../../SupportPrimitives/ContactDisk/contactDiskUtils';
+// Direct, not through the barrel: the barrel re-exports renderers and their
+// React hooks, which a server route cannot import.
+import { recomputeContactConeForMovedDisk } from '../../SupportPrimitives/ContactDisk/ContactDiskInteraction';
+import type { SupportData } from '../../rendering/SupportBuilder';
+import { getSettings } from '../../Settings/state';
+import type { SupportSettings } from '../../Settings/types';
+import { applySizingOverridesToSettings } from '../../autoSupport/parameterSizing';
+import { getJointDiameter } from '../../constants';
+import { resolveConeAxisPolicy, normalizeVectorOrFallback } from '../../PlacementLogic/ConeAxisPolicy';
+import { encodeSupportSettingsHex } from '../../Settings/supportSettingsCodec';
+import { isCollisionFrustumBlocked } from '../../PlacementLogic/CollisionAvoidance';
+import { perfMark, perfMeasureWithSpike } from '../../PlacementLogic/Pathfinding/pathfindingPerf';
+
+const BRANCH_CONE_COLLISION_SAFETY_MM = 0.3;
+// Branch socket search: polar angles from surface normal.  Capped at 30°
+// to match the trunk cone axis deviation limit — branches should not bend
+// the contact cone drastically away from the attachment surface.
+const BRANCH_SOCKET_POLAR_DEG = [0, 10, 20, 30];
+const BRANCH_SOCKET_AZIMUTH_DEG = [0, 25, -25, 50, -50, 85, -85, 120, -120, 155, -155, 180];
+// Stretch factors: how much to extend the cone beyond nominal length.
+// Kept conservative — long stretched cones look unnatural on branches.
+const BRANCH_SOCKET_STRETCH_FACTORS = [1, 1.05, 1.12, 1.2];
+
+/**
+ * How flat a cone may lie and still be preferred. Past this the contact reads as
+ * a near-horizontal whisker: the socket has swung so far sideways of the tip
+ * that the cone runs along the surface instead of away from it.
+ *
+ * A preference, not a filter — a cone past it is still used when no steeper one
+ * clears the mesh, which is what "if possible" means for a contact in a pocket.
+ */
+const MAX_PREFERRED_CONE_LEAN_FROM_VERTICAL_DEG = 75;
+
+/** The lean of the cone that ends at `socketPos`, in degrees from vertical. */
+function coneLeanFromVerticalDeg(tipPos: Vec3, socketPos: Vec3): number {
+    const horizontal = Math.hypot(socketPos.x - tipPos.x, socketPos.y - tipPos.y);
+    const vertical = Math.abs(socketPos.z - tipPos.z);
+    return (Math.atan2(horizontal, Math.max(0.001, vertical)) * 180) / Math.PI;
+}
+
+function getConeStartPosition(cone: ContactCone): Vec3 {
+    const surfaceNormal = cone.surfaceNormal ?? cone.normal;
+    const thickness = cone.diskLengthOverride ?? (
+        cone.profile.type === 'disk'
+            ? calculateDiskThickness(surfaceNormal, cone.normal, cone.profile)
+            : 0
+    );
+
+    return {
+        x: cone.pos.x + surfaceNormal.x * thickness,
+        y: cone.pos.y + surfaceNormal.y * thickness,
+        z: cone.pos.z + surfaceNormal.z * thickness,
+    };
+}
+
+function isConePlacementClear(cone: ContactCone, mesh?: THREE.Mesh): boolean {
+    if (!mesh) return true;
+
+    const coneStart = getConeStartPosition(cone);
+    const socketPos = getFinalSocketPosition(cone);
+    const contactRadius = (cone.profile.contactDiameterMm / 2) + BRANCH_CONE_COLLISION_SAFETY_MM;
+    const bodyRadius = (cone.profile.bodyDiameterMm / 2) + BRANCH_CONE_COLLISION_SAFETY_MM;
+    return !isCollisionFrustumBlocked(coneStart, socketPos, contactRadius, bodyRadius, mesh);
+}
+
+function buildAuthoredBranchCone(
+    tipPos: Vec3,
+    tipNormal: Vec3,
+    effectiveConeAxis: Vec3,
+    tipProfile: SupportTipProfile,
+    socketTarget: Vec3,
+): ContactCone {
+    return recomputeContactConeForMovedDisk(
+        {
+            id: 'preview-branch-cone',
+            pos: tipPos,
+            normal: effectiveConeAxis,
+            surfaceNormal: tipNormal,
+            profile: tipProfile,
+        },
+        tipPos,
+        tipNormal,
+        socketTarget,
+    );
+}
+
+function buildNominalBranchSocketTarget(
+    tipPos: Vec3,
+    tipNormal: Vec3,
+    effectiveConeAxis: Vec3,
+    tipProfile: SupportTipProfile,
+): Vec3 {
+    const nominalCone: ContactCone = {
+        id: 'preview-branch-cone',
+        pos: tipPos,
+        normal: effectiveConeAxis,
+        surfaceNormal: tipNormal,
+        profile: tipProfile,
+    };
+
+    return getFinalSocketPosition(nominalCone);
+}
+
+function scoreBranchConeCandidate(args: {
+    socketPos: THREE.Vector3;
+    desiredSocket: THREE.Vector3;
+    cone: ContactCone;
+    surfaceNormal: THREE.Vector3;
+    desiredDirection: THREE.Vector3;
+    nominalLengthMm: number;
+}): number {
+    const { socketPos, desiredSocket, cone, surfaceNormal, desiredDirection, nominalLengthMm } = args;
+    const axis = normalizeVectorOrFallback(
+        new THREE.Vector3(cone.normal.x, cone.normal.y, cone.normal.z),
+        surfaceNormal,
+    );
+
+    const surfaceAlignmentPenalty = (1 - Math.max(-1, Math.min(1, axis.dot(surfaceNormal)))) * 6.75;
+    const desiredDirectionPenalty = (1 - Math.max(-1, Math.min(1, axis.dot(desiredDirection)))) * 0.35;
+    const socketDistancePenalty = socketPos.distanceTo(desiredSocket) * 0.95;
+    const extraLengthMm = Math.max(0, cone.profile.lengthMm - nominalLengthMm);
+    const extraLengthPenalty = extraLengthMm * 5.5 + extraLengthMm * extraLengthMm * 1.6;
+
+    return surfaceAlignmentPenalty + desiredDirectionPenalty + socketDistancePenalty + extraLengthPenalty;
+}
+
+function findBestBranchConePlacement(args: {
+    tipPos: Vec3;
+    tipNormal: Vec3;
+    effectiveConeAxis: Vec3;
+    tipProfile: SupportTipProfile;
+    mesh?: THREE.Mesh;
+}): { cone: ContactCone; socketPos: Vec3; rerouted: boolean } {
+    const { tipPos, tipNormal, effectiveConeAxis, tipProfile, mesh } = args;
+    const nominalSocketTarget = buildNominalBranchSocketTarget(
+        tipPos,
+        tipNormal,
+        effectiveConeAxis,
+        tipProfile,
+    );
+    const directCone = buildAuthoredBranchCone(tipPos, tipNormal, effectiveConeAxis, tipProfile, nominalSocketTarget);
+    const directSocketPos = getFinalSocketPosition(directCone);
+
+    const surfaceNormal = normalizeVectorOrFallback(
+        new THREE.Vector3(tipNormal.x, tipNormal.y, tipNormal.z),
+        new THREE.Vector3(0, 0, 1),
+    );
+    const coneStart = new THREE.Vector3(
+        directCone.pos.x + (directCone.surfaceNormal?.x ?? tipNormal.x) * (directCone.diskLengthOverride ?? 0),
+        directCone.pos.y + (directCone.surfaceNormal?.y ?? tipNormal.y) * (directCone.diskLengthOverride ?? 0),
+        directCone.pos.z + (directCone.surfaceNormal?.z ?? tipNormal.z) * (directCone.diskLengthOverride ?? 0),
+    );
+    const desiredSocket = new THREE.Vector3(nominalSocketTarget.x, nominalSocketTarget.y, nominalSocketTarget.z);
+    const desiredVector = desiredSocket.clone().sub(coneStart);
+    const desiredDistance = Math.max(0.25, desiredVector.length());
+    const desiredDirection = normalizeVectorOrFallback(desiredVector, surfaceNormal);
+    const nominalLengthMm = tipProfile.lengthMm;
+
+    const tangentForward = desiredDirection.clone().sub(
+        surfaceNormal.clone().multiplyScalar(desiredDirection.dot(surfaceNormal)),
+    );
+    if (tangentForward.lengthSq() < 0.000001) {
+        tangentForward.copy(new THREE.Vector3(1, 0, 0).cross(surfaceNormal));
+        if (tangentForward.lengthSq() < 0.000001) {
+            tangentForward.copy(new THREE.Vector3(0, 1, 0).cross(surfaceNormal));
+        }
+    }
+    tangentForward.normalize();
+    const tangentRight = new THREE.Vector3().crossVectors(surfaceNormal, tangentForward).normalize();
+
+    const best: {
+        candidate: { cone: ContactCone; socketPos: Vec3; score: number } | null;
+        preferred: { cone: ContactCone; socketPos: Vec3; score: number } | null;
+    } = { candidate: null, preferred: null };
+    const consider = (candidate: { cone: ContactCone; socketPos: Vec3; score: number }): void => {
+        if (!best.candidate || candidate.score < best.candidate.score) best.candidate = candidate;
+        if (coneLeanFromVerticalDeg(tipPos, candidate.socketPos) > MAX_PREFERRED_CONE_LEAN_FROM_VERTICAL_DEG) {
+            return;
+        }
+        if (!best.preferred || candidate.score < best.preferred.score) best.preferred = candidate;
+    };
+
+    if (!mesh || isConePlacementClear(directCone, mesh)) {
+        consider({
+            cone: directCone,
+            socketPos: directSocketPos,
+            score: scoreBranchConeCandidate({
+                socketPos: new THREE.Vector3(directSocketPos.x, directSocketPos.y, directSocketPos.z),
+                desiredSocket,
+                cone: directCone,
+                surfaceNormal,
+                desiredDirection,
+                nominalLengthMm,
+            }),
+        });
+    }
+
+    for (const polarDeg of BRANCH_SOCKET_POLAR_DEG) {
+        const polarRad = THREE.MathUtils.degToRad(polarDeg);
+        const sinPolar = Math.sin(polarRad);
+        const cosPolar = Math.cos(polarRad);
+
+        for (const azimuthDeg of BRANCH_SOCKET_AZIMUTH_DEG) {
+            const azimuthRad = THREE.MathUtils.degToRad(azimuthDeg);
+            const tangentComponent = tangentForward.clone().multiplyScalar(Math.cos(azimuthRad) * sinPolar)
+                .add(tangentRight.clone().multiplyScalar(Math.sin(azimuthRad) * sinPolar));
+            const axis = surfaceNormal.clone().multiplyScalar(cosPolar).add(tangentComponent);
+            if (axis.lengthSq() < 0.000001) {
+                continue;
+            }
+            axis.normalize();
+
+            if (axis.dot(surfaceNormal) < 0.12) {
+                continue;
+            }
+
+            for (const stretch of BRANCH_SOCKET_STRETCH_FACTORS) {
+                const candidateLength = Math.max(nominalLengthMm, nominalLengthMm * stretch);
+                const candidateSocket = coneStart.clone().add(axis.clone().multiplyScalar(candidateLength));
+                const candidateCone = buildAuthoredBranchCone(
+                    tipPos,
+                    tipNormal,
+                    effectiveConeAxis,
+                    tipProfile,
+                    { x: candidateSocket.x, y: candidateSocket.y, z: candidateSocket.z },
+                );
+
+                if (!isConePlacementClear(candidateCone, mesh)) {
+                    continue;
+                }
+
+                const score = scoreBranchConeCandidate({
+                    socketPos: candidateSocket,
+                    desiredSocket,
+                    cone: candidateCone,
+                    surfaceNormal,
+                    desiredDirection,
+                    nominalLengthMm,
+                });
+
+                consider({
+                    cone: candidateCone,
+                    socketPos: getFinalSocketPosition(candidateCone),
+                    score,
+                });
+            }
+        }
+    }
+
+    // The steepest cone that clears wins over the nearest one that does not:
+    // a contact served by a cone lying along the surface holds nothing up, and
+    // the member bends into it at the socket, which is the junction the preview
+    // reads as a near-horizontal whisker.
+    const chosen = best.preferred ?? best.candidate;
+    if (chosen) {
+        const rerouted =
+            Math.abs(chosen.socketPos.x - directSocketPos.x) > 0.0001
+            || Math.abs(chosen.socketPos.y - directSocketPos.y) > 0.0001
+            || Math.abs(chosen.socketPos.z - directSocketPos.z) > 0.0001;
+
+        return {
+            cone: chosen.cone,
+            socketPos: chosen.socketPos,
+            rerouted,
+        };
+    }
+
+    return {
+        cone: directCone,
+        socketPos: directSocketPos,
+        rerouted: false,
+    };
+}
+
+export interface BranchBuildInput {
+    tipPos: Vec3;
+    tipNormal: Vec3;
+    modelId: string;
+    parentKnot: Knot;
+    mesh?: THREE.Mesh;
+    /** Auto-support tier overrides — when absent, the global settings band
+     *  is used (manual placement). Auto-placed branches must size from the
+     *  auto-support tier, not the active trunk preset. */
+    shaftDiameterMm?: number;
+    tipContactDiameterMm?: number;
+    rootsDiameterMm?: number;
+    /** Settings band to size from. Defaults to the live global settings, which is
+     *  what a fresh placement wants. Rebuilding an existing branch passes that
+     *  branch's own band instead, so editing it does not resize it to whatever
+     *  the active preset happens to be. */
+    settings?: SupportSettings;
+    /** Contact tip profile to reuse verbatim instead of deriving one from
+     *  `settings`. Its `lengthMm` is the nominal the socket search starts from;
+     *  the solved length replaces it in the returned cone. */
+    tipProfile?: SupportTipProfile;
+}
+
+export interface BranchBuildResult {
+    branch: Branch;
+    supportData: SupportData;
+}
+
+/**
+ * Builds a branch with 2 segments and a middle joint (like trunks):
+ * - Starts at the parent knot position
+ * - Bottom segment: knot -> middle joint
+ * - Top segment: middle joint -> socket joint
+ * - Contact cone at the tip
+ */
+export function buildBranchData(input: BranchBuildInput): BranchBuildResult {
+    const { tipPos, tipNormal, modelId, parentKnot, mesh } = input;
+
+    const settings = input.settings ?? getSettings();
+    const settingsCodeHex = encodeSupportSettingsHex(applySizingOverridesToSettings(settings, {
+        shaftDiameterMm: input.shaftDiameterMm,
+        tipContactDiameterMm: input.tipContactDiameterMm,
+        rootsDiameterMm: input.rootsDiameterMm,
+    }));
+    const coneAngleMode = settings.tip.coneAngleMode ?? 'normal';
+    const adaptiveConeAngleOffsetDeg = settings.tip.adaptiveConeAngleOffsetDeg ?? 30;
+
+    const { coneAxis } = resolveConeAxisPolicy({
+        surfaceNormal: tipNormal,
+        coneAngleMode,
+        adaptiveConeAngleOffsetDeg,
+    });
+
+    const effectiveConeAxis = coneAxis ?? tipNormal;
+    const tipProfile: SupportTipProfile = input.tipProfile ?? {
+        type: 'disk',
+        contactDiameterMm: input.tipContactDiameterMm ?? settings.tip.contactDiameterMm,
+        bodyDiameterMm: settings.tip.bodyDiameterMm,
+        lengthMm: settings.tip.lengthMm,
+        penetrationMm: settings.tip.penetrationMm,
+        diskThicknessMm: 0.1,
+        maxStandoffMm: 1.5,
+        standoffAngleThreshold: Math.PI / 4,
+    };
+
+    const shaftDiameter = input.shaftDiameterMm ?? settings.shaft.diameterMm;
+    const jointDiameter = getJointDiameter(shaftDiameter);
+    perfMark('branch:cone-search');
+    const { cone: authoredCone, socketPos, rerouted } = findBestBranchConePlacement({
+        tipPos,
+        tipNormal,
+        effectiveConeAxis,
+        tipProfile,
+        mesh,
+    });
+    perfMeasureWithSpike('branch:cone-search', 'branch:cone-search');
+
+    const socketJoint: Joint = {
+        id: uuidv4(),
+        pos: socketPos,
+        diameter: jointDiameter,
+    };
+
+    const knotPos = parentKnot.pos;
+    const socketVec = new THREE.Vector3(socketPos.x, socketPos.y, socketPos.z);
+    const knotVec = new THREE.Vector3(knotPos.x, knotPos.y, knotPos.z);
+    const span = socketVec.clone().sub(knotVec);
+    const spanLength = span.length();
+    const spanDirection = spanLength > 0.000001
+        ? span.clone().normalize()
+        : new THREE.Vector3(authoredCone.normal.x, authoredCone.normal.y, authoredCone.normal.z).normalize();
+
+    const joints: Joint[] = [];
+    const segments: Segment[] = [];
+
+    const addJoint = (pos: Vec3): Joint => ({
+        id: uuidv4(),
+        pos,
+        diameter: jointDiameter,
+    });
+
+    if (rerouted && spanLength > 1.8) {
+        const approachBackoff = Math.min(Math.max(spanLength * 0.28, 0.9), Math.max(spanLength - 0.65, 0.9));
+        const approachVec = socketVec.clone().sub(spanDirection.clone().multiplyScalar(approachBackoff));
+        const approachDistanceToKnot = approachVec.distanceTo(knotVec);
+
+        if (approachDistanceToKnot > 0.6) {
+            const middleVec = knotVec.clone().lerp(approachVec, 0.5);
+            const middleJoint = addJoint({ x: middleVec.x, y: middleVec.y, z: middleVec.z });
+            const approachJoint = addJoint({ x: approachVec.x, y: approachVec.y, z: approachVec.z });
+            joints.push(middleJoint, approachJoint);
+
+            segments.push(
+                {
+                    id: uuidv4(),
+                    diameter: shaftDiameter,
+                    topJoint: middleJoint,
+                    bottomJoint: undefined,
+                },
+                {
+                    id: uuidv4(),
+                    diameter: shaftDiameter,
+                    topJoint: approachJoint,
+                    bottomJoint: middleJoint,
+                },
+                {
+                    id: uuidv4(),
+                    diameter: shaftDiameter,
+                    topJoint: socketJoint,
+                    bottomJoint: approachJoint,
+                },
+            );
+        }
+    }
+
+    if (segments.length === 0) {
+        const middleJointPos: Vec3 = {
+            x: (knotPos.x + socketPos.x) / 2,
+            y: (knotPos.y + socketPos.y) / 2,
+            z: (knotPos.z + socketPos.z) / 2,
+        };
+
+        const middleJoint = addJoint(middleJointPos);
+        joints.push(middleJoint);
+
+        segments.push(
+            {
+                id: uuidv4(),
+                diameter: shaftDiameter,
+                topJoint: middleJoint,
+                bottomJoint: undefined,
+            },
+            {
+                id: uuidv4(),
+                diameter: shaftDiameter,
+                topJoint: socketJoint,
+                bottomJoint: middleJoint,
+            },
+        );
+    }
+
+    const contactCone: ContactCone = {
+        ...authoredCone,
+        id: uuidv4(),
+        socketJointId: socketJoint.id,
+    };
+
+    const branchId = uuidv4();
+    const branch: Branch = {
+        id: branchId,
+        typeId: 'branch',
+        modelId,
+        settingsCodeHex,
+        parentKnotId: parentKnot.id,
+        segments,
+        contactCone,
+    };
+
+    const supportData: SupportData = {
+        id: branchId,
+        startPos: parentKnot.pos,
+        knot: parentKnot,
+        segments,
+        contactCone,
+    };
+
+    return { branch, supportData };
+}
+
+/**
+ * Re-stamps rebuilt branch geometry with the ids the branch already carried.
+ *
+ * A tip drag rebuilds the whole branch on every pointer move. Fresh ids there
+ * change the contact cone's id, which drops its selection and unmounts the
+ * drag HUD mid-drag, and would detach any knot hosted on the branch's own
+ * shafts once the drag commits. Segments and joints are matched by position:
+ * geometry the rebuild adds keeps its new ids.
+ */
+export function remapBranchGeometryIds(rebuilt: Branch, previous: Branch): Branch {
+    const jointIdMap = new Map<string, string>();
+
+    rebuilt.segments.forEach((segment, index) => {
+        const previousTopJoint = previous.segments[index]?.topJoint;
+        if (segment.topJoint && previousTopJoint) {
+            jointIdMap.set(segment.topJoint.id, previousTopJoint.id);
+        }
+    });
+
+    const remapJoint = (joint?: Joint): Joint | undefined => {
+        if (!joint) return joint;
+        const mappedId = jointIdMap.get(joint.id);
+        return mappedId ? { ...joint, id: mappedId } : joint;
+    };
+
+    const segments: Segment[] = rebuilt.segments.map((segment, index) => ({
+        ...segment,
+        id: previous.segments[index]?.id ?? segment.id,
+        topJoint: remapJoint(segment.topJoint),
+        bottomJoint: remapJoint(segment.bottomJoint),
+    }));
+
+    const contactCone: ContactCone | undefined = rebuilt.contactCone
+        ? {
+            ...rebuilt.contactCone,
+            id: previous.contactCone?.id ?? rebuilt.contactCone.id,
+            socketJointId: rebuilt.contactCone.socketJointId
+                ? jointIdMap.get(rebuilt.contactCone.socketJointId) ?? rebuilt.contactCone.socketJointId
+                : rebuilt.contactCone.socketJointId,
+        }
+        : rebuilt.contactCone;
+
+    return { ...rebuilt, segments, contactCone };
+}

@@ -1,0 +1,601 @@
+import React from 'react';
+import { Trans, useLingui } from '@lingui/react/macro';
+import * as THREE from 'three';
+import { NumberInput } from '@/components/ui/NumberInput';
+import { Button, Card, CardHeader } from '@/components/atoms';
+import { PanelCollapseToggle } from '@/components/atoms/PanelCollapseToggle';
+import { useFloatingPanelCollapse } from '@/components/layout/FloatingPanelStack';
+import type { SelectionRotationMode } from '@/features/scene/selectionTransform';
+
+interface SectionHeaderProps {
+  title: string;
+  accentColor?: string;
+}
+
+function SectionHeader({ title }: { title: string }) {
+  return (
+    <div className="py-0.5 text-center text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-strong)' }}>
+      {title}
+    </div>
+  );
+}
+
+interface TransformControlsProps {
+  // Position
+  position: THREE.Vector3;
+  onPositionChange: (x: number, y: number, z: number) => void;
+  onPositionCommit?: () => void;
+  onCenter: () => void;
+  onPlatform: (bbox: THREE.Box3) => void;
+  
+  // Rotation
+  rotation: THREE.Euler;
+  onRotationChange: (x: number, y: number, z: number) => void;
+  onResetRotation: () => void;
+  onRotationComplete?: () => void;
+  /** Set only while several models are selected: whether they turn as one block or each in place. */
+  selectionRotationMode?: SelectionRotationMode;
+  onSelectionRotationModeChange?: (mode: SelectionRotationMode) => void;
+  
+  // Scale
+  scale: THREE.Vector3;
+  onScaleChange: (x: number, y: number, z: number) => void;
+  onResetScale: () => void;
+  onScaleCommit: () => void;
+  uniformScaling: boolean;
+  onUniformScalingChange: (value: boolean) => void;
+
+  // Gizmo space — one flag for both move and rotate, since the gizmo is one frame
+  localSpace: boolean;
+  onLocalSpaceChange: (value: boolean) => void;
+
+  // Shared
+  modelBBox: THREE.Box3 | null;
+  
+  // Auto-lift
+  autoLift: boolean;
+  onAutoLiftChange: (enabled: boolean) => void;
+  liftDistance: number;
+  onLiftDistanceChange: (distance: number) => void;
+  onLift: () => void;
+  onDrop: () => void;
+  onTransformCommit?: () => void;
+}
+
+export function TransformControls({
+  position,
+  onPositionChange,
+  onPositionCommit,
+  onCenter,
+  onPlatform,
+  rotation,
+  onRotationChange,
+  onResetRotation,
+  onRotationComplete,
+  selectionRotationMode,
+  onSelectionRotationModeChange,
+  scale,
+  onScaleChange,
+  onResetScale,
+  onScaleCommit,
+  uniformScaling,
+  onUniformScalingChange,
+  localSpace,
+  onLocalSpaceChange,
+  modelBBox,
+  autoLift,
+  onAutoLiftChange,
+  liftDistance,
+  onLiftDistanceChange,
+  onLift,
+  onDrop,
+  onTransformCommit,
+}: TransformControlsProps) {
+  const { t } = useLingui();
+  const [expanded, setExpanded] = useFloatingPanelCollapse(true);
+  const compactButtonClass = '!h-8 whitespace-nowrap px-1.5 text-[10px] sm:text-[11px]';
+  const valueInputClass = 'ui-input h-8 w-full px-1.5 text-xs sm:text-sm text-left tabular-nums no-spinners';
+
+  const sectionCardStyle: React.CSSProperties = {
+    borderColor: 'var(--border-subtle)',
+    background: 'var(--surface-1)',
+  };
+
+  const moveCardStyle: React.CSSProperties = {
+    borderColor: 'color-mix(in srgb, #4f8cff, var(--border-subtle) 78%)',
+    background: 'color-mix(in srgb, #4f8cff, var(--surface-1) 94%)',
+  };
+
+  const rotateCardStyle: React.CSSProperties = {
+    borderColor: 'color-mix(in srgb, #8f6cff, var(--border-subtle) 80%)',
+    background: 'color-mix(in srgb, #8f6cff, var(--surface-1) 95%)',
+  };
+
+  const scaleCardStyle: React.CSSProperties = {
+    borderColor: 'color-mix(in srgb, #2eb67d, var(--border-subtle) 80%)',
+    background: 'color-mix(in srgb, #2eb67d, var(--surface-1) 95%)',
+  };
+
+  const liftCardStyle: React.CSSProperties = {
+    borderColor: 'color-mix(in srgb, #f59e0b, var(--border-subtle) 76%)',
+    background: 'color-mix(in srgb, #f59e0b, var(--surface-1) 93%)',
+  };
+
+  const outlinedConfigEmphasisStyle: React.CSSProperties = {
+    borderColor: 'color-mix(in srgb, var(--accent), var(--border-subtle) 36%)',
+    background: 'transparent',
+    color: 'var(--text-strong)',
+  };
+
+  const toggleButtonClass = 'h-7 min-w-[64px] rounded-md border px-2 text-[10px] font-semibold uppercase tracking-wide transition-colors';
+
+  const toggleButtonStyle = (active: boolean): React.CSSProperties => (active
+    ? {
+        borderColor: 'color-mix(in srgb, var(--accent), white 10%)',
+        background: 'color-mix(in srgb, var(--accent), var(--surface-0) 76%)',
+        color: 'var(--accent-contrast)',
+      }
+    : {
+        borderColor: 'var(--border-subtle)',
+        background: 'var(--surface-1)',
+        color: 'var(--text-muted)',
+      });
+
+  // Move and rotate share the gizmo's frame, so they share one button: pressing
+  // either one turns both to the model's own axes.
+  const renderLocalSpaceToggle = () => (
+    <button
+      type="button"
+      onClick={() => onLocalSpaceChange(!localSpace)}
+      title={t`Move and rotate along the model's own axes instead of the build plate's`}
+      className={toggleButtonClass}
+      style={toggleButtonStyle(localSpace)}
+    >
+      <Trans context="Gizmo space toggle">Local</Trans>
+    </button>
+  );
+
+  // Conversion helpers
+  const toDegrees = (rad: number) => (rad * 180) / Math.PI;
+  const toRadians = (deg: number) => (deg * Math.PI) / 180;
+  const wrapRotationDegrees = (deg: number) => {
+    if (!Number.isFinite(deg)) return 0;
+    const wrapped = ((((deg + 180) % 360) + 360) % 360) - 180;
+    return Object.is(wrapped, -0) ? 0 : wrapped;
+  };
+
+  // Calculate original dimensions from bbox
+  const originalSize = modelBBox
+    ? new THREE.Vector3(
+        modelBBox.max.x - modelBBox.min.x,
+        modelBBox.max.y - modelBBox.min.y,
+        modelBBox.max.z - modelBBox.min.z
+      )
+    : new THREE.Vector3(1, 1, 1);
+
+  // Position handlers
+  const handlePositionChange = (axis: 'x' | 'y' | 'z', value: number) => {
+    const newPos = position.clone();
+    newPos[axis] = value;
+    onPositionChange(newPos.x, newPos.y, newPos.z);
+  };
+
+  const handlePositionBlur = () => {
+    if (onPositionCommit) {
+      onPositionCommit();
+      return;
+    }
+    onTransformCommit?.();
+  };
+
+  // Rotation handlers
+  const handleRotationChange = (axis: 'x' | 'y' | 'z', value: number) => {
+    const radians = toRadians(wrapRotationDegrees(value));
+    const newRot = rotation.clone();
+    newRot[axis] = radians;
+    onRotationChange(newRot.x, newRot.y, newRot.z);
+  };
+
+  return (
+    <Card
+      className="w-full overflow-x-hidden shadow-xl"
+    >
+      <CardHeader
+        left={(
+          <>
+            <PanelCollapseToggle expanded={expanded} onToggle={() => setExpanded((prev) => !prev)} />
+            <h3 className="text-sm font-semibold" style={{ color: 'var(--text-strong)' }}>
+              <Trans>Transform</Trans>
+            </h3>
+          </>
+        )}
+      />
+
+      {expanded ? (
+        <div className="px-2 pb-2 space-y-2 sm:px-2.5 sm:pb-2.5 max-h-[calc(100vh-180px)] overflow-y-auto custom-scrollbar">
+
+          {/* MOVE SECTION */}
+          <div className="rounded-md border p-2" style={moveCardStyle}>
+            <div className="flex items-center">
+              <div className="flex-1" />
+              <SectionHeader title={t({ message: 'Move', context: 'Transform panel section' })} />
+              <div className="flex-1 flex justify-end">
+                {renderLocalSpaceToggle()}
+              </div>
+            </div>
+              <div className="pt-1.5 space-y-2">
+                <div className="grid grid-cols-3 gap-1 min-w-0">
+                  <div className="min-w-0">
+                    <label className="ui-meta mb-1 block text-center" style={{ color: '#f87171' }}>X</label>
+                    <div className="relative">
+                      <NumberInput
+                        value={parseFloat(position.x.toFixed(2))}
+                        onChange={(val) => handlePositionChange('x', val)}
+                        onBlur={handlePositionBlur}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>mm</span>
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <label className="ui-meta mb-1 block text-center" style={{ color: '#4ade80' }}>Y</label>
+                    <div className="relative">
+                      <NumberInput
+                        value={parseFloat(position.y.toFixed(2))}
+                        onChange={(val) => handlePositionChange('y', val)}
+                        onBlur={handlePositionBlur}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>mm</span>
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <label className="ui-meta mb-1 block text-center" style={{ color: '#60a5fa' }}>Z</label>
+                    <div className="relative">
+                      <NumberInput
+                        value={parseFloat(position.z.toFixed(2))}
+                        onChange={(val) => handlePositionChange('z', val)}
+                        onBlur={handlePositionBlur}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>mm</span>
+                    </div>
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  onClick={onCenter}
+                  variant="secondary"
+                  size="auto"
+                  className={compactButtonClass + ' w-full'}
+                >
+                  <Trans>Center Selection</Trans>
+                </Button>
+
+              </div>
+          </div>
+
+          {/* LIFT SECTION */}
+          <div className="rounded-md border p-2" style={liftCardStyle}>
+            <div className="flex items-center">
+              <div className="flex-1" />
+              <SectionHeader title={t({ message: 'Lift', context: 'Transform panel section' })} />
+              <div className="flex-1 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onAutoLiftChange(!autoLift)}
+                  title={t`On, the selected models are lifted to this distance and keep it through moves, rotations and scaling. Off, they return to the height they were lifted from; Drop puts them on the plate.`}
+                  className="h-7 min-w-[64px] rounded-md border px-2 text-[10px] font-semibold uppercase tracking-wide transition-colors"
+                  style={autoLift
+                    ? {
+                        borderColor: 'color-mix(in srgb, var(--accent), white 10%)',
+                        background: 'color-mix(in srgb, var(--accent), var(--surface-0) 76%)',
+                        color: 'var(--accent-contrast)',
+                      }
+                    : {
+                        borderColor: 'var(--border-subtle)',
+                        background: 'var(--surface-1)',
+                        color: 'var(--text-muted)',
+                      }}
+                >
+                  <Trans context="Auto-lift toggle">Auto</Trans>
+                </button>
+              </div>
+            </div>
+            <div className="pt-1.5 space-y-2">
+              <div className="relative">
+                <NumberInput
+                  value={liftDistance}
+                  onChange={(val) => onLiftDistanceChange(val)}
+                  onBlur={() => onTransformCommit?.()}
+                  className="ui-input h-8 w-full px-2 text-xs sm:text-sm text-center no-spinners"
+                  showStepper={false}
+                />
+                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>mm</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1">
+                <Button
+                  onClick={() => {
+                    onLift();
+                    onTransformCommit?.();
+                  }}
+                  disabled={!modelBBox}
+                  variant="secondary"
+                  size="auto"
+                  className="!h-8 px-1.5 text-[10px] sm:text-[11px] disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{
+                    borderColor: 'color-mix(in srgb, var(--accent), var(--border-subtle) 38%)',
+                    color: 'color-mix(in srgb, var(--accent), var(--text-strong) 30%)',
+                    background: 'color-mix(in srgb, var(--accent), var(--surface-1) 90%)',
+                  }}
+                >
+                  <Trans context="Lift button">Lift</Trans>
+                </Button>
+                <Button
+                  onClick={() => {
+                    onDrop();
+                    onTransformCommit?.();
+                  }}
+                  disabled={!modelBBox}
+                  variant="secondary"
+                  size="auto"
+                  className="!h-8 px-1.5 text-[10px] sm:text-[11px] disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{
+                    borderColor: 'color-mix(in srgb, var(--accent-secondary), var(--border-subtle) 42%)',
+                    color: 'color-mix(in srgb, var(--accent-secondary), var(--text-strong) 30%)',
+                    background: 'color-mix(in srgb, var(--accent-secondary), var(--surface-1) 92%)',
+                  }}
+                >
+                  <Trans context="Drop button">Drop</Trans>
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* ROTATE SECTION */}
+          <div className="rounded-md border p-2" style={rotateCardStyle}>
+            <div className="flex items-center">
+              <div className="flex-1 flex justify-start">
+                {selectionRotationMode && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectionRotationModeChange?.(selectionRotationMode === 'group' ? 'individual' : 'group')}
+                    title={t`Rotate the selection as one block around its centre; turn off to rotate each model in place`}
+                    className={toggleButtonClass}
+                    style={toggleButtonStyle(selectionRotationMode === 'group')}
+                  >
+                    <Trans context="Group rotation toggle">Group</Trans>
+                  </button>
+                )}
+              </div>
+              <SectionHeader title={t({ message: 'Rotate', context: 'Transform panel section' })} />
+              <div className="flex-1 flex justify-end">
+                {renderLocalSpaceToggle()}
+              </div>
+            </div>
+            <div className="pt-1.5 space-y-2">
+                <div className="grid grid-cols-3 gap-1 min-w-0">
+                  <div className="min-w-0">
+                    <label className="ui-meta mb-1 block text-center" style={{ color: '#f87171' }}>X</label>
+                    <div className="relative">
+                      <NumberInput
+                        value={parseFloat(wrapRotationDegrees(toDegrees(rotation.x)).toFixed(2))}
+                        onChange={(val) => handleRotationChange('x', val)}
+                        onBlur={() => {
+                          onRotationComplete?.();
+                          onTransformCommit?.();
+                        }}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[14px] font-semibold" style={{ color: 'var(--text-muted)' }}>°</span>
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <label className="ui-meta mb-1 block text-center" style={{ color: '#4ade80' }}>Y</label>
+                    <div className="relative">
+                      <NumberInput
+                        value={parseFloat(wrapRotationDegrees(toDegrees(rotation.y)).toFixed(2))}
+                        onChange={(val) => handleRotationChange('y', val)}
+                        onBlur={() => {
+                          onRotationComplete?.();
+                          onTransformCommit?.();
+                        }}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[14px] font-semibold" style={{ color: 'var(--text-muted)' }}>°</span>
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <label className="ui-meta mb-1 block text-center" style={{ color: '#60a5fa' }}>Z</label>
+                    <div className="relative">
+                      <NumberInput
+                        value={parseFloat(wrapRotationDegrees(toDegrees(rotation.z)).toFixed(2))}
+                        onChange={(val) => handleRotationChange('z', val)}
+                        onBlur={() => {
+                          onRotationComplete?.();
+                          onTransformCommit?.();
+                        }}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[14px] font-semibold" style={{ color: 'var(--text-muted)' }}>°</span>
+                    </div>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={() => {
+                    onResetRotation();
+                    onTransformCommit?.();
+                  }}
+                  variant="secondary"
+                  size="auto"
+                  className="w-full !h-8 px-1.5 text-[10px] sm:text-[11px]"
+                >
+                  <Trans>Reset Rotation</Trans>
+                </Button>
+              </div>
+          </div>
+
+          {/* SCALE SECTION */}
+          <div className="rounded-md border p-2" style={scaleCardStyle}>
+            <div className="flex items-center justify-between">
+              <div className="flex-1" />
+              <SectionHeader title={t({ message: 'Scale', context: 'Transform panel section' })} />
+              <div className="flex-1 flex justify-end">
+                <button
+                type="button"
+                onClick={() => onUniformScalingChange(!uniformScaling)}
+                className="h-7 min-w-[64px] rounded-md border px-2 text-[10px] font-semibold uppercase tracking-wide transition-colors"
+                style={uniformScaling
+                  ? {
+                      borderColor: 'color-mix(in srgb, var(--accent), white 10%)',
+                      background: 'color-mix(in srgb, var(--accent), var(--surface-0) 76%)',
+                      color: 'var(--accent-contrast)',
+                    }
+                  : {
+                      borderColor: 'var(--border-subtle)',
+                      background: 'var(--surface-1)',
+                      color: 'var(--text-muted)',
+                    }}
+              >
+                <Trans context="Uniform scaling toggle">Uniform</Trans>
+              </button>
+            </div>
+            </div>
+            <div className="pt-1.5 space-y-1.5">
+                {/* Percentage row */}
+                <div className="grid grid-cols-3 gap-1 min-w-0 items-start">
+                  <div className="min-w-0">
+                    <label className="ui-meta mb-1 block text-center text-[10px]" style={{ color: '#f87171' }}>X</label>
+                    <div className="relative">
+                      <NumberInput
+                        value={parseFloat((scale.x * 100).toFixed(2))}
+                        onChange={(val) => {
+                          const newScale = val / 100;
+                          if (uniformScaling) onScaleChange(newScale, newScale, newScale);
+                          else onScaleChange(newScale, scale.y, scale.z);
+                        }}
+                        onBlur={onScaleCommit}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>%</span>
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <label className="ui-meta mb-1 block text-center text-[10px]" style={{ color: '#4ade80' }}>Y</label>
+                    <div className="relative">
+                      <NumberInput
+                        value={parseFloat((scale.y * 100).toFixed(2))}
+                        onChange={(val) => {
+                          const newScale = val / 100;
+                          if (uniformScaling) onScaleChange(newScale, newScale, newScale);
+                          else onScaleChange(scale.x, newScale, scale.z);
+                        }}
+                        onBlur={onScaleCommit}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>%</span>
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <label className="ui-meta mb-1 block text-center text-[10px]" style={{ color: '#60a5fa' }}>Z</label>
+                    <div className="relative">
+                      <NumberInput
+                        value={parseFloat((scale.z * 100).toFixed(2))}
+                        onChange={(val) => {
+                          const newScale = val / 100;
+                          if (uniformScaling) onScaleChange(newScale, newScale, newScale);
+                          else onScaleChange(scale.x, scale.y, newScale);
+                        }}
+                        onBlur={onScaleCommit}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>%</span>
+                    </div>
+                  </div>
+                </div>
+                {/* Millimeters row */}
+                <div className="grid grid-cols-3 gap-1 min-w-0 items-start">
+                  <div className="min-w-0">
+                    <div className="relative">
+                      <NumberInput
+                        value={originalSize ? parseFloat((scale.x * originalSize.x).toFixed(2)) : 0}
+                        onChange={(val) => {
+                          if (!originalSize) return;
+                          const newScale = val / originalSize.x;
+                          if (uniformScaling) onScaleChange(newScale, newScale, newScale);
+                          else onScaleChange(newScale, scale.y, scale.z);
+                        }}
+                        onBlur={onScaleCommit}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>mm</span>
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="relative">
+                      <NumberInput
+                        value={originalSize ? parseFloat((scale.y * originalSize.y).toFixed(2)) : 0}
+                        onChange={(val) => {
+                          if (!originalSize) return;
+                          const newScale = val / originalSize.y;
+                          if (uniformScaling) onScaleChange(newScale, newScale, newScale);
+                          else onScaleChange(scale.x, newScale, scale.z);
+                        }}
+                        onBlur={onScaleCommit}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>mm</span>
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="relative">
+                      <NumberInput
+                        value={originalSize ? parseFloat((scale.z * originalSize.z).toFixed(2)) : 0}
+                        onChange={(val) => {
+                          if (!originalSize) return;
+                          const newScale = val / originalSize.z;
+                          if (uniformScaling) onScaleChange(newScale, newScale, newScale);
+                          else onScaleChange(scale.x, scale.y, newScale);
+                        }}
+                        onBlur={onScaleCommit}
+                        className={valueInputClass}
+                        showStepper={false}
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>mm</span>
+                    </div>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={() => {
+                    onResetScale();
+                    onScaleCommit();
+                  }}
+                  variant="secondary"
+                  size="auto"
+                  className="w-full !h-8 px-1.5 text-[10px] sm:text-[11px]"
+                >
+                  <Trans>Reset Scale</Trans>
+                </Button>
+              </div>
+          </div>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "builtinComplexPlugins": [
+    {
+      "id": "anycubic"
+    },
+    {
+      "id": "athena"
+    },
+    {
+      "id": "ctb"
+    },
+    {
+      "id": "elegoo"
+    },
+    {
+      "id": "lys-import"
+    },
+    {
+      "id": "sdcp-v3"
+    },
+    {
+      "id": "uniformation"
+    },
+    {
+      "id": "chitubox-import"
+    },
+    {
+      "id": "lumen"
+    }
+  ]
+}

@@ -1,0 +1,1094 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+:root {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  /* App theme foundation (dark first) */
+  --background: #0b0f14;
+  --foreground: #e6ebf2;
+
+  --surface-0: #111216;
+  --surface-1: #1a1b21;
+  --surface-2: #23252e;
+
+  --border-subtle: #272a33;
+  --border-strong: #353944;
+
+  --text-strong: #f8f8fb;
+  --text-muted: #c3c7cf;
+  --indicator: #c3c7cf;
+
+  --accent: #ec2a77;
+  --primary-button-surface: #c11f61;
+  --accent-hover: #d81d67;
+  --accent-contrast: #fff6ff;
+  --accent-secondary: #baf72e;
+  --secondary-button-surface: #bdf435;
+  --accent-secondary-hover: #a6df29;
+  --accent-secondary-contrast: #182106;
+  --topbar-accent: #ec2a77;
+
+  --danger: #e45454;
+  --success: #2eb67d;
+
+  --accent-secondary-action-color: var(--accent-secondary);
+  --accent-secondary-action-border: color-mix(in srgb, var(--accent-secondary), var(--border-subtle) 42%);
+  --accent-secondary-action-bg-92: color-mix(in srgb, var(--accent-secondary), var(--surface-1) 92%);
+  --accent-secondary-action-bg-90: color-mix(in srgb, var(--accent-secondary), var(--surface-1) 90%);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 17px;
+  --font-size-xl: 22px;
+
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.45;
+
+  --topbar-height: 52px;
+
+  /* The base UI density is fixed and DPI-aware (CSS px are physical-size
+     constant in the webview). A screen-size factor + user UI scale are applied
+     via native webview zoom (see useUiScale) so the UI is slightly more compact
+     on smaller monitors instead of crowded. */
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --background: #b4b6c2;
+  --foreground: #191a20;
+
+  --surface-0: #bcbfd0;
+  --surface-1: #b2b5c4;
+  --surface-2: #a6a9b8;
+
+  --border-subtle: #9498a8;
+  --border-strong: #818596;
+
+  --text-strong: #191a20;
+  --text-muted: #3c4050;
+  --indicator: #4a4e62;
+
+  --accent: #ec2a77;
+  --primary-button-surface: #c11f61;
+  --accent-hover: #d81d67;
+  --accent-contrast: #fff0f7;
+  --accent-secondary: #6ab80a;
+  --secondary-button-surface: #4e8900;
+  --accent-secondary-hover: #5fa309;
+  --accent-secondary-contrast: #f0fff4;
+  --topbar-accent: #ec2a77;
+
+  --danger: #c9302c;
+
+  --accent-secondary-action-color: color-mix(in srgb, #4f8a08, var(--text-strong) 30%);
+  --accent-secondary-action-border: color-mix(in srgb, #6aa20d, var(--border-subtle) 34%);
+  --accent-secondary-action-bg-92: color-mix(in srgb, #6aa20d, var(--surface-1) 80%);
+  --accent-secondary-action-bg-90: color-mix(in srgb, #6aa20d, var(--surface-1) 78%);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']):not([data-theme='light']) {
+    --background: #b4b6c2;
+    --foreground: #191a20;
+
+    --surface-0: #bcbfd0;
+    --surface-1: #b2b5c4;
+    --surface-2: #a6a9b8;
+
+    --border-subtle: #9498a8;
+    --border-strong: #818596;
+
+    --text-strong: #191a20;
+    --text-muted: #3c4050;
+    --indicator: #4a4e62;
+
+    --accent: #ec2a77;
+    --primary-button-surface: #c11f61;
+    --accent-hover: #d81d67;
+    --accent-contrast: #fff0f7;
+    --accent-secondary: #6ab80a;
+    --secondary-button-surface: #4e8900;
+    --accent-secondary-hover: #5fa309;
+    --accent-secondary-contrast: #182106;
+    --topbar-accent: #ec2a77;
+
+    --danger: #c9302c;
+
+    --accent-secondary-action-color: color-mix(in srgb, #4f8a08, var(--text-strong) 30%);
+    --accent-secondary-action-border: color-mix(in srgb, #6aa20d, var(--border-subtle) 34%);
+    --accent-secondary-action-bg-92: color-mix(in srgb, #6aa20d, var(--surface-1) 80%);
+    --accent-secondary-action-bg-90: color-mix(in srgb, #6aa20d, var(--surface-1) 78%);
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+}
+
+.ui-topbar {
+  position: relative;
+  isolation: isolate;
+  height: var(--topbar-height);
+  background: transparent;
+  padding: 3px 4px 9px 4px;
+  gap: var(--space-3);
+}
+
+/* Pseudo-element carries the frosted glass surface + bottom-edge fade-off.
+   A mask on a real element clips its children (including modals); putting it
+   on ::before keeps the visual effect without breaking any child rendering. */
+.ui-topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--topbar-accent), transparent 93%) 0%,
+      color-mix(in srgb, var(--topbar-accent), transparent 97%) 45%,
+      color-mix(in srgb, var(--topbar-accent), transparent 94%) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--surface-0), transparent 6%) 0%,
+      color-mix(in srgb, var(--surface-0), transparent 10%) 50%,
+      color-mix(in srgb, var(--surface-0), transparent 24%) 100%
+    );
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 86%,
+    rgba(0, 0, 0, 0.52) 92%,
+    rgba(0, 0, 0, 0.12) 97%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 86%,
+    rgba(0, 0, 0, 0.52) 92%,
+    rgba(0, 0, 0, 0.12) 97%,
+    transparent 100%
+  );
+}
+
+
+/* Backdrop blur layer behind the topbar (z-30) so the Transform Toolbar
+   (z-40) and modals (z-50+) float crisp above the frosted glass. */
+.ui-topbar-blur {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-height);
+  z-index: 30;
+  pointer-events: none;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 60%,
+    rgba(0, 0, 0, 0.82) 75%,
+    rgba(0, 0, 0, 0.44) 88%,
+    rgba(0, 0, 0, 0.14) 96%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 60%,
+    rgba(0, 0, 0, 0.82) 75%,
+    rgba(0, 0, 0, 0.44) 88%,
+    rgba(0, 0, 0, 0.14) 96%,
+    transparent 100%
+  );
+}
+
+/* During first-run onboarding the top bar goes fully transparent so the
+   wizard backdrop shows through. Both surface layers fade out together. */
+.ui-topbar::before,
+.ui-topbar-blur {
+  transition: opacity 150ms ease;
+}
+
+.ui-topbar-transparent::before {
+  opacity: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.ui-topbar-blur-transparent {
+  opacity: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.ui-topbar-mode-idle {
+  border-color: color-mix(in srgb, var(--topbar-accent), var(--border-subtle) 62%);
+}
+
+.ui-topbar-mode-active {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--topbar-accent), white 40%) inset;
+}
+
+@keyframes uiTopbarMonitorActivePulse {
+  0%,
+  100% {
+    color: #22c55e;
+    opacity: 0.84;
+    filter: none;
+  }
+  50% {
+    color: #85c59d;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@keyframes uiTopbarMonitorPausedBlink {
+  0%,
+  100% {
+    color: #facc15;
+    opacity: 0.92;
+    filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.34));
+  }
+  50% {
+    color: #fb923c;
+    opacity: 1;
+    filter: drop-shadow(0 0 12px rgba(251, 146, 60, 0.82));
+  }
+}
+
+.ui-topbar-monitor-active {
+  color: #22c55e;
+  animation: uiTopbarMonitorActivePulse 3.8s ease-in-out infinite;
+}
+
+.ui-topbar-monitor-paused {
+  color: #facc15;
+  animation: uiTopbarMonitorPausedBlink 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-topbar-monitor-active,
+  .ui-topbar-monitor-paused {
+    animation: none !important;
+  }
+}
+
+.ui-divider {
+  width: 1px;
+  height: 32px;
+  background: var(--border-strong);
+}
+
+.ui-input,
+.ui-select {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-0);
+  color: var(--text-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: var(--font-size-sm);
+  line-height: 1.3;
+}
+
+.ui-select {
+  height: 32px;
+  min-height: 32px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 10px;
+  padding-right: 28px;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.ui-input:focus,
+.ui-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 5px 11px 7px 11px;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  line-height: 1;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  cursor: pointer;
+}
+
+.ui-button-danger {
+  background: #dc2626;
+  color: #fff4f4;
+  border-color: color-mix(in srgb, #dc2626, white 15%);
+}
+
+.ui-button-danger:hover {
+  background: #b91c1c;
+}
+
+.ui-button-primary {
+  background: var(--primary-button-surface);
+  color: var(--accent-contrast);
+  border-color: color-mix(in srgb, var(--primary-button-surface), white 14%);
+}
+
+.ui-button-primary:hover {
+  background: color-mix(in srgb, var(--primary-button-surface), black 12%);
+}
+
+.ui-button-secondary {
+  background: var(--surface-1);
+  color: var(--text-strong);
+  border-color: var(--border-subtle);
+}
+
+.ui-button-secondary:hover {
+  background: var(--surface-2);
+}
+
+.ui-button-accent {
+  background: var(--secondary-button-surface);
+  color: var(--accent-secondary-contrast);
+  border-color: color-mix(in srgb, var(--secondary-button-surface), white 14%);
+}
+
+.ui-button-accent:hover {
+  background: color-mix(in srgb, var(--secondary-button-surface), black 9%);
+}
+
+/* Tinted action: the tone mixed into the surface rather than filled solid.
+   These three lines replace the inline style triples that ~60 call sites used to
+   hand-write (border 45%, surface 86%, text = tone). */
+.ui-button-tint {
+  background: color-mix(in srgb, var(--button-tint), var(--surface-1) 86%);
+  border-color: color-mix(in srgb, var(--button-tint), var(--border-subtle) 45%);
+  color: var(--button-tint);
+}
+
+.ui-button-tint:hover {
+  background: color-mix(in srgb, var(--button-tint), var(--surface-1) 76%);
+}
+
+.ui-button-tint-accent { --button-tint: var(--accent); }
+.ui-button-tint-danger { --button-tint: var(--danger); }
+.ui-button-tint-warning { --button-tint: #f59e0b; }
+.ui-button-tint-success { --button-tint: var(--success); }
+
+/* Segmented option pill. `--segmented-tone` is set by the control, so one class
+   covers the accent and accent-secondary families that were hand-written ~50
+   times with a four-line inline active style block. */
+.ui-segmented-option {
+  background: var(--surface-1);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.ui-segmented-option:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.ui-segmented-option[data-active="true"] {
+  border-color: color-mix(in srgb, var(--segmented-tone, var(--accent)), white 10%);
+  background: color-mix(in srgb, var(--segmented-tone, var(--accent)), var(--surface-0) 76%);
+  color: color-mix(in srgb, var(--segmented-tone, var(--accent)), var(--text-strong) 25%);
+}
+
+.ui-shell {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.ui-panel {
+  background: var(--surface-0);
+  border: 1px solid var(--border-subtle);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+.ui-panel h3 {
+  font-size: var(--font-size-md) !important;
+  line-height: var(--line-height-tight);
+}
+
+.ui-panel .ui-input,
+.ui-panel .ui-select,
+.ui-panel .ui-button {
+  font-size: var(--font-size-md);
+}
+
+.ui-panel .ui-input,
+.ui-panel .ui-select {
+  padding: 6px 10px;
+}
+
+.ui-panel .ui-select {
+  height: 32px;
+  min-height: 32px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 10px;
+  padding-right: 28px;
+  line-height: 1;
+}
+
+.ui-panel .ui-button {
+  padding: 5px 11px 7px 11px;
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+.ui-button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+.ui-button:disabled {
+  cursor: not-allowed;
+  background: color-mix(in srgb, var(--surface-1), black 8%);
+  border-color: color-mix(in srgb, var(--border-subtle), black 10%);
+  color: color-mix(in srgb, var(--text-muted), var(--surface-2) 18%);
+  box-shadow: none;
+  opacity: 1;
+}
+
+.ui-label {
+  color: var(--indicator);
+  font-size: var(--font-size-sm);
+}
+
+.ui-meta {
+  color: var(--indicator);
+  font-size: var(--font-size-sm);
+}
+
+.ui-checkbox {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ui-checkbox:hover {
+  border-color: color-mix(in srgb, var(--accent), var(--border-subtle) 55%);
+  background: color-mix(in srgb, var(--surface-2), transparent 6%);
+}
+
+.ui-checkbox:checked {
+  border-color: color-mix(in srgb, var(--accent), white 12%);
+  background: color-mix(in srgb, var(--accent), var(--surface-0) 18%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent), transparent 82%);
+}
+
+.ui-checkbox:checked::after {
+  content: '';
+  width: 8px;
+  height: 5px;
+  border: 2px solid var(--accent-contrast);
+  border-top: 0;
+  border-right: 0;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.ui-checkbox:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ui-range {
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  cursor: pointer;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  accent-color: var(--accent);
+}
+
+.ui-range:disabled,
+.ui-checkbox:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ui-empty-state {
+  background: color-mix(in srgb, var(--surface-0), transparent 6%);
+  border: 1px solid color-mix(in srgb, var(--border-subtle), transparent 10%);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  max-width: 560px;
+  width: min(90vw, 560px);
+  text-align: center;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
+}
+
+.ui-empty-title {
+  color: var(--text-strong);
+  font-size: clamp(20px, 3vw, 28px);
+  line-height: var(--line-height-tight);
+  font-weight: 600;
+  max-width: 460px;
+  margin-left: auto;
+  margin-right: auto;
+  margin-bottom: var(--space-3);
+}
+
+.ui-empty-text {
+  color: var(--text-muted);
+  font-size: var(--font-size-md);
+  margin-bottom: var(--space-5);
+}
+
+/* Custom vertical slider styling */
+.slider-vertical {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  outline: none;
+}
+
+.slider-vertical::-webkit-slider-runnable-track {
+  background: #ef4444; /* red-500 */
+  height: 8px;
+  border-radius: 9999px;
+}
+
+.slider-vertical::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #e5e7eb; /* neutral-200 */
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.15);
+  /* center thumb over 8px track */
+  margin-top: calc((8px - 18px) / 2);
+}
+
+/* Firefox */
+.slider-vertical::-moz-range-track {
+  background: #ef4444;
+  height: 8px;
+  border-radius: 9999px;
+}
+
+.slider-vertical::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #e5e7eb;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.15);
+}
+
+/* Edge/IE */
+.slider-vertical::-ms-track {
+  background: #ef4444;
+  height: 8px;
+  border-radius: 9999px;
+  color: transparent;
+  border: none;
+}
+.slider-vertical::-ms-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #e5e7eb;
+  border: 2px solid #ffffff;
+}
+
+/* Hide number input spinners */
+input[type="number"].no-spinners::-webkit-outer-spin-button,
+input[type="number"].no-spinners::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"].no-spinners {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+/* Toast fade-in animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -20px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes settingsTabIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes uiModalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes uiModalPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes uiLoadingLoop {
+  0% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(330%);
+  }
+}
+
+.ui-loading-track {
+  position: relative;
+  overflow: hidden;
+}
+
+.ui-loading-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 32%;
+  border-radius: 9999px;
+  animation: uiLoadingLoop 1.15s linear infinite;
+}
+
+.ui-modal-backdrop-enter {
+  animation: uiModalBackdropIn 140ms ease-out;
+}
+
+.ui-modal-panel-enter {
+  animation: uiModalPanelIn 180ms ease-out;
+  transform-origin: center;
+}
+
+@keyframes onboardingBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes onboardingPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes onboardingStepInForward {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes onboardingStepInBackward {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Near-instant content fade used while the modal itself resizes. */
+@keyframes onboardingFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ui-onboarding-backdrop {
+  animation: onboardingBackdropIn 180ms ease-out;
+}
+
+.ui-onboarding-panel {
+  animation: onboardingPanelIn 240ms ease-out;
+  transform-origin: center;
+}
+
+/* Replays on every step change (the step container is keyed by step and
+   animated directionally: forward slides in from the right, back from the left). */
+.ui-onboarding-step-forward {
+  animation: onboardingStepInForward 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ui-onboarding-step-backward {
+  animation: onboardingStepInBackward 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Applied to the printer step content, which fades in while the modal inflates. */
+.ui-onboarding-fade {
+  animation: onboardingFadeIn 140ms ease-out;
+}
+
+/* First-run finalization: a springy success check that pops in, then the
+   title/copy/action fade up in sequence while the modal settles back down. */
+@keyframes onboardingSuccessCircleIn {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes onboardingSuccessContentIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ui-onboarding-success-circle {
+  animation: onboardingSuccessCircleIn 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ui-onboarding-success-title {
+  animation: onboardingSuccessContentIn 420ms 140ms ease-out both;
+}
+
+.ui-onboarding-success-subtitle {
+  animation: onboardingSuccessContentIn 420ms 240ms ease-out both;
+}
+
+.ui-onboarding-success-action {
+  animation: onboardingSuccessContentIn 420ms 340ms ease-out both;
+}
+
+/* Exit: the whole overlay dissolves like a cloud blown away from the center
+   outward, revealing the empty scene beneath. The mask's transparent core
+   grows until the overlay is fully gone, then the wizard unmounts. */
+@property --onboarding-reveal {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@keyframes onboardingRevealOut {
+  from {
+    --onboarding-reveal: 0%;
+  }
+  to {
+    --onboarding-reveal: 135%;
+  }
+}
+
+.ui-onboarding-reveal {
+  animation: onboardingRevealOut 750ms ease-out forwards;
+  mask-image: radial-gradient(
+    circle at center,
+    transparent 0%,
+    transparent var(--onboarding-reveal),
+    black var(--onboarding-reveal),
+    black 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at center,
+    transparent 0%,
+    transparent var(--onboarding-reveal),
+    black var(--onboarding-reveal),
+    black 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-modal-backdrop-enter,
+  .ui-modal-panel-enter,
+  .ui-onboarding-backdrop,
+  .ui-onboarding-panel,
+  .ui-onboarding-step-forward,
+  .ui-onboarding-step-backward,
+  .ui-onboarding-fade,
+  .ui-onboarding-success-circle,
+  .ui-onboarding-success-title,
+  .ui-onboarding-success-subtitle,
+  .ui-onboarding-success-action,
+  .ui-onboarding-reveal {
+    animation: none !important;
+  }
+}
+
+/* One-shot 360° counter-clockwise spin for the defaults icon button */
+@keyframes spinOnceCCW {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-360deg); }
+}
+.animate-spin-once {
+  animation: spinOnceCCW 500ms ease-in-out;
+}
+
+/* While a preset is dragged off the Support Studio panel, the pointer is a
+   trash can: releasing there asks to delete it. Set on the body with
+   `!important` because the cell under the pointer sets its own cursor. */
+body.preset-drag-delete,
+body.preset-drag-delete * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24' fill='none' stroke='%23ef4444' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2'/%3E%3Cpath d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/%3E%3Cpath d='M10 11v6'/%3E%3Cpath d='M14 11v6'/%3E%3C/svg%3E") 8 4, not-allowed !important;
+}
+
+/* Themed custom scrollbar */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--accent), var(--surface-2) 58%) color-mix(in srgb, var(--surface-2), black 18%);
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: color-mix(in srgb, var(--surface-2), black 18%);
+  border-radius: 999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent), white 8%),
+    color-mix(in srgb, var(--accent), var(--surface-2) 42%)
+  );
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, var(--surface-2), black 18%);
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent), white 16%),
+    color-mix(in srgb, var(--accent), var(--surface-2) 34%)
+  );
+}
+
+/* Themed number stepper controls (global) */
+input[type="number"]:not(.no-spinners),
+.ui-number-input {
+  accent-color: var(--accent);
+  color-scheme: dark;
+}
+
+input[type="number"]:not(.no-spinners)::-webkit-inner-spin-button,
+input[type="number"]:not(.no-spinners)::-webkit-outer-spin-button,
+.ui-number-input::-webkit-inner-spin-button,
+.ui-number-input::-webkit-outer-spin-button {
+  opacity: 1;
+  width: 14px;
+  margin: 0;
+  background: color-mix(in srgb, var(--surface-2), var(--accent) 10%);
+  border-left: 1px solid color-mix(in srgb, var(--border-subtle), var(--accent) 24%);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+input[type="number"]:not(.no-spinners):hover::-webkit-inner-spin-button,
+input[type="number"]:not(.no-spinners):hover::-webkit-outer-spin-button,
+.ui-number-input:hover::-webkit-inner-spin-button,
+.ui-number-input:hover::-webkit-outer-spin-button {
+  background: color-mix(in srgb, var(--surface-2), var(--accent) 16%);
+}
+
+
+/* Fallbacks for webviews without color-mix() (Safari < 16.2; macOS 12 runs
+   WebKit 15.6). Lightning CSS already wraps each color-mix() above in
+   @supports, but its fallback is the mix's first operand at full strength: a
+   tinted button became a solid tone with its label in the same tone. Theme
+   variables get the exact mix, worked out once from that theme's colours.
+   Component rules use the operand the mix leans on (a brightness filter for
+   the darkened hovers), which drops the faint tints but keeps every surface,
+   border and label visible. Keep this block in step when you add a
+   color-mix() to this file. */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  :root {
+    --accent-secondary-action-border: #7ca130;
+    --accent-secondary-action-bg-92: #272d22;
+    --accent-secondary-action-bg-90: #2a3122;
+  }
+
+  :root[data-theme='light'] {
+    --accent-secondary-action-color: #3f680f;
+    --accent-secondary-action-border: #789f42;
+    --accent-secondary-action-bg-92: #a4b19f;
+    --accent-secondary-action-bg-90: #a2b19c;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme='dark']):not([data-theme='light']) {
+      --accent-secondary-action-color: #3f680f;
+      --accent-secondary-action-border: #789f42;
+      --accent-secondary-action-bg-92: #a4b19f;
+      --accent-secondary-action-bg-90: #a2b19c;
+    }
+  }
+
+  .ui-topbar::before {
+    background: var(--surface-0);
+  }
+
+  .ui-topbar-mode-idle { border-color: var(--border-subtle); }
+  .ui-topbar-mode-active { box-shadow: 0 0 0 1px var(--topbar-accent) inset; }
+
+  .ui-button-danger { border-color: #e14747; }
+  .ui-button-primary { border-color: var(--primary-button-surface); }
+  .ui-button-primary:hover { background: var(--primary-button-surface); filter: brightness(0.88); }
+  .ui-button-accent { border-color: var(--secondary-button-surface); }
+  .ui-button-accent:hover { background: var(--secondary-button-surface); filter: brightness(0.91); }
+
+  .ui-button-tint {
+    background: var(--surface-1);
+    border-color: var(--button-tint);
+  }
+
+  .ui-button-tint:hover { background: var(--surface-2); }
+
+  .ui-segmented-option[data-active="true"] {
+    border-color: var(--segmented-tone, var(--accent));
+    background: var(--surface-0);
+    color: var(--segmented-tone, var(--accent));
+  }
+
+  button:disabled,
+  .ui-button:disabled {
+    background: var(--surface-1);
+    border-color: var(--border-subtle);
+    color: var(--text-muted);
+  }
+
+  .ui-checkbox:hover {
+    border-color: var(--border-subtle);
+    background: var(--surface-2);
+  }
+
+  .ui-checkbox:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: none;
+  }
+
+  .ui-empty-state {
+    background: var(--surface-0);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .custom-scrollbar { scrollbar-color: var(--accent) var(--surface-2); }
+  .custom-scrollbar::-webkit-scrollbar-track { background: var(--surface-2); }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--accent);
+    border: 2px solid var(--surface-2);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--accent-hover); }
+
+  input[type="number"]:not(.no-spinners)::-webkit-inner-spin-button,
+  input[type="number"]:not(.no-spinners)::-webkit-outer-spin-button,
+  .ui-number-input::-webkit-inner-spin-button,
+  .ui-number-input::-webkit-outer-spin-button {
+    background: var(--surface-2);
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  input[type="number"]:not(.no-spinners):hover::-webkit-inner-spin-button,
+  input[type="number"]:not(.no-spinners):hover::-webkit-outer-spin-button,
+  .ui-number-input:hover::-webkit-inner-spin-button,
+  .ui-number-input:hover::-webkit-outer-spin-button {
+    background: var(--surface-2);
+  }
+}
