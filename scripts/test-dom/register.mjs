@@ -114,7 +114,14 @@ function compileCached(filename, source) {
     fs.mkdirSync(CACHE_DIR, { recursive: true });
     const scratch = `${cached}.${process.pid}.tmp`;
     fs.writeFileSync(scratch, code);
-    fs.renameSync(scratch, cached);
+    try {
+        fs.renameSync(scratch, cached);
+    } catch (error) {
+        // Windows: renaming over a file another process just created fails with
+        // EPERM/EACCES. The content is identical (same key), so keep the existing one.
+        try { fs.rmSync(scratch, { force: true }); } catch { /* best effort */ }
+        if (!fs.existsSync(cached)) throw error;
+    }
     return code;
 }
 
