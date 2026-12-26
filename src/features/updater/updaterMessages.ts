@@ -63,6 +63,8 @@ export function describeUpdateError(kind: string, translate: Translate): string 
       return translate(msg`This copy cannot update itself. Download the new version from the release page.`);
     case 'no-cached-update':
       return translate(msg`Please check for updates again first.`);
+    case 'update-changed':
+      return translate(msg`A different update is available now. Nothing was installed; please confirm again.`);
     default:
       return translate(msg`The update did not work.`);
   }

@@ -375,7 +375,12 @@ export function SponsorsCarousel() {
   // sponsors if available (instant, no flash), otherwise null → loading spinner
   // until fetch completes. Only after fetch fails with no cache do we fall back
   // to the baked-in `sponsors.json`.
+  // RayCraft (R9-5, A8): no connection to Open Collective (list or avatar
+  // images) until the user asks for it with the button below.
+  const [loadRequested, setLoadRequested] = useState(false);
+
   useEffect(() => {
+    if (!loadRequested) return;
     let cancelled = false;
     const controller = new AbortController();
 
@@ -447,22 +452,13 @@ export function SponsorsCarousel() {
       }
     }
 
+    // One request per click; no polling, no refetch on focus.
     fetchSponsors();
-    const interval = window.setInterval(fetchSponsors, 5 * 60 * 1000);
-    const onFocus = () => fetchSponsors();
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') fetchSponsors();
-    };
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
       controller.abort();
-      window.clearInterval(interval);
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, []);
+  }, [loadRequested]);
 
   const hasSponsors = Array.isArray(sponsors) && sponsors.length > 0;
   const isLoadingSponsors = sponsors === null;
@@ -505,7 +501,25 @@ export function SponsorsCarousel() {
         </button>
       </div>
 
-      {isLoadingSponsors ? (
+      {!loadRequested ? (
+        <div className="mt-2 flex items-center gap-2 rounded-md border border-dashed px-3 py-2" style={{ borderColor: 'var(--border-subtle)' }}>
+          <p className="min-w-0 flex-1 text-[10px] leading-tight" style={{ color: 'var(--text-muted)' }}>
+            <Trans>The sponsor list and pictures are loaded from Open Collective only when you ask for it.</Trans>
+          </p>
+          <Button
+            type="button"
+            onClick={() => {
+              setSponsors(readCachedSponsors());
+              setLoadRequested(true);
+            }}
+            variant="secondary"
+            size="auto"
+            className="!h-7 shrink-0 !px-2.5 text-[11px]"
+          >
+            <Trans>Load sponsors</Trans>
+          </Button>
+        </div>
+      ) : isLoadingSponsors ? (
         <div className="mt-2 flex items-center justify-center gap-2 rounded-md border px-3 py-6" style={{ borderColor: 'var(--border-subtle)', background: 'color-mix(in srgb, var(--surface-1), transparent 20%)', color: 'var(--text-muted)' }}>
           <Spinner size="lg" />
           <span className="text-[11px]"><Trans>Loading sponsors…</Trans></span>

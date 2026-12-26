@@ -65,6 +65,9 @@ pub struct UpdateCheckResult {
     /// False in portable mode: the UI only points to the release page.
     pub install_supported: bool,
     pub release_url: String,
+    /// Identity of exactly this update (version + signature + URL). The UI
+    /// hands it back to `perform_update`; a different cached update is refused.
+    pub confirm_token: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -89,6 +92,8 @@ pub enum UpdateErrorKind {
     DownloadFailed,
     InstallNotSupported,
     NoCachedUpdate,
+    /// The cached update is not the one the user confirmed (newer check result).
+    UpdateChanged,
     Other,
 }
 
@@ -103,6 +108,7 @@ impl UpdateErrorKind {
             Self::DownloadFailed => "download-failed",
             Self::InstallNotSupported => "install-not-supported",
             Self::NoCachedUpdate => "no-cached-update",
+            Self::UpdateChanged => "update-changed",
             Self::Other => "other",
         }
     }
@@ -142,6 +148,24 @@ pub fn is_offered(current: &semver::Version, remote: &semver::Version, allow_sam
     } else {
         remote > current
     }
+}
+
+/// Stable identity of one feed entry: version, minisign signature and URL
+/// (FNV-1a 64 over all three). Same input, same token, in every process.
+pub fn update_confirm_token(version: &str, signature: &str, download_url: &str) -> String {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for part in [version, signature, download_url] {
+        for byte in part.bytes().chain(std::iter::once(0u8)) {
+            hash ^= u64::from(byte);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    format!("{version}#{hash:016x}")
+}
+
+/// `perform_update` installs only the update the user confirmed.
+pub fn confirmed_update_matches(cached_token: &str, expected_token: Option<&str>) -> bool {
+    matches!(expected_token, Some(t) if !t.is_empty() && t == cached_token)
 }
 
 fn is_loopback(url: &url::Url) -> bool {
@@ -276,6 +300,8 @@ pub async fn check_updates(
         .date
         .and_then(|d| d.format(&time::format_description::well_known::Rfc3339).ok());
     let download_url = Some(update.download_url.to_string());
+    let confirm_token =
+        update_confirm_token(&version, &update.signature, update.download_url.as_str());
     info!("[updater] update available: {current_version} → {version}");
 
     let mut cache = cached_update()
@@ -292,6 +318,7 @@ pub async fn check_updates(
         date,
         download_url,
         install_supported: install_supported(),
+        confirm_token,
     }))
 }
 
@@ -302,11 +329,14 @@ async fn fetch_release_notes(version: &str) -> Option<String> {
     json.get("body").and_then(|v| v.as_str()).filter(|b| !b.trim().is_empty()).map(str::to_string)
 }
 
-/// Download, verify and start the installer of the cached update. Called only
-/// after the user confirmed in the UI. Portable copies never self-update.
+/// Download and verify the cached update (no install yet). Called only after
+/// the user confirmed exactly this update in the UI (`expected_token`).
+/// Portable copies never self-update.
 #[tauri::command]
 pub async fn perform_update(
     on_chunk: tauri::ipc::Channel<PerformUpdateProgress>,
+    expected_token: Option<String>,
+    #[allow(non_snake_case)] expectedToken: Option<String>,
 ) -> Result<String, String> {
     if !install_supported() {
         return Err(err(
@@ -314,10 +344,24 @@ pub async fn perform_update(
             "this copy (portable or Linux) is not updated in-app",
         ));
     }
+    let expected_token = expected_token.or(expectedToken);
     let cached = {
         let mut cache = cached_update()
             .lock()
             .map_err(|e| err(UpdateErrorKind::Other, format!("cache lock poisoned: {e}")))?;
+        let Some((update, _)) = cache.as_ref() else {
+            return Err(err(UpdateErrorKind::NoCachedUpdate, "check for updates first"));
+        };
+        let cached_token =
+            update_confirm_token(&update.version, &update.signature, update.download_url.as_str());
+        if !confirmed_update_matches(&cached_token, expected_token.as_deref()) {
+            // Keep the cache: the UI shows the new update and asks again.
+            warn!("[updater] perform_update refused: confirmed {expected_token:?}, cached {cached_token}");
+            return Err(err(
+                UpdateErrorKind::UpdateChanged,
+                format!("the available update changed to {}; confirm again", update.version),
+            ));
+        }
         cache.take()
     };
     let Some((update, local_test_feed)) = cached else {
@@ -333,9 +377,12 @@ pub async fn perform_update(
     });
 
     // The plugin reports the length of each chunk, not the running total.
+    // `download` verifies the minisign signature before it returns the bytes.
+    // Installing is a separate command, so the UI can check for unsaved work
+    // once more right before the installer closes RayCraft.
     let downloaded = std::sync::atomic::AtomicU64::new(0);
-    update
-        .download_and_install(
+    let bytes = update
+        .download(
             |chunk_len, total_len| {
                 let total = downloaded
                     .fetch_add(chunk_len as u64, std::sync::atomic::Ordering::Relaxed)
@@ -347,22 +394,81 @@ pub async fn perform_update(
                 });
             },
             || {
-                info!("[updater] download verified — starting installer");
+                info!("[updater] download verified — waiting for the final confirmation");
                 let _ = on_chunk.send(PerformUpdateProgress {
                     downloaded_bytes: 0,
                     total_bytes: None,
-                    phase: "installing".into(),
+                    phase: "downloaded".into(),
                 });
             },
         )
         .await
         .map_err(|e| {
             let kind = classify_plugin_error(&e, false);
-            warn!("[updater] download_and_install failed ({}): {e}", kind.code());
+            warn!("[updater] download failed ({}): {e}", kind.code());
             err(kind, e)
         })?;
 
+    let token = update_confirm_token(&update.version, &update.signature, update.download_url.as_str());
+    let mut ready = downloaded_update()
+        .lock()
+        .map_err(|e| err(UpdateErrorKind::Other, format!("download lock poisoned: {e}")))?;
+    *ready = Some((update, bytes, token));
+    Ok("downloaded".into())
+}
+
+static DOWNLOADED_UPDATE: OnceLock<Mutex<Option<(tauri_plugin_updater::Update, Vec<u8>, String)>>> =
+    OnceLock::new();
+
+fn downloaded_update() -> &'static Mutex<Option<(tauri_plugin_updater::Update, Vec<u8>, String)>> {
+    DOWNLOADED_UPDATE.get_or_init(|| Mutex::new(None))
+}
+
+/// Start the installer of the verified download. On Windows the plugin runs
+/// NSIS and ends RayCraft. Only for the update the user confirmed.
+#[tauri::command]
+pub fn install_downloaded_update(
+    expected_token: Option<String>,
+    #[allow(non_snake_case)] expectedToken: Option<String>,
+) -> Result<String, String> {
+    if !install_supported() {
+        return Err(err(
+            UpdateErrorKind::InstallNotSupported,
+            "this copy (portable or Linux) is not updated in-app",
+        ));
+    }
+    let expected_token = expected_token.or(expectedToken);
+    let ready = {
+        let mut ready = downloaded_update()
+            .lock()
+            .map_err(|e| err(UpdateErrorKind::Other, format!("download lock poisoned: {e}")))?;
+        match ready.as_ref() {
+            None => return Err(err(UpdateErrorKind::NoCachedUpdate, "download the update first")),
+            Some((_, _, token)) if !confirmed_update_matches(token, expected_token.as_deref()) => {
+                return Err(err(UpdateErrorKind::UpdateChanged, "the downloaded update is not the confirmed one"));
+            }
+            Some(_) => {}
+        }
+        ready.take()
+    };
+    let Some((update, bytes, _)) = ready else {
+        return Err(err(UpdateErrorKind::NoCachedUpdate, "download the update first"));
+    };
+    info!("[updater] starting installer for {}", update.version);
+    update.install(&bytes).map_err(|e| {
+        let kind = classify_plugin_error(&e, false);
+        warn!("[updater] install failed ({}): {e}", kind.code());
+        err(kind, e)
+    })?;
     Ok("Update installed successfully".into())
+}
+
+/// The user cancelled after the download: forget the bytes.
+#[tauri::command]
+pub fn discard_downloaded_update() {
+    if let Ok(mut ready) = downloaded_update().lock() {
+        *ready = None;
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -445,6 +551,26 @@ mod raycraft_updater_tests {
         let pk = minisign_verify::PublicKey::decode(&dec(pub_b64)?).map_err(|e| e.to_string())?;
         let sig = minisign_verify::Signature::decode(&dec(sig_b64)?).map_err(|e| e.to_string())?;
         pk.verify(data, &sig, true).map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn install_is_bound_to_the_confirmed_update() {
+        let url = "https://github.com/hellraicer/RayCraft/releases/download/v0.4.0-beta.2/x.exe";
+        let beta2 = update_confirm_token("0.4.0-beta.2", "sigA", url);
+        assert_eq!(beta2, update_confirm_token("0.4.0-beta.2", "sigA", url), "stable");
+        assert!(beta2.starts_with("0.4.0-beta.2#"));
+        // Newer version, other signature or other file: not the confirmed update.
+        let beta3 = update_confirm_token("0.4.0-beta.3", "sigA", url);
+        let resigned = update_confirm_token("0.4.0-beta.2", "sigB", url);
+        let other_file = update_confirm_token("0.4.0-beta.2", "sigA", &format!("{url}2"));
+        for other in [&beta3, &resigned, &other_file] {
+            assert_ne!(&beta2, other);
+            assert!(!confirmed_update_matches(other, Some(&beta2)));
+        }
+        assert!(confirmed_update_matches(&beta2, Some(&beta2)));
+        assert!(!confirmed_update_matches(&beta2, None), "no token, no install");
+        assert!(!confirmed_update_matches(&beta2, Some("")));
+        assert_eq!(UpdateErrorKind::UpdateChanged.code(), "update-changed");
     }
 
     #[test]

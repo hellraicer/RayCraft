@@ -84,7 +84,15 @@ function rustPackages() {
       const key = `${p.name}@${p.version}`;
       if (map.has(key)) continue;
       const dir = dirname(p.manifest_path);
-      const files = readLicenseFiles(dir);
+      let files = readLicenseFiles(dir);
+      // Crates from a git checkout (e.g. tauri-plugin) keep the licence files at
+      // the workspace root: walk up to the checkout, never beyond it.
+      if (files.length === 0 && String(p.source).startsWith('git+')) {
+        for (let up = dirname(dir); up.includes(`${join('git', 'checkouts')}`) && up !== dirname(up); up = dirname(up)) {
+          const found = readLicenseFiles(up);
+          if (found.length) { files = found.map((f) => ({ ...f, name: `${f.name} (workspace root)` })); break; }
+        }
+      }
       if (p.license_file) {
         const lf = join(dir, p.license_file);
         if (existsSync(lf) && !files.some((f) => join(dir, f.name) === lf)) {
@@ -94,7 +102,7 @@ function rustPackages() {
       map.set(key, {
         eco: 'cargo', name: p.name, version: p.version,
         license: p.license ?? (p.license_file ? `see ${p.license_file}` : null),
-        repo: p.repository ?? '', files,
+        repo: p.repository ?? '', files, authors: (p.authors ?? []).join(', '), installed: true,
       });
     }
   }
@@ -110,15 +118,17 @@ function npmPackages() {
     const dir = join(ROOT, path);
     let license = v.license ?? null;
     let repo = '';
+    let authors = '';
     const pj = join(dir, 'package.json');
     if (existsSync(pj)) {
       try {
         const j = JSON.parse(readFileSync(pj, 'utf8'));
         license = license ?? (typeof j.license === 'string' ? j.license : j.license?.type ?? null);
         repo = typeof j.repository === 'string' ? j.repository : j.repository?.url ?? '';
+        authors = typeof j.author === 'string' ? j.author : j.author?.name ?? '';
       } catch { /* ignore */ }
     }
-    out.push({ eco: 'npm', name, version: v.version, license, repo, files: readLicenseFiles(dir), installed: existsSync(pj) });
+    out.push({ eco: 'npm', name, version: v.version, license, repo, authors, files: readLicenseFiles(dir), installed: existsSync(pj), optional: v.optional === true });
   }
   return out;
 }
@@ -131,13 +141,159 @@ const MANUAL = {
 };
 const MANUAL_OVERRIDE = new Set(['npm:clipper-lib']);
 
-const all = [...rustPackages(), ...npmPackages()].sort((a, b) =>
+const everything = [...rustPackages(), ...npmPackages()].sort((a, b) =>
   a.eco.localeCompare(b.eco) || a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
+// Optional npm packages for other systems (sharp, next-swc builds for macOS/Linux …)
+// are in the lock file but not installed here, so they are not shipped either.
+const notInstalled = everything.filter((p) => p.eco === 'npm' && !p.installed && p.optional);
+const all = everything.filter((p) => !notInstalled.includes(p));
 for (const p of all) {
   const manual = MANUAL[`${p.eco}:${p.name}`];
   if (manual && (!p.license || MANUAL_OVERRIDE.has(`${p.eco}:${p.name}`))) p.license = manual;
   p.verdict = manual ? 'ok' : verdict(p.license);
 }
+
+// --- Standard licence texts for packages that ship no licence file ----------
+// Short texts are written out here (SPDX wording); long ones are read verbatim
+// from a licence file of another local package. Every such text is marked as
+// "standard text", with the copyright holder taken from the package metadata.
+const MIT_TEXT = (holder) => `MIT License
+
+Copyright (c) ${holder}
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`;
+const BSD3_TEXT = (holder) => `BSD 3-Clause License
+
+Copyright (c) ${holder}
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.`;
+const BSL_TEXT = `Boost Software License - Version 1.0 - August 17th, 2003
+
+Permission is hereby granted, free of charge, to any person or organization
+obtaining a copy of the software and accompanying documentation covered by
+this license (the "Software") to use, reproduce, display, distribute,
+execute, and transmit the Software, and to prepare derivative works of the
+Software, and to permit third-parties to whom the Software is furnished to
+do so, all subject to the following:
+
+The copyright notices in the Software and this entire statement, including
+the above license grant, this restriction and the following disclaimer,
+must be included in all copies of the Software, in whole or in part, and
+all derivative works of the Software, unless such copies or derivative
+works are solely in the form of machine-executable object code generated by
+a source language processor.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT
+SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE
+FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.`;
+
+// Long texts: first local licence file (sorted path) that starts with the marker.
+const LONG_MARKERS = {
+  'Apache-2.0': /^\s*Apache License\s+Version 2\.0, January 2004/,
+  'MPL-2.0': /^\s*Mozilla Public License Version 2\.0/,
+  'CC0-1.0': /^\s*Creative Commons Legal Code\s+CC0 1\.0 Universal/,
+};
+const longCache = new Map();
+function canonicalText(id) {
+  if (longCache.has(id)) return longCache.get(id);
+  let found = null;
+  const roots = [];
+  const cargoHome = process.env.CARGO_HOME;
+  if (cargoHome) {
+    const reg = join(cargoHome, 'registry', 'src');
+    if (existsSync(reg)) for (const idx of readdirSync(reg).sort()) roots.push(join(reg, idx));
+  }
+  roots.push(join(ROOT, 'node_modules'));
+  outer: for (const r of roots) {
+    if (!existsSync(r)) continue;
+    for (const pkg of readdirSync(r).sort()) {
+      for (const f of readLicenseFiles(join(r, pkg))) {
+        if (LONG_MARKERS[id].test(f.text) && f.text.length > 4000) { found = f.text; break outer; }
+      }
+    }
+  }
+  longCache.set(id, found);
+  return found;
+}
+
+function standardTexts(p) {
+  const holder = p.authors?.trim() || `the authors of ${p.name}${p.repo ? ` (${p.repo})` : ''}`;
+  const ids = [...new Set(spdxParts(String(p.license ?? '').replace(/^BSL$/, 'BSL-1.0').replace(/\s*\(.*$/, '')))];
+  const out = [];
+  for (const id of ids) {
+    let text = null;
+    if (id === 'MIT') text = MIT_TEXT(holder);
+    else if (id === 'BSD-3-Clause') text = BSD3_TEXT(holder);
+    else if (id === 'BSL-1.0') text = `Copyright (c) ${holder}\n\n${BSL_TEXT}`;
+    else if (LONG_MARKERS[id]) {
+      const t = canonicalText(id);
+      if (t) text = `Copyright (c) ${holder}\n\n${t}`;
+    }
+    if (!text) continue;
+    out.push({
+      name: `standard ${id} text`,
+      standard: true,
+      text: `[Standard text of ${id}: ${p.name} ${p.version} ships no licence file. Copyright holder as named in its package metadata.]\n\n${text}`,
+    });
+  }
+  return out;
+}
+
+for (const p of all) {
+  if (p.files.length === 0) p.files = standardTexts(p);
+}
+
+// --- Components shipped with RayCraft that are not cargo/npm packages ------
+const BUNDLED = [
+  ...readdirSync(join(ROOT, 'plugins')).sort().filter((d) => existsSync(join(ROOT, 'plugins', d, 'LICENSE')))
+    .map((d) => ({ label: `Printer plug-in plugins/${d}`, file: `plugins/${d}/LICENSE` })),
+  { label: 'Selawik font (installer)', file: 'src-tauri/nsis/assets/fonts/selawik/LICENSE.txt' },
+  { label: 'NSIS InetC plug-in (installer)', file: 'src-tauri/windows-resources/nsis-plugins/InetC.txt' },
+  { label: 'Encrust / Hive infill (rust/dragonfruit-hive-infill)', file: 'rust/dragonfruit-hive-infill/NOTICE.md' },
+].filter((b) => existsSync(join(ROOT, b.file)));
 
 const texts = new Map(); // hash -> { text, users[] }
 for (const p of all) {
@@ -173,14 +329,28 @@ for (const eco of ['cargo', 'npm']) {
 lines.push('--- Other components ---');
 lines.push('Microsoft Visual C++ Redistributable – installed by the setup only if missing; Microsoft licence terms.');
 lines.push('Microsoft Edge WebView2 Runtime – provided by Windows / Microsoft; Microsoft licence terms.');
-lines.push('NSIS (installer) and the InetC plug-in – zlib/libpng licence, see licenses/InetC.txt.');
-lines.push('Selawik font (installer) – SIL Open Font License 1.1, see src-tauri/nsis/assets/fonts/selawik/LICENSE.txt.');
-lines.push('TetGen – AGPL-3.0, rust/dragonfruit-tetgen/vendor/LICENSE. Encrust (Hive) – AGPL-3.0-only, rust/dragonfruit-hive-infill/.');
-lines.push('Printer plug-ins in plugins/* – MIT, each with its own LICENSE file.');
+lines.push('NSIS (installer) and the InetC plug-in – zlib/libpng licence (full text below and in licenses/InetC.txt).');
+lines.push('TetGen – AGPL-3.0 (rust/dragonfruit-tetgen/vendor/LICENSE; same licence text as RayCraft, see LICENSE).');
+lines.push('Components shipped with RayCraft, full texts in the next section: '
+  + BUNDLED.map((b) => b.label).join('; ') + '.');
 lines.push('');
-lines.push('Packages without a licence file in their published package (licence taken from their metadata;');
-lines.push('see the project link for the full notice): ' + all.filter((p) => p.files.length === 0)
-  .map((p) => `${p.name}@${p.version}`).join(', '));
+const standardOnly = all.filter((p) => p.files.length > 0 && p.files.every((f) => f.standard));
+lines.push('Packages whose published package contains no licence file: the STANDARD text of the licence named');
+lines.push('in their metadata is printed for them, with the copyright holder from that metadata, and marked');
+lines.push('"[Standard text of …]": ' + (standardOnly.map((p) => `${p.name}@${p.version}`).join(', ') || 'none'));
+const stillMissing = all.filter((p) => p.files.length === 0);
+if (stillMissing.length) {
+  lines.push('No licence text could be found or derived for: ' + stillMissing.map((p) => `${p.name}@${p.version} (${p.license})`).join(', '));
+}
+lines.push('Listed in package-lock.json but not installed for this build (optional packages for other systems),');
+lines.push('therefore not shipped: ' + (notInstalled.map((p) => `${p.name}@${p.version}`).join(', ') || 'none'));
+lines.push('');
+lines.push('=== Components shipped with RayCraft (full texts) ===');
+for (const b of BUNDLED) {
+  lines.push('');
+  lines.push(`----- ${b.label} – ${b.file}`);
+  lines.push(readFileSync(join(ROOT, b.file), 'utf8').replace(/\r\n/g, '\n').trim());
+}
 lines.push('');
 lines.push('=== Licence texts ===');
 for (const [h, { text, users }] of texts) {
@@ -198,6 +368,9 @@ const summary = {
   }, {})).sort((a, b) => b[1] - a[1])),
   review: problems.map((p) => ({ eco: p.eco, name: p.name, version: p.version, license: p.license, verdict: p.verdict })),
   missingTexts: all.filter((p) => p.files.length === 0).map((p) => `${p.eco}:${p.name}@${p.version}`),
+  standardTexts: all.filter((p) => p.files.length > 0 && p.files.every((f) => f.standard)).map((p) => `${p.eco}:${p.name}@${p.version}`),
+  notInstalled: notInstalled.map((p) => `${p.eco}:${p.name}@${p.version}`),
+  bundled: BUNDLED.map((b) => b.file),
 };
 
 console.log(`cargo ${summary.counts.cargo}, npm ${summary.counts.npm}, distinct texts ${texts.size}, ` +

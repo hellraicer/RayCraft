@@ -25,6 +25,7 @@ import { getProfileNetworkUiAdapter } from '@/features/plugins/pluginRegistry';
 import { openProfileSettingsModal } from '@/components/settings/profileModalEvents';
 import { sumScaledResinMl, useModelBaseResinMl } from '@/features/printing/useModelBaseResinMl';
 import { recomputeOn } from '@/utils/compilerControlFlow';
+import { resolveSliceJobMaterialExposure } from '@/features/slicing/sliceJobAssembly';
 
 interface ModelStatsCardProps {
   model: LoadedModel | null;
@@ -115,6 +116,15 @@ export function ModelStatsCard({
     [profileState, activePrinterProfile?.networkSupport],
   );
   const activeMaterialProfile = React.useMemo(() => getActiveMaterialProfile(profileState), [profileState]);
+  // What the slice job will carry, not the profile's top-level numbers (see resolveSliceJobMaterialExposure).
+  const jobMaterialExposure = React.useMemo(() => {
+    if (!activePrinterProfile || !activeMaterialProfile) return null;
+    try {
+      return resolveSliceJobMaterialExposure({ printerProfile: activePrinterProfile, materialProfile: activeMaterialProfile });
+    } catch {
+      return null;
+    }
+  }, [activeMaterialProfile, activePrinterProfile]);
   const selectedNetworkDeviceId = React.useMemo(() => {
     const directId = activePrinterProfile?.activeNetworkDeviceId?.trim();
     if (directId) return directId;
@@ -188,8 +198,8 @@ export function ModelStatsCard({
       const value = Number(networkConnection.selectedMaterialNormalExposureSec);
       if (value > 0) return value;
     }
-    return activeMaterialProfile?.normalExposureSec;
-  }, [activeMaterialProfile, activePrinterProfile]);
+    return jobMaterialExposure?.normalExposureSec ?? activeMaterialProfile?.normalExposureSec;
+  }, [activeMaterialProfile, activePrinterProfile, jobMaterialExposure]);
 
   const effectiveBottomExposureSec = React.useMemo(() => {
     const networkConnection = activePrinterProfile?.networkConnection;
@@ -201,8 +211,8 @@ export function ModelStatsCard({
       const value = Number(networkConnection.selectedMaterialBottomExposureSec);
       if (value > 0) return value;
     }
-    return activeMaterialProfile?.bottomExposureSec;
-  }, [activeMaterialProfile, activePrinterProfile]);
+    return jobMaterialExposure?.bottomExposureSec ?? activeMaterialProfile?.bottomExposureSec;
+  }, [activeMaterialProfile, activePrinterProfile, jobMaterialExposure]);
 
   const effectiveBottomLayerCount = React.useMemo(() => {
     const networkConnection = activePrinterProfile?.networkConnection;
@@ -214,8 +224,8 @@ export function ModelStatsCard({
       const value = Number(networkConnection.selectedMaterialBottomLayerCount);
       if (value > 0) return value;
     }
-    return activeMaterialProfile?.bottomLayerCount ?? 0;
-  }, [activeMaterialProfile, activePrinterProfile]);
+    return jobMaterialExposure?.bottomLayerCount ?? activeMaterialProfile?.bottomLayerCount ?? 0;
+  }, [activeMaterialProfile, activePrinterProfile, jobMaterialExposure]);
 
   // Compute per-model layer counts
 

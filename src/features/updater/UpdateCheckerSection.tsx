@@ -16,6 +16,7 @@ import { StructuredDialogModal } from '@/components/ui/StructuredDialogModal';
 import { Button, Spinner } from '@/components/atoms';
 import { useUpdateChecker } from '@/features/updater/useUpdateChecker';
 import type { UpdateState } from '@/features/updater/useUpdateChecker';
+import type { UpdateInfo } from '@/features/updater/updateBridge';
 import { enableAllowSameVersionForSession } from '@/features/updater/debugForceSession';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
@@ -154,7 +155,7 @@ function AvailableState({
   onCheck,
 }: {
   state: UpdateState & { status: 'available' };
-  onDownload: () => void;
+  onDownload: (info: UpdateInfo) => void;
   onCheck: () => void;
 }) {
   const { _ } = useLingui();
@@ -176,8 +177,8 @@ function AvailableState({
       return;
     }
     setShowConfirm(false);
-    await flushSceneAutosave();
-    onDownload();
+    // Bound to this version and signature; the last question comes after the download.
+    onDownload(info);
   };
 
   return (
@@ -323,6 +324,90 @@ function DownloadingState({ state: s }: { state: UpdateState & { status: 'downlo
   );
 }
 
+/**
+ * Download verified. Right before the installer closes RayCraft: check the
+ * scene again (it may have changed during the download), write the recovery
+ * autosave and ask again when it failed or there is unsaved work.
+ */
+function ReadyState({
+  state: s,
+  onInstall,
+  onCancel,
+}: {
+  state: UpdateState & { status: 'ready' };
+  onInstall: (info: UpdateInfo) => void;
+  onCancel: (info: UpdateInfo) => void;
+}) {
+  const { _ } = useLingui();
+  const [unsaved, setUnsaved] = React.useState(() => hasUnsavedSceneChanges());
+  const [autosaveFailed, setAutosaveFailed] = React.useState(false);
+  const [acceptLoss, setAcceptLoss] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+
+  const install = async () => {
+    setBusy(true);
+    const nowUnsaved = hasUnsavedSceneChanges();
+    const flushed = await flushSceneAutosave();
+    setBusy(false);
+    // Unsaved work (or an unknown state) needs a fresh "yes" here; a failed
+    // recovery autosave is named explicitly instead of being swallowed.
+    const newlyFailed = !flushed && !autosaveFailed;
+    if (nowUnsaved && (!acceptLoss || newlyFailed)) {
+      setUnsaved(true);
+      setAutosaveFailed(!flushed);
+      // The consent was given without knowing the autosave failed: ask again.
+      if (newlyFailed) setAcceptLoss(false);
+      return;
+    }
+    onInstall(s.info);
+  };
+
+  const needsConsent = unsaved;
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 py-10 text-center">
+      <CenterIcon tone="var(--success)"><Check className="h-6 w-6" /></CenterIcon>
+      <span className="block text-lg font-bold" style={{ color: 'var(--text-strong)' }}>
+        {formatUpdateReadyToInstall(s.info.version, _)}
+      </span>
+      <span className="block text-sm max-w-md" style={{ color: 'var(--text-muted)' }}>
+        <Trans>Download complete, signature OK. When you continue, RayCraft closes and the installer opens.</Trans>
+      </span>
+      {needsConsent && (
+        <div className="rounded-md border px-3 py-2.5 flex gap-2.5 text-left text-xs max-w-md" style={{ borderColor: 'color-mix(in srgb, var(--danger), var(--border-subtle) 40%)', background: 'color-mix(in srgb, var(--danger), var(--surface-1) 90%)' }}>
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--danger)' }} />
+          <div className="space-y-2">
+            {unsaved && (
+              <p style={{ color: 'var(--text-strong)', fontWeight: 600 }}>
+                <Trans>The open scene has unsaved changes.</Trans>
+              </p>
+            )}
+            {autosaveFailed && (
+              <p style={{ color: 'var(--text-strong)', fontWeight: 600 }}>
+                <Trans>The recovery autosave could not be written.</Trans>
+              </p>
+            )}
+            <p>
+              <Trans>Cancel and save the scene first. If you continue, changes that are not saved may be lost.</Trans>
+            </p>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={acceptLoss} onChange={(e) => setAcceptLoss(e.target.checked)} />
+              <span><Trans>Continue without saving</Trans></span>
+            </label>
+          </div>
+        </div>
+      )}
+      <div className="flex gap-2">
+        <Button variant="secondary" size="md" onClick={() => onCancel(s.info)} disabled={busy}>
+          <Trans>Cancel</Trans>
+        </Button>
+        <Button variant="tinted-accent" size="md" onClick={() => { void install(); }} disabled={busy || (needsConsent && !acceptLoss)}>
+          <Trans>Close RayCraft and install</Trans>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function InstallingState() {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-16">
@@ -394,10 +479,13 @@ function ErrorState({ kind, message, onRetry }: { kind: string; message: string;
           <span className="block text-sm font-semibold" style={{ color: 'var(--text-strong)' }}>
             {describeUpdateError(kind, _)}
           </span>
+          {/* The backend detail is English technical text: keep it out of the
+              translated message, available on demand for bug reports. */}
           {message && (
-            <span className="block text-[11px] mt-0.5 break-all" style={{ color: 'var(--text-muted)' }}>
-              {message}
-            </span>
+            <details className="mt-0.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              <summary className="cursor-pointer select-none"><Trans>Technical details</Trans></summary>
+              <span className="block break-all" lang="en">{message}</span>
+            </details>
           )}
         </span>
         <button
@@ -423,7 +511,7 @@ interface UpdateCheckerSectionProps {
 }
 
 export function UpdateCheckerSection({ className = '' }: UpdateCheckerSectionProps) {
-  const { state, checkForUpdates, downloadAndInstall, autoCheckEnabled } = useUpdateChecker();
+  const { state, checkForUpdates, downloadUpdate, installUpdate, cancelInstall, autoCheckEnabled } = useUpdateChecker();
 
   // Dev shortcut: Ctrl+Shift+U offers a same-version reinstall (never a downgrade).
   React.useEffect(() => {
@@ -450,9 +538,12 @@ export function UpdateCheckerSection({ className = '' }: UpdateCheckerSectionPro
       {state.status === 'checking' && <CheckingState />}
       {state.status === 'up-to-date' && <UpToDateState onCheck={checkForUpdates} />}
       {state.status === 'available' && (
-        <AvailableState state={state} onDownload={downloadAndInstall} onCheck={checkForUpdates} />
+        <AvailableState state={state} onDownload={(info) => { void downloadUpdate(info); }} onCheck={checkForUpdates} />
       )}
       {state.status === 'downloading' && <DownloadingState state={state} />}
+      {state.status === 'ready' && (
+        <ReadyState state={state} onInstall={(info) => { void installUpdate(info); }} onCancel={(info) => { void cancelInstall(info); }} />
+      )}
       {state.status === 'installing' && <InstallingState />}
       {state.status === 'installed' && <InstalledState />}
       {state.status === 'error' && <ErrorState kind={state.kind} message={state.message} onRetry={checkForUpdates} />}

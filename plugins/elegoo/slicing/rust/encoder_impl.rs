@@ -1106,6 +1106,23 @@ mod tests {
     }
 
     #[test]
+    fn header_aa_level_follows_the_job_pixels() {
+        use super::goo_metadata::parse_goo_build_model_from_job;
+        // R9-5 (B2): binary layers say 1, not the old fixed 8.
+        let off = make_test_job();
+        assert!(!off.produces_grayscale_output());
+        assert_eq!(parse_goo_build_model_from_job(&off).anti_aliasing_level, 1);
+        let mut aa = make_test_job();
+        aa.anti_aliasing_level = "8x".to_string();
+        assert!(aa.produces_grayscale_output());
+        assert_eq!(parse_goo_build_model_from_job(&aa).anti_aliasing_level, 8);
+        // An explicit value in the metadata still wins.
+        let mut explicit = make_test_job();
+        explicit.metadata_json = r#"{ "goo": { "antiAliasingLevel": 4 } }"#.to_string();
+        assert_eq!(parse_goo_build_model_from_job(&explicit).anti_aliasing_level, 4);
+    }
+
+    #[test]
     fn metadata_threshold_defaults_when_missing_or_invalid() {
         assert_eq!(parse_threshold_from_metadata("{}"), 127);
         assert_eq!(parse_threshold_from_metadata("not-json"), 127);

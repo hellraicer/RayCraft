@@ -288,6 +288,10 @@ trait ClassesStore {
     fn get(&self, key: &str, name: Option<&str>) -> Option<String>;
     fn set(&mut self, key: &str, name: Option<&str>, data: &str) -> Result<(), ()>;
     fn delete_tree(&mut self, key: &str);
+    /// Delete only the default value of `key`; the key itself goes only when it is
+    /// then empty (no values, no subkeys). Shell keys are shared: whatever another
+    /// program keeps there stays.
+    fn delete_default_value(&mut self, key: &str);
     /// True when `clsid` has an InProcServer32 registration (HKCU or HKLM).
     fn clsid_available(&self, clsid: &str) -> bool;
 }
@@ -355,7 +359,7 @@ fn unregister_in(store: &mut dyn ClassesStore) {
             Some(prev) if !is_ours(&prev) && store.clsid_available(prev.trim()) => {
                 let _ = store.set(&key, None, &prev);
             }
-            _ => store.delete_tree(&key),
+            _ => store.delete_default_value(&key),
         }
     }
     // Our class key also holds the backups; removing it removes only RayCraft data.
@@ -375,6 +379,11 @@ impl ClassesStore for HkcuClasses {
     fn delete_tree(&mut self, key: &str) {
         unsafe {
             let _ = delete_registry_tree(self.0, key);
+        }
+    }
+    fn delete_default_value(&mut self, key: &str) {
+        unsafe {
+            delete_default_value_and_empty_key(self.0, key);
         }
     }
     fn clsid_available(&self, clsid: &str) -> bool {
@@ -519,6 +528,16 @@ mod registration_tests {
                 .retain(|(p, _), _| p != &k && !p.starts_with(&prefix));
             self.keys.retain(|p| p != &k && !p.starts_with(&prefix));
         }
+        fn delete_default_value(&mut self, key: &str) {
+            let k = Self::norm(key);
+            self.values.remove(&(k.clone(), String::new()));
+            let prefix = format!("{k}\\");
+            let in_use = self.values.keys().any(|(p, _)| p == &k)
+                || self.keys.iter().any(|p| p.starts_with(&prefix));
+            if !in_use {
+                self.keys.remove(&k);
+            }
+        }
         fn clsid_available(&self, clsid: &str) -> bool {
             self.keys
                 .contains(&Self::norm(&format!("CLSID\\{clsid}\\InProcServer32")))
@@ -579,6 +598,22 @@ mod registration_tests {
         for k in handler_keys() {
             assert_eq!(m.get(&k, None).as_deref(), Some(DF_CLSID));
         }
+    }
+
+    #[test]
+    fn uninstall_keeps_foreign_values_and_subkeys_in_handler_keys() {
+        let mut m = Mem::default();
+        register_in(&mut m, "rc.dll").unwrap();
+        let keys = handler_keys();
+        m.set(&keys[0], Some("ForeignSetting"), "x").unwrap();
+        m.set(&format!("{}\\Foreign", keys[1]), None, "y").unwrap();
+        unregister_in(&mut m);
+        assert!(m.get(&keys[0], None).is_none(), "our default value is gone");
+        assert_eq!(m.get(&keys[0], Some("ForeignSetting")).as_deref(), Some("x"));
+        assert!(m.keys.contains(&Mem::norm(&keys[0])));
+        assert!(m.get(&keys[1], None).is_none());
+        assert_eq!(m.get(&format!("{}\\Foreign", keys[1]), None).as_deref(), Some("y"));
+        assert!(!m.keys.contains(&Mem::norm(&keys[2])), "an empty handler key is removed");
     }
 
     #[test]
@@ -678,6 +713,45 @@ unsafe fn set_registry_value(
 
     let _ = RegCloseKey(hkey);
     Ok(())
+}
+
+/// Deletes the default value of `subkey`, then the key itself only if it holds no
+/// other value and no subkey.
+unsafe fn delete_default_value_and_empty_key(root: HKEY, subkey: &str) {
+    let subkey_w: Vec<u16> = subkey.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut hkey = HKEY::default();
+    if RegOpenKeyExW(
+        root,
+        windows::core::PCWSTR(subkey_w.as_ptr()),
+        0,
+        KEY_READ | KEY_SET_VALUE,
+        &mut hkey,
+    )
+    .is_err()
+    {
+        return;
+    }
+    let _ = RegDeleteValueW(hkey, windows::core::PCWSTR::null());
+    let mut subkeys = 0u32;
+    let mut values = 0u32;
+    let info = RegQueryInfoKeyW(
+        hkey,
+        windows::core::PWSTR::null(),
+        None,
+        None,
+        Some(&mut subkeys),
+        None,
+        None,
+        Some(&mut values),
+        None,
+        None,
+        None,
+        None,
+    );
+    let _ = RegCloseKey(hkey);
+    if info.is_ok() && subkeys == 0 && values == 0 {
+        let _ = RegDeleteKeyW(root, windows::core::PCWSTR(subkey_w.as_ptr()));
+    }
 }
 
 unsafe fn delete_registry_tree(root: HKEY, subkey: &str) -> windows::core::Result<()> {

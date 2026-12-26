@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  flushSceneAutosave,
   hasUnsavedSceneChanges,
   isAutoCheckEnabled,
   parseUpdaterError,
@@ -93,11 +94,26 @@ test('automatic check: on by default, can be switched off and on', () => {
   assert.equal(isAutoCheckEnabled(storage), true);
 });
 
-test('unsaved scene is detected; a broken hook counts as unsaved', () => {
+test('unsaved scene is detected; a missing or broken hook counts as unsaved', () => {
   assert.equal(hasUnsavedSceneChanges({ __df_hasUnsavedSceneChanges: () => true }), true);
   assert.equal(hasUnsavedSceneChanges({ __df_hasUnsavedSceneChanges: () => false }), false);
-  assert.equal(hasUnsavedSceneChanges({}), false);
+  // R9-5 (A7): unknown state is not "saved".
+  assert.equal(hasUnsavedSceneChanges({}), true);
+  assert.equal(hasUnsavedSceneChanges(undefined), true);
+  assert.equal(hasUnsavedSceneChanges({ __df_hasUnsavedSceneChanges: () => undefined as unknown as boolean }), true);
   assert.equal(hasUnsavedSceneChanges({ __df_hasUnsavedSceneChanges: () => { throw new Error('x'); } }), true);
+});
+
+test('autosave before the installer reports failure instead of swallowing it', async () => {
+  assert.equal(await flushSceneAutosave({ __df_flushAutosave: async () => true }), true);
+  assert.equal(await flushSceneAutosave({ __df_flushAutosave: async () => false }), false);
+  assert.equal(await flushSceneAutosave({ __df_flushAutosave: async () => {} }), false);
+  assert.equal(await flushSceneAutosave({ __df_flushAutosave: async () => { throw new Error('disk full'); } }), false);
+  assert.equal(await flushSceneAutosave({}), false);
+});
+
+test('a changed update is its own error class', () => {
+  assert.equal(parseUpdaterError('update-changed: the available update changed to 0.4.0-beta.3').kind, 'update-changed');
 });
 
 test('release links point to hellraicer/RayCraft', () => {

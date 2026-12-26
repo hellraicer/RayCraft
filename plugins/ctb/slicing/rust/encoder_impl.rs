@@ -904,6 +904,21 @@ mod tests {
     }
 
     #[test]
+    fn header_aa_level_follows_the_job_pixels() {
+        // R9-5 (B2): greyscale layers no longer carry "AntiAliasLevel 1".
+        let off = make_test_job();
+        assert_eq!(parse_ctb_build_model_from_job(&off).anti_alias_level, 1);
+        let mut aa = make_test_job();
+        aa.anti_aliasing_level = "8x".to_string();
+        assert!(aa.produces_grayscale_output());
+        assert_eq!(parse_ctb_build_model_from_job(&aa).anti_alias_level, 8);
+        let mut explicit = make_test_job();
+        explicit.anti_aliasing_level = "8x".to_string();
+        explicit.metadata_json = r#"{ "ctb": { "antiAliasLevel": 2 } }"#.to_string();
+        assert_eq!(parse_ctb_build_model_from_job(&explicit).anti_alias_level, 2);
+    }
+
+    #[test]
     fn binary_mask_thresholds_values() {
         let (masked, lit) = normalize_to_binary_mask(&[0, 12, 127, 128, 255], 127);
         assert_eq!(masked, vec![0, 0, 0, 255, 255]);

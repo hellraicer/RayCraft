@@ -402,13 +402,27 @@ fn default_layer_xor_key() -> u32 {
     0xEFBE_ADDE
 }
 
+/// Header anti-aliasing level that matches the layer pixels: 1 for binary
+/// layers, the XY AA step count when the job has one, otherwise 8 (greyscale
+/// from vertical/blur AA; CHITUBOX writes 8 for such files). Header only; the
+/// layer encoding does not read it.
+pub(super) fn header_aa_level_from_job(job: &SliceJobV3) -> u32 {
+    if !job.produces_grayscale_output() {
+        return 1;
+    }
+    match job.effective_xy_aa_steps() {
+        steps if steps > 1 => u32::from(steps).clamp(2, 16),
+        _ => 8,
+    }
+}
+
 pub(super) fn parse_ctb_build_model_from_job(job: &SliceJobV3) -> CtbBuildModel {
     let mut version = DEFAULT_CTB_VERSION;
     let mut machine_name = DEFAULT_MACHINE_NAME.to_string();
     let mut bed_size_z_mm = (job.layer_height_mm.max(0.0) * (job.total_layers as f32)).max(0.0);
     let mut created_date_unix = unix_now_u32();
     let mut modified_date_unix = created_date_unix;
-    let mut anti_alias_level = 1_u32;
+    let mut anti_alias_level = header_aa_level_from_job(job);
     let mut layer_xor_key = 0_u32;
     let mut projector_type = if job.mirror_x || job.mirror_y { 1 } else { 0 };
     let mut per_layer_settings = false;
@@ -526,7 +540,12 @@ pub(super) fn parse_ctb_build_model_from_job(job: &SliceJobV3) -> CtbBuildModel 
             .and_then(|v| v.get("antiAliasLevel"))
             .and_then(Value::as_u64)
             .map(|v| v as u32);
-        anti_alias_level = aa_direct.or(aa_nested).unwrap_or(1).clamp(1, 16);
+        // RayCraft (R9-5, B2): without an explicit value the header follows the
+        // pixels the job writes (it said 1 = "no AA" over greyscale layers).
+        anti_alias_level = aa_direct
+            .or(aa_nested)
+            .unwrap_or_else(|| header_aa_level_from_job(job))
+            .clamp(1, 16);
 
         let key_direct = parse_u32_meta(&meta, "ctb", "layerXorKey");
         let key_nested = meta

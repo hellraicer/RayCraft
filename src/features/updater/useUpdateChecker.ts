@@ -6,7 +6,9 @@ import { isAllowSameVersionEnabled } from '@/features/updater/debugForceSession'
 import {
   AUTO_CHECK_EVENT,
   fetchUpdateInfo,
-  downloadAndInstall,
+  discardDownloadedUpdate,
+  downloadUpdate,
+  installDownloadedUpdate,
   getUpdateChannel,
   getUpdaterStatus,
   isAutoCheckEnabled,
@@ -30,6 +32,8 @@ export type UpdateState =
   | { status: 'up-to-date' }
   | { status: 'error'; kind: UpdateErrorKind; message: string }
   | { status: 'downloading'; progress: DownloadProgress }
+  /** Downloaded and verified; the installer starts only after a last confirmation. */
+  | { status: 'ready'; info: UpdateInfo }
   | { status: 'installing' }
   | { status: 'installed' }
   | { status: 'external' };
@@ -78,18 +82,37 @@ export function useUpdateChecker() {
     }
   }, [channel, isExternal]);
 
-  const handleDownloadAndInstall = useCallback(async () => {
+  // Download exactly the confirmed update. A different update in the backend
+  // (newer check) is refused there; then show the current one and ask again.
+  const handleDownload = useCallback(async (info: UpdateInfo) => {
     setState({ status: 'downloading', progress: { contentLength: 0, downloaded: 0 } });
     try {
-      await downloadAndInstall(
-        (progress) => setState({ status: 'downloading', progress }),
-        () => setState({ status: 'installing' }),
-      );
+      await downloadUpdate(info.confirmToken, (progress) => setState({ status: 'downloading', progress }));
+      setState({ status: 'ready', info });
+    } catch (err) {
+      const e = parseUpdaterError(err);
+      if (e.kind === 'update-changed') {
+        await handleCheck();
+        return;
+      }
+      setState({ status: 'error', kind: e.kind, message: e.detail });
+    }
+  }, [handleCheck]);
+
+  const handleInstall = useCallback(async (info: UpdateInfo) => {
+    setState({ status: 'installing' });
+    try {
+      await installDownloadedUpdate(info.confirmToken);
       setState({ status: 'installed' });
     } catch (err) {
       const e = parseUpdaterError(err);
       setState({ status: 'error', kind: e.kind, message: e.detail });
     }
+  }, []);
+
+  const handleCancelInstall = useCallback(async (info: UpdateInfo) => {
+    await discardDownloadedUpdate();
+    setState({ status: 'available', info });
   }, []);
 
   const handleDismiss = useCallback(() => {
@@ -104,7 +127,9 @@ export function useUpdateChecker() {
     channel,
     setChannel,
     checkForUpdates: handleCheck,
-    downloadAndInstall: handleDownloadAndInstall,
+    downloadUpdate: handleDownload,
+    installUpdate: handleInstall,
+    cancelInstall: handleCancelInstall,
     dismiss: handleDismiss,
   };
 }

@@ -528,6 +528,50 @@ export function resolveDimensionalCompensation(
   };
 }
 
+export type SliceJobMaterialExposure = {
+  normalExposureSec?: number;
+  bottomExposureSec?: number;
+  bottomLayerCount?: number;
+};
+
+/**
+ * RayCraft: the exposure values the slice job will actually carry (and the
+ * encoder writes into the file). A plugin that replaces the material settings
+ * (GOO, CTB, …) puts its own field values, or their defaults when unset, into
+ * `material.*`; the profile's top-level numbers can differ from those. Same
+ * merge as `assembleSliceJob`, so the UI cannot show other values than the file.
+ */
+export function resolveSliceJobMaterialExposure(options: {
+  printerProfile: PrinterProfile;
+  materialProfile: MaterialProfile;
+}): SliceJobMaterialExposure {
+  const { printerProfile, materialProfile } = options;
+  const fromProfile: SliceJobMaterialExposure = {
+    normalExposureSec: materialProfile.normalExposureSec,
+    bottomExposureSec: materialProfile.bottomExposureSec,
+    bottomLayerCount: materialProfile.bottomLayerCount,
+  };
+  const format = resolveSlicingFormatDefinition({ printerProfile, materialProfile });
+  if (!format) return fromProfile;
+  const settingsMode = resolveOutputSettingsMode(format.outputFormat, printerProfile.display.settingsMode);
+  const merged = JSON.parse(mergeMetadataOverridesIntoMetadata(
+    JSON.stringify({ material: { ...fromProfile } }),
+    format.outputFormat,
+    materialProfile,
+    settingsMode,
+    printerProfile.display.outputFormat,
+  )) as { material?: Record<string, unknown> };
+  const pick = (key: keyof SliceJobMaterialExposure) => {
+    const value = merged.material?.[key];
+    return typeof value === 'number' && Number.isFinite(value) ? value : fromProfile[key];
+  };
+  return {
+    normalExposureSec: pick('normalExposureSec'),
+    bottomExposureSec: pick('bottomExposureSec'),
+    bottomLayerCount: pick('bottomLayerCount'),
+  };
+}
+
 /**
  * Builds the profile-driven part of a native slice job.
  *

@@ -226,7 +226,7 @@ msgid "{feature} is Experimental"
 msgstr "{feature} é experimental"
 
 #: src/app/page.tsx:580
-#: src/components/controls/ModelStatsCard.tsx:51
+#: src/components/controls/ModelStatsCard.tsx:52
 msgid "{hours} h {minutes} min"
 msgstr "{hours} h {minutes} min"
 
@@ -263,7 +263,7 @@ msgstr "{minutes} min"
 
 #: src/app/page.tsx:519
 #: src/app/page.tsx:581
-#: src/components/controls/ModelStatsCard.tsx:55
+#: src/components/controls/ModelStatsCard.tsx:56
 msgid "{minutes} min {seconds} s"
 msgstr "{minutes} min {seconds} s"
 
@@ -338,7 +338,7 @@ msgstr "{repaired} de {total} partes reparadas"
 msgid "{saved, plural, one {# saved} other {# saved}} • {online, plural, one {# online} other {# online}}"
 msgstr "{saved, plural, one {# salva} other {# salvas}} • {online, plural, one {# online} other {# online}}"
 
-#: src/components/controls/ModelStatsCard.tsx:59
+#: src/components/controls/ModelStatsCard.tsx:60
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
@@ -638,6 +638,10 @@ msgstr "Um candidato dentro desta distância 3D de um suporte existente se fundi
 #: src/features/organicCut/OrganicCutPanel.tsx:799
 msgid "A cut needs at least one loop."
 msgstr "Um corte precisa de pelo menos um loop."
+
+#: src/features/updater/updaterMessages.ts:67
+msgid "A different update is available now. Nothing was installed; please confirm again."
+msgstr ""
 
 #: src/features/slicing/components/SlicingPanel.tsx:3310
 msgid "A file this run writes is already in that folder. Slicing replaces it."
@@ -1751,7 +1755,8 @@ msgstr "Não é possível abrir esta cena"
 #: src/features/slicing/components/SlicingPanel.tsx:3027
 #: src/features/slicing/components/SlicingPanel.tsx:3258
 #: src/features/slicing/components/SlicingPanel.tsx:3297
-#: src/features/updater/UpdateCheckerSection.tsx:257
+#: src/features/updater/UpdateCheckerSection.tsx:258
+#: src/features/updater/UpdateCheckerSection.tsx:401
 #: src/supports/Settings/components/PresetSelector.tsx:835
 #: src/supports/Settings/components/PresetSelector.tsx:878
 #: src/supports/Settings/components/PresetSelector.tsx:927
@@ -1759,7 +1764,11 @@ msgstr "Não é possível abrir esta cena"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: src/features/updater/UpdateCheckerSection.tsx:282
+#: src/features/updater/UpdateCheckerSection.tsx:390
+msgid "Cancel and save the scene first. If you continue, changes that are not saved may be lost."
+msgstr ""
+
+#: src/features/updater/UpdateCheckerSection.tsx:283
 msgid "Cancel and save the scene first. If you continue, only the recovery autosave is kept; the changes are not written to your scene file."
 msgstr ""
 
@@ -1889,7 +1898,7 @@ msgstr "Alterar as configurações de impressão invalida o arquivo fatiado atua
 msgid "Changing printer profile requires re-slice"
 msgstr "Alterar o perfil da impressora requer um novo fatiamento"
 
-#: src/features/updater/UpdateCheckerSection.tsx:145
+#: src/features/updater/UpdateCheckerSection.tsx:146
 msgid "Check Again"
 msgstr "Verificar novamente"
 
@@ -1897,8 +1906,8 @@ msgstr "Verificar novamente"
 msgid "Check for new versions and manage channels"
 msgstr "Verificar novas versões e gerenciar canais"
 
-#: src/features/updater/UpdateCheckerSection.tsx:100
-#: src/features/updater/UpdateCheckerSection.tsx:228
+#: src/features/updater/UpdateCheckerSection.tsx:101
+#: src/features/updater/UpdateCheckerSection.tsx:229
 msgid "Check for Updates"
 msgstr "Verificar atualizações"
 
@@ -1911,7 +1920,7 @@ msgstr ""
 msgid "Checking coverage"
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:113
+#: src/features/updater/UpdateCheckerSection.tsx:114
 msgid "Checking for Updates…"
 msgstr "Verificando atualizações…"
 
@@ -2087,11 +2096,11 @@ msgstr "Clique em 2 pontos ao longo do modelo para definir um corte plano que o 
 msgid "Click a point to inspect · Drag to move · Right-click canvas to add · Use inspector to remove"
 msgstr "Clique em um ponto para inspecionar · Arraste para mover · Clique com o botão direito na tela para adicionar · Use o inspetor para remover"
 
-#: src/components/controls/ModelStatsCard.tsx:497
+#: src/components/controls/ModelStatsCard.tsx:507
 msgid "Click card to return to print settings"
 msgstr "Clique no cartão para voltar às configurações de impressão"
 
-#: src/components/controls/ModelStatsCard.tsx:451
+#: src/components/controls/ModelStatsCard.tsx:461
 msgid "Click card to view model details"
 msgstr "Clique no cartão para ver os detalhes do modelo"
 
@@ -2216,6 +2225,10 @@ msgstr "Fechar monitor da impressora"
 #: src/components/layout/TopBar.tsx:706
 msgid "Close program"
 msgstr "Fechar programa"
+
+#: src/features/updater/UpdateCheckerSection.tsx:404
+msgid "Close RayCraft and install"
+msgstr ""
 
 #: src/components/organisms/modals/SceneFileModals.tsx:585
 msgid "Close RayCraft now?"
@@ -2498,7 +2511,7 @@ msgstr "Confirmar início"
 msgid "Confirm start recent file"
 msgstr "Confirmar início do arquivo recente"
 
-#: src/features/updater/UpdateCheckerSection.tsx:248
+#: src/features/updater/UpdateCheckerSection.tsx:249
 msgid "Confirm update and restart"
 msgstr "Confirmar atualização e reiniciar"
 
@@ -2609,7 +2622,8 @@ msgstr "Continuar"
 msgid "Continue to Slicing"
 msgstr "Continuar para o fatiamento"
 
-#: src/features/updater/UpdateCheckerSection.tsx:286
+#: src/features/updater/UpdateCheckerSection.tsx:287
+#: src/features/updater/UpdateCheckerSection.tsx:394
 msgid "Continue without saving"
 msgstr ""
 
@@ -2976,7 +2990,7 @@ msgid "Default values"
 msgstr ""
 
 #. placeholder {0}: model.geometry.meshDefects.repairedFloats
-#: src/components/controls/ModelStatsCard.tsx:492
+#: src/components/controls/ModelStatsCard.tsx:502
 msgid "Defective — {0} errors"
 msgstr "Defeituoso — {0} erros"
 
@@ -3341,7 +3355,7 @@ msgstr "Não adicionar espiga de registro — as partes são separadas sem forma
 msgid "Don't show again"
 msgstr ""
 
-#: src/components/settings/SponsorsCarousel.tsx:523
+#: src/components/settings/SponsorsCarousel.tsx:537
 msgid "Donations go to the Open Resin Alliance (DragonFruit), not to RayCraft."
 msgstr ""
 
@@ -3359,19 +3373,23 @@ msgstr "Concluir adição"
 msgid "Double-click to lock this waypoint from snapping."
 msgstr "Clique duas vezes para travar este ponto contra o ajuste magnético."
 
-#: src/features/updater/UpdateCheckerSection.tsx:265
+#: src/features/updater/UpdateCheckerSection.tsx:266
 msgid "Download and install"
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:249
+#: src/features/updater/UpdateCheckerSection.tsx:250
 msgid "Download and install the update?"
+msgstr ""
+
+#: src/features/updater/UpdateCheckerSection.tsx:373
+msgid "Download complete, signature OK. When you continue, RayCraft closes and the installer opens."
 msgstr ""
 
 #: src/features/printing/components/PrintingPanel.tsx:164
 msgid "Download generated print file"
 msgstr "Baixar arquivo de impressão gerado"
 
-#: src/features/updater/UpdateCheckerSection.tsx:312
+#: src/features/updater/UpdateCheckerSection.tsx:313
 msgid "Downloading update"
 msgstr "Baixando atualização"
 
@@ -3640,17 +3658,17 @@ msgid "Est. Print Time"
 msgstr "Tempo est. de impressão"
 
 #. Row label on the printer card. "Est." is short for "estimated"; keep the abbreviation terse — the label column is narrow.
-#: src/components/controls/ModelStatsCard.tsx:428
+#: src/components/controls/ModelStatsCard.tsx:438
 msgid "Est. print time:"
 msgstr "Tempo est. de impressão:"
 
 #. Row label on the printer card: estimated resin for every plate in the scene, beside the row for the plate being worked on. Keep it terse — the label column is narrow.
-#: src/components/controls/ModelStatsCard.tsx:442
+#: src/components/controls/ModelStatsCard.tsx:452
 msgid "Est. resin (all):"
 msgstr "Resina est. (todas):"
 
 #. Row label on the printer card: estimated resin volume. Keep it terse — the label column is narrow.
-#: src/components/controls/ModelStatsCard.tsx:433
+#: src/components/controls/ModelStatsCard.tsx:443
 msgid "Est. resin:"
 msgstr "Resina est.:"
 
@@ -3794,7 +3812,7 @@ msgstr "Exportar a predefinição selecionada como um arquivo JSON"
 msgid "Exporting…"
 msgstr "Exportando…"
 
-#: src/components/controls/ModelStatsCard.tsx:415
+#: src/components/controls/ModelStatsCard.tsx:425
 msgid "Exposure:"
 msgstr "Exposição:"
 
@@ -4056,7 +4074,7 @@ msgstr "Unidades da frota"
 msgid "Fleet Upload"
 msgstr "Envio para a frota"
 
-#: src/components/controls/ModelStatsCard.tsx:349
+#: src/components/controls/ModelStatsCard.tsx:359
 msgid "Flip model stats card"
 msgstr "Virar cartão de estatísticas do modelo"
 
@@ -4321,7 +4339,7 @@ msgstr "Gradiente de altura"
 msgid "Height mm"
 msgstr "Altura mm"
 
-#: src/components/controls/ModelStatsCard.tsx:478
+#: src/components/controls/ModelStatsCard.tsx:488
 msgid "Height:"
 msgstr "Altura:"
 
@@ -4874,7 +4892,7 @@ msgstr ""
 msgid "Install unverified plugin"
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:242
+#: src/features/updater/UpdateCheckerSection.tsx:243
 msgid "Install…"
 msgstr ""
 
@@ -5208,7 +5226,7 @@ msgstr ""
 msgid "Layer Preview"
 msgstr "Pré-visualização da Camada"
 
-#: src/components/controls/ModelStatsCard.tsx:410
+#: src/components/controls/ModelStatsCard.tsx:420
 msgid "Layer profile:"
 msgstr "Perfil de camada:"
 
@@ -5222,7 +5240,7 @@ msgstr "Camada:"
 msgid "Layers"
 msgstr "Camadas"
 
-#: src/components/controls/ModelStatsCard.tsx:423
+#: src/components/controls/ModelStatsCard.tsx:433
 msgid "Layers:"
 msgstr "Camadas:"
 
@@ -5378,6 +5396,10 @@ msgstr "Carregar Malha"
 msgid "Load share"
 msgstr "Distribuição de carga"
 
+#: src/components/settings/SponsorsCarousel.tsx:519
+msgid "Load sponsors"
+msgstr ""
+
 #: src/components/controls/IslandScanCard.tsx:207
 msgid "Load Support Data (V2)"
 msgstr "Carregar Dados de Suporte (V2)"
@@ -5453,7 +5475,7 @@ msgstr "Carregando conteúdo do instantâneo…"
 msgid "Loading snapshot..."
 msgstr "Carregando instantâneo..."
 
-#: src/components/settings/SponsorsCarousel.tsx:511
+#: src/components/settings/SponsorsCarousel.tsx:525
 msgid "Loading sponsors…"
 msgstr "Carregando patrocinadores…"
 
@@ -5680,7 +5702,7 @@ msgstr "Configurações do Perfil de Material"
 msgid "Material profile unavailable"
 msgstr "Perfil de material indisponível"
 
-#: src/components/controls/ModelStatsCard.tsx:395
+#: src/components/controls/ModelStatsCard.tsx:405
 #: src/components/organisms/modals/PrintingModals.tsx:1820
 msgid "Material:"
 msgstr "Material:"
@@ -6061,7 +6083,7 @@ msgstr "Multiplaca"
 #. Material value for a printer whose resin is split across tanks.
 #. Material value for a printer whose resin is split across tanks.
 #: src/app/page.tsx:3791
-#: src/components/controls/ModelStatsCard.tsx:154
+#: src/components/controls/ModelStatsCard.tsx:164
 #: src/features/slicing/components/SlicingPanel.tsx:1724
 msgid "Multi-Tank"
 msgstr ""
@@ -6081,7 +6103,7 @@ msgid "My Preset"
 msgstr "Minha predefinição"
 
 #. Value placeholder shown when the material is unknown because the printer is offline. Keep it as short as "N/A".
-#: src/components/controls/ModelStatsCard.tsx:158
+#: src/components/controls/ModelStatsCard.tsx:168
 #: src/components/modals/SceneMaterialReassignModal.tsx:268
 msgid "N/A"
 msgstr "N/D"
@@ -6238,7 +6260,7 @@ msgstr "Nenhum reforço a remover neste modelo."
 msgid "No connected printer is available for upload."
 msgstr "Nenhuma impressora conectada disponível para envio."
 
-#: src/components/settings/SponsorsCarousel.tsx:520
+#: src/components/settings/SponsorsCarousel.tsx:534
 msgid "No DragonFruit sponsors loaded."
 msgstr ""
 
@@ -6316,8 +6338,8 @@ msgstr "Nenhuma malha carregada ainda. Importe um modelo primeiro e volte para E
 msgid "No meshes loaded yet. Import a model first, then return to Slicing."
 msgstr "Nenhuma malha carregada ainda. Importe um modelo primeiro e volte para Fatiamento."
 
-#: src/components/controls/ModelStatsCard.tsx:464
-#: src/components/controls/ModelStatsCard.tsx:465
+#: src/components/controls/ModelStatsCard.tsx:474
+#: src/components/controls/ModelStatsCard.tsx:475
 #: src/components/modals/ModelSupportsModal.tsx:150
 msgid "No model selected"
 msgstr "Nenhum modelo selecionado"
@@ -6347,7 +6369,7 @@ msgstr ""
 msgid "No preview available yet."
 msgstr "Nenhuma pré-visualização disponível ainda."
 
-#: src/components/controls/ModelStatsCard.tsx:321
+#: src/components/controls/ModelStatsCard.tsx:331
 msgid "No printer connected"
 msgstr "Nenhuma impressora conectada"
 
@@ -6637,7 +6659,7 @@ msgstr "SIM"
 msgid "ON (Required)"
 msgstr "SIM (obrigatório)"
 
-#: src/features/updater/UpdateCheckerSection.tsx:364
+#: src/features/updater/UpdateCheckerSection.tsx:449
 msgid "On Linux, RayCraft is not updated in-app. New versions are on the release page."
 msgstr ""
 
@@ -6762,7 +6784,7 @@ msgstr "Abra as Configurações de Desenvolvedor do GitHub e crie um novo aplica
 msgid "Open in UVTools"
 msgstr "Abrir no UVTools"
 
-#: src/components/controls/ModelStatsCard.tsx:405
+#: src/components/controls/ModelStatsCard.tsx:415
 #: src/features/slicing/components/SlicingPanel.tsx:2464
 msgid "Open material profiles"
 msgstr "Abrir perfis de material"
@@ -6784,7 +6806,7 @@ msgstr "Abra a biblioteca de impressoras e adicione uma agora."
 msgid "Open printer monitor"
 msgstr "Abrir monitor da impressora"
 
-#: src/components/controls/ModelStatsCard.tsx:390
+#: src/components/controls/ModelStatsCard.tsx:400
 #: src/features/slicing/components/SlicingPanel.tsx:2446
 msgid "Open printer profiles"
 msgstr "Abrir perfis de impressora"
@@ -7496,7 +7518,7 @@ msgstr "Pré-visualização da webcam da impressora"
 msgid "Printer-aware smoothing."
 msgstr "Suavização adaptada à impressora."
 
-#: src/components/controls/ModelStatsCard.tsx:380
+#: src/components/controls/ModelStatsCard.tsx:390
 msgid "Printer:"
 msgstr "Impressora:"
 
@@ -7647,7 +7669,7 @@ msgstr "Menu do aplicativo RayCraft"
 msgid "RayCraft cannot confirm who published this repository."
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:336
+#: src/features/updater/UpdateCheckerSection.tsx:421
 msgid "RayCraft closes now. Follow the steps in the installer window."
 msgstr ""
 
@@ -7655,7 +7677,7 @@ msgstr ""
 msgid "RayCraft could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow."
 msgstr "O RayCraft não conseguiu reparar totalmente esta malha — ela ainda não é um manifold válido e pode causar problemas no seu fluxo de trabalho."
 
-#: src/features/updater/UpdateCheckerSection.tsx:272
+#: src/features/updater/UpdateCheckerSection.tsx:273
 msgid "RayCraft downloads the installer from the RayCraft release page and checks its signature. Then RayCraft closes and the installer opens with its normal window, so you see every step."
 msgstr ""
 
@@ -7688,7 +7710,7 @@ msgstr ""
 msgid "RayCraft menu"
 msgstr "Menu do RayCraft"
 
-#: src/features/updater/UpdateCheckerSection.tsx:91
+#: src/features/updater/UpdateCheckerSection.tsx:92
 msgid "RayCraft only checks for new versions. Nothing is downloaded or installed without your confirmation."
 msgstr ""
 
@@ -7725,7 +7747,7 @@ msgstr "É necessário fatiar novamente após alterar o perfil"
 msgid "Reading autosaved scene…"
 msgstr "Lendo cena salva automaticamente…"
 
-#: src/features/updater/UpdateCheckerSection.tsx:116
+#: src/features/updater/UpdateCheckerSection.tsx:117
 msgid "Reading the RayCraft update feed"
 msgstr ""
 
@@ -7858,7 +7880,7 @@ msgstr "Regiões onde as ilhas de voxels e geométricas se sobrepõem"
 msgid "Release {releaseDate}"
 msgstr "Versão {releaseDate}"
 
-#: src/features/updater/UpdateCheckerSection.tsx:374
+#: src/features/updater/UpdateCheckerSection.tsx:459
 msgid "Releases"
 msgstr "Versões"
 
@@ -8419,7 +8441,7 @@ msgstr "Retomando…"
 
 #: src/components/organisms/modals/PrintingModals.tsx:2006
 #: src/components/organisms/modals/PrintingModals.tsx:2190
-#: src/features/updater/UpdateCheckerSection.tsx:410
+#: src/features/updater/UpdateCheckerSection.tsx:498
 msgid "Retry"
 msgstr "Tentar novamente"
 
@@ -9215,7 +9237,7 @@ msgid "Shell thickness in millimeters"
 msgstr "Espessura da casca em milímetros"
 
 #. Row label on the model details card: number of separate connected surfaces ("shells"/bodies) in the mesh.
-#: src/components/controls/ModelStatsCard.tsx:475
+#: src/components/controls/ModelStatsCard.tsx:485
 msgid "Shells:"
 msgstr "Cascas:"
 
@@ -9369,7 +9391,7 @@ msgstr ""
 msgid "Sideloading is on"
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:333
+#: src/features/updater/UpdateCheckerSection.tsx:418
 msgid "Signature OK – starting the installer…"
 msgstr ""
 
@@ -9656,7 +9678,7 @@ msgstr "Separando suportes…"
 #~ msgid "Sponsor"
 #~ msgstr "Patrocinar"
 
-#: src/components/settings/SponsorsCarousel.tsx:539
+#: src/components/settings/SponsorsCarousel.tsx:553
 msgid "Sponsor DragonFruit"
 msgstr ""
 
@@ -9669,8 +9691,8 @@ msgstr ""
 #~ msgid "Sponsors"
 #~ msgstr "Patrocinadores"
 
-#: src/components/settings/SponsorsCarousel.tsx:487
-#: src/components/settings/SponsorsCarousel.tsx:492
+#: src/components/settings/SponsorsCarousel.tsx:483
+#: src/components/settings/SponsorsCarousel.tsx:488
 msgid "Sponsors of the original DragonFruit"
 msgstr ""
 
@@ -9781,7 +9803,7 @@ msgstr "Codificação STL"
 msgid "STL Mesh (.stl)"
 msgstr "Malha STL (.stl)"
 
-#: src/components/controls/ModelStatsCard.tsx:469
+#: src/components/controls/ModelStatsCard.tsx:479
 msgid "STL size:"
 msgstr "Tamanho do STL:"
 
@@ -9840,7 +9862,7 @@ msgstr "Buffer de suporte"
 msgid "Support Density"
 msgstr "Densidade de suportes"
 
-#: src/components/settings/SponsorsCarousel.tsx:503
+#: src/components/settings/SponsorsCarousel.tsx:499
 msgid "Support DragonFruit (original)"
 msgstr ""
 
@@ -10018,6 +10040,7 @@ msgid "Target printer"
 msgstr "Impressora de destino"
 
 #: src/components/scene/MeshRepairReportModal.tsx:496
+#: src/features/updater/UpdateCheckerSection.tsx:486
 msgid "Technical details"
 msgstr "Detalhes técnicos"
 
@@ -10211,11 +10234,12 @@ msgstr ""
 msgid "The Open Resin Alliance and its contributors accept no responsibility or liability for any loss, damage, or data loss arising from the use of experimental features."
 msgstr "A Open Resin Alliance e seus colaboradores não assumem nenhuma responsabilidade por perdas, danos ou perda de dados decorrentes do uso de recursos experimentais."
 
-#: src/features/updater/UpdateCheckerSection.tsx:291
+#: src/features/updater/UpdateCheckerSection.tsx:292
 msgid "The open scene has no unsaved changes."
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:279
+#: src/features/updater/UpdateCheckerSection.tsx:280
+#: src/features/updater/UpdateCheckerSection.tsx:381
 msgid "The open scene has unsaved changes."
 msgstr ""
 
@@ -10293,6 +10317,10 @@ msgstr "A impressora selecionada no momento, <0>{currentPrinterName}</0>, tem um
 msgid "the printer this scene was built for"
 msgstr "a impressora para a qual esta cena foi criada"
 
+#: src/features/updater/UpdateCheckerSection.tsx:386
+msgid "The recovery autosave could not be written."
+msgstr ""
+
 #: src/components/modals/ManifoldWarningModal.tsx:59
 msgid "The red-striped areas in the viewport mark the parts that failed validation."
 msgstr "As áreas com listras vermelhas na viewport marcam as partes que falharam na validação."
@@ -10354,6 +10382,10 @@ msgstr ""
 msgid "The spice must flow. The resin must cure."
 msgstr "A especiaria deve fluir. A resina deve curar."
 
+#: src/components/settings/SponsorsCarousel.tsx:507
+msgid "The sponsor list and pictures are loaded from Open Collective only when you ask for it."
+msgstr ""
+
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:254
 msgid "The Support Studio preset whose tip, shaft and root numbers size this run. Editing that preset changes what auto-support prints — Duplicate it first if you only want to change the run."
 msgstr "A predefinição do Estúdio de Suportes cujos valores de ponta, haste e base dimensionam esta execução. Editar essa predefinição altera o que o suporte automático imprime — duplique-a primeiro se você quiser alterar apenas esta execução."
@@ -10370,7 +10402,7 @@ msgstr "As linhas de silhueta da espiga."
 msgid "The update address is not secure (https). Nothing was downloaded."
 msgstr ""
 
-#: src/features/updater/updaterMessages.ts:67
+#: src/features/updater/updaterMessages.ts:69
 msgid "The update did not work."
 msgstr ""
 
@@ -10449,7 +10481,7 @@ msgstr "Este é um perfil integrado, portanto seus campos são fixos. Duplique-o
 msgid "This is a computationally expensive operation for dense packing."
 msgstr "Esta é uma operação computacionalmente pesada para empacotamento denso."
 
-#: src/features/updater/UpdateCheckerSection.tsx:221
+#: src/features/updater/UpdateCheckerSection.tsx:222
 msgid "This is a portable copy. It does not update itself: download the new version from the release page and replace the folder."
 msgstr ""
 
@@ -10710,7 +10742,7 @@ msgctxt "Mesh analysis row"
 msgid "Triangles"
 msgstr "Triângulos"
 
-#: src/components/controls/ModelStatsCard.tsx:472
+#: src/components/controls/ModelStatsCard.tsx:482
 msgid "Triangles:"
 msgstr "Triângulos:"
 
@@ -10899,7 +10931,7 @@ msgstr "Curva sem título"
 msgid "Unverified source"
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:131
+#: src/features/updater/UpdateCheckerSection.tsx:132
 msgid "Up to date"
 msgstr "Atualizado"
 
@@ -10911,7 +10943,7 @@ msgstr "Atualizado"
 #~ msgid "Update & Restart?"
 #~ msgstr "Atualizar e reiniciar?"
 
-#: src/features/updater/UpdateCheckerSection.tsx:198
+#: src/features/updater/UpdateCheckerSection.tsx:199
 msgid "Update Available"
 msgstr "Atualização disponível"
 
@@ -10924,7 +10956,7 @@ msgstr "Atualização disponível!"
 #~ msgid "Update failed"
 #~ msgstr "Falha na atualização"
 
-#: src/features/updater/UpdateCheckerSection.tsx:348
+#: src/features/updater/UpdateCheckerSection.tsx:433
 msgid "Update installed. RayCraft will restart."
 msgstr "Atualização instalada. O RayCraft será reiniciado."
 
@@ -10936,7 +10968,7 @@ msgstr "Atualize o nome de exibição para este perfil de curva LUT."
 msgid "Updates"
 msgstr "Atualizações"
 
-#: src/features/updater/UpdateCheckerSection.tsx:361
+#: src/features/updater/UpdateCheckerSection.tsx:446
 msgid "Updates outside the app"
 msgstr ""
 
@@ -11112,7 +11144,7 @@ msgstr "Versão {version} — Beta"
 msgid "Version {version} • update ready"
 msgstr "Versão {version} • atualização pronta"
 
-#: src/features/updater/updaterMessages.ts:73
+#: src/features/updater/updaterMessages.ts:75
 msgid "Version {version} is ready to install"
 msgstr "A versão {version} está pronta para instalar"
 
@@ -11135,7 +11167,7 @@ msgctxt "Mesh analysis row"
 msgid "Vertices"
 msgstr "Vértices"
 
-#: src/components/settings/SponsorsCarousel.tsx:494
+#: src/components/settings/SponsorsCarousel.tsx:490
 msgid "via Open Collective"
 msgstr "via Open Collective"
 
@@ -11156,7 +11188,7 @@ msgstr "Modo de visualização"
 msgid "View Mode"
 msgstr "Modo de visualização"
 
-#: src/features/updater/UpdateCheckerSection.tsx:237
+#: src/features/updater/UpdateCheckerSection.tsx:238
 msgid "View on GitHub"
 msgstr "Ver no GitHub"
 
@@ -11500,7 +11532,7 @@ msgstr "Você está prestes a iniciar uma nova cena com alterações não salvas
 msgid "You're all set!"
 msgstr "Tudo pronto!"
 
-#: src/features/updater/UpdateCheckerSection.tsx:134
+#: src/features/updater/UpdateCheckerSection.tsx:135
 msgid "You’re on the latest version"
 msgstr "Você está na versão mais recente"
 

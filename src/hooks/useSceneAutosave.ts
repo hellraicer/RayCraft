@@ -383,7 +383,8 @@ export type UseSceneAutosaveResult = {
   /** Message from the most recent failed tick, or null while autosave is healthy (D3). */
   lastAutosaveError: string | null;
   clearAutosave: () => Promise<void>;
-  flushAutosave: () => Promise<void>;
+  /** True when this flush wrote an autosave (RayCraft: the updater asks otherwise). */
+  flushAutosave: () => Promise<boolean>;
 };
 
 /**
@@ -910,8 +911,11 @@ export function useSceneAutosave({
     }
   }, []);
 
-  const flushAutosave = React.useCallback(async () => {
-    if (!enabledRef.current || !isDesktopRuntime()) return;
+  // RayCraft (R9-5): resolves true only when this flush wrote an autosave.
+  // performAutosave records failures instead of throwing, so the updater would
+  // otherwise close the app believing the work was saved.
+  const flushAutosave = React.useCallback(async (): Promise<boolean> => {
+    if (!enabledRef.current || !isDesktopRuntime()) return false;
 
     if (debounceRef.current !== null) {
       clearTimeout(debounceRef.current);
@@ -924,7 +928,10 @@ export function useSceneAutosave({
 
     dirtyRef.current = true;
     clearDeferredAutosave();
+    const successBefore = failureTrackerRef.current.lastSuccessAt;
     await performAutosave({ force: true });
+    const successAfter = failureTrackerRef.current.lastSuccessAt;
+    return successAfter != null && successAfter !== successBefore;
   }, [clearDeferredAutosave, performAutosave]);
 
   return { isAutosaving, lastAutosaveAt, lastAutosaveError, clearAutosave, flushAutosave };

@@ -656,7 +656,29 @@ pub(super) fn job_requests_v30(job: &SliceJobV3) -> bool {
 }
 
 pub(super) fn parse_goo_build_model_from_job(job: &SliceJobV3) -> GooBuildModel {
-    parse_build_model_from_metadata_versioned(&job.metadata_json, job_requests_v30(job))
+    let mut build = parse_build_model_from_metadata_versioned(&job.metadata_json, job_requests_v30(job));
+    // RayCraft (R9-5, B2): without an explicit `goo.antiAliasingLevel` the header
+    // follows the pixels (it said 8 even for binary layers). Header only.
+    let explicit = parse_json(&job.metadata_json)
+        .and_then(|m| m.get("goo").and_then(|g| g.get("antiAliasingLevel")).and_then(Value::as_u64))
+        .is_some();
+    if !explicit {
+        build.anti_aliasing_level = header_aa_level_from_job(job);
+    }
+    build
+}
+
+/// Header anti-aliasing level that matches the layer pixels: 1 for binary
+/// layers, the XY AA step count when the job has one, otherwise 8 (greyscale
+/// from vertical/blur AA, as CHITUBOX writes it).
+pub(super) fn header_aa_level_from_job(job: &SliceJobV3) -> u16 {
+    if !job.produces_grayscale_output() {
+        return 1;
+    }
+    match job.effective_xy_aa_steps() {
+        steps if steps > 1 => u16::from(steps).clamp(2, 16),
+        _ => 8,
+    }
 }
 
 pub(super) fn parse_timing_model_from_job(job: &SliceJobV3) -> GooTimingModel {

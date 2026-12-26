@@ -226,7 +226,7 @@ msgid "{feature} is Experimental"
 msgstr "{feature} is Experimental"
 
 #: src/app/page.tsx:580
-#: src/components/controls/ModelStatsCard.tsx:51
+#: src/components/controls/ModelStatsCard.tsx:52
 msgid "{hours} h {minutes} min"
 msgstr "{hours} h {minutes} min"
 
@@ -263,7 +263,7 @@ msgstr "{minutes} min"
 
 #: src/app/page.tsx:519
 #: src/app/page.tsx:581
-#: src/components/controls/ModelStatsCard.tsx:55
+#: src/components/controls/ModelStatsCard.tsx:56
 msgid "{minutes} min {seconds} s"
 msgstr "{minutes} min {seconds} s"
 
@@ -338,7 +338,7 @@ msgstr "{repaired} of {total} parts repaired"
 msgid "{saved, plural, one {# saved} other {# saved}} • {online, plural, one {# online} other {# online}}"
 msgstr "{saved, plural, one {# saved} other {# saved}} • {online, plural, one {# online} other {# online}}"
 
-#: src/components/controls/ModelStatsCard.tsx:59
+#: src/components/controls/ModelStatsCard.tsx:60
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
@@ -638,6 +638,10 @@ msgstr "A candidate within this 3D distance of an existing support merges into i
 #: src/features/organicCut/OrganicCutPanel.tsx:799
 msgid "A cut needs at least one loop."
 msgstr "A cut needs at least one loop."
+
+#: src/features/updater/updaterMessages.ts:67
+msgid "A different update is available now. Nothing was installed; please confirm again."
+msgstr "A different update is available now. Nothing was installed; please confirm again."
 
 #: src/features/slicing/components/SlicingPanel.tsx:3310
 msgid "A file this run writes is already in that folder. Slicing replaces it."
@@ -1751,7 +1755,8 @@ msgstr "Can't open this scene"
 #: src/features/slicing/components/SlicingPanel.tsx:3027
 #: src/features/slicing/components/SlicingPanel.tsx:3258
 #: src/features/slicing/components/SlicingPanel.tsx:3297
-#: src/features/updater/UpdateCheckerSection.tsx:257
+#: src/features/updater/UpdateCheckerSection.tsx:258
+#: src/features/updater/UpdateCheckerSection.tsx:401
 #: src/supports/Settings/components/PresetSelector.tsx:835
 #: src/supports/Settings/components/PresetSelector.tsx:878
 #: src/supports/Settings/components/PresetSelector.tsx:927
@@ -1759,7 +1764,11 @@ msgstr "Can't open this scene"
 msgid "Cancel"
 msgstr "Cancel"
 
-#: src/features/updater/UpdateCheckerSection.tsx:282
+#: src/features/updater/UpdateCheckerSection.tsx:390
+msgid "Cancel and save the scene first. If you continue, changes that are not saved may be lost."
+msgstr "Cancel and save the scene first. If you continue, changes that are not saved may be lost."
+
+#: src/features/updater/UpdateCheckerSection.tsx:283
 msgid "Cancel and save the scene first. If you continue, only the recovery autosave is kept; the changes are not written to your scene file."
 msgstr "Cancel and save the scene first. If you continue, only the recovery autosave is kept; the changes are not written to your scene file."
 
@@ -1889,7 +1898,7 @@ msgstr "Changing print settings invalidates the current sliced file."
 msgid "Changing printer profile requires re-slice"
 msgstr "Changing printer profile requires re-slice"
 
-#: src/features/updater/UpdateCheckerSection.tsx:145
+#: src/features/updater/UpdateCheckerSection.tsx:146
 msgid "Check Again"
 msgstr "Check Again"
 
@@ -1897,8 +1906,8 @@ msgstr "Check Again"
 msgid "Check for new versions and manage channels"
 msgstr "Check for new versions and manage channels"
 
-#: src/features/updater/UpdateCheckerSection.tsx:100
-#: src/features/updater/UpdateCheckerSection.tsx:228
+#: src/features/updater/UpdateCheckerSection.tsx:101
+#: src/features/updater/UpdateCheckerSection.tsx:229
 msgid "Check for Updates"
 msgstr "Check for Updates"
 
@@ -1911,7 +1920,7 @@ msgstr "Check for updates automatically"
 msgid "Checking coverage"
 msgstr "Checking coverage"
 
-#: src/features/updater/UpdateCheckerSection.tsx:113
+#: src/features/updater/UpdateCheckerSection.tsx:114
 msgid "Checking for Updates…"
 msgstr "Checking for Updates…"
 
@@ -2087,11 +2096,11 @@ msgstr "Click 2 points across the model to set a flat cut that slices it in two 
 msgid "Click a point to inspect · Drag to move · Right-click canvas to add · Use inspector to remove"
 msgstr "Click a point to inspect · Drag to move · Right-click canvas to add · Use inspector to remove"
 
-#: src/components/controls/ModelStatsCard.tsx:497
+#: src/components/controls/ModelStatsCard.tsx:507
 msgid "Click card to return to print settings"
 msgstr "Click card to return to print settings"
 
-#: src/components/controls/ModelStatsCard.tsx:451
+#: src/components/controls/ModelStatsCard.tsx:461
 msgid "Click card to view model details"
 msgstr "Click card to view model details"
 
@@ -2216,6 +2225,10 @@ msgstr "Close printer monitor"
 #: src/components/layout/TopBar.tsx:706
 msgid "Close program"
 msgstr "Close program"
+
+#: src/features/updater/UpdateCheckerSection.tsx:404
+msgid "Close RayCraft and install"
+msgstr "Close RayCraft and install"
 
 #: src/components/organisms/modals/SceneFileModals.tsx:585
 msgid "Close RayCraft now?"
@@ -2498,7 +2511,7 @@ msgstr "Confirm Start"
 msgid "Confirm start recent file"
 msgstr "Confirm start recent file"
 
-#: src/features/updater/UpdateCheckerSection.tsx:248
+#: src/features/updater/UpdateCheckerSection.tsx:249
 msgid "Confirm update and restart"
 msgstr "Confirm update and restart"
 
@@ -2609,7 +2622,8 @@ msgstr "Continue"
 msgid "Continue to Slicing"
 msgstr "Continue to Slicing"
 
-#: src/features/updater/UpdateCheckerSection.tsx:286
+#: src/features/updater/UpdateCheckerSection.tsx:287
+#: src/features/updater/UpdateCheckerSection.tsx:394
 msgid "Continue without saving"
 msgstr "Continue without saving"
 
@@ -2976,7 +2990,7 @@ msgid "Default values"
 msgstr "Default values"
 
 #. placeholder {0}: model.geometry.meshDefects.repairedFloats
-#: src/components/controls/ModelStatsCard.tsx:492
+#: src/components/controls/ModelStatsCard.tsx:502
 msgid "Defective — {0} errors"
 msgstr "Defective — {0} errors"
 
@@ -3341,7 +3355,7 @@ msgstr "Don't add a registration tenon — the halves are cut apart with no way 
 msgid "Don't show again"
 msgstr "Don't show again"
 
-#: src/components/settings/SponsorsCarousel.tsx:523
+#: src/components/settings/SponsorsCarousel.tsx:537
 msgid "Donations go to the Open Resin Alliance (DragonFruit), not to RayCraft."
 msgstr "Donations go to the Open Resin Alliance (DragonFruit), not to RayCraft."
 
@@ -3359,19 +3373,23 @@ msgstr "Done Adding"
 msgid "Double-click to lock this waypoint from snapping."
 msgstr "Double-click to lock this waypoint from snapping."
 
-#: src/features/updater/UpdateCheckerSection.tsx:265
+#: src/features/updater/UpdateCheckerSection.tsx:266
 msgid "Download and install"
 msgstr "Download and install"
 
-#: src/features/updater/UpdateCheckerSection.tsx:249
+#: src/features/updater/UpdateCheckerSection.tsx:250
 msgid "Download and install the update?"
 msgstr "Download and install the update?"
+
+#: src/features/updater/UpdateCheckerSection.tsx:373
+msgid "Download complete, signature OK. When you continue, RayCraft closes and the installer opens."
+msgstr "Download complete, signature OK. When you continue, RayCraft closes and the installer opens."
 
 #: src/features/printing/components/PrintingPanel.tsx:164
 msgid "Download generated print file"
 msgstr "Download generated print file"
 
-#: src/features/updater/UpdateCheckerSection.tsx:312
+#: src/features/updater/UpdateCheckerSection.tsx:313
 msgid "Downloading update"
 msgstr "Downloading update"
 
@@ -3640,17 +3658,17 @@ msgid "Est. Print Time"
 msgstr "Est. Print Time"
 
 #. Row label on the printer card. "Est." is short for "estimated"; keep the abbreviation terse — the label column is narrow.
-#: src/components/controls/ModelStatsCard.tsx:428
+#: src/components/controls/ModelStatsCard.tsx:438
 msgid "Est. print time:"
 msgstr "Est. print time:"
 
 #. Row label on the printer card: estimated resin for every plate in the scene, beside the row for the plate being worked on. Keep it terse — the label column is narrow.
-#: src/components/controls/ModelStatsCard.tsx:442
+#: src/components/controls/ModelStatsCard.tsx:452
 msgid "Est. resin (all):"
 msgstr "Est. resin (all):"
 
 #. Row label on the printer card: estimated resin volume. Keep it terse — the label column is narrow.
-#: src/components/controls/ModelStatsCard.tsx:433
+#: src/components/controls/ModelStatsCard.tsx:443
 msgid "Est. resin:"
 msgstr "Est. resin:"
 
@@ -3794,7 +3812,7 @@ msgstr "Export the selected preset as a JSON file"
 msgid "Exporting…"
 msgstr "Exporting…"
 
-#: src/components/controls/ModelStatsCard.tsx:415
+#: src/components/controls/ModelStatsCard.tsx:425
 msgid "Exposure:"
 msgstr "Exposure:"
 
@@ -4056,7 +4074,7 @@ msgstr "Fleet units"
 msgid "Fleet Upload"
 msgstr "Fleet Upload"
 
-#: src/components/controls/ModelStatsCard.tsx:349
+#: src/components/controls/ModelStatsCard.tsx:359
 msgid "Flip model stats card"
 msgstr "Flip model stats card"
 
@@ -4321,7 +4339,7 @@ msgstr "Height Gradient"
 msgid "Height mm"
 msgstr "Height mm"
 
-#: src/components/controls/ModelStatsCard.tsx:478
+#: src/components/controls/ModelStatsCard.tsx:488
 msgid "Height:"
 msgstr "Height:"
 
@@ -4874,7 +4892,7 @@ msgstr "Install this plugin?"
 msgid "Install unverified plugin"
 msgstr "Install unverified plugin"
 
-#: src/features/updater/UpdateCheckerSection.tsx:242
+#: src/features/updater/UpdateCheckerSection.tsx:243
 msgid "Install…"
 msgstr "Install…"
 
@@ -5208,7 +5226,7 @@ msgstr "Layer height, bottom layer count and transition layers must match across
 msgid "Layer Preview"
 msgstr "Layer Preview"
 
-#: src/components/controls/ModelStatsCard.tsx:410
+#: src/components/controls/ModelStatsCard.tsx:420
 msgid "Layer profile:"
 msgstr "Layer profile:"
 
@@ -5222,7 +5240,7 @@ msgstr "Layer:"
 msgid "Layers"
 msgstr "Layers"
 
-#: src/components/controls/ModelStatsCard.tsx:423
+#: src/components/controls/ModelStatsCard.tsx:433
 msgid "Layers:"
 msgstr "Layers:"
 
@@ -5378,6 +5396,10 @@ msgstr "Load Mesh"
 msgid "Load share"
 msgstr "Load share"
 
+#: src/components/settings/SponsorsCarousel.tsx:519
+msgid "Load sponsors"
+msgstr "Load sponsors"
+
 #: src/components/controls/IslandScanCard.tsx:207
 msgid "Load Support Data (V2)"
 msgstr "Load Support Data (V2)"
@@ -5453,7 +5475,7 @@ msgstr "Loading snapshot content…"
 msgid "Loading snapshot..."
 msgstr "Loading snapshot..."
 
-#: src/components/settings/SponsorsCarousel.tsx:511
+#: src/components/settings/SponsorsCarousel.tsx:525
 msgid "Loading sponsors…"
 msgstr "Loading sponsors…"
 
@@ -5680,7 +5702,7 @@ msgstr "Material Profile Settings"
 msgid "Material profile unavailable"
 msgstr "Material profile unavailable"
 
-#: src/components/controls/ModelStatsCard.tsx:395
+#: src/components/controls/ModelStatsCard.tsx:405
 #: src/components/organisms/modals/PrintingModals.tsx:1820
 msgid "Material:"
 msgstr "Material:"
@@ -6061,7 +6083,7 @@ msgstr "Multi-Plate"
 #. Material value for a printer whose resin is split across tanks.
 #. Material value for a printer whose resin is split across tanks.
 #: src/app/page.tsx:3791
-#: src/components/controls/ModelStatsCard.tsx:154
+#: src/components/controls/ModelStatsCard.tsx:164
 #: src/features/slicing/components/SlicingPanel.tsx:1724
 msgid "Multi-Tank"
 msgstr "Multi-Tank"
@@ -6081,7 +6103,7 @@ msgid "My Preset"
 msgstr "My Preset"
 
 #. Value placeholder shown when the material is unknown because the printer is offline. Keep it as short as "N/A".
-#: src/components/controls/ModelStatsCard.tsx:158
+#: src/components/controls/ModelStatsCard.tsx:168
 #: src/components/modals/SceneMaterialReassignModal.tsx:268
 msgid "N/A"
 msgstr "N/A"
@@ -6238,7 +6260,7 @@ msgstr "No braces to remove on this model."
 msgid "No connected printer is available for upload."
 msgstr "No connected printer is available for upload."
 
-#: src/components/settings/SponsorsCarousel.tsx:520
+#: src/components/settings/SponsorsCarousel.tsx:534
 msgid "No DragonFruit sponsors loaded."
 msgstr "No DragonFruit sponsors loaded."
 
@@ -6316,8 +6338,8 @@ msgstr "No meshes loaded yet. Import a model first, then hop back to Export."
 msgid "No meshes loaded yet. Import a model first, then return to Slicing."
 msgstr "No meshes loaded yet. Import a model first, then return to Slicing."
 
-#: src/components/controls/ModelStatsCard.tsx:464
-#: src/components/controls/ModelStatsCard.tsx:465
+#: src/components/controls/ModelStatsCard.tsx:474
+#: src/components/controls/ModelStatsCard.tsx:475
 #: src/components/modals/ModelSupportsModal.tsx:150
 msgid "No model selected"
 msgstr "No model selected"
@@ -6347,7 +6369,7 @@ msgstr "No other printer uses the same material settings and file format"
 msgid "No preview available yet."
 msgstr "No preview available yet."
 
-#: src/components/controls/ModelStatsCard.tsx:321
+#: src/components/controls/ModelStatsCard.tsx:331
 msgid "No printer connected"
 msgstr "No printer connected"
 
@@ -6637,7 +6659,7 @@ msgstr "ON"
 msgid "ON (Required)"
 msgstr "ON (Required)"
 
-#: src/features/updater/UpdateCheckerSection.tsx:364
+#: src/features/updater/UpdateCheckerSection.tsx:449
 msgid "On Linux, RayCraft is not updated in-app. New versions are on the release page."
 msgstr "On Linux, RayCraft is not updated in-app. New versions are on the release page."
 
@@ -6762,7 +6784,7 @@ msgstr "Open GitHub Developer Settings and create a new OAuth App."
 msgid "Open in UVTools"
 msgstr "Open in UVTools"
 
-#: src/components/controls/ModelStatsCard.tsx:405
+#: src/components/controls/ModelStatsCard.tsx:415
 #: src/features/slicing/components/SlicingPanel.tsx:2464
 msgid "Open material profiles"
 msgstr "Open material profiles"
@@ -6784,7 +6806,7 @@ msgstr "Open printer library and add one now."
 msgid "Open printer monitor"
 msgstr "Open printer monitor"
 
-#: src/components/controls/ModelStatsCard.tsx:390
+#: src/components/controls/ModelStatsCard.tsx:400
 #: src/features/slicing/components/SlicingPanel.tsx:2446
 msgid "Open printer profiles"
 msgstr "Open printer profiles"
@@ -7496,7 +7518,7 @@ msgstr "Printer webcam preview"
 msgid "Printer-aware smoothing."
 msgstr "Printer-aware smoothing."
 
-#: src/components/controls/ModelStatsCard.tsx:380
+#: src/components/controls/ModelStatsCard.tsx:390
 msgid "Printer:"
 msgstr "Printer:"
 
@@ -7647,7 +7669,7 @@ msgstr "RayCraft app menu"
 msgid "RayCraft cannot confirm who published this repository."
 msgstr "RayCraft cannot confirm who published this repository."
 
-#: src/features/updater/UpdateCheckerSection.tsx:336
+#: src/features/updater/UpdateCheckerSection.tsx:421
 msgid "RayCraft closes now. Follow the steps in the installer window."
 msgstr "RayCraft closes now. Follow the steps in the installer window."
 
@@ -7655,7 +7677,7 @@ msgstr "RayCraft closes now. Follow the steps in the installer window."
 msgid "RayCraft could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow."
 msgstr "RayCraft could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow."
 
-#: src/features/updater/UpdateCheckerSection.tsx:272
+#: src/features/updater/UpdateCheckerSection.tsx:273
 msgid "RayCraft downloads the installer from the RayCraft release page and checks its signature. Then RayCraft closes and the installer opens with its normal window, so you see every step."
 msgstr "RayCraft downloads the installer from the RayCraft release page and checks its signature. Then RayCraft closes and the installer opens with its normal window, so you see every step."
 
@@ -7688,7 +7710,7 @@ msgstr "RayCraft may run slowly"
 msgid "RayCraft menu"
 msgstr "RayCraft menu"
 
-#: src/features/updater/UpdateCheckerSection.tsx:91
+#: src/features/updater/UpdateCheckerSection.tsx:92
 msgid "RayCraft only checks for new versions. Nothing is downloaded or installed without your confirmation."
 msgstr "RayCraft only checks for new versions. Nothing is downloaded or installed without your confirmation."
 
@@ -7725,7 +7747,7 @@ msgstr "Re-slice required after profile change"
 msgid "Reading autosaved scene…"
 msgstr "Reading autosaved scene…"
 
-#: src/features/updater/UpdateCheckerSection.tsx:116
+#: src/features/updater/UpdateCheckerSection.tsx:117
 msgid "Reading the RayCraft update feed"
 msgstr "Reading the RayCraft update feed"
 
@@ -7858,7 +7880,7 @@ msgstr "Regions where both voxel and geometric islands overlap"
 msgid "Release {releaseDate}"
 msgstr "Release {releaseDate}"
 
-#: src/features/updater/UpdateCheckerSection.tsx:374
+#: src/features/updater/UpdateCheckerSection.tsx:459
 msgid "Releases"
 msgstr "Releases"
 
@@ -8419,7 +8441,7 @@ msgstr "Resuming…"
 
 #: src/components/organisms/modals/PrintingModals.tsx:2006
 #: src/components/organisms/modals/PrintingModals.tsx:2190
-#: src/features/updater/UpdateCheckerSection.tsx:410
+#: src/features/updater/UpdateCheckerSection.tsx:498
 msgid "Retry"
 msgstr "Retry"
 
@@ -9215,7 +9237,7 @@ msgid "Shell thickness in millimeters"
 msgstr "Shell thickness in millimeters"
 
 #. Row label on the model details card: number of separate connected surfaces ("shells"/bodies) in the mesh.
-#: src/components/controls/ModelStatsCard.tsx:475
+#: src/components/controls/ModelStatsCard.tsx:485
 msgid "Shells:"
 msgstr "Shells:"
 
@@ -9369,7 +9391,7 @@ msgstr "Sideloaded packages"
 msgid "Sideloading is on"
 msgstr "Sideloading is on"
 
-#: src/features/updater/UpdateCheckerSection.tsx:333
+#: src/features/updater/UpdateCheckerSection.tsx:418
 msgid "Signature OK – starting the installer…"
 msgstr "Signature OK – starting the installer…"
 
@@ -9656,7 +9678,7 @@ msgstr "Splitting Supports…"
 #~ msgid "Sponsor"
 #~ msgstr "Sponsor"
 
-#: src/components/settings/SponsorsCarousel.tsx:539
+#: src/components/settings/SponsorsCarousel.tsx:553
 msgid "Sponsor DragonFruit"
 msgstr "Sponsor DragonFruit"
 
@@ -9669,8 +9691,8 @@ msgstr "Sponsor DragonFruit"
 #~ msgid "Sponsors"
 #~ msgstr "Sponsors"
 
-#: src/components/settings/SponsorsCarousel.tsx:487
-#: src/components/settings/SponsorsCarousel.tsx:492
+#: src/components/settings/SponsorsCarousel.tsx:483
+#: src/components/settings/SponsorsCarousel.tsx:488
 msgid "Sponsors of the original DragonFruit"
 msgstr "Sponsors of the original DragonFruit"
 
@@ -9781,7 +9803,7 @@ msgstr "STL encoding"
 msgid "STL Mesh (.stl)"
 msgstr "STL Mesh (.stl)"
 
-#: src/components/controls/ModelStatsCard.tsx:469
+#: src/components/controls/ModelStatsCard.tsx:479
 msgid "STL size:"
 msgstr "STL size:"
 
@@ -9840,7 +9862,7 @@ msgstr "Support buffer"
 msgid "Support Density"
 msgstr "Support Density"
 
-#: src/components/settings/SponsorsCarousel.tsx:503
+#: src/components/settings/SponsorsCarousel.tsx:499
 msgid "Support DragonFruit (original)"
 msgstr "Support DragonFruit (original)"
 
@@ -10018,6 +10040,7 @@ msgid "Target printer"
 msgstr "Target printer"
 
 #: src/components/scene/MeshRepairReportModal.tsx:496
+#: src/features/updater/UpdateCheckerSection.tsx:486
 msgid "Technical details"
 msgstr "Technical details"
 
@@ -10211,11 +10234,12 @@ msgstr "The newest release has no installer for this system yet."
 msgid "The Open Resin Alliance and its contributors accept no responsibility or liability for any loss, damage, or data loss arising from the use of experimental features."
 msgstr "The Open Resin Alliance and its contributors accept no responsibility or liability for any loss, damage, or data loss arising from the use of experimental features."
 
-#: src/features/updater/UpdateCheckerSection.tsx:291
+#: src/features/updater/UpdateCheckerSection.tsx:292
 msgid "The open scene has no unsaved changes."
 msgstr "The open scene has no unsaved changes."
 
-#: src/features/updater/UpdateCheckerSection.tsx:279
+#: src/features/updater/UpdateCheckerSection.tsx:280
+#: src/features/updater/UpdateCheckerSection.tsx:381
 msgid "The open scene has unsaved changes."
 msgstr "The open scene has unsaved changes."
 
@@ -10293,6 +10317,10 @@ msgstr "The printer selected now, <0>{currentPrinterName}</0>, has a build volum
 msgid "the printer this scene was built for"
 msgstr "the printer this scene was built for"
 
+#: src/features/updater/UpdateCheckerSection.tsx:386
+msgid "The recovery autosave could not be written."
+msgstr "The recovery autosave could not be written."
+
 #: src/components/modals/ManifoldWarningModal.tsx:59
 msgid "The red-striped areas in the viewport mark the parts that failed validation."
 msgstr "The red-striped areas in the viewport mark the parts that failed validation."
@@ -10354,6 +10382,10 @@ msgstr "The slicer corrects the foot with the bottom tolerance. Switch off the f
 msgid "The spice must flow. The resin must cure."
 msgstr "The spice must flow. The resin must cure."
 
+#: src/components/settings/SponsorsCarousel.tsx:507
+msgid "The sponsor list and pictures are loaded from Open Collective only when you ask for it."
+msgstr "The sponsor list and pictures are loaded from Open Collective only when you ask for it."
+
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:254
 msgid "The Support Studio preset whose tip, shaft and root numbers size this run. Editing that preset changes what auto-support prints — Duplicate it first if you only want to change the run."
 msgstr "The Support Studio preset whose tip, shaft and root numbers size this run. Editing that preset changes what auto-support prints — Duplicate it first if you only want to change the run."
@@ -10370,7 +10402,7 @@ msgstr "The tenon's silhouette lines."
 msgid "The update address is not secure (https). Nothing was downloaded."
 msgstr "The update address is not secure (https). Nothing was downloaded."
 
-#: src/features/updater/updaterMessages.ts:67
+#: src/features/updater/updaterMessages.ts:69
 msgid "The update did not work."
 msgstr "The update did not work."
 
@@ -10449,7 +10481,7 @@ msgstr "This is a built-in profile, so its fields are fixed. Duplicate it and ed
 msgid "This is a computationally expensive operation for dense packing."
 msgstr "This is a computationally expensive operation for dense packing."
 
-#: src/features/updater/UpdateCheckerSection.tsx:221
+#: src/features/updater/UpdateCheckerSection.tsx:222
 msgid "This is a portable copy. It does not update itself: download the new version from the release page and replace the folder."
 msgstr "This is a portable copy. It does not update itself: download the new version from the release page and replace the folder."
 
@@ -10710,7 +10742,7 @@ msgctxt "Mesh analysis row"
 msgid "Triangles"
 msgstr "Triangles"
 
-#: src/components/controls/ModelStatsCard.tsx:472
+#: src/components/controls/ModelStatsCard.tsx:482
 msgid "Triangles:"
 msgstr "Triangles:"
 
@@ -10899,7 +10931,7 @@ msgstr "Untitled Curve"
 msgid "Unverified source"
 msgstr "Unverified source"
 
-#: src/features/updater/UpdateCheckerSection.tsx:131
+#: src/features/updater/UpdateCheckerSection.tsx:132
 msgid "Up to date"
 msgstr "Up to date"
 
@@ -10911,7 +10943,7 @@ msgstr "Up to date"
 #~ msgid "Update & Restart?"
 #~ msgstr "Update & Restart?"
 
-#: src/features/updater/UpdateCheckerSection.tsx:198
+#: src/features/updater/UpdateCheckerSection.tsx:199
 msgid "Update Available"
 msgstr "Update Available"
 
@@ -10924,7 +10956,7 @@ msgstr "Update Available!"
 #~ msgid "Update failed"
 #~ msgstr "Update failed"
 
-#: src/features/updater/UpdateCheckerSection.tsx:348
+#: src/features/updater/UpdateCheckerSection.tsx:433
 msgid "Update installed. RayCraft will restart."
 msgstr "Update installed. RayCraft will restart."
 
@@ -10936,7 +10968,7 @@ msgstr "Update the display name for this LUT curve profile."
 msgid "Updates"
 msgstr "Updates"
 
-#: src/features/updater/UpdateCheckerSection.tsx:361
+#: src/features/updater/UpdateCheckerSection.tsx:446
 msgid "Updates outside the app"
 msgstr "Updates outside the app"
 
@@ -11112,7 +11144,7 @@ msgstr "Version {version} — Beta"
 msgid "Version {version} • update ready"
 msgstr "Version {version} • update ready"
 
-#: src/features/updater/updaterMessages.ts:73
+#: src/features/updater/updaterMessages.ts:75
 msgid "Version {version} is ready to install"
 msgstr "Version {version} is ready to install"
 
@@ -11135,7 +11167,7 @@ msgctxt "Mesh analysis row"
 msgid "Vertices"
 msgstr "Vertices"
 
-#: src/components/settings/SponsorsCarousel.tsx:494
+#: src/components/settings/SponsorsCarousel.tsx:490
 msgid "via Open Collective"
 msgstr "via Open Collective"
 
@@ -11156,7 +11188,7 @@ msgstr "View mode"
 msgid "View Mode"
 msgstr "View Mode"
 
-#: src/features/updater/UpdateCheckerSection.tsx:237
+#: src/features/updater/UpdateCheckerSection.tsx:238
 msgid "View on GitHub"
 msgstr "View on GitHub"
 
@@ -11500,7 +11532,7 @@ msgstr "You’re about to start a new scene with unsaved edits in this one."
 msgid "You're all set!"
 msgstr "You're all set!"
 
-#: src/features/updater/UpdateCheckerSection.tsx:134
+#: src/features/updater/UpdateCheckerSection.tsx:135
 msgid "You’re on the latest version"
 msgstr "You’re on the latest version"
 

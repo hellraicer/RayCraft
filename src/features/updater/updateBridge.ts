@@ -26,6 +26,8 @@ export type UpdateInfo = {
   /** False for portable copies: show the release page instead of "Install". */
   installSupported: boolean;
   releaseUrl: string;
+  /** Identity of exactly this update; installing a different one is refused. */
+  confirmToken: string;
 };
 
 export type DownloadProgress = {
@@ -52,6 +54,7 @@ export type UpdateErrorKind =
   | 'download-failed'
   | 'install-not-supported'
   | 'no-cached-update'
+  | 'update-changed'
   | 'other';
 
 const ERROR_KINDS: readonly UpdateErrorKind[] = [
@@ -63,6 +66,7 @@ const ERROR_KINDS: readonly UpdateErrorKind[] = [
   'download-failed',
   'install-not-supported',
   'no-cached-update',
+  'update-changed',
   'other',
 ];
 
@@ -162,25 +166,38 @@ export function setAutoCheckEnabled(enabled: boolean, storage: MinimalStorage | 
 
 type SceneHooks = {
   __df_hasUnsavedSceneChanges?: () => boolean;
-  __df_flushAutosave?: () => Promise<void>;
+  /** Resolves false (or void from older builds) when nothing was written. */
+  __df_flushAutosave?: () => Promise<boolean | void>;
 };
 
-/** True when the open scene has changes that are not saved to its file. */
+/**
+ * True when the open scene has changes that are not saved to its file. An
+ * unknown state (no hook, hook throws, hook returns something else) counts as
+ * unsaved: better one question too many.
+ */
 export function hasUnsavedSceneChanges(win: unknown = typeof window !== 'undefined' ? window : undefined): boolean {
   try {
-    return (win as SceneHooks | undefined)?.__df_hasUnsavedSceneChanges?.() === true;
+    const hook = (win as SceneHooks | undefined)?.__df_hasUnsavedSceneChanges;
+    if (typeof hook !== 'function') return true;
+    return hook() !== false;
   } catch {
-    // Unknown state counts as unsaved: better one question too many.
     return true;
   }
 }
 
-/** Write the recovery autosave before the installer closes the app. */
-export async function flushSceneAutosave(): Promise<void> {
+/**
+ * Write the recovery autosave before the installer closes the app. Returns
+ * false when it failed or no autosave hook exists, so the UI can say so and
+ * ask again instead of closing the app silently.
+ */
+export async function flushSceneAutosave(win: unknown = typeof window !== 'undefined' ? window : undefined): Promise<boolean> {
   try {
-    await (window as unknown as SceneHooks).__df_flushAutosave?.();
-  } catch {
-    // the confirmation dialog already warned about unsaved work
+    const flush = (win as SceneHooks | undefined)?.__df_flushAutosave;
+    if (typeof flush !== 'function') return false;
+    return (await flush()) === true;
+  } catch (err) {
+    console.warn('[updater] autosave before update failed:', err);
+    return false;
   }
 }
 
@@ -218,6 +235,7 @@ type RawCheckResult = {
   date: string | null;
   installSupported: boolean;
   releaseUrl: string;
+  confirmToken: string;
 } | null;
 
 /**
@@ -248,6 +266,7 @@ export async function fetchUpdateInfo(
     date: result.date ?? undefined,
     installSupported: result.installSupported,
     releaseUrl: result.releaseUrl || releaseTagUrl(result.version),
+    confirmToken: result.confirmToken,
   };
 }
 
@@ -262,12 +281,13 @@ type PerformUpdateProgress = {
 };
 
 /**
- * Download, verify and start the installer of the update found by the last
- * check. Call only from a confirmation dialog. Throws `UpdateError`.
+ * Download and verify exactly the update the user confirmed (`confirmToken`
+ * from the check). Installs nothing. Throws `UpdateError` (`update-changed`
+ * when a newer check replaced it: show it and ask again).
  */
-export async function downloadAndInstall(
+export async function downloadUpdate(
+  confirmToken: string,
   onProgress?: (progress: DownloadProgress) => void,
-  onInstalling?: () => void,
 ): Promise<void> {
   if (!isTauriAvailable()) {
     throw new UpdateError('install-not-supported', 'desktop app only');
@@ -275,14 +295,23 @@ export async function downloadAndInstall(
   // `perform_update` takes a Channel; without it the call never reaches Rust.
   const onChunk = new Channel<PerformUpdateProgress>();
   onChunk.onmessage = ({ downloadedBytes, totalBytes, phase }) => {
-    if (phase === 'installing') {
-      onInstalling?.();
-      return;
-    }
+    if (phase !== 'downloading') return;
     onProgress?.({ contentLength: totalBytes ?? 0, downloaded: downloadedBytes });
   };
   try {
-    await invoke('perform_update', { onChunk });
+    await invoke('perform_update', { onChunk, expectedToken: confirmToken });
+  } catch (err) {
+    throw parseUpdaterError(err);
+  }
+}
+
+/** Start the installer of the verified download; RayCraft closes. */
+export async function installDownloadedUpdate(confirmToken: string): Promise<void> {
+  if (!isTauriAvailable()) {
+    throw new UpdateError('install-not-supported', 'desktop app only');
+  }
+  try {
+    await invoke('install_downloaded_update', { expectedToken: confirmToken });
   } catch (err) {
     throw parseUpdaterError(err);
   }
@@ -290,5 +319,15 @@ export async function downloadAndInstall(
     await relaunch();
   } catch (err) {
     throw parseUpdaterError(err);
+  }
+}
+
+/** The user cancelled after the download. */
+export async function discardDownloadedUpdate(): Promise<void> {
+  if (!isTauriAvailable()) return;
+  try {
+    await invoke('discard_downloaded_update');
+  } catch {
+    // nothing to discard
   }
 }

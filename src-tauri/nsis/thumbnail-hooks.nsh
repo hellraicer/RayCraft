@@ -57,8 +57,11 @@ Var RC_LumenOwnerAtUninstall
     WriteRegStr SHCTX "Software\Classes\.${EXT}" "" "${OWNER_AT_UNINSTALL}"
   ${Else}
     ReadRegStr $0 SHCTX "Software\Classes\.${EXT}" ""
+    ; Does the class exist? HKCR is the merged view (HKCU + HKLM): a class that
+    ; lives only in HKLM is valid too. EnumRegKey sets the error flag only when
+    ; the key cannot be opened, so a class without subkeys counts as present.
     ClearErrors
-    EnumRegKey $1 SHCTX "Software\Classes\$0" 0
+    EnumRegKey $1 HKCR "$0" 0
     ${If} $0 == ""
     ${OrIf} $0 == "${CLASS}"
     ${OrIf} ${Errors}
@@ -106,11 +109,24 @@ Var RC_LumenOwnerAtUninstall
 ; DllRegisterServer writes to HKCU\SOFTWARE\Classes (no elevation required),
 ; saves any previous thumbnail handler and adds the CLSID to the approved list.
 
+; RayCraft's own thumbnail CLSID (rust/dragonfruit-voxl-thumbnail/windows-com).
+!define RC_THUMB_CLSID "{4BD52DE7-67AD-438E-B3FB-E49D244332D0}"
+; File name up to 0.4.0-beta.1; the same name as DragonFruit's DLL.
+!define RC_OLD_THUMB_DLL "dragonfruit_voxl_thumbnail_com.dll"
+
 !macro NSIS_HOOK_POSTINSTALL
   !insertmacro RC_FIX_TEMPLATE_BACKUP "voxl" "${RC_VOXL_CLASS}"
   !insertmacro RC_FIX_TEMPLATE_BACKUP "lumen" "${RC_LUMEN_CLASS}"
+  ; Update from beta.1: the old file belongs to RayCraft only if RayCraft's own
+  ; class points at it. A DragonFruit DLL in the same folder is left alone.
+  Push $0
+  ReadRegStr $0 HKCU "Software\Classes\CLSID\${RC_THUMB_CLSID}\InProcServer32" ""
   ; Register the thumbnail provider (per-user, no elevation needed)
-  ExecWait '"$SYSDIR\regsvr32.exe" /s "$INSTDIR\dragonfruit_voxl_thumbnail_com.dll"'
+  ExecWait '"$SYSDIR\regsvr32.exe" /s "$INSTDIR\raycraft_voxl_thumbnail_com.dll"'
+  ${If} $0 == "$INSTDIR\${RC_OLD_THUMB_DLL}"
+    Delete "$INSTDIR\${RC_OLD_THUMB_DLL}"
+  ${EndIf}
+  Pop $0
   ; Notify Explorer so open windows pick up the new handler immediately
   System::Call 'shell32::SHChangeNotify(i 0x8000000, i 0, p 0, p 0)'
 !macroend
@@ -119,7 +135,7 @@ Var RC_LumenOwnerAtUninstall
   ReadRegStr $RC_VoxlOwnerAtUninstall SHCTX "Software\Classes\.voxl" ""
   ReadRegStr $RC_LumenOwnerAtUninstall SHCTX "Software\Classes\.lumen" ""
   ; Restores the previous thumbnail handler where the key still points at us.
-  ExecWait '"$SYSDIR\regsvr32.exe" /s /u "$INSTDIR\dragonfruit_voxl_thumbnail_com.dll"'
+  ExecWait '"$SYSDIR\regsvr32.exe" /s /u "$INSTDIR\raycraft_voxl_thumbnail_com.dll"'
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL

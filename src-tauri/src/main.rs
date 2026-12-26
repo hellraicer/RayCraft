@@ -4439,6 +4439,8 @@ fn main() {
             updater_channel::check_updates,
             updater_channel::updater_status_command,
             updater_channel::perform_update,
+            updater_channel::install_downloaded_update,
+            updater_channel::discard_downloaded_update,
             updater_channel::get_saved_update_channel,
             updater_channel::save_update_channel
         ])
@@ -4529,6 +4531,10 @@ mod raycraft_identity_tests {
         let installed = format!("$INSTDIR\\{}", target.replace('/', "\\"));
         assert!(HOOKS.contains(&installed), "hooks must register {installed}");
         assert!(!HOOKS.contains("$INSTDIR\\resources\\"));
+        // R9-5 (A9): a RayCraft file name of its own, so an install into an
+        // existing DragonFruit folder never overwrites DragonFruit's DLL.
+        assert_eq!(target, "raycraft_voxl_thumbnail_com.dll");
+        assert!(!HOOKS.contains("regsvr32.exe\" /s \"$INSTDIR\\dragonfruit_voxl_thumbnail_com.dll"));
     }
 }
 
