@@ -293,6 +293,7 @@ const BUNDLED = [
   { label: 'Selawik font (installer)', file: 'src-tauri/nsis/assets/fonts/selawik/LICENSE.txt' },
   { label: 'NSIS InetC plug-in (installer)', file: 'src-tauri/windows-resources/nsis-plugins/InetC.txt' },
   { label: 'Encrust / Hive infill (rust/dragonfruit-hive-infill)', file: 'rust/dragonfruit-hive-infill/NOTICE.md' },
+  { label: 'Node.js runtime (Windows installer, headless\\node, MCP/API)', file: 'scripts/headless/node-LICENSE.txt' },
 ].filter((b) => existsSync(join(ROOT, b.file)));
 
 const texts = new Map(); // hash -> { text, users[] }
@@ -319,7 +320,7 @@ lines.push('');
 lines.push(`Rust crates: ${all.filter((p) => p.eco === 'cargo').length}   npm packages: ${all.filter((p) => p.eco === 'npm').length}`);
 lines.push('');
 for (const eco of ['cargo', 'npm']) {
-  lines.push(eco === 'cargo' ? '--- Rust crates ---' : '--- npm packages (bundled into the user interface) ---');
+  lines.push(eco === 'cargo' ? '--- Rust crates ---' : '--- npm packages (bundled into the user interface; a subset also into headless\\raycraft-headless.mjs) ---');
   for (const p of all.filter((x) => x.eco === eco)) {
     const refs = p.files.map((f) => `[${f.hash}]`).join(' ');
     lines.push(`${p.name} ${p.version} – ${p.license ?? 'UNKNOWN'}${p.repo ? ` – ${p.repo}` : ''}${refs ? ` – ${refs}` : ''}`);
@@ -330,6 +331,7 @@ lines.push('--- Other components ---');
 lines.push('Microsoft Visual C++ Redistributable – installed by the setup only if missing; Microsoft licence terms.');
 lines.push('Microsoft Edge WebView2 Runtime – provided by Windows / Microsoft; Microsoft licence terms.');
 lines.push('NSIS (installer) and the InetC plug-in – zlib/libpng licence (full text below and in licenses/InetC.txt).');
+lines.push('Node.js (headless\\node\\node.exe, Windows installer only) – MIT licence of Node.js; its built-in libraries (V8, OpenSSL, ICU, libuv …) keep their own licences, listed in the LICENSE file of the Node.js source release of the shipped version (headless\\node\\SOURCE.txt).');
 lines.push('TetGen – AGPL-3.0 (rust/dragonfruit-tetgen/vendor/LICENSE; same licence text as RayCraft, see LICENSE).');
 lines.push('Components shipped with RayCraft, full texts in the next section: '
   + BUNDLED.map((b) => b.label).join('; ') + '.');

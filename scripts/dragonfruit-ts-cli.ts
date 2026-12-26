@@ -1481,9 +1481,11 @@ function releaseHeap(): void {
 // `scene slice` builds its job and its mesh with the app's own code, which reads
 // the generated plugin and support registries. Load it only for this command, so
 // the others keep working on a checkout where they have not been generated.
-function requireSceneSliceModule<T>(path: string): T {
+// The installed bundle (scripts/headless/build-headless-bundle.mjs) passes `load` as a literal
+// require, so the bundler includes the module.
+function requireSceneSliceModule<T>(path: string, load?: () => T): T {
   try {
-    return createRequire(import.meta.url)(path);
+    return load ? load() : createRequire(import.meta.url)(path);
   } catch (err) {
     if (/generated/i.test(String((err as Error).message))) {
       throw new Error(

@@ -1,6 +1,6 @@
 {
   "build": {
-    "beforeBundleCommand": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-windows-runtime.ps1"
+    "beforeBundleCommand": "node scripts/headless/build-headless-bundle.mjs && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-windows-runtime.ps1"
   },
   "bundle": {
     "targets": ["nsis"],
@@ -8,6 +8,7 @@
     "resources": {
       "windows-resources/dragonfruit_voxl_thumbnail_com.dll": "raycraft_voxl_thumbnail_com.dll",
       "windows-resources/nsis-plugins/InetC.txt": "licenses/InetC.txt",
+      "windows-resources/headless/": "headless/",
       "../LICENSE": "licenses/LICENSE.txt",
       "../NOTICE.md": "licenses/NOTICE.md",
       "../public/licenses/THIRD_PARTY_LICENSES.txt": "licenses/THIRD_PARTY_LICENSES.txt"

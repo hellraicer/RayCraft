@@ -1,6 +1,6 @@
 {
   "name": "dragonfruit",
-  "version": "0.4.0-beta.1",
+  "version": "0.4.0-beta.2",
   "buildChannel": "beta",
   "private": true,
   "browserslist": [
@@ -92,7 +92,6 @@
     "@tauri-apps/api": "^2.11.0",
     "@tauri-apps/plugin-log": "^2.8.0",
     "@tauri-apps/plugin-process": "^2.3.1",
-    "@tauri-apps/plugin-updater": "^2.10.1",
     "clipper-lib": "^6.4.2",
     "fast-3mf-loader": "^0.0.7",
     "fflate": "^0.8.3",

@@ -15,6 +15,7 @@ mod ao_vertex;
 mod overhang;
 mod spacemouse;
 mod updater_channel;
+mod headless_info;
 mod undo_spill;
 mod portable;
 mod startup_status;
@@ -4438,6 +4439,7 @@ fn main() {
             mesh_repair::load_mesh_range,
             updater_channel::check_updates,
             updater_channel::updater_status_command,
+            headless_info::headless_info_command,
             updater_channel::perform_update,
             updater_channel::install_downloaded_update,
             updater_channel::discard_downloaded_update,
@@ -4491,7 +4493,7 @@ mod raycraft_identity_tests {
     #[test]
     fn version_is_consistent_everywhere() {
         let v = conf()["version"].as_str().unwrap().to_string();
-        assert_eq!(v, "0.4.0-beta.1");
+        assert_eq!(v, "0.4.0-beta.2");
         assert_eq!(env!("CARGO_PKG_VERSION"), v);
         assert!(CARGO_TOML.contains(&format!("version = \"{v}\"")));
         let pkg: serde_json::Value = serde_json::from_str(PACKAGE_JSON).unwrap();

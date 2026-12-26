@@ -28,11 +28,12 @@ import { LoggingSettingsTab, getSavedLogLevel, saveLogLevel, type LogLevelFilter
 import { SpaceMouseSettingsTab } from '@/components/settings/SpaceMouseSettingsTab';
 import { UISettingsTab } from './UISettingsTab';
 import { UpdatesSettingsTab } from '@/features/updater/UpdatesSettingsTab';
+import { McpApiSettingsTab } from '@/features/headless/McpApiSettingsTab';
 import { getUpdateChannel, type UpdateChannel } from '@/features/updater/updateBridge';
 import { WorkspacesSettingsTab } from '@/components/settings/WorkspacesSettingsTab';
 import { MultiPlateSettingsTab } from '@/components/settings/MultiPlateSettingsTab';
 import { PerformanceSettingsTab, type SlicingThumbnailRenderSettings } from '@/components/settings/PerformanceSettingsTab';
-import { AlertTriangle, Check, CloudDownload, Edit3, ExternalLink, FlaskConical, Gamepad2, Github, HardDrive, Info, Keyboard, MonitorCog, Palette, Plug, RotateCcw, Save, Settings2, Trash2, X, Camera, Grid3x3, ArchiveRestore, ScrollText, SquareStack } from 'lucide-react';
+import { AlertTriangle, Check, CloudDownload, Edit3, ExternalLink, FlaskConical, Gamepad2, Github, HardDrive, Info, Keyboard, MonitorCog, Palette, Plug, RotateCcw, Save, Settings2, Trash2, X, Camera, Grid3x3, ArchiveRestore, ScrollText, SquareStack, Bot } from 'lucide-react';
 import type { MatcapVariant, MeshShaderType } from '@/features/shaders/mesh';
 import {
   applyThemeCustomColors,
@@ -223,7 +224,7 @@ type SettingsModalProps = {
   initialTab?: SettingsTabKey;
 };
 
-export type SettingsTabKey = 'general' | 'camera' | 'workspaces' | 'multiPlate' | 'mesh' | 'performance' | 'spacemouse' | 'plugins' | 'experiments' | 'sceneAutosave' | 'backups' | 'uvtools' | 'ui' | 'hotkeys' | 'logging' | 'updates' | 'about';
+export type SettingsTabKey = 'general' | 'camera' | 'workspaces' | 'multiPlate' | 'mesh' | 'performance' | 'spacemouse' | 'plugins' | 'experiments' | 'sceneAutosave' | 'backups' | 'uvtools' | 'ui' | 'hotkeys' | 'logging' | 'mcpApi' | 'updates' | 'about';
 type SettingsTabTone = 'primary' | 'secondary';
 
 type SettingsTabMeta = {
@@ -1315,9 +1316,15 @@ export function SettingsModal({
       icon: ScrollText,
       tone: 'secondary',
     },
+    mcpApi: {
+      label: _(msg`MCP and API`),
+      description: _(msg`Use RayCraft from AI clients, without a window`),
+      icon: Bot,
+      tone: 'secondary',
+    },
     updates: {
       label: _(msg`Updates`),
-      description: _(msg`Check for new versions and manage channels`),
+      description: _(msg`Check for new versions`),
       icon: CloudDownload,
       tone: 'secondary',
     },
@@ -1330,7 +1337,7 @@ export function SettingsModal({
   };
 
   const sidebarTopTabs: SettingsTabKey[] = ['general', 'camera', 'workspaces', 'multiPlate', 'mesh', 'performance', 'spacemouse', 'ui', 'hotkeys'];
-  const sidebarBottomTabs: SettingsTabKey[] = ['plugins', 'experiments', 'sceneAutosave', 'backups', 'uvtools', 'logging', 'updates', 'about'];
+  const sidebarBottomTabs: SettingsTabKey[] = ['plugins', 'experiments', 'sceneAutosave', 'backups', 'uvtools', 'logging', 'mcpApi', 'updates', 'about'];
 
 
   const ActiveTabIcon = tabMeta[activeTab].icon;
@@ -1594,6 +1601,7 @@ export function SettingsModal({
                   onLogLevelChange={setDraftLogLevel}
                 />
               )}
+              {activeTab === 'mcpApi' && <McpApiSettingsTab />}
               {activeTab === 'updates' && (
                 <UpdatesSettingsTab
                   channel={updateChannel}

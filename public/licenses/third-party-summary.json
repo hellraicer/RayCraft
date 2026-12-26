@@ -2,11 +2,11 @@
   "generated": "from lock files",
   "counts": {
     "cargo": 534,
-    "npm": 295
+    "npm": 294
   },
   "licenses": {
     "MIT": 351,
-    "MIT OR Apache-2.0": 273,
+    "MIT OR Apache-2.0": 272,
     "Apache-2.0 OR MIT": 62,
     "Apache-2.0": 22,
     "Unicode-3.0": 18,
@@ -130,6 +130,7 @@
     "plugins/uniformation/LICENSE",
     "src-tauri/nsis/assets/fonts/selawik/LICENSE.txt",
     "src-tauri/windows-resources/nsis-plugins/InetC.txt",
-    "rust/dragonfruit-hive-infill/NOTICE.md"
+    "rust/dragonfruit-hive-infill/NOTICE.md",
+    "scripts/headless/node-LICENSE.txt"
   ]
 }

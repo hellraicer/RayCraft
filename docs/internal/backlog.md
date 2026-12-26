@@ -391,8 +391,8 @@
 
 ### [cleanup] Unused runtime dependencies — S · low risk
 - Where: package.json; `npx knip --no-progress --include dependencies`.
-- What: `@react-three/postprocessing`, `manifold-3d` and the JS
-  `@tauri-apps/plugin-updater` have no importer.
+- What: `@react-three/postprocessing` and `manifold-3d` have no importer
+  (the JS `@tauri-apps/plugin-updater` was removed in RayCraft 0.4.0-beta.2).
 - Why: install weight and supply-chain surface for nothing.
 - Careful: the updater itself stays — `src-tauri/src/updater_channel.rs` drives
   the `tauri-plugin-updater` crate directly; only the npm package is unused.

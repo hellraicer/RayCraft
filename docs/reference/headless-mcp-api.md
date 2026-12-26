@@ -10,7 +10,39 @@ window and without a running app. Two front ends share one core
 
 Neither front end can send a job to a printer or remote-control a running app.
 
-## Requirements
+## Installed with the Windows installer
+
+The installer puts everything needed into `<install>\headless\`; no repo, no
+installed Node.js and no `npm install` are needed:
+
+| File | What |
+|---|---|
+| `raycraft-headless.mjs` | MCP server, HTTP API and the TypeScript CLI in one bundled file |
+| `node\node.exe` | unmodified Node.js runtime (`node\LICENSE.txt`, `node\SOURCE.txt`) |
+| `bin\` | `dragonfruit-cli.exe`, `dragonfruit-mesh-repair.exe`, `raycraft-hive.exe` |
+| `printers\` | the printer presets |
+| `RayCraft-API.cmd` | starts the HTTP API by hand |
+
+- MCP: command `<install>\headless\node\node.exe`, arguments
+  `<install>\headless\raycraft-headless.mjs` and `mcp`. *Settings → MCP and API*
+  in the app shows this entry for Claude Desktop, ready to copy; the app never
+  writes a client's configuration.
+- HTTP API: `RayCraft-API.cmd` (sets `RAYCRAFT_HEADLESS_API=1`). Nothing starts
+  with Windows or with the app.
+- Data in RayCraft's data folder, `%APPDATA%\io.github.hellraicer.raycraft\headless\`
+  (portable mode: `<portable root>\data\headless\`): `arbeit\` is the allowed
+  folder when `RAYCRAFT_HEADLESS_ROOTS` is not set, `tmp\` the job folders,
+  `api-token` the token file. `RAYCRAFT_HEADLESS_DATA` moves the whole folder;
+  the variables below still override single parts.
+- An update or the uninstaller first checks whether a program of
+  `<install>\headless\` is running (MCP server opened by an AI client). It asks
+  before ending it and ends only processes from that folder; without consent
+  nothing is changed. The old folder is removed, the data folder stays unless
+  "delete app data" is chosen when uninstalling.
+- Built by `scripts/headless/build-headless-bundle.mjs` (esbuild, cargo
+  `--locked --offline`) as part of `beforeBundleCommand`.
+
+## Requirements (running from the repo)
 
 - `npm install` done in the repo (no extra packages are needed).
 - Release builds of `rust/dragonfruit-mesh-repair` (with `--features manifold`)

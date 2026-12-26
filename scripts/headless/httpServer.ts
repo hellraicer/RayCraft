@@ -13,11 +13,11 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { mkdirSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname } from 'node:path';
 
 import { LOOPBACK_HOST, isAllowedHost, isAllowedOrigin, isApiEnabled, isValidBearer, loadOrCreateToken, parsePort } from './httpGuard';
 import { createPathPolicy, isInsideAllowedFolder } from './pathGuard';
+import { headlessLayout } from './runtimeLayout';
 import { ArgumentError } from './schema';
 import { HeadlessCore, defaultConfig } from './tools';
 
@@ -159,16 +159,16 @@ export function createApiServer(core: HeadlessCore, token: string, port: number)
   return server;
 }
 
-function main(): void {
+export function main(): void {
   if (!isApiEnabled(process.env)) {
     process.stderr.write('[raycraft-api] aus. Einschalten mit RAYCRAFT_HEADLESS_API=1 (nur 127.0.0.1, mit Token).\n');
     process.exit(0);
   }
   try {
-    const roots = (process.env.RAYCRAFT_HEADLESS_ROOTS ?? '').split(';').filter((r) => r.trim().length > 0);
-    const core = new HeadlessCore(defaultConfig(process.env, createPathPolicy(roots)));
+    const layout = headlessLayout(process.env, import.meta.url);
+    const core = new HeadlessCore(defaultConfig(process.env, createPathPolicy(layout.roots)));
     const port = parsePort(process.env);
-    const tokenFile = resolve(process.env.RAYCRAFT_API_TOKEN_FILE ?? join(homedir(), '.raycraft', 'headless-api-token'));
+    const tokenFile = layout.tokenFile;
     const tokenFromEnv = Boolean(process.env.RAYCRAFT_API_TOKEN);
     if (!tokenFromEnv) {
       // The tools can read inside the allowed folders; the token must not live there, also not

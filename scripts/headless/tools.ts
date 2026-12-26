@@ -19,9 +19,7 @@
  * There is no tool that sends anything to a printer, and nothing here talks to a running app.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 
 import { buildApplyHollowOptions, hiveScaleIsUniform } from '../../src/features/hollowing/hollowApplyOptions';
@@ -34,11 +32,13 @@ import {
   copyVerifiedInput, isInsideAllowedFolder, isPlainFileName, publishFile, readVerified,
   resolveReadPath, resolveWriteFolder, resolveWritePath, type PathPolicy,
 } from './pathGuard';
+import { headlessLayout } from './runtimeLayout';
 import { acquireSceneLock } from './sceneLock';
 import { ArgumentError, S, validateArguments, type JsonSchema } from './schema';
 
 export const SERVER_NAME = 'raycraft-headless';
-export const SERVER_VERSION = '0.3.0';
+/** Same as the app version (package.json). */
+export const SERVER_VERSION = '0.4.0-beta.2';
 
 /** Largest GOO file `ebene_pruefen` reads into memory. */
 const MAX_GOO_BYTES = 2 * 1024 * 1024 * 1024 - 1;
@@ -50,6 +50,11 @@ export type HeadlessConfig = {
   hiveExe: string;
   dragonfruitCliExe: string;
   nodeExe: string;
+  /** Leading arguments and working folder for the TypeScript CLI (`runtimeLayout.ts`). */
+  tsCliArgs: string[];
+  tsCliCwd: string;
+  /** Folder whose `<plugin>/printers/*.json` hold the printer presets. */
+  printersDir: string;
   policy: PathPolicy;
   /** Where the jobs' private folders live; must not be inside an allowed folder. */
   tempRoot: string;
@@ -83,22 +88,19 @@ const WAIT_ARG: JsonSchema = S.num(
 );
 
 export function defaultConfig(env: NodeJS.ProcessEnv, policy: PathPolicy): HeadlessConfig {
-  const repoDir = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-  const exe = process.platform === 'win32' ? '.exe' : '';
+  // Repo checkout or installation: `runtimeLayout.ts` decides where the programs are.
+  const layout = headlessLayout(env, import.meta.url);
   return {
-    repoDir,
-    meshRepairExe: env.RAYCRAFT_MESH_REPAIR_EXE
-      ? resolve(env.RAYCRAFT_MESH_REPAIR_EXE)
-      : join(repoDir, 'rust', 'dragonfruit-mesh-repair', 'target', 'release', `dragonfruit-mesh-repair${exe}`),
-    hiveExe: env.RAYCRAFT_HIVE_EXE
-      ? resolve(env.RAYCRAFT_HIVE_EXE)
-      : join(repoDir, 'rust', 'dragonfruit-hive-infill', 'target', 'release', `raycraft-hive${exe}`),
-    dragonfruitCliExe: env.DRAGONFRUIT_CLI_PATH
-      ? resolve(env.DRAGONFRUIT_CLI_PATH)
-      : join(repoDir, 'rust', 'dragonfruit-cli', 'target', 'release', `dragonfruit-cli${exe}`),
+    repoDir: layout.home,
+    meshRepairExe: layout.meshRepairExe,
+    hiveExe: layout.hiveExe,
+    dragonfruitCliExe: layout.dragonfruitCliExe,
     nodeExe: process.execPath,
+    tsCliArgs: layout.tsCli.args,
+    tsCliCwd: layout.tsCli.cwd,
+    printersDir: layout.printersDir,
     policy,
-    tempRoot: resolve(env.RAYCRAFT_HEADLESS_TMP && env.RAYCRAFT_HEADLESS_TMP.trim() ? env.RAYCRAFT_HEADLESS_TMP : join(tmpdir(), 'raycraft-headless')),
+    tempRoot: layout.tempRoot,
     env,
   };
 }
@@ -302,10 +304,9 @@ export class HeadlessCore {
 
   /** Runs the TypeScript CLI; a refusal it explains comes back in German. */
   async tsCli(ctx: JobContext, files: JobFiles, args: readonly string[]) {
-    const script = join(this.config.repoDir, 'scripts', 'dragonfruit-ts-cli.ts');
     try {
-      return await ctx.run(this.config.nodeExe, ['--import', 'tsx', script, ...args], {
-        cwd: this.config.repoDir,
+      return await ctx.run(this.config.nodeExe, [...this.config.tsCliArgs, ...args], {
+        cwd: this.config.tsCliCwd,
         env: { ...files.childEnv(this.config.env), DRAGONFRUIT_CLI_PATH: this.config.dragonfruitCliExe },
       });
     } catch (error) {
@@ -320,7 +321,7 @@ export class HeadlessCore {
     if (this.printersCache) return this.printersCache;
     const entries: PrinterEntry[] = [];
     const raw = new Map<string, unknown>();
-    const pluginsDir = join(this.config.repoDir, 'plugins');
+    const pluginsDir = this.config.printersDir;
     for (const plugin of readdirSync(pluginsDir)) {
       const dir = join(pluginsDir, plugin, 'printers');
       if (!existsSync(dir)) continue;

@@ -19,6 +19,7 @@
  * the allowed folders).
  */
 import { createPathPolicy } from './pathGuard';
+import { headlessLayout } from './runtimeLayout';
 import { ArgumentError } from './schema';
 import { HeadlessCore, SERVER_NAME, SERVER_VERSION, defaultConfig } from './tools';
 
@@ -242,10 +243,10 @@ function initializeProblem(params: Record<string, unknown>): string | null {
   return null;
 }
 
-function main(): void {
-  const roots = (process.env.RAYCRAFT_HEADLESS_ROOTS ?? '').split(';').filter((r) => r.trim().length > 0);
+export function main(): void {
   let core: HeadlessCore;
   try {
+    const roots = headlessLayout(process.env, import.meta.url).roots;
     core = new HeadlessCore(defaultConfig(process.env, createPathPolicy(roots)));
   } catch (error) {
     process.stderr.write(`[raycraft-mcp] Start abgebrochen: ${error instanceof Error ? error.message : String(error)}\n`);

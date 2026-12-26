@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -33,6 +34,8 @@ type FeedModule = {
   readConf: () => { version: string; pubkey: string };
   FEED_URL: string;
   DOWNLOAD_PREFIX: string;
+  releaseSums: (files: string[]) => string;
+  FEED_GITATTRIBUTES: string;
 };
 const loadFeed = async (): Promise<FeedModule> =>
   (await import(pathToFileURL(path.join(ROOT, 'scripts', 'release', 'updateFeed.mjs')).href)) as FeedModule;
@@ -191,4 +194,22 @@ test('feed: correct feed passes; http, foreign url, downgrade, wrong name, broke
   assert.match(validateFeed({ version: 'latest', platforms: {} }, ctx).join('\n'), /semver/);
   assert.match(validateFeed({ version, platforms: {} }, ctx).join('\n'), /no Windows entry/);
   assert.throws(() => JSON.parse('<html>404</html>'));
+});
+
+test('SHA256SUMS lists installer and .sig only, LF; feed branch keeps latest.json byte for byte', async () => {
+  const { releaseSums, FEED_GITATTRIBUTES } = await loadFeed();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rc-sums-'));
+  try {
+    const exe = path.join(dir, 'RayCraft_0.4.0-beta.2_x64-setup.exe');
+    fs.writeFileSync(exe, 'abc');
+    fs.writeFileSync(exe + '.sig', 'sig');
+    const sums = releaseSums([exe, exe + '.sig']);
+    assert.equal(sums.includes('\r'), false);
+    assert.equal(sums.includes('latest.json'), false);
+    assert.match(sums, /^ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  RayCraft_0\.4\.0-beta\.2_x64-setup\.exe\n/);
+    assert.equal(sums.trim().split('\n').length, 2);
+    assert.equal(FEED_GITATTRIBUTES, 'latest.json -text\n');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

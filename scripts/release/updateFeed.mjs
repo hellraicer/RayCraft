@@ -229,11 +229,33 @@ function fail(msg) {
   process.exit(1);
 }
 
+/**
+ * SHA256SUMS of a release: the installer and its .sig only (latest.json lives on the feed
+ * branch, not in the release). sha256sum format, LF line ends.
+ */
+export function releaseSums(files) {
+  return files
+    .map((file) => `${crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')}  ${path.basename(file)}`)
+    .join('\n') + '\n';
+}
+
+/** .gitattributes for the feed branch: latest.json is stored byte for byte (no CRLF). */
+export const FEED_GITATTRIBUTES = 'latest.json -text\n';
+
 function main(argv) {
   const args = parseArgs(argv);
   const cmd = args._[0];
+  if (cmd === 'sums') {
+    if (!args.installer) fail('--installer missing');
+    const files = [args.installer, ...(args.sig ? [args.sig] : [])];
+    if (files.some((f) => path.basename(f) === 'latest.json')) fail('latest.json gehoert nicht in SHA256SUMS');
+    const out = args.out ?? path.join(path.dirname(args.installer), 'SHA256SUMS');
+    fs.writeFileSync(out, releaseSums(files));
+    console.log(`ok: ${out} (${files.map((f) => path.basename(f)).join(', ')})`);
+    return;
+  }
   if (cmd !== 'build' && cmd !== 'check') {
-    console.log('usage: updateFeed.mjs build --installer <exe> --sig <exe.sig> [--out latest.json] | check --feed <json> --installer <exe>');
+    console.log('usage: updateFeed.mjs build --installer <exe> --sig <exe.sig> [--out latest.json] | check --feed <json> --installer <exe> | sums --installer <exe> [--sig <exe.sig>] [--out SHA256SUMS]');
     process.exit(cmd ? 1 : 0);
   }
   const conf = readConf(args.conf ?? DEFAULT_CONF);
@@ -252,7 +274,8 @@ function main(argv) {
   let feed;
   if (cmd === 'build') {
     if (!args.sig) fail('--sig missing');
-    const notes = args['notes-file'] ? fs.readFileSync(args['notes-file'], 'utf8') : args.notes;
+    const notesRaw = args['notes-file'] ? fs.readFileSync(args['notes-file'], 'utf8') : args.notes;
+    const notes = typeof notesRaw === 'string' ? notesRaw.replace(/\r\n?/g, '\n') : notesRaw;
     feed = buildFeed({
       version: args.version ?? conf.version,
       notes,
@@ -273,12 +296,17 @@ function main(argv) {
   if (cmd === 'build') {
     const out = args.out ?? 'latest.json';
     fs.writeFileSync(out, `${JSON.stringify(feed, null, 2)}\n`);
+    // Beside it for the feed branch, so git never turns the file into CRLF.
+    const attributes = path.join(path.dirname(path.resolve(out)), '.gitattributes');
+    if (!fs.existsSync(attributes)) fs.writeFileSync(attributes, FEED_GITATTRIBUTES);
     // Read back and check again: what is on disk is what gets published.
+    if (fs.readFileSync(out, 'latin1').includes('\r')) fail(`${out} enthaelt CR (CRLF)`);
     const again = validateFeed(JSON.parse(fs.readFileSync(out, 'utf8')), ctx);
     if (again.length) fail(`written file failed the re-check:\n  - ${again.join('\n  - ')}`);
     console.log(`ok: ${out} (version ${feed.version}, signature verified, url ${feed.platforms['windows-x86_64'].url})`);
     console.log(`publish later to: ${FEED_URL}`);
   } else {
+    if (fs.readFileSync(args.feed, 'latin1').includes('\r')) console.log(`Warnung: ${args.feed} enthaelt CR (CRLF); im Feed-Branch .gitattributes mit 'latest.json -text' anlegen`);
     console.log(`ok: ${args.feed} matches ${installerName} (version ${feed.version}, signature verified)`);
   }
 }

@@ -49,15 +49,29 @@ export function parsePo(text: string): Map<string, string> {
   return out;
 }
 
+let embedded: { po: string; failure: string } | null = null;
+
+/**
+ * The installed bundle carries both texts inside (`bundleEntry.ts`), as there is no repo to
+ * read them from. Call before the first lookup.
+ */
+export function useEmbeddedTexts(texts: { po: string; failure: string }): void {
+  embedded = texts;
+  catalogue = null;
+  sourceByCode = null;
+}
+
 function load(repoDir: string): void {
   if (catalogue && sourceByCode) return;
   catalogue = new Map();
   sourceByCode = new Map();
   const po = join(repoDir, 'src', 'locales', 'de.po');
   const failure = join(repoDir, 'src', 'features', 'slicing', 'sliceFailure.ts');
-  if (existsSync(po)) catalogue = parsePo(readFileSync(po, 'utf8'));
-  if (existsSync(failure)) {
-    for (const m of readFileSync(failure, 'utf8').matchAll(/'(foot-calibration-[a-z-]+)':\s*msg`((?:[^`\\]|\\.)*)`/g)) {
+  const poText = embedded ? embedded.po : existsSync(po) ? readFileSync(po, 'utf8') : null;
+  const failureText = embedded ? embedded.failure : existsSync(failure) ? readFileSync(failure, 'utf8') : null;
+  if (poText) catalogue = parsePo(poText);
+  if (failureText) {
+    for (const m of failureText.matchAll(/'(foot-calibration-[a-z-]+)':\s*msg`((?:[^`\\]|\\.)*)`/g)) {
       sourceByCode.set(m[1], m[2].replace(/\\(.)/g, '$1'));
     }
   }

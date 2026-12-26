@@ -7,7 +7,7 @@ RayCraft ist eine geänderte Fassung von [DragonFruit](https://github.com/Open-R
 und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Fragen und Fehler zu RayCraft
 bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** Version `0.4.0-beta.1`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
+> **Beta:** Version `0.4.0-beta.2`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
 > sind mit Tests und Dateivergleichen geprüft, aber **noch nicht im echten Druck erprobt**. Bitte zuerst mit
 > einem Testteil drucken.
 
@@ -30,6 +30,15 @@ Der Installer ist **nicht signiert** (kein Code-Signing-Zertifikat). Windows Sma
 „Der Computer wurde durch Windows geschützt“. Prüfe die SHA-256-Prüfsumme aus dem Release-Text
 (`Get-FileHash .\RayCraft_<version>_x64-setup.exe`) und wähle dann „Weitere Informationen → Trotzdem ausführen“.
 
+## MCP und API (ohne Fenster)
+Der Windows-Installer bringt einen **MCP-Server** (stdio, z. B. für Claude Desktop) und eine **lokale HTTP-API** mit
+(Ordner `headless\` der Installation, eigene Node-Laufzeit, keine weitere Installation nötig). Damit lassen sich
+Modelle prüfen, reparieren, aushöhlen und als GOO/CTB slicen. **Nichts startet von allein**, nichts kann an einen
+Drucker senden; die API ist standardmäßig aus und hört nur auf `127.0.0.1` mit Token.
+Den fertigen Eintrag für Claude Desktop (mit dem richtigen Installationspfad) zeigt **Einstellungen → MCP und API**
+zum Kopieren; RayCraft trägt ihn nicht selbst ein. Modelle und Ergebnisse liegen in
+`%APPDATA%\io.github.hellraicer.raycraft\headless\arbeit`. Läuft der Server bei einem Update oder der Deinstallation,
+fragt der Installer, ob er beendet werden soll. Details: [docs/reference/headless-mcp-api.md](docs/reference/headless-mcp-api.md).
 ## Selbst bauen (Windows 10/11, x64)
 Voraussetzungen (einmalig):
 1. [Git](https://git-scm.com/), [Node.js 24](https://nodejs.org/) (Version siehe `.nvmrc`).

@@ -7,7 +7,7 @@ found in the packages follow after the list (identical texts are printed once).
 Generated from Cargo.lock / package-lock.json by scripts/licenses/generate-third-party-licenses.mjs.
 Not covered here: development-only tools (tests, linters, bundlers) that are not shipped.
 
-Rust crates: 534   npm packages: 295
+Rust crates: 534   npm packages: 294
 
 --- Rust crates ---
 adler2 2.0.1 – 0BSD OR MIT OR Apache-2.0 – https://github.com/oyvindln/adler2 – [a21c914647d33e48] [1bc86297d0320153] [30fefc3a7d6a0041]
@@ -545,7 +545,7 @@ zstd-safe 7.3.0 – BSD-3-Clause – https://github.com/gyscos/zstd-rs – [7691
 zstd-sys 2.0.16+zstd.1.5.7 – MIT/Apache-2.0 – https://github.com/gyscos/zstd-rs – [10b6a2ae8a02143a] [4bf96504d6e83ce5] [30367d9a4eadd6c9] [84b7e1b767becaf1]
 zstd-sys 2.1.0+zstd.1.5.7 – BSD-3-Clause – https://github.com/gyscos/zstd-rs – [769153f04f135a5b] [08728d1c12d66320]
 
---- npm packages (bundled into the user interface) ---
+--- npm packages (bundled into the user interface; a subset also into headless\raycraft-headless.mjs) ---
 @babel/code-frame 7.29.7 – MIT – https://github.com/babel/babel.git – [8f08c824b2bb54ed]
 @babel/compat-data 7.29.7 – MIT – https://github.com/babel/babel.git – [8f08c824b2bb54ed]
 @babel/core 7.29.7 – MIT – https://github.com/babel/babel.git – [8f08c824b2bb54ed]
@@ -598,7 +598,6 @@ zstd-sys 2.1.0+zstd.1.5.7 – BSD-3-Clause – https://github.com/gyscos/zstd-rs
 @tauri-apps/api 2.11.1 – Apache-2.0 OR MIT – git+https://github.com/tauri-apps/tauri.git – [4bf96504d6e83ce5] [89ff9689dcf9dd53]
 @tauri-apps/plugin-log 2.8.0 – MIT OR Apache-2.0 – https://github.com/tauri-apps/plugins-workspace – [eb8a6c84630461b3]
 @tauri-apps/plugin-process 2.3.1 – MIT OR Apache-2.0 – https://github.com/tauri-apps/plugins-workspace – [eb8a6c84630461b3]
-@tauri-apps/plugin-updater 2.10.1 – MIT OR Apache-2.0 – https://github.com/tauri-apps/plugins-workspace – [eb8a6c84630461b3]
 @tweenjs/tween.js 23.1.3 – MIT – https://github.com/tweenjs/tween.js.git – [4018ec49954249cc]
 @types/debug 4.1.13 – MIT – https://github.com/DefinitelyTyped/DefinitelyTyped.git – [ff82c90f84945c60]
 @types/draco3d 1.4.10 – MIT – https://github.com/DefinitelyTyped/DefinitelyTyped.git – [ff82c90f84945c60]
@@ -846,8 +845,9 @@ zwitch 2.0.4 – MIT – wooorm/zwitch – [d9c32f07344cb9c8]
 Microsoft Visual C++ Redistributable – installed by the setup only if missing; Microsoft licence terms.
 Microsoft Edge WebView2 Runtime – provided by Windows / Microsoft; Microsoft licence terms.
 NSIS (installer) and the InetC plug-in – zlib/libpng licence (full text below and in licenses/InetC.txt).
+Node.js (headless\node\node.exe, Windows installer only) – MIT licence of Node.js; its built-in libraries (V8, OpenSSL, ICU, libuv …) keep their own licences, listed in the LICENSE file of the Node.js source release of the shipped version (headless\node\SOURCE.txt).
 TetGen – AGPL-3.0 (rust/dragonfruit-tetgen/vendor/LICENSE; same licence text as RayCraft, see LICENSE).
-Components shipped with RayCraft, full texts in the next section: Printer plug-in plugins/anycubic; Printer plug-in plugins/athena; Printer plug-in plugins/chitubox-import; Printer plug-in plugins/ctb; Printer plug-in plugins/elegoo; Printer plug-in plugins/lumen; Printer plug-in plugins/lys-import; Printer plug-in plugins/sdcp-v3; Printer plug-in plugins/sirayatech; Printer plug-in plugins/uniformation; Selawik font (installer); NSIS InetC plug-in (installer); Encrust / Hive infill (rust/dragonfruit-hive-infill).
+Components shipped with RayCraft, full texts in the next section: Printer plug-in plugins/anycubic; Printer plug-in plugins/athena; Printer plug-in plugins/chitubox-import; Printer plug-in plugins/ctb; Printer plug-in plugins/elegoo; Printer plug-in plugins/lumen; Printer plug-in plugins/lys-import; Printer plug-in plugins/sdcp-v3; Printer plug-in plugins/sirayatech; Printer plug-in plugins/uniformation; Selawik font (installer); NSIS InetC plug-in (installer); Encrust / Hive infill (rust/dragonfruit-hive-infill); Node.js runtime (Windows installer, headless\node, MCP/API).
 
 Packages whose published package contains no licence file: the STANDARD text of the licence named
 in their metadata is printed for them, with the copyright holder from that metadata, and marked
@@ -1246,6 +1246,71 @@ Das MIT-Crate `dragonfruit-mesh-repair` hängt nicht von diesem Crate ab; nur di
   - `carve.rs` `apply_hive_cut` und `stage.rs` `punch_cutters`: die Ablauflöcher werden im selben Manifold-Lauf wie
     der Hive geschnitten (Zylinder wie mesh-repair `punch_cylinders`); `pockets.rs` `finish_open_body` schließt
     Taschen und behält den Hauptkörper dort. Grund: das float32-Netz erneut einzulesen ergab Haarspalten (Taschen).
+
+----- Node.js runtime (Windows installer, headless\node, MCP/API) – scripts/headless/node-LICENSE.txt
+Node.js runtime shipped with RayCraft (headless\node\node.exe)
+==============================================================
+
+RayCraft ships an unmodified Windows x64 build of Node.js (version and SHA-256 in
+headless\node\SOURCE.txt) so that the headless MCP server and HTTP API run without an
+installed Node.js. Node.js is not part of RayCraft and keeps its own licence:
+
+Node.js is licensed for use as follows:
+
+"""
+Copyright Node.js contributors. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+"""
+
+This license applies to parts of Node.js originating from the
+https://github.com/joyent/node repository:
+
+"""
+Copyright Joyent, Inc. and other Node contributors. All rights reserved.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+"""
+
+The Node.js license applies to all parts of Node.js that are not externally
+maintained libraries. The externally maintained libraries built into node.exe
+(among them V8, libuv, OpenSSL, ICU, llhttp, nghttp2, ngtcp2, zlib, brotli,
+c-ares, simdutf, ada, undici) keep their own licences; npm and corepack are not
+shipped. Their
+full texts are in the file LICENSE of the Node.js source release of the same
+version: https://github.com/nodejs/node/blob/v<version>/LICENSE
+(<version> as in SOURCE.txt).
 
 === Licence texts ===
 
@@ -17872,7 +17937,7 @@ PackageDownloadLocation: git+https://github.com/tauri-apps/tauri.git
 PackageDownloadLocation: git+ssh://github.com/tauri-apps/tauri.git
 Creator: Person: Daniel Thompson-Yvetot
 
------ [eb8a6c84630461b3] used by: tauri-plugin-log@2.8.0 (LICENSE.spdx), tauri-plugin-process@2.3.1 (LICENSE.spdx), tauri-plugin-single-instance@2.4.1 (LICENSE.spdx), tauri-plugin-updater@2.10.1 (LICENSE.spdx), @tauri-apps/plugin-log@2.8.0 (LICENSE.spdx), @tauri-apps/plugin-process@2.3.1 (LICENSE.spdx), @tauri-apps/plugin-updater@2.10.1 (LICENSE.spdx)
+----- [eb8a6c84630461b3] used by: tauri-plugin-log@2.8.0 (LICENSE.spdx), tauri-plugin-process@2.3.1 (LICENSE.spdx), tauri-plugin-single-instance@2.4.1 (LICENSE.spdx), tauri-plugin-updater@2.10.1 (LICENSE.spdx), @tauri-apps/plugin-log@2.8.0 (LICENSE.spdx), @tauri-apps/plugin-process@2.3.1 (LICENSE.spdx)
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
 PackageName: tauri
