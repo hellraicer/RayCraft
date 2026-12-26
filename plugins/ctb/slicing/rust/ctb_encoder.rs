@@ -298,15 +298,37 @@ enum LayerDefLayout {
     Encrypted, // All encrypted versions: 88-byte def, different field ordering
 }
 
-//TODO generalize function
+/// Exposure of transition layer `k` (1-based, k = 1..=T) between the bottom and
+/// the normal exposure.
+///
+/// The step is `(bottom - normal) / (T + 1)`, as CHITUBOX writes it: all T
+/// transition layers lie strictly between the two exposures and the first normal
+/// layer follows as the (T + 1)-th step. Dividing by `T` instead made the last
+/// transition layer equal the normal exposure, so a file asked for T transition
+/// layers only carried T - 1 (UVtools then reports T - 1).
+pub(super) fn transition_layer_exposure_sec(
+    bottom_exposure_sec: f32,
+    normal_exposure_sec: f32,
+    transition_layer_count: u32,
+    k: u32,
+) -> f32 {
+    if transition_layer_count == 0 || k == 0 || k > transition_layer_count {
+        return normal_exposure_sec;
+    }
+    let step = (bottom_exposure_sec - normal_exposure_sec) / (transition_layer_count as f32 + 1.0);
+    bottom_exposure_sec - step * k as f32
+}
+
 fn interpolate_transition_layer_exposure(
     layer: &CtbPreparedLayer,
     timing: &CtbTimingModel
 ) -> f32 {
-    return timing.bottom_exposure_sec 
-        - (timing.bottom_exposure_sec - timing.normal_exposure_sec) 
-            / (timing.transition_layer_count as f32) 
-            * (layer.index as u32 - timing.bottom_layer_count + 1) as f32;
+    transition_layer_exposure_sec(
+        timing.bottom_exposure_sec,
+        timing.normal_exposure_sec,
+        timing.transition_layer_count,
+        layer.index as u32 - timing.bottom_layer_count + 1,
+    )
 }
 
 fn write_layer_def_ex(

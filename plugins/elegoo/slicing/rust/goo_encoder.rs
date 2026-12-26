@@ -8,13 +8,13 @@ use super::goo_layout::{
     push_crlf, push_f32_be, push_str_fixed, push_u16_be, push_u32_be, push_u8,
 };
 use super::goo_metadata::{
-    parse_goo_build_model_from_job, parse_software_info_from_metadata,
+    job_requests_v30, parse_goo_build_model_from_job, parse_software_info_from_metadata,
     parse_timing_model_from_job,
 };
 use super::goo_preview::build_goo_previews;
 use super::goo_types::{
-    GooBuildModel, GooPreparedLayer, GooTimingModel, GOO_FILE_MAGIC, GOO_FILE_VERSION,
-    GOO_HEADER_SIZE, GOO_LAYER_DEF_SIZE,
+    GooBuildModel, GooPreparedLayer, GooTimingModel, GOO_FILE_MAGIC, GOO_HEADER_SIZE,
+    GOO_LAYER_DEF_SIZE, GOO_V30_FIXED_SEC, GOO_V30_TILT_PER_LAYER_SEC,
 };
 
 pub(super) fn compute_print_time_seconds(total_layers: usize, timing: &GooTimingModel) -> u32 {
@@ -42,6 +42,31 @@ pub(super) fn compute_print_time_seconds(total_layers: usize, timing: &GooTiming
     total.round().max(0.0) as u32
 }
 
+/// Print-time estimate for a GOO V3.0 tilting file: the exposure each layer
+/// really gets (bottom, transition, normal), its wait times, one tilt cycle per
+/// layer and a fixed part (constants fitted to CHITUBOX, see goo_types.rs).
+/// Lift/retract travel is not added: the tilt vat replaces it.
+pub(super) fn compute_print_time_seconds_v30(total_layers: usize, timing: &GooTimingModel) -> u32 {
+    let bottom = timing.bottom_layer_count as usize;
+    if total_layers == 0 {
+        return 0;
+    }
+    let mut total = GOO_V30_FIXED_SEC as f64;
+    for index in 0..total_layers {
+        let waits = if index < bottom {
+            timing.bottom_wait_time_before_cure_sec
+                + timing.bottom_wait_time_after_cure_sec
+                + timing.bottom_wait_time_after_lift_sec
+        } else {
+            timing.wait_time_before_cure_sec
+                + timing.wait_time_after_cure_sec
+                + timing.wait_time_after_lift_sec
+        };
+        total += (layer_exposure_sec(index, timing) + waits + GOO_V30_TILT_PER_LAYER_SEC) as f64;
+    }
+    total.round().max(0.0) as u32
+}
+
 pub(super) fn build_goo_container_bytes_with_progress(
     job: &SliceJobV3,
     prepared: &[GooPreparedLayer],
@@ -54,7 +79,11 @@ pub(super) fn build_goo_container_bytes_with_progress(
     let previews = build_goo_previews(job.export_thumbnail_png_base64.as_deref())?;
 
     let layer_count = prepared.len() as u32;
-    let print_time_sec = compute_print_time_seconds(prepared.len(), &timing);
+    let print_time_sec = if job_requests_v30(job) {
+        compute_print_time_seconds_v30(prepared.len(), &timing)
+    } else {
+        compute_print_time_seconds(prepared.len(), &timing)
+    };
     let is_grayscale = job.produces_grayscale_output();
 
     let mut out = Vec::with_capacity(GOO_HEADER_SIZE as usize + prepared.len() * 512);
@@ -76,7 +105,7 @@ pub(super) fn build_goo_container_bytes_with_progress(
 
     let total_prepared = prepared.len() as u32;
     for (idx, layer) in prepared.iter().enumerate() {
-        write_goo_layer(&mut out, layer, &timing);
+        write_goo_layer(&mut out, layer, &timing, &build);
         if let Some(progress) = on_progress {
             progress((idx as u32) + 1, total_prepared.max(1));
         }
@@ -105,7 +134,7 @@ fn write_goo_header(
     is_grayscale: bool,
 ) {
     // ── Pre-preview fields (194 bytes) ────────────────────────────────────
-    out.extend_from_slice(GOO_FILE_VERSION);           // [0]  4 bytes
+    out.extend_from_slice(&build.file_version);        // [0]  4 bytes "V1.2" / "V3.0"
     out.extend_from_slice(&GOO_FILE_MAGIC);            // [1]  8 bytes
     push_str_fixed(out, "DragonFruit", 32);            // [2] 32 bytes
     push_str_fixed(out, software_version, 24);         // [3] 24 bytes
@@ -167,7 +196,7 @@ fn write_goo_header(
     // ── End fields (36 bytes) ─────────────────────────────────────────────
     push_u16_be(out, timing.bottom_light_pwm);         // [51]  2 bytes
     push_u16_be(out, timing.light_pwm);                // [52]  2 bytes
-    push_u8(out, 1);                                   // [53]  1 byte  PerLayerSettings=true
+    push_u8(out, build.per_layer_settings as u8);      // [53]  1 byte  PerLayerSettings
     push_u32_be(out, print_time_sec);                  // [54]  4 bytes
     push_f32_be(out, 0.0);                             // [55]  4 bytes Volume
     push_f32_be(out, 0.0);                             // [56]  4 bytes MaterialGrams
@@ -178,18 +207,49 @@ fn write_goo_header(
     push_u16_be(out, timing.transition_layer_count);   // [61]  2 bytes TransitionLayerCount
 }
 
-//TODO generalize function
-fn interpolate_transition_layer_exposure(
-    layer: &GooPreparedLayer,
-    timing: &GooTimingModel
+/// Exposure of transition layer `k` (1-based) between the bottom and normal
+/// exposure. The step is (bottom - normal) / (T + 1), as CHITUBOX writes it, so
+/// all T layers lie strictly between both values and the first normal layer is
+/// the next step: 10 s / 2.05 s / T=3 -> 8.0125, 6.025, 4.0375 s. Dividing by T
+/// would make the last transition layer equal the normal exposure, and readers
+/// such as UVtools then count only T-1 transition layers.
+pub(super) fn transition_layer_exposure_sec(
+    bottom_exposure_sec: f32,
+    normal_exposure_sec: f32,
+    transition_layer_count: u32,
+    k: u32,
 ) -> f32 {
-    return timing.bottom_exposure_sec 
-        - (timing.bottom_exposure_sec - timing.normal_exposure_sec) 
-            / (timing.transition_layer_count as f32) 
-            * (layer.index as u32 - timing.bottom_layer_count + 1) as f32;
+    if transition_layer_count == 0 || k == 0 || k > transition_layer_count {
+        return normal_exposure_sec;
+    }
+    let step = (bottom_exposure_sec - normal_exposure_sec) / (transition_layer_count as f32 + 1.0);
+    bottom_exposure_sec - step * k as f32
 }
 
-fn write_goo_layer(out: &mut Vec<u8>, layer: &GooPreparedLayer, timing: &GooTimingModel) {
+/// Exposure the layer at `index` (0-based) gets: bottom, transition or normal.
+pub(super) fn layer_exposure_sec(index: usize, timing: &GooTimingModel) -> f32 {
+    let bottom = timing.bottom_layer_count as usize;
+    let transition = timing.transition_layer_count as usize;
+    if index < bottom {
+        timing.bottom_exposure_sec
+    } else if index < bottom + transition {
+        transition_layer_exposure_sec(
+            timing.bottom_exposure_sec,
+            timing.normal_exposure_sec,
+            transition as u32,
+            (index - bottom + 1) as u32,
+        )
+    } else {
+        timing.normal_exposure_sec
+    }
+}
+
+fn write_goo_layer(
+    out: &mut Vec<u8>,
+    layer: &GooPreparedLayer,
+    timing: &GooTimingModel,
+    build: &GooBuildModel,
+) {
     let (
         exposure, light_off, w_after_cure, w_after_lift, w_before_cure,
         lift_h, lift_s, lift_h2, lift_s2,
@@ -214,9 +274,7 @@ fn write_goo_layer(out: &mut Vec<u8>, layer: &GooPreparedLayer, timing: &GooTimi
         )
     } else {
         (
-            if (layer.index as u32) < (timing.bottom_layer_count + timing.transition_layer_count as u32) {
-                interpolate_transition_layer_exposure(layer, &timing)
-            } else { timing.normal_exposure_sec }, //Layer exposure time
+            layer_exposure_sec(layer.index, timing),
             timing.light_off_delay_sec,
             timing.wait_time_after_cure_sec,
             timing.wait_time_after_lift_sec,
@@ -236,7 +294,8 @@ fn write_goo_layer(out: &mut Vec<u8>, layer: &GooPreparedLayer, timing: &GooTimi
     let def_start = out.len();
 
     push_u16_be(out, 0);                          // Pause
-    push_f32_be(out, 0.0);                         // PausePositionZ
+    let pause_z = if build.pause_z_follows_position { layer.position_z_mm } else { 0.0 };
+    push_f32_be(out, pause_z);                     // PausePositionZ
     push_f32_be(out, layer.position_z_mm);         // PositionZ
     push_f32_be(out, exposure);                    // ExposureTime
     push_f32_be(out, light_off);                   // LightOffDelay

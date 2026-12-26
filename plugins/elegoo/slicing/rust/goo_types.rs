@@ -6,6 +6,22 @@ pub(super) const DEFAULT_BINARY_THRESHOLD: u8 = 127;
 pub(super) const GOO_LAYER_MAGIC: u8 = 0x55;
 pub(super) const GOO_CRLF: [u8; 2] = [0x0D, 0x0A];
 pub(super) const GOO_FILE_VERSION: &[u8; 4] = b"V1.2";
+/// Version tag CHITUBOX and UVtools write for this very container layout
+/// (same 195,477-byte big-endian header, 70-byte layer definitions, 0x55 RLE
+/// with one's-complement checksum, RGB565 previews). Written only when the job
+/// asks for format version "v3.0" (`GooFormatVersion::V30`).
+pub(super) const GOO_FILE_VERSION_V30: &[u8; 4] = b"V3.0";
+/// CHITUBOX-compatible tilting-vat motion fields (V3.0 profile): every lift and
+/// retract height and speed is 0.05, as CHITUBOX writes them for the Saturn 4
+/// Ultra 16K. The firmware drives the tilt itself; these are not mm/min values.
+pub(super) const GOO_V30_TILT_MOTION_VALUE: f32 = 0.05;
+/// Print-time estimate of the V3.0 tilting profile: per layer exposure + waits +
+/// `GOO_V30_TILT_PER_LAYER_SEC`, plus `GOO_V30_FIXED_SEC` once. Both constants are
+/// fitted to two CHITUBOX Saturn 4 Ultra 16K files (600 layers -> 4827 s,
+/// 200 layers -> 1922 s); CHITUBOX's own formula is not known. PrintTime is only
+/// the estimate the printer displays.
+pub(super) const GOO_V30_TILT_PER_LAYER_SEC: f32 = 2.449;
+pub(super) const GOO_V30_FIXED_SEC: f32 = 283.85;
 pub(super) const GOO_FILE_MAGIC: [u8; 8] = [0x07, 0x00, 0x00, 0x00, 0x44, 0x4C, 0x50, 0x00];
 
 /// Total fixed header size (bytes). Written into LayerDefAddress; must match the
@@ -149,8 +165,22 @@ pub(super) struct GooBuildModel {
     pub anti_aliasing_level: u16,
     pub grey_level: u16,
     pub blur_level: u16,
+    /// Header flag [18] `MirrorX` only. It does NOT change the pixels: the raster's
+    /// actual orientation comes from the job (`job.mirror_x` / `job.mirror_y`,
+    /// i.e. the printer profile's `mirrorX`/`mirrorY`), which the slicing engine
+    /// applies before encoding. See `resolve_goo_header_mirror_flags`.
     pub mirror_x: bool,
+    /// Header flag [19] `MirrorY` only (see `mirror_x`).
     pub mirror_y: bool,
     pub created_datetime: String,
     pub machine_z_mm: f32,
+    /// 4-byte version tag written at offset 0 (`V1.2` default, `V3.0` on request).
+    pub file_version: [u8; 4],
+    /// Header field [53] `PerLayerSettings`. DragonFruit has always written 1;
+    /// the V3.0 profile writes 0 like CHITUBOX (whose files still carry per-layer
+    /// transition exposures).
+    pub per_layer_settings: bool,
+    /// Layer definitions repeat PositionZ in PausePositionZ (Pause stays 0), as
+    /// CHITUBOX writes V3.0. Legacy V1.2 writes 0 there.
+    pub pause_z_follows_position: bool,
 }

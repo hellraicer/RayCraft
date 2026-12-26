@@ -9,6 +9,7 @@ export const GOO_FORMAT_DEFINITION: SlicingFormatDefinition = {
   pluginId: 'elegoo',
   formatVersions: [
     { value: 'v1.2', label: 'GOO V1.2', isDefault: true },
+    { value: 'v3.0', label: 'GOO V3.0 (CHITUBOX layout)' },
     { value: 'v5.1', label: 'GOO V5.1 (Jupiter 2)' }
   ],
   settingsModes: [

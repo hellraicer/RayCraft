@@ -4,7 +4,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::goo_types::{
     GooBuildModel, GooTimingModel, GooV5RleMode, GooV5Settings, DEFAULT_BINARY_THRESHOLD,
-    DEFAULT_MACHINE_NAME, DEFAULT_MACHINE_TYPE, DEFAULT_PROFILE_NAME,
+    DEFAULT_MACHINE_NAME, DEFAULT_MACHINE_TYPE, DEFAULT_PROFILE_NAME, GOO_FILE_VERSION,
+    GOO_FILE_VERSION_V30, GOO_V30_TILT_MOTION_VALUE,
 };
 
 const DEFAULT_MACHINE_Z_MM: f32 = 220.0;
@@ -18,6 +19,10 @@ const GOO_V5_DEFAULT_PROFILE_NAME: &str = "Normal";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum GooFormatVersion {
     V12,
+    /// Same container as V12 (identical header layout, layer definitions and RLE),
+    /// tagged "V3.0" as CHITUBOX/UVtools write it, plus CHITUBOX's identity and
+    /// tilting conventions. See `apply_goo_v30_profile`.
+    V30,
     V51,
 }
 
@@ -35,6 +40,7 @@ pub(super) fn parse_goo_format_version_hint(value: Option<&str>) -> Option<GooFo
 
     match normalized.as_str() {
         "12" | "v12" | "goov12" => Some(GooFormatVersion::V12),
+        "3" | "v3" | "30" | "v30" | "goov3" | "goov30" => Some(GooFormatVersion::V30),
         "5" | "v5" | "51" | "v51" | "goov5" | "goov51" => Some(GooFormatVersion::V51),
         _ => None,
     }
@@ -131,7 +137,19 @@ pub(super) fn parse_threshold_from_metadata(metadata_json: &str) -> u8 {
         .unwrap_or(DEFAULT_BINARY_THRESHOLD)
 }
 
+/// Timing for the format version the metadata itself names (`printer.formatVersion`).
+#[cfg(test)]
 pub(super) fn parse_timing_model_from_metadata(metadata_json: &str) -> GooTimingModel {
+    let v30 = metadata_requests_v30(metadata_json);
+    parse_timing_model_from_metadata_versioned(metadata_json, v30)
+}
+
+/// `v30`: apply the CHITUBOX "V3.0" conventions (see `GooFormatVersion::V30`).
+/// With `v30 == false` the result is exactly the legacy V1.2 behaviour.
+pub(super) fn parse_timing_model_from_metadata_versioned(
+    metadata_json: &str,
+    v30: bool,
+) -> GooTimingModel {
     let Some(meta) = parse_json(metadata_json) else {
         return GooTimingModel {
             normal_exposure_sec: 0.0,
@@ -221,6 +239,24 @@ pub(super) fn parse_timing_model_from_metadata(metadata_json: &str) -> GooTiming
             .or_else(|| material.and_then(|m| m.get(key)).and_then(Value::as_u64))
             .unwrap_or(0) as u32
     };
+    // The app files the transition count under `goo.transitionLayerCount` for GOO
+    // printers (materialSettings/settings_simple.json). A job built from a CTB
+    // profile carries it under `ctb` / `export.ctb` instead; fall back to those
+    // only when no GOO/material value exists, so a GOO job never loses it.
+    let ctb_node = meta.get("ctb").and_then(Value::as_object);
+    let export_ctb = meta
+        .get("export")
+        .and_then(|v| v.get("ctb"))
+        .and_then(Value::as_object);
+    let transition_layer_count = goo
+        .and_then(|m| m.get("transitionLayerCount"))
+        .and_then(Value::as_u64)
+        .or_else(|| export_goo.and_then(|m| m.get("transitionLayerCount")).and_then(Value::as_u64))
+        .or_else(|| material.and_then(|m| m.get("transitionLayerCount")).and_then(Value::as_u64))
+        .or_else(|| ctb_node.and_then(|m| m.get("transitionLayerCount")).and_then(Value::as_u64))
+        .or_else(|| export_ctb.and_then(|m| m.get("transitionLayerCount")).and_then(Value::as_u64))
+        .unwrap_or(0)
+        .min(u16::MAX as u64) as u16;
 
     let light_pwm_pct = read_f32_opt("projectorPwmPercent").unwrap_or(100.0);
     let bottom_light_pwm_pct = read_f32_opt("bottomProjectorPwmPercent")
@@ -256,7 +292,7 @@ pub(super) fn parse_timing_model_from_metadata(metadata_json: &str) -> GooTiming
         bottom_wait_time_before_cure_sec: read_f32("bottomWaitTimeBeforeCureSec"),
         bottom_wait_time_after_cure_sec: read_f32("bottomWaitTimeAfterCureSec"),
         bottom_wait_time_after_lift_sec: read_f32("bottomWaitTimeAfterLiftSec"),
-        transition_layer_count: read_u32("transitionLayerCount").min(u16::MAX as u32) as u16,
+        transition_layer_count,
         light_pwm: pwm_byte(light_pwm_pct),
         bottom_light_pwm: pwm_byte(bottom_light_pwm_pct),
         delay_mode: 1,
@@ -340,7 +376,29 @@ pub(super) fn parse_timing_model_from_metadata(metadata_json: &str) -> GooTiming
         timing.bottom_wait_time_after_lift_sec = timing.wait_time_after_lift_sec;
     }
 
-    if is_tilting_mode {
+    if is_tilting_mode && v30 {
+        // CHITUBOX (V3.0 reference file, Saturn 4 Ultra 16K, tilting) writes 0.05
+        // into every first-stage lift/retract height and speed, bottom and normal,
+        // and 0 into every second-stage field. The printer drives the tilt vat on
+        // its own; these values are what its firmware is known to get from CHITUBOX.
+        let v = GOO_V30_TILT_MOTION_VALUE;
+        timing.lift_distance_mm = v;
+        timing.lift_speed_mm_min = v;
+        timing.retract_distance_mm = v;
+        timing.retract_speed_mm_min = v;
+        timing.bottom_lift_distance_mm = v;
+        timing.bottom_lift_speed_mm_min = v;
+        timing.bottom_retract_distance_mm = v;
+        timing.bottom_retract_speed_mm_min = v;
+        timing.lift_distance2_mm = 0.0;
+        timing.lift_speed2_mm_min = 0.0;
+        timing.retract_distance2_mm = 0.0;
+        timing.retract_speed2_mm_min = 0.0;
+        timing.bottom_lift_distance2_mm = 0.0;
+        timing.bottom_lift_speed2_mm_min = 0.0;
+        timing.bottom_retract_distance2_mm = 0.0;
+        timing.bottom_retract_speed2_mm_min = 0.0;
+    } else if is_tilting_mode {
         timing.lift_speed_mm_min = 60.0;
         timing.bottom_lift_speed_mm_min = 60.0;
         timing.retract_speed_mm_min = 150.0;
@@ -349,6 +407,21 @@ pub(super) fn parse_timing_model_from_metadata(metadata_json: &str) -> GooTiming
         timing.bottom_lift_distance_mm = read_f32("layerHeightMm");
         timing.bottom_retract_distance_mm = read_f32("layerHeightMm");
         timing.retract_distance_mm = read_f32("layerHeightMm");
+    }
+
+    if v30 {
+        // CHITUBOX writes the same wait times for bottom and normal layers when the
+        // profile has no separate bottom value; take the normal wait in that case
+        // instead of writing 0.
+        if read_f32_opt("bottomWaitTimeBeforeCureSec").is_none() {
+            timing.bottom_wait_time_before_cure_sec = timing.wait_time_before_cure_sec;
+        }
+        if read_f32_opt("bottomWaitTimeAfterCureSec").is_none() {
+            timing.bottom_wait_time_after_cure_sec = timing.wait_time_after_cure_sec;
+        }
+        if read_f32_opt("bottomWaitTimeAfterLiftSec").is_none() {
+            timing.bottom_wait_time_after_lift_sec = timing.wait_time_after_lift_sec;
+        }
     }
 
     // GOO DelayMode: 0 = light-off delay, 1 = per-stage wait times.
@@ -367,19 +440,95 @@ pub(super) fn parse_timing_model_from_metadata(metadata_json: &str) -> GooTiming
     timing
 }
 
+/// Build model for the format version the metadata itself names.
+#[cfg(test)]
 pub(super) fn parse_build_model_from_metadata(metadata_json: &str) -> GooBuildModel {
+    let v30 = metadata_requests_v30(metadata_json);
+    parse_build_model_from_metadata_versioned(metadata_json, v30)
+}
+
+/// True when `printer.formatVersion` in the metadata names GOO V3.0.
+fn metadata_requests_v30(metadata_json: &str) -> bool {
+    parse_json(metadata_json)
+        .as_ref()
+        .and_then(|meta| str_field(meta, "printer", "formatVersion"))
+        .and_then(|v| parse_goo_format_version_hint(Some(v)))
+        == Some(GooFormatVersion::V30)
+}
+
+/// CHITUBOX identity for a printer: "ELEGOO " + the profile name without a
+/// variant suffix ("Saturn 4 Ultra 16K · GOO" -> "ELEGOO Saturn 4 Ultra 16K").
+fn v30_machine_name(printer_name: &str) -> String {
+    let base = printer_name.split(" · ").next().unwrap_or(printer_name).trim();
+    if base.to_ascii_lowercase().starts_with("elegoo ") {
+        base.to_string()
+    } else {
+        format!("ELEGOO {base}")
+    }
+}
+
+/// Header mirror flags (GOO offsets 18/19). They only describe the file; the
+/// pixel orientation is decided by the rasterizer from `job.mirror_x/y`
+/// (geometry.rs) and is never derived from these flags. Lookup:
+/// `goo.headerMirrorX/Y`, then the older `goo.mirrorX/Y`, then for V3.0 the
+/// profile's `printer.mirrorX/Y` (CHITUBOX names the applied mirroring), else 0.
+pub(super) fn resolve_goo_header_mirror_flags(meta: &Value, v30: bool) -> (bool, bool) {
+    let goo = meta.get("goo");
+    let printer = meta.get("printer");
+    let flag = |primary: &str, legacy: &str, profile: &str| {
+        goo.and_then(|o| o.get(primary))
+            .and_then(Value::as_bool)
+            .or_else(|| goo.and_then(|o| o.get(legacy)).and_then(Value::as_bool))
+            .or_else(|| {
+                v30.then(|| printer.and_then(|o| o.get(profile)).and_then(Value::as_bool))
+                    .flatten()
+            })
+            .unwrap_or(false)
+    };
+    (
+        flag("headerMirrorX", "mirrorX", "mirrorX"),
+        flag("headerMirrorY", "mirrorY", "mirrorY"),
+    )
+}
+
+pub(super) fn parse_build_model_from_metadata_versioned(
+    metadata_json: &str,
+    v30: bool,
+) -> GooBuildModel {
     let Some(meta) = parse_json(metadata_json) else {
-        return default_build_model();
+        let mut build = default_build_model();
+        if v30 {
+            build.file_version = *GOO_FILE_VERSION_V30;
+            build.per_layer_settings = false;
+            build.pause_z_follows_position = true;
+        }
+        return build;
     };
 
-    let machine_name = str_field(&meta, "goo", "MachineName")
-        .or_else(|| str_field(&meta, "printer", "name"))
-        .unwrap_or(DEFAULT_MACHINE_NAME)
-        .to_string();
+    let goo_machine_name = str_field(&meta, "goo", "MachineName");
+    let printer_name = str_field(&meta, "printer", "name");
+    let machine_name = if v30 {
+        goo_machine_name
+            .map(str::to_string)
+            .or_else(|| printer_name.map(v30_machine_name))
+            .unwrap_or_else(|| DEFAULT_MACHINE_NAME.to_string())
+    } else {
+        goo_machine_name
+            .or(printer_name)
+            .unwrap_or(DEFAULT_MACHINE_NAME)
+            .to_string()
+    };
 
+    // CHITUBOX writes the machine name into MachineType as well.
     let machine_type = str_field(&meta, "goo", "MachineType")
-        .unwrap_or(DEFAULT_MACHINE_TYPE)
-        .to_string();
+        .map(str::to_string)
+        .unwrap_or_else(|| {
+            if v30 {
+                machine_name.clone()
+            } else {
+                DEFAULT_MACHINE_TYPE.to_string()
+            }
+        });
 
     let profile_name = str_field(&meta, "goo", "ProfileName")
         .or_else(|| str_field(&meta, "material", "name"))
@@ -407,17 +556,7 @@ pub(super) fn parse_build_model_from_metadata(metadata_json: &str) -> GooBuildMo
         .map(|v| v as u16)
         .unwrap_or(0);
 
-    let mirror_x = meta
-        .get("goo")
-        .and_then(|o| o.get("mirrorX"))
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-
-    let mirror_y = meta
-        .get("goo")
-        .and_then(|o| o.get("mirrorY"))
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
+    let (mirror_x, mirror_y) = resolve_goo_header_mirror_flags(&meta, v30);
 
     let machine_z_mm = meta
         .get("printer")
@@ -440,6 +579,11 @@ pub(super) fn parse_build_model_from_metadata(metadata_json: &str) -> GooBuildMo
         mirror_y,
         created_datetime,
         machine_z_mm,
+        file_version: if v30 { *GOO_FILE_VERSION_V30 } else { *GOO_FILE_VERSION },
+        // V3.0 as written by CHITUBOX carries global settings only (0); the legacy
+        // DragonFruit header keeps 1. Per-layer values are written either way.
+        per_layer_settings: !v30,
+        pause_z_follows_position: v30,
     }
 }
 
@@ -455,6 +599,9 @@ fn default_build_model() -> GooBuildModel {
         mirror_y: false,
         created_datetime: now_datetime_string(),
         machine_z_mm: DEFAULT_MACHINE_Z_MM,
+        file_version: *GOO_FILE_VERSION,
+        per_layer_settings: true,
+        pause_z_follows_position: false,
     }
 }
 
@@ -499,12 +646,21 @@ fn days_to_ymd(mut days: u32) -> (u32, u32, u32) {
     (y, m, d)
 }
 
+/// V3.0 when the resolved job format version says so, otherwise when the
+/// printer profile in the metadata does.
+pub(super) fn job_requests_v30(job: &SliceJobV3) -> bool {
+    match parse_goo_format_version_hint_from_job(job) {
+        Some(v) => v == GooFormatVersion::V30,
+        None => metadata_requests_v30(&job.metadata_json),
+    }
+}
+
 pub(super) fn parse_goo_build_model_from_job(job: &SliceJobV3) -> GooBuildModel {
-    parse_build_model_from_metadata(&job.metadata_json)
+    parse_build_model_from_metadata_versioned(&job.metadata_json, job_requests_v30(job))
 }
 
 pub(super) fn parse_timing_model_from_job(job: &SliceJobV3) -> GooTimingModel {
-    parse_timing_model_from_metadata(&job.metadata_json)
+    parse_timing_model_from_metadata_versioned(&job.metadata_json, job_requests_v30(job))
 }
 
 pub(super) fn parse_threshold_from_job(job: &SliceJobV3) -> u8 {

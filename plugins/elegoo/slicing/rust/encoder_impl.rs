@@ -1746,4 +1746,236 @@ mod tests {
 
         let _ = std::fs::remove_file(&path);
     }
+
+    // ── Hellraicer: transition layers (T+1) and GOO V3.0 header ───────────
+
+    use super::goo_encoder::{
+        compute_print_time_seconds_v30, layer_exposure_sec, transition_layer_exposure_sec,
+    };
+    use super::goo_metadata::{
+        parse_build_model_from_metadata, parse_timing_model_from_metadata_versioned,
+    };
+
+    const HDR: usize = GOO_LAYER_COUNT_OFFSET as usize; // 195310
+
+    fn be_f32(bytes: &[u8], off: usize) -> f32 {
+        f32::from_be_bytes(bytes[off..off + 4].try_into().unwrap())
+    }
+
+    fn fixed_str(bytes: &[u8], off: usize, len: usize) -> String {
+        let raw = &bytes[off..off + len];
+        let end = raw.iter().position(|&b| b == 0).unwrap_or(len);
+        String::from_utf8_lossy(&raw[..end]).to_string()
+    }
+
+    /// Exposure time of every layer definition, walking the layer records.
+    fn layer_exposures(bytes: &[u8], layers: usize) -> Vec<f32> {
+        let mut off = GOO_HEADER_SIZE as usize;
+        let mut out = Vec::new();
+        for _ in 0..layers {
+            out.push(be_f32(bytes, off + 10));
+            let len = u32::from_be_bytes(bytes[off + 66..off + 70].try_into().unwrap()) as usize;
+            off += GOO_LAYER_DEF_SIZE + len + 2;
+        }
+        out
+    }
+
+    fn prepared(job: &SliceJobV3, layers: usize, bottom: u32) -> Vec<super::goo_types::GooPreparedLayer> {
+        let mask = vec![255u8; (job.source_width_px * job.source_height_px) as usize];
+        (0..layers)
+            .map(|i| encode_single_goo_layer_from_raw_mask(i, &mask, false, 127, job.layer_height_mm, bottom))
+            .collect()
+    }
+
+    const SATURN16K_META: &str = r#"{
+        "printer": { "name": "Saturn 4 Ultra 16K · GOO", "formatVersion": "v3.0" },
+        "export": { "goo": { "settingsMode": "tilting" } },
+        "goo": {
+            "normalExposureSec": 2.05, "bottomExposureSec": 10.0, "bottomLayerCount": 4,
+            "transitionLayerCount": 3, "layerHeightMm": 0.05,
+            "liftDistanceMm": 6.0, "liftSpeedMmMin": 60.0,
+            "liftDistance2Mm": 2.0, "liftSpeed2MmMin": 90.0,
+            "waitTimeBeforeCureSec": 3.0
+        }
+    }"#;
+
+    #[test]
+    fn goo_transition_layers_step_by_t_plus_one() {
+        let e = |k| transition_layer_exposure_sec(10.0, 2.05, 3, k);
+        assert!((e(1) - 8.0125).abs() < 1e-4);
+        assert!((e(2) - 6.025).abs() < 1e-4);
+        assert!((e(3) - 4.0375).abs() < 1e-4);
+        assert_eq!(e(0), 2.05);
+        assert_eq!(e(4), 2.05);
+        assert_eq!(transition_layer_exposure_sec(10.0, 2.05, 0, 1), 2.05);
+        // CHITUBOX reference (24 s / 1.74 s / T=6).
+        let expected = [20.82, 17.64, 14.46, 11.28, 8.10, 4.92];
+        for (i, want) in expected.iter().enumerate() {
+            let got = transition_layer_exposure_sec(24.0, 1.74, 6, i as u32 + 1);
+            assert!((got - want).abs() < 1e-3, "k={} got {got}", i + 1);
+        }
+    }
+
+    #[test]
+    fn goo_layer_records_carry_t_plus_one_transition_exposures() {
+        for version in [None, Some("v3.0")] {
+            let mut job = make_test_job();
+            job.format_version = version.map(str::to_string);
+            job.metadata_json = SATURN16K_META.to_string();
+            let layers = prepared(&job, 9, 4);
+            let bytes = build_goo_container_bytes(&job, &layers).expect("container");
+            let exp = layer_exposures(&bytes, 9);
+            let want = [10.0, 10.0, 10.0, 10.0, 8.0125, 6.025, 4.0375, 2.05, 2.05];
+            for (i, (g, w)) in exp.iter().zip(want).enumerate() {
+                assert!((g - w).abs() < 1e-4, "{version:?} layer {i}: {g} != {w}");
+            }
+            // TransitionLayerCount is the last header field.
+            let t = u16::from_be_bytes(bytes[GOO_HEADER_SIZE as usize - 2..GOO_HEADER_SIZE as usize].try_into().unwrap());
+            assert_eq!(t, 3);
+        }
+    }
+
+    #[test]
+    fn goo_transition_count_found_in_every_namespace_the_app_uses() {
+        for meta in [
+            r#"{"goo":{"transitionLayerCount":3}}"#,
+            r#"{"export":{"goo":{"transitionLayerCount":3}}}"#,
+            r#"{"material":{"transitionLayerCount":3}}"#,
+            r#"{"ctb":{"transitionLayerCount":3}}"#,
+            r#"{"export":{"ctb":{"transitionLayerCount":3}}}"#,
+        ] {
+            assert_eq!(parse_timing_model_from_metadata(meta).transition_layer_count, 3, "{meta}");
+        }
+        // The GOO value wins over a CTB leftover.
+        let both = r#"{"goo":{"transitionLayerCount":2},"ctb":{"transitionLayerCount":5}}"#;
+        assert_eq!(parse_timing_model_from_metadata(both).transition_layer_count, 2);
+    }
+
+    #[test]
+    fn goo_v30_header_matches_chitubox_conventions() {
+        let mut job = make_test_job();
+        job.format_version = Some("v3.0".to_string());
+        job.metadata_json = SATURN16K_META.to_string();
+        let layers = prepared(&job, 9, 4);
+        let bytes = build_goo_container_bytes(&job, &layers).expect("container");
+
+        assert_eq!(&bytes[0..4], b"V3.0");
+        assert_eq!(bytes.len() > GOO_HEADER_SIZE as usize, true);
+        assert_eq!(fixed_str(&bytes, 92, 32), "ELEGOO Saturn 4 Ultra 16K");
+        assert_eq!(fixed_str(&bytes, 124, 32), "ELEGOO Saturn 4 Ultra 16K");
+        // Header mirror flags default to 0 and are independent of job.mirror_y.
+        assert_eq!(bytes[HDR + 8], 0);
+        assert_eq!(bytes[HDR + 9], 0);
+        // DelayMode 1, waits before cure 3 s for bottom and normal.
+        assert_eq!(bytes[HDR + 30], 1);
+        assert!((be_f32(&bytes, HDR + 35 + 8) - 3.0).abs() < 1e-6, "bottom wait before cure");
+        assert!((be_f32(&bytes, HDR + 35 + 20) - 3.0).abs() < 1e-6, "wait before cure");
+        // 8 first-stage lift/retract fields = 0.05, 8 second-stage fields = 0.
+        for i in 0..8 {
+            assert!((be_f32(&bytes, HDR + 67 + i * 4) - 0.05).abs() < 1e-6, "first stage {i}");
+        }
+        for i in 8..16 {
+            assert_eq!(be_f32(&bytes, HDR + 67 + i * 4), 0.0, "second stage {i}");
+        }
+        // PerLayerSettings 0.
+        assert_eq!(bytes[HDR + 135], 0);
+        // Print time: exposures + 3 s wait + 2.449 s tilt per layer + 283.85 s once.
+        let exposures: f32 = [10.0f32, 10.0, 10.0, 10.0, 8.0125, 6.025, 4.0375, 2.05, 2.05].iter().sum();
+        let want = (exposures + 9.0 * (3.0 + 2.449) + 283.85).round() as u32;
+        let print_time = u32::from_be_bytes(bytes[HDR + 136..HDR + 140].try_into().unwrap());
+        assert_eq!(print_time, want);
+        // Layer definitions repeat PositionZ in PausePositionZ, Pause stays 0.
+        let first = GOO_HEADER_SIZE as usize;
+        assert_eq!(&bytes[first..first + 2], &[0, 0]);
+        assert_eq!(be_f32(&bytes, first + 2), be_f32(&bytes, first + 6));
+        assert!(be_f32(&bytes, first + 2) > 0.0);
+    }
+
+    #[test]
+    fn goo_v30_print_time_matches_both_chitubox_references() {
+        // model_full.stl: 600 layers, 4 x 10 s, T=3, 2.05 s, 3 s wait -> 4827 s.
+        let full = r#"{"printer":{"formatVersion":"v3.0"},"export":{"goo":{"settingsMode":"tilting"}},
+            "goo":{"normalExposureSec":2.05,"bottomExposureSec":10.0,"bottomLayerCount":4,
+            "transitionLayerCount":3,"waitTimeBeforeCureSec":3.0}}"#;
+        let t = parse_timing_model_from_metadata_versioned(full, true);
+        assert_eq!(compute_print_time_seconds_v30(600, &t), 4827);
+        // Cones file: 200 layers, 6 x 24 s, T=6, 1.74 s, 3 s wait -> 1922 s.
+        let cones = r#"{"export":{"goo":{"settingsMode":"tilting"}},
+            "goo":{"normalExposureSec":1.74,"bottomExposureSec":24.0,"bottomLayerCount":6,
+            "transitionLayerCount":6,"waitTimeBeforeCureSec":3.0}}"#;
+        let t = parse_timing_model_from_metadata_versioned(cones, true);
+        assert_eq!(compute_print_time_seconds_v30(200, &t), 1922);
+    }
+
+    #[test]
+    fn goo_v30_header_mirror_flags_do_not_follow_pixel_mirroring() {
+        let mut job = make_test_job();
+        job.format_version = Some("v3.0".to_string());
+        job.mirror_y = true;
+        job.metadata_json = r#"{"goo":{"headerMirrorX":true}}"#.to_string();
+        let bytes = build_goo_container_bytes(&job, &prepared(&job, 2, 1)).expect("container");
+        assert_eq!((bytes[HDR + 8], bytes[HDR + 9]), (1, 0));
+        // Legacy key still accepted, header key wins.
+        let both = r#"{"goo":{"mirrorY":true,"headerMirrorY":false}}"#;
+        let build = parse_build_model_from_metadata(both);
+        assert_eq!((build.mirror_x, build.mirror_y), (false, false));
+    }
+
+    #[test]
+    fn goo_v30_header_mirror_flags_follow_the_printer_profile() {
+        let profile = r#"{"printer":{"formatVersion":"v3.0","mirrorX":true,"mirrorY":false}}"#;
+        let build = parse_build_model_from_metadata(profile);
+        assert_eq!((build.mirror_x, build.mirror_y), (true, false));
+
+        let mut job = make_test_job();
+        job.format_version = Some("v3.0".to_string());
+        job.mirror_x = true;
+        job.metadata_json = profile.to_string();
+        let bytes = build_goo_container_bytes(&job, &prepared(&job, 2, 1)).expect("container");
+        assert_eq!((bytes[HDR + 8], bytes[HDR + 9]), (1, 0));
+
+        let legacy = r#"{"printer":{"mirrorX":true,"mirrorY":true}}"#;
+        let build = parse_build_model_from_metadata(legacy);
+        assert_eq!((build.mirror_x, build.mirror_y), (false, false));
+
+        let explicit = r#"{"printer":{"formatVersion":"v3.0","mirrorX":true},"goo":{"headerMirrorX":false}}"#;
+        assert!(!parse_build_model_from_metadata(explicit).mirror_x);
+    }
+
+    #[test]
+    fn goo_legacy_header_unchanged_without_v30() {
+        let mut job = make_test_job();
+        job.metadata_json = r#"{
+            "printer": { "name": "Saturn 4" },
+            "export": { "goo": { "settingsMode": "tilting" } },
+            "goo": { "normalExposureSec": 2.0, "bottomExposureSec": 20.0, "bottomLayerCount": 1, "layerHeightMm": 0.05 }
+        }"#.to_string();
+        let bytes = build_goo_container_bytes(&job, &prepared(&job, 2, 1)).expect("container");
+        assert_eq!(&bytes[0..4], GOO_FILE_VERSION);
+        assert_eq!(&bytes[0..4], b"V1.2");
+        assert_eq!(fixed_str(&bytes, 92, 32), "Saturn 4");
+        assert_eq!(fixed_str(&bytes, 124, 32), "DLP");
+        assert_eq!(bytes[HDR + 135], 1, "PerLayerSettings");
+        assert_eq!(be_f32(&bytes, GOO_HEADER_SIZE as usize + 2), 0.0, "PausePositionZ");
+        // Legacy tilting keeps 60/150 mm/min and layer-height travel.
+        assert!((be_f32(&bytes, HDR + 67 + 4) - 60.0).abs() < 1e-6);
+        assert!((be_f32(&bytes, HDR + 67 + 8) - 0.05).abs() < 1e-6);
+        assert!((be_f32(&bytes, HDR + 67 + 28) - 150.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn goo_v30_timing_only_when_requested() {
+        let legacy = parse_timing_model_from_metadata_versioned(SATURN16K_META, false);
+        assert_eq!(legacy.lift_speed_mm_min, 60.0);
+        assert_eq!(legacy.bottom_wait_time_before_cure_sec, 0.0);
+        let v30 = parse_timing_model_from_metadata_versioned(SATURN16K_META, true);
+        assert_eq!(v30.lift_speed_mm_min, 0.05);
+        assert_eq!(v30.bottom_wait_time_before_cure_sec, 3.0);
+        assert_eq!(v30.lift_distance2_mm, 0.0);
+        // Exposure helper and print time agree.
+        assert_eq!(layer_exposure_sec(0, &v30), 10.0);
+        assert!((layer_exposure_sec(4, &v30) - 8.0125).abs() < 1e-4);
+        assert_eq!(layer_exposure_sec(7, &v30), 2.05);
+        assert_eq!(compute_print_time_seconds_v30(0, &v30), 0);
+    }
 }

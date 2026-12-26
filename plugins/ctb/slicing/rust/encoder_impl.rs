@@ -1524,4 +1524,25 @@ mod tests {
         let magic = u32::from_le_bytes(bytes[0..4].try_into().unwrap());
         assert_eq!(magic, 0x12FD_0107);
     }
+
+    #[test]
+    fn transition_layers_step_by_t_plus_one_like_chitubox() {
+        use super::ctb_encoder::transition_layer_exposure_sec as t;
+        // 4 x 10 s bottom, 2.05 s normal, T = 3 -> 8.01 / 6.03 / 4.04 s (rounded)
+        let got: Vec<f32> = (1..=3).map(|k| t(10.0, 2.05, 3, k)).collect();
+        let want = [8.0125_f32, 6.025, 4.0375];
+        for (g, w) in got.iter().zip(want) {
+            assert!((g - w).abs() < 1e-4, "got {got:?}");
+        }
+        // Every transition layer lies strictly between bottom and normal.
+        assert!(got.iter().all(|&e| e < 10.0 && e > 2.05));
+        // CHITUBOX reference file: 24 s / 1.74 s, T = 6
+        let cbx: Vec<f32> = (1..=6).map(|k| t(24.0, 1.74, 6, k)).collect();
+        for (g, w) in cbx.iter().zip([20.82_f32, 17.64, 14.46, 11.28, 8.10, 4.92]) {
+            assert!((g - w).abs() < 1e-3, "got {cbx:?}");
+        }
+        // Outside 1..=T (and T = 0) the normal exposure applies.
+        assert_eq!(t(10.0, 2.05, 0, 1), 2.05);
+        assert_eq!(t(10.0, 2.05, 3, 4), 2.05);
+    }
 }
