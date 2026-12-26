@@ -1,0 +1,81 @@
+# RayCraft – slicer for resin 3D printers
+
+[Deutsch](README.md) · **English**
+
+RayCraft is a modified version of [DragonFruit](https://github.com/Open-Resin-Alliance/DragonFruit)
+(Open Resin Alliance), based on **DragonFruit 0.3.3** (commit `968a73d9`). RayCraft is **not** the original
+and is neither published nor supported by the Open Resin Alliance. Please report RayCraft questions and bugs
+only here: <https://github.com/hellraicer/RayCraft/issues>.
+
+> **Beta:** version `0.4.0-beta.1`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
+> Hive infill) are covered by tests and file comparisons but have **not yet been tried in real prints**.
+> Please start with a test part.
+
+## What is different from DragonFruit?
+- Own name and app identifier `io.github.hellraicer.raycraft`: own data/settings folder and own entry in
+  "Apps & features"; an existing DragonFruit installation is left alone.
+- Own signed updates from `github.com/hellraicer/RayCraft`, installed only after you confirm a dialog.
+- GOO/CTB export fixes, dimensional compensation, elephant-foot/erosion compensation, Hive infill (from
+  Encrust, off by default).
+- All changes: `git log 968a73d9..HEAD`; origin and licences: [NOTICE.md](NOTICE.md).
+
+## VOXL compatibility
+RayCraft reads and writes `.voxl` scenes in the **same format** as DragonFruit (MIME
+`application/vnd.dragonfruit.voxl+json` unchanged). Scenes open in both directions; settings that only
+RayCraft has (e.g. elephant-foot compensation, Hive) are unknown to DragonFruit and are expected to be
+ignored there (not tested). The installer takes over the `.voxl` association and hands it back to the
+previous program on uninstall.
+
+## Installing (Windows)
+Download `RayCraft_<version>_x64-setup.exe` from the [releases](https://github.com/hellraicer/RayCraft/releases).
+The installer is **not code-signed** (no certificate), so Windows SmartScreen shows "Windows protected your
+PC". Compare the SHA-256 checksum from the release notes (`Get-FileHash .\RayCraft_<version>_x64-setup.exe`),
+then choose "More info → Run anyway".
+
+## Building (Windows 10/11, x64)
+Prerequisites (once):
+1. [Git](https://git-scm.com/), [Node.js 24](https://nodejs.org/) (version in `.nvmrc`).
+2. [rustup](https://rustup.rs/); rustup fetches Rust 1.97.1 by itself (`rust-toolchain.toml`).
+3. Visual Studio Build Tools 2022 or newer with "Desktop development with C++" (MSVC, Windows SDK, CMake).
+4. WebView2 (part of Windows 11).
+
+Build (Command Prompt or **Windows PowerShell 5.1**; for PowerShell 7 see the note below):
+```
+git clone --recurse-submodules https://github.com/hellraicer/RayCraft.git
+cd RayCraft
+git config core.longpaths true
+npm ci
+npm run generate:plugin-registry
+npm run tauri:bundle:windows -- --config build-config/local-unsigned.conf.json
+```
+Output: `src-tauri/target/x86_64-pc-windows-msvc/release/RayCraft.exe` and the installer in
+`…/release/bundle/nsis/`. `build-config/local-unsigned.conf.json` turns off the update signature (that needs
+the publisher's private key). The build downloads the NSIS tool and the InetC plug-in (checksum-pinned).
+
+Notes:
+- In PowerShell 7 first run `$env:PSModulePath = "$env:windir\system32\WindowsPowerShell\v1.0\Modules"`,
+  otherwise the Windows PowerShell scripts of the build miss `Get-FileHash`.
+- Low on memory: `set CARGO_BUILD_JOBS=4`.
+- Headless tools (optional): `cargo build --release --manifest-path rust/dragonfruit-cli/Cargo.toml`, likewise
+  `rust/dragonfruit-mesh-repair` (`--features manifold`) and `rust/dragonfruit-hive-infill`.
+
+User interface in a browser only: `npm ci`, then `npm run dev` and open <http://localhost:3005>.
+
+## Tests
+```
+npx tsc --noEmit
+npm test
+npm run test:dom
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md). The original project's rules remain in `AGENTS.md`, `docs/` and
+`CODE_OF_CONDUCT.md`; addresses in them (Discord, translation, donations, website) belong to the
+**original DragonFruit project**, not to RayCraft.
+
+## Licence
+GNU Affero General Public License v3 – [LICENSE](LICENSE). Origin, third-party code, modifications:
+[NOTICE.md](NOTICE.md). Third-party licences: [public/licenses/THIRD_PARTY_LICENSES.txt](public/licenses/THIRD_PARTY_LICENSES.txt),
+in the app under *Settings → About*. Copyright notices of the DragonFruit authors are kept unchanged.
+Printer and manufacturer names are used only to describe compatibility.

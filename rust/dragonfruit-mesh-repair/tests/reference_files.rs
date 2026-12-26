@@ -19,8 +19,8 @@ fn repair_path_auto(path: &std::path::Path) -> Result<RepairOutcome, dragonfruit
 }
 
 fn reference(name: &str) -> Option<PathBuf> {
-    let dir = std::env::var("MESH_REPAIR_REFERENCE_DIR")
-        .unwrap_or_else(|_| "C:/Users/Paul/Downloads".to_string());
+    // Local reference models (not in the repository); without the variable the tests skip.
+    let dir = std::env::var("MESH_REPAIR_REFERENCE_DIR").ok()?;
     let path = PathBuf::from(dir).join(name);
     path.exists().then_some(path)
 }

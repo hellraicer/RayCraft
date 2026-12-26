@@ -17,6 +17,10 @@ msgstr ""
 msgid ".env template"
 msgstr "Modelo de .env"
 
+#: src/components/settings/SettingsModal.tsx:1794
+msgid "(original project)"
+msgstr ""
+
 #. placeholder {0}: sortedIslands.length
 #: src/components/controls/IslandListCard.tsx:185
 msgid "{0, plural, one {# island} other {# islands}}"
@@ -603,11 +607,11 @@ msgstr "Desfoque 2D"
 msgid "3. Pick the zone whose bottom edge is as wide as its half height (no foot, no step) and enter its value as the bottom tolerance."
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1276
+#: src/components/settings/SettingsModal.tsx:1277
 msgid "3D Mouse"
 msgstr "Mouse 3D"
 
-#: src/components/settings/SettingsModal.tsx:1277
+#: src/components/settings/SettingsModal.tsx:1278
 msgid "3D mouse navigation controls"
 msgstr "Controles de navegação com mouse 3D"
 
@@ -664,7 +668,7 @@ msgstr ""
 msgid "A value is stored and the slice will be refused; set it to 0."
 msgstr "Há um valor salvo e o fatiamento será recusado; defina-o como 0."
 
-#: src/components/settings/SettingsModal.tsx:1324
+#: src/components/settings/SettingsModal.tsx:1325
 msgid "About"
 msgstr "Sobre"
 
@@ -1339,7 +1343,7 @@ msgstr "Grava automaticamente instantâneos no disco local em intervalos regular
 msgid "Automation"
 msgstr "Automação"
 
-#: src/components/settings/SettingsModal.tsx:1295
+#: src/components/settings/SettingsModal.tsx:1296
 msgid "Autosave and crash recovery behavior"
 msgstr "Comportamento de salvamento automático e recuperação de falhas"
 
@@ -1465,7 +1469,7 @@ msgstr "Backup sincronizado com o repositório do GitHub."
 msgid "BACKUP_COOKIE_SECRET helper"
 msgstr "Auxiliar do BACKUP_COOKIE_SECRET"
 
-#: src/components/settings/SettingsModal.tsx:1300
+#: src/components/settings/SettingsModal.tsx:1301
 msgid "Backups"
 msgstr "Backups"
 
@@ -1492,6 +1496,10 @@ msgstr "Suportes equilibrados para uso geral"
 #: src/supports/Settings/components/BaseFlareSettingsCard.tsx:19
 msgid "Base Flare"
 msgstr "Alargamento da base"
+
+#: src/components/settings/RayCraftLicenseSection.tsx:74
+msgid "Based on DragonFruit {DRAGONFRUIT_BASE_VERSION} by the Open Resin Alliance, modified by Hellraicer. RayCraft is not the original DragonFruit and is not supported by the Open Resin Alliance."
+msgstr ""
 
 #: src/components/settings/MultiPlateSettingsTab.tsx:95
 msgid "Beds per row"
@@ -1646,7 +1654,7 @@ msgstr "A mesa de impressão e o tanque de resina estão devidamente assentados 
 msgid "Build plate is clean and clear, and the printer cover is fully closed."
 msgstr "A mesa de impressão está limpa e livre, e a tampa da impressora está totalmente fechada."
 
-#: src/components/settings/SettingsModal.tsx:1253
+#: src/components/settings/SettingsModal.tsx:1254
 msgid "Build volume bounds, origin, and 3D view resolution"
 msgstr "Limites do volume de impressão, origem e resolução da visualização 3D"
 
@@ -1699,7 +1707,7 @@ msgstr "Ignorado"
 msgid "cached"
 msgstr "em cache"
 
-#: src/components/settings/SettingsModal.tsx:1234
+#: src/components/settings/SettingsModal.tsx:1235
 msgid "Camera"
 msgstr "Câmera"
 
@@ -1885,7 +1893,7 @@ msgstr "Alterar o perfil da impressora requer um novo fatiamento"
 msgid "Check Again"
 msgstr "Verificar novamente"
 
-#: src/components/settings/SettingsModal.tsx:1319
+#: src/components/settings/SettingsModal.tsx:1320
 msgid "Check for new versions and manage channels"
 msgstr "Verificar novas versões e gerenciar canais"
 
@@ -3333,6 +3341,10 @@ msgstr "Não adicionar espiga de registro — as partes são separadas sem forma
 msgid "Don't show again"
 msgstr ""
 
+#: src/components/settings/SponsorsCarousel.tsx:523
+msgid "Donations go to the Open Resin Alliance (DragonFruit), not to RayCraft."
+msgstr ""
+
 #: src/components/controls/AutoRotationPanel.tsx:74
 #: src/components/settings/profileFormAtoms.tsx:951
 #: src/features/hollowing/HollowingPanel.tsx:374
@@ -3395,6 +3407,10 @@ msgstr ""
 #~ msgid "DragonFruit for Linux ships as a Flatpak, so updates are installed outside the app."
 #~ msgstr "O DragonFruit para Linux é distribuído como Flatpak, portanto as atualizações são instaladas fora do aplicativo."
 
+#: src/components/settings/SettingsModal.tsx:1689
+msgid "DragonFruit team & credits (original project)"
+msgstr ""
+
 #: src/components/controls/TransformControls.tsx:354
 msgctxt "Drop button"
 msgid "Drop"
@@ -3429,7 +3445,7 @@ msgstr "Dinâmica"
 msgid "Each object was repaired on its own."
 msgstr "Cada objeto foi reparado individualmente."
 
-#: src/components/settings/SettingsModal.tsx:1289
+#: src/components/settings/SettingsModal.tsx:1290
 msgid "Early-access and experimental features"
 msgstr "Recursos experimentais e de acesso antecipado"
 
@@ -3699,7 +3715,7 @@ msgid "Experimental Features"
 msgstr "Recursos experimentais"
 
 #: src/components/settings/ExperimentsSettingsTab.tsx:167
-#: src/components/settings/SettingsModal.tsx:1288
+#: src/components/settings/SettingsModal.tsx:1289
 msgid "Experiments"
 msgstr "Experimentos"
 
@@ -4120,7 +4136,7 @@ msgid "Gap Width"
 msgstr "Largura do vão"
 
 #. Support kind tab. One of four tabs on a narrow row, so keep it to one short word.
-#: src/components/settings/SettingsModal.tsx:1228
+#: src/components/settings/SettingsModal.tsx:1229
 #: src/supports/Settings/components/SidebarPanelTabs.tsx:20
 msgid "General"
 msgstr "Geral"
@@ -4326,6 +4342,10 @@ msgstr "Ocultar {modelName}"
 msgid "Hide the cut preview"
 msgstr "Ocultar a visualização do corte"
 
+#: src/components/settings/RayCraftLicenseSection.tsx:90
+msgid "Hide third-party licences"
+msgstr ""
+
 #: src/supports/Settings/AnatomyPreview/SupportAnatomyPreviewSlot.tsx:27
 msgid "Hide Tuner"
 msgstr "Ocultar afinador"
@@ -4457,7 +4477,7 @@ msgstr "Horizontal"
 msgid "Horizontal angles are not good for holding up overhangs. They are only good for lateral stability."
 msgstr "Ângulos horizontais não são bons para sustentar saliências. Eles servem apenas para estabilidade lateral."
 
-#: src/components/settings/SettingsModal.tsx:1270
+#: src/components/settings/SettingsModal.tsx:1271
 msgid "Hotkeys"
 msgstr "Atalhos de teclado"
 
@@ -5058,7 +5078,7 @@ msgstr "Manter a predefinição"
 msgid "Keeping the largest pieces"
 msgstr "Mantendo as maiores partes"
 
-#: src/components/settings/SettingsModal.tsx:1271
+#: src/components/settings/SettingsModal.tsx:1272
 msgid "Keyboard bindings and presets"
 msgstr "Atalhos de teclado e predefinições"
 
@@ -5256,6 +5276,11 @@ msgstr "Aguardando o RayCraft concluir a animação de inicialização antes de 
 msgid "Liability accepted"
 msgstr ""
 
+#: src/components/settings/RayCraftLicenseSection.tsx:64
+#: src/components/settings/RayCraftLicenseSection.tsx:69
+msgid "Licence and source code"
+msgstr ""
+
 #: src/components/controls/IslandVoxelControls.tsx:93
 msgid "Lifecycle (Merge Status)"
 msgstr "Ciclo de Vida (Status de Mesclagem)"
@@ -5357,7 +5382,7 @@ msgstr "Distribuição de carga"
 msgid "Load Support Data (V2)"
 msgstr "Carregar Dados de Suporte (V2)"
 
-#: src/components/settings/SettingsModal.tsx:1283
+#: src/components/settings/SettingsModal.tsx:1284
 msgid "Load vendor profile plugins"
 msgstr "Carregar plug-ins de perfil do fabricante"
 
@@ -5441,6 +5466,10 @@ msgstr "Carregando miniatura…"
 msgid "loading…"
 msgstr "carregando…"
 
+#: src/components/settings/RayCraftLicenseSection.tsx:102
+msgid "Loading…"
+msgstr ""
+
 #: src/components/controls/TransformControls.tsx:154
 msgctxt "Gizmo space toggle"
 msgid "Local"
@@ -5459,7 +5488,7 @@ msgstr "Diretório local de backup atualizado."
 msgid "Local backup sync failed."
 msgstr "Falha na sincronização do backup local."
 
-#: src/components/settings/SettingsModal.tsx:1301
+#: src/components/settings/SettingsModal.tsx:1302
 msgid "Local on-disk backup snapshots"
 msgstr "Instantâneos de backup local em disco"
 
@@ -5506,11 +5535,11 @@ msgstr "Travado"
 msgid "Locked materials cannot be changed. Unlock or make a custom copy before applying settings."
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1313
+#: src/components/settings/SettingsModal.tsx:1314
 msgid "Log file location and verbosity"
 msgstr "Localização do arquivo de log e nível de detalhamento"
 
-#: src/components/settings/SettingsModal.tsx:1312
+#: src/components/settings/SettingsModal.tsx:1313
 msgid "Logging"
 msgstr "Registro de Logs"
 
@@ -5742,7 +5771,7 @@ msgstr "Mesclando Suportes…"
 #. File type badge on the recent files list. Noun — labels a mesh file (.stl, .obj, .3mf).
 #. View mode: mesh edges drawn over a solid surface, so back edges stay hidden.
 #: src/components/layout/EmptySceneState.tsx:703
-#: src/components/settings/SettingsModal.tsx:1240
+#: src/components/settings/SettingsModal.tsx:1241
 #: src/features/shaders/mesh/types.ts:45
 msgid "Mesh"
 msgstr "Malha"
@@ -6024,7 +6053,7 @@ msgid "Multi-Material scene on a single-material printer"
 msgstr ""
 
 #: src/components/controls/ArrangePanel.tsx:194
-#: src/components/settings/SettingsModal.tsx:1258
+#: src/components/settings/SettingsModal.tsx:1259
 msgid "Multi-Plate"
 msgstr "Multiplaca"
 
@@ -6209,6 +6238,10 @@ msgstr "Nenhum reforço a remover neste modelo."
 msgid "No connected printer is available for upload."
 msgstr "Nenhuma impressora conectada disponível para envio."
 
+#: src/components/settings/SponsorsCarousel.tsx:520
+msgid "No DragonFruit sponsors loaded."
+msgstr ""
+
 #: src/features/slicing/components/SlicingPanel.tsx:1507
 #: src/features/slicing/components/SlicingPanel.tsx:1509
 msgid "No Edge Blur"
@@ -6374,8 +6407,8 @@ msgid "No source file to restore this model from."
 msgstr "Nenhum arquivo de origem para restaurar este modelo."
 
 #: src/components/settings/SponsorsCarousel.tsx:520
-msgid "No sponsors yet — be the first!"
-msgstr "Nenhum apoiador ainda — seja o primeiro!"
+#~ msgid "No sponsors yet — be the first!"
+#~ msgstr "Nenhum apoiador ainda — seja o primeiro!"
 
 #: src/components/layout/EmptySceneState.tsx:104
 msgid "No supports needed for an empty scene."
@@ -6823,6 +6856,10 @@ msgstr "Origem"
 msgid "Origin Colors"
 msgstr "Cores da origem"
 
+#: src/components/settings/RayCraftLicenseSection.tsx:76
+msgid "Original project"
+msgstr ""
+
 #: src/components/settings/FleetManagement.tsx:153
 msgid "Other Printers"
 msgstr "Outras impressoras"
@@ -7103,7 +7140,7 @@ msgstr "Placa {index}"
 msgid "Plate 1"
 msgstr "Placa 1"
 
-#: src/components/settings/SettingsModal.tsx:1259
+#: src/components/settings/SettingsModal.tsx:1260
 msgid "Plate behaviour across several beds"
 msgstr "Comportamento das placas em várias mesas"
 
@@ -7200,11 +7237,11 @@ msgid "Plugin repository URL"
 msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:812
-#: src/components/settings/SettingsModal.tsx:1282
+#: src/components/settings/SettingsModal.tsx:1283
 msgid "Plugins"
 msgstr "Plugins"
 
-#: src/components/settings/SettingsModal.tsx:1247
+#: src/components/settings/SettingsModal.tsx:1248
 msgid "PNG compression and engine metadata"
 msgstr "Compressão PNG e metadatos do motor"
 
@@ -7544,7 +7581,7 @@ msgstr "Progresso"
 msgid "Projected area each support carries — smaller = more, tighter supports (grid spacing ≈ √value)"
 msgstr "Área projetada que cada suporte sustenta — menor = mais suportes e mais próximos (espaçamento da grade ≈ √valor)"
 
-#: src/components/settings/SettingsModal.tsx:1235
+#: src/components/settings/SettingsModal.tsx:1236
 msgid "Projection and navigation behavior"
 msgstr "Comportamento de projeção e navegação"
 
@@ -7634,9 +7671,13 @@ msgstr "O RayCraft gerencia a configuração automaticamente e usa apenas seu pr
 msgid "RayCraft is a free, open-source slicer for resin 3D printing. Load a model, orient it, add supports, and slice it for your printer."
 msgstr "O RayCraft é um fatiador gratuito e de código aberto para impressão 3D em resina. Carregue um modelo, oriente-o, adicione suportes e fatie-o para sua impressora."
 
-#: src/components/settings/SettingsModal.tsx:1643
+#: src/components/settings/SettingsModal.tsx:1644
 msgid "RayCraft is based on DragonFruit (AGPL-3.0)"
 msgstr "RayCraft é baseado no DragonFruit (AGPL-3.0)"
+
+#: src/components/settings/RayCraftLicenseSection.tsx:72
+msgid "RayCraft is free software under the GNU Affero General Public License v3 (AGPL-3.0)."
+msgstr ""
 
 #: src/components/modals/GpuPerformanceWarningModal.tsx:74
 msgid "RayCraft may run slowly"
@@ -8506,6 +8547,10 @@ msgstr "Executando"
 msgid "Running…"
 msgstr "Executando…"
 
+#: src/components/settings/RayCraftLicenseSection.tsx:93
+msgid "Rust crates, npm packages, plug-ins; also in the \"licenses\" folder of the installation."
+msgstr ""
+
 #: src/components/organisms/modals/PrintingModals.tsx:517
 msgid "Safety Check"
 msgstr "Verificação de segurança"
@@ -8715,7 +8760,7 @@ msgid "Scene"
 msgstr "Cena"
 
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:180
-#: src/components/settings/SettingsModal.tsx:1294
+#: src/components/settings/SettingsModal.tsx:1295
 msgid "Scene Autosave"
 msgstr "Salvamento automático de cena"
 
@@ -9025,7 +9070,7 @@ msgstr "Enviar arquivo de impressão gerado para a impressora conectada"
 msgid "Send generated print file to selected printer"
 msgstr "Enviar arquivo de impressão gerado para a impressora selecionada"
 
-#: src/components/settings/SettingsModal.tsx:1307
+#: src/components/settings/SettingsModal.tsx:1308
 msgid "Send sliced files to UVTools for analysis"
 msgstr "Enviar arquivos fatiados para o UVTools para análise"
 
@@ -9122,7 +9167,7 @@ msgstr "Shader e pré-visualização"
 msgid "Shader Type"
 msgstr "Tipo de shader"
 
-#: src/components/settings/SettingsModal.tsx:1241
+#: src/components/settings/SettingsModal.tsx:1242
 msgid "Shader, rendering options, and selection behavior"
 msgstr "Shader, opções de renderização e comportamento de seleção"
 
@@ -9267,6 +9312,10 @@ msgstr "Mostrar dicas de suporte"
 #: src/features/organicCut/OrganicCutPanel.tsx:420
 msgid "Show the cut preview"
 msgstr "Mostrar a pré-visualização de corte"
+
+#: src/components/settings/RayCraftLicenseSection.tsx:90
+msgid "Show third-party licences"
+msgstr ""
 
 #: src/supports/Settings/AnatomyPreview/SupportAnatomyPreviewSlot.tsx:27
 msgid "Show Tuner"
@@ -9416,7 +9465,7 @@ msgid "Slicer encoder"
 msgstr ""
 
 #: src/components/scene/scanProgressMessages.ts:20
-#: src/components/settings/SettingsModal.tsx:1246
+#: src/components/settings/SettingsModal.tsx:1247
 #: src/features/slicing/components/SlicingPanel.tsx:2412
 #: src/features/slicing/components/SlicingPanel.tsx:2431
 msgid "Slicing"
@@ -9547,6 +9596,10 @@ msgstr ""
 msgid "Source"
 msgstr "Origem"
 
+#: src/components/settings/RayCraftLicenseSection.tsx:82
+msgid "Source code of this version"
+msgstr ""
+
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:246
 msgid "Sparse supports — the detail sizing band"
 msgstr "Suportes esparsos — a faixa de dimensionamento de detalhes"
@@ -9600,17 +9653,26 @@ msgid "Splitting Supports…"
 msgstr "Separando suportes…"
 
 #: src/components/settings/SponsorsCarousel.tsx:539
-msgid "Sponsor"
-msgstr "Patrocinar"
+#~ msgid "Sponsor"
+#~ msgstr "Patrocinar"
+
+#: src/components/settings/SponsorsCarousel.tsx:539
+msgid "Sponsor DragonFruit"
+msgstr ""
 
 #: src/components/settings/SponsorsCarousel.tsx:503
-msgid "Sponsor Us"
-msgstr "Apoie-nos"
+#~ msgid "Sponsor Us"
+#~ msgstr "Apoie-nos"
 
 #: src/components/settings/SponsorsCarousel.tsx:487
 #: src/components/settings/SponsorsCarousel.tsx:492
-msgid "Sponsors"
-msgstr "Patrocinadores"
+#~ msgid "Sponsors"
+#~ msgstr "Patrocinadores"
+
+#: src/components/settings/SponsorsCarousel.tsx:487
+#: src/components/settings/SponsorsCarousel.tsx:492
+msgid "Sponsors of the original DragonFruit"
+msgstr ""
 
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:73
 msgid "Stability"
@@ -9777,6 +9839,10 @@ msgstr "Buffer de suporte"
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:151
 msgid "Support Density"
 msgstr "Densidade de suportes"
+
+#: src/components/settings/SponsorsCarousel.tsx:503
+msgid "Support DragonFruit (original)"
+msgstr ""
 
 #: src/components/modals/ModelSupportsModal.tsx:199
 msgid "Support IDs by type"
@@ -10104,6 +10170,10 @@ msgstr "Os furos não foram alterados: não foi possível esvaziar o modelo de n
 msgid "The inputs and factors the last run sized the supports with"
 msgstr "Os dados de entrada e fatores com os quais a última execução dimensionou os suportes"
 
+#: src/components/settings/RayCraftLicenseSection.tsx:102
+msgid "The licence file could not be loaded."
+msgstr ""
+
 #: src/app/page.tsx:11548
 msgid "The models on this plate are deleted with it."
 msgstr "Os modelos nesta mesa são excluídos com ela."
@@ -10324,7 +10394,7 @@ msgstr ""
 msgid "The webcam image could not be loaded."
 msgstr "Não foi possível carregar a imagem da webcam."
 
-#: src/components/settings/SettingsModal.tsx:1265
+#: src/components/settings/SettingsModal.tsx:1266
 msgid "Theme and custom UI token customization"
 msgstr "Tema e personalização dos tokens de interface"
 
@@ -10660,7 +10730,7 @@ msgstr ""
 #~ msgid "Try again"
 #~ msgstr "Tentar novamente"
 
-#: src/components/settings/SettingsModal.tsx:1264
+#: src/components/settings/SettingsModal.tsx:1265
 msgid "UI & Theme"
 msgstr "Interface e tema"
 
@@ -10862,7 +10932,7 @@ msgstr "Atualização instalada. O RayCraft será reiniciado."
 msgid "Update the display name for this LUT curve profile."
 msgstr "Atualize o nome de exibição para este perfil de curva LUT."
 
-#: src/components/settings/SettingsModal.tsx:1318
+#: src/components/settings/SettingsModal.tsx:1319
 msgid "Updates"
 msgstr "Atualizações"
 
@@ -11000,7 +11070,7 @@ msgstr "Usando configurações de material"
 msgid "Using SAT-based 2.5D nesting to pack duplicates onto the plate."
 msgstr "Usando empacotamento 2.5D baseado em SAT para organizar duplicatas na mesa."
 
-#: src/components/settings/SettingsModal.tsx:1306
+#: src/components/settings/SettingsModal.tsx:1307
 msgid "UVTools"
 msgstr "UVTools"
 
@@ -11046,7 +11116,7 @@ msgstr "Versão {version} • atualização pronta"
 msgid "Version {version} is ready to install"
 msgstr "A versão {version} está pronta para instalar"
 
-#: src/components/settings/SettingsModal.tsx:1325
+#: src/components/settings/SettingsModal.tsx:1326
 msgid "Version info and project details"
 msgstr "Informações de versão e detalhes do projeto"
 
@@ -11326,11 +11396,11 @@ msgstr "Aramado"
 msgid "With great resin comes great responsibility."
 msgstr "Com grandes resinas vêm grandes responsabilidades."
 
-#: src/components/settings/SettingsModal.tsx:1252
+#: src/components/settings/SettingsModal.tsx:1253
 msgid "Workspace"
 msgstr "Espaço de trabalho"
 
-#: src/components/settings/SettingsModal.tsx:1229
+#: src/components/settings/SettingsModal.tsx:1230
 msgid "Workspace behavior and panel layout"
 msgstr "Comportamento do espaço de trabalho e layout dos painéis"
 
@@ -11447,8 +11517,8 @@ msgid "Your models called. They want to be sliced."
 msgstr "Seus modelos chamaram. Eles querem ser fatiados."
 
 #: src/components/settings/SponsorsCarousel.tsx:523
-msgid "Your name spins here when you back us."
-msgstr "Seu nome gira aqui quando você nos apoia."
+#~ msgid "Your name spins here when you back us."
+#~ msgstr "Seu nome gira aqui quando você nos apoia."
 
 #: src/components/layout/FirstRunOnboarding.tsx:318
 msgid "Your printer is ready. Drag a model in to start preparing your first print."

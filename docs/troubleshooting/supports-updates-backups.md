@@ -1,5 +1,7 @@
 # Troubleshooting: Supports, updates and backups
 
+> **RayCraft:** This page is from the original **DragonFruit** documentation (Open Resin Alliance) and describes DragonFruit. Links to downloads, Discord, support or donations belong to the original project, not to RayCraft. RayCraft: <https://github.com/hellraicer/RayCraft> · Diese Seite stammt aus der Doku des Originals DragonFruit; Download-, Support- und Spendenadressen gehören zum Original, nicht zu RayCraft.
+
 Messages you may see while placing supports by hand, running auto supports and auto bracing, scanning for islands, updating DragonFruit, and using local backups. Where a fix says to report the problem, [Reporting a problem](common-issues.md#reporting-a-problem) lists what to include and where to find the log file. Find the message you're seeing; the fix comes first, and **More detail** has the rest.
 
 ## Placing supports by hand

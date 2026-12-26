@@ -5,7 +5,6 @@
     "src/locales/*.js",
     "docs/javascripts/*.js",
     "docs/stylesheets/*.css",
-    ".github/guts/{corrections,evaluate}.mjs",
     "scripts/dragonfruit-ts-cli.ts",
     "scripts/bench/visualize-stats.mjs",
     "scripts/island-debug-export.ts",

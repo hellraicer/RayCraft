@@ -1,71 +1,27 @@
-# Contributing to DragonFruit
+# Mitmachen bei RayCraft / Contributing to RayCraft
 
-Thanks for your interest in contributing. This guide explains how to get a change accepted with as little back-and-forth as possible.
+## Deutsch
+- RayCraft ist eine Beta auf Basis von DragonFruit. Fehler und Vorschläge bitte als
+  [Issue](https://github.com/hellraicer/RayCraft/issues) – mit Version (Einstellungen → Info → Version anklicken
+  kopiert sie), Drucker, Ausgabeformat und, wenn möglich, einer kleinen Beispieldatei.
+- Pull Requests: vorher kurz im Issue absprechen. Kleine, getrennte Änderungen; `npx tsc --noEmit`, `npm test`
+  und bei Rust-Änderungen `cargo test` des betroffenen Crates müssen grün sein.
+- Keine persönlichen Daten (Benutzerpfade, Drucker-IP, Seriennummern, Tokens) in Code, Tests oder Logs.
+- Mit einem Beitrag stimmst du zu, dass er unter der AGPL-3.0 (siehe `LICENSE`) veröffentlicht wird.
+  Fremden Code nur mit verträglicher Lizenz und Herkunftsangabe in `NOTICE.md`.
+- Fehler, die auch im Original DragonFruit auftreten, gern zusätzlich dort melden:
+  <https://github.com/Open-Resin-Alliance/DragonFruit>.
 
-## Talk to us first
+## English
+- RayCraft is a beta based on DragonFruit. Please report bugs and ideas as an
+  [issue](https://github.com/hellraicer/RayCraft/issues) – with the version (Settings → About, click the
+  version to copy it), printer, output format and, if possible, a small sample file.
+- Pull requests: discuss in an issue first. Small, separate changes; `npx tsc --noEmit`, `npm test` and, for
+  Rust changes, `cargo test` of the affected crate must pass.
+- No personal data (user paths, printer IPs, serial numbers, tokens) in code, tests or logs.
+- By contributing you agree that your contribution is published under the AGPL-3.0 (see `LICENSE`).
+  Third-party code only with a compatible licence and its origin recorded in `NOTICE.md`.
+- Bugs that also occur in the original DragonFruit are welcome there as well:
+  <https://github.com/Open-Resin-Alliance/DragonFruit>.
 
-Please discuss your change with us on Discord before you start working on it, for any part of the project. A PR that arrives without warning is much harder to review: we may already be working on the same thing, have a different approach in mind, or not want the change at all. A short conversation up front saves you time as well as ours.
-
-Small fixes such as typos, broken links or obvious one-line bugs can go straight to a PR.
-
-## Before you open a PR
-
-- Target the `dev` branch.
-- Keep PRs focused: one feature or fix per PR.
-- Run the checks locally and make sure they pass:
-  - `cargo test --lib` (engine)
-  - `npm test`
-  - `npm run lint`
-- If you added or changed user-facing strings, run `npm run i18n:extract` and say so in the PR description, so reviewers know the `.po` churn is expected.
-- Update the docs if behavior or settings change.
-
-## PR descriptions
-
-Say what the change does, why it's needed, and how you tested it. Include as much detail as reviewers need to understand the change.
-
-## Using AI tools
-
-AI tools are welcome for writing code and for finding your way around the codebase. The maintainers use them too. But:
-
-- **You own what you submit.** Before you open a PR, you should understand the change, have checked it against how the surrounding code works, and be able to discuss it yourself.
-- **First-time contributors: disclose AI use** in your PR description, and keep `Co-Authored-By` trailers and similar attribution in your commits.
-- **Write your own review replies.** AI may help you understand the codebase, but it may not stand in for you when explaining your change to maintainers. Keep replies short and answer the question that was asked. Don't paste AI-generated responses into review threads.
-- **Verify AI-produced analysis.** If an AI wrote or produced any analysis you present (benchmarks, scripts and their output, research summaries, data comparisons), check it yourself before you present it as evidence. First-time contributors must also say that it was AI-produced.
-
-This applies to every AI assistant, including Claude, Copilot, ChatGPT, Codex and Cursor.
-
-## Working with the existing code
-
-Changes should fit the project's existing architecture and data formats. Look for an existing pathway before you write a new one. If you think the existing design doesn't fit your change, raise it in the Discord discussion before you write it.
-
-### Performance
-
-Changes to performance-sensitive code, such as the slicing engine, should include benchmarks:
-
-- before and after numbers, measured on the same machine with the same input
-- the machine you measured on
-- medians over repeated runs, not single runs
-
-Any added cost needs a clear justification. Maintainers may re-check your numbers on their own machines.
-
-### Real-world claims
-
-If a change is justified by how prints come out, calculated or simulated results are not enough. Back it with real prints, and include:
-
-- **A tuned print profile.** Manufacturer settings are a starting point, not a tuned profile.
-- **Full test details.** Everything needed to reproduce the test: printer, material, slicer and version or commit, settings, and any post-processing.
-- **Measurements you've checked yourself**, with photos where they help. Script measurements must be checked by hand for inconsistencies.
-- **A control.** The same test without the change, under the same conditions.
-
-Evidence that can't isolate the effect from other causes will not be accepted as justification, however detailed it is.
-
-## Review
-
-The maintainer responsible for the area reviews the PR. They may ask for changes, more evidence, or a different approach. PRs that don't follow this guide may be closed without further review.
-
-## Getting help
-
-- Discord: discussing changes before you start, questions, and general discussion
-- GitHub issues: bug reports, and tracking work that's been agreed on
-
-Thanks for contributing.
+The development notes of the original project (`AGENTS.md`, `docs/dev/`) still describe the code base.

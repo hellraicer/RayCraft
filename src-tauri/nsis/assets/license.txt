@@ -1,3 +1,20 @@
+RayCraft - licence / Lizenz
+============================
+RayCraft is a modified version of DragonFruit 0.3.3 (Open Resin Alliance,
+https://github.com/Open-Resin-Alliance/DragonFruit). It is not the original
+DragonFruit. RayCraft ist eine geaenderte Fassung von DragonFruit, nicht das
+Original. Modified by Hellraicer, December 2026.
+
+RayCraft is free software under the GNU Affero General Public License v3
+(text below). Source code: https://github.com/hellraicer/RayCraft
+Third-party licences (Rust crates, npm packages, plug-ins) are installed in
+the "licenses" folder of the program and shown in Settings > About.
+Drittanbieter-Lizenzen: Ordner "licenses" im Programmordner und
+Einstellungen > Info.
+
+BETA: not yet tested in real prints. / Noch nicht im echten Druck erprobt.
+
+----------------------------------------------------------------------------
 										GNU AFFERO GENERAL PUBLIC LICENSE
 											 Version 3, 19 November 2007
 

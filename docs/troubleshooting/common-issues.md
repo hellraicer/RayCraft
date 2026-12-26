@@ -1,5 +1,7 @@
 # Troubleshooting
 
+> **RayCraft:** This page is from the original **DragonFruit** documentation (Open Resin Alliance) and describes DragonFruit. Links to downloads, Discord, support or donations belong to the original project, not to RayCraft. RayCraft: <https://github.com/hellraicer/RayCraft> · Diese Seite stammt aus der Doku des Originals DragonFruit; Download-, Support- und Spendenadressen gehören zum Original, nicht zu RayCraft.
+
 If DragonFruit shows you an error or warning, find the page for what you were doing and search it for the words on your screen. Each entry starts with the fix; **More detail** says when the message appears and why.
 
 | If you were… | See |

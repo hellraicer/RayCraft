@@ -1,5 +1,7 @@
 # Installation
 
+> **RayCraft:** This page is from the original **DragonFruit** documentation (Open Resin Alliance) and describes DragonFruit. Links to downloads, Discord, support or donations belong to the original project, not to RayCraft. RayCraft: <https://github.com/hellraicer/RayCraft> · Diese Seite stammt aus der Doku des Originals DragonFruit; Download-, Support- und Spendenadressen gehören zum Original, nicht zu RayCraft.
+
 For most users, the easiest way to get started is installing a prebuilt release.
 
 **Need help getting set up? [Join our Discord](https://discord.com/invite/beFeTaPH6v).**

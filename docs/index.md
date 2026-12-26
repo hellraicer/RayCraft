@@ -1,5 +1,7 @@
 # Documentation
 
+> **RayCraft:** This page is from the original **DragonFruit** documentation (Open Resin Alliance) and describes DragonFruit. Links to downloads, Discord, support or donations belong to the original project, not to RayCraft. RayCraft: <https://github.com/hellraicer/RayCraft> · Diese Seite stammt aus der Doku des Originals DragonFruit; Download-, Support- und Spendenadressen gehören zum Original, nicht zu RayCraft.
+
 DragonFruit is an open-source resin slicer and support-authoring environment. These pages
 cover what it does, how each workflow is meant to be used, and how it is built.
 

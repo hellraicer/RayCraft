@@ -5761,8 +5761,12 @@ mod cones_shell_analysis {
     /// how big the region is, and what the geometry at them looks like.
     #[test]
     fn frustrated_region() {
-        let path =
-            "C:/Users/Paul/Downloads/V3_Cones_of_Calibration/V3 Cones of Calibration 3.32.stl";
+        // Local reference model (not in the repository), read from MESH_REPAIR_REFERENCE_DIR.
+        let Ok(dir) = std::env::var("MESH_REPAIR_REFERENCE_DIR") else {
+            return;
+        };
+        let path_string = format!("{dir}/V3_Cones_of_Calibration/V3 Cones of Calibration 3.32.stl");
+        let path = path_string.as_str();
         if !std::path::Path::new(path).exists() {
             return;
         }
@@ -6059,7 +6063,12 @@ mod orient_probe {
 
     #[test]
     fn probe() {
-        let path = "C:/Users/Paul/Downloads/corbu-chibi-corrboo45.stl";
+        // Local reference model (not in the repository), read from MESH_REPAIR_REFERENCE_DIR.
+        let Ok(dir) = std::env::var("MESH_REPAIR_REFERENCE_DIR") else {
+            return;
+        };
+        let path_string = format!("{dir}/corbu-chibi-corrboo45.stl");
+        let path = path_string.as_str();
         if !std::path::Path::new(path).exists() {
             return;
         }

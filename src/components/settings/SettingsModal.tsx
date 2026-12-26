@@ -7,6 +7,7 @@ import { GeneralSettingsTab } from '@/components/settings/GeneralSettingsTab';
 import { useLocale } from '@/components/I18nClientProvider';
 import contributors from '@/components/settings/contributors.json';
 import { SponsorsCarousel } from '@/components/settings/SponsorsCarousel';
+import { RayCraftLicenseSection } from '@/components/settings/RayCraftLicenseSection';
 import { CameraSettingsTab } from '@/components/settings/CameraSettingsTab';
 import {
   DEFAULT_CAMERA_ORBIT_PIVOT_SETTINGS,
@@ -1681,9 +1682,11 @@ export function SettingsModal({
                         </div>
                       </div>
 
+                      <RayCraftLicenseSection version={DRAGONFRUIT_VERSION} commit={DRAGONFRUIT_GIT_COMMIT} />
+
                       <div className="rounded-md border p-3" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
                         <h5 className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                          Team & Credits
+                          {_(msg`DragonFruit team & credits (original project)`)}
                         </h5>
 
                         <div className="mt-2.5 space-y-2">
@@ -1788,6 +1791,7 @@ export function SettingsModal({
                             Open-Resin-Alliance/DragonFruit
                             <ExternalLink className="h-3 w-3" />
                           </button>
+                          <span style={{ color: 'var(--text-muted)' }}>{_(msg`(original project)`)}</span>
                         </div>
 
                         <div className="flex items-center justify-center gap-2 text-[12px]" style={{ color: 'var(--text-strong)' }}>

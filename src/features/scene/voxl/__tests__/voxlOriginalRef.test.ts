@@ -51,8 +51,8 @@ describe('VOXL originalRef Sidecar Resolution & Serialization', () => {
     };
 
     // Windows project path
-    const resolvedWin = resolveOriginalRefSidecar(ref, 'C:/Users/aaron/Projects/my_scene.voxl');
-    assert.equal(resolvedWin, 'C:/Users/aaron/Projects/models/my_part_orig.stl');
+    const resolvedWin = resolveOriginalRefSidecar(ref, 'C:/Users/example/Projects/my_scene.voxl');
+    assert.equal(resolvedWin, 'C:/Users/example/Projects/models/my_part_orig.stl');
 
     // POSIX project path
     const resolvedPosix = resolveOriginalRefSidecar(ref, '/home/user/projects/my_scene.voxl');

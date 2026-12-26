@@ -59,8 +59,10 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement at
-paul@openresin.org.
+reported to the RayCraft maintainer through an issue at
+https://github.com/hellraicer/RayCraft/issues or, confidentially, through GitHub's
+"Report abuse" function. (The address paul@openresin.org belongs to the original
+DragonFruit project, not to RayCraft.)
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the
