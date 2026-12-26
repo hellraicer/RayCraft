@@ -20,6 +20,11 @@ import {
     DEFAULT_WEBCAM_ROTATION_DEG,
 } from '@/features/profiles/outputFormatUtils';
 import { hasWindow } from '@/utils/dom';
+import {
+    pickBottomToleranceMm,
+    type BottomToleranceTaper,
+    type FootCompensationBy,
+} from '@/features/profiles/dimensionalCompensation';
 
 export type PrinterOutputFormat = string;
 export type PrinterNetworkSupport = string;
@@ -367,11 +372,28 @@ export type MaterialProfile = {
     bottlePrice: number;
     bottleCapacityMl: number;
     resinFamily: 'standard' | 'abs-like' | 'tough' | 'flexible' | 'engineering' | 'other';
+    /** Shrinkage compensation in percent per axis; the scale factor is `1 + pct / 100`. */
     scaleCompensationPct: {
         x: number;
         y: number;
         z: number;
     };
+    /**
+     * Bottom tolerance in mm for the bottom and transition layers; negative
+     * shrinks the outline. Missing on profiles saved before the field (= 0).
+     */
+    bottomToleranceMm?: number;
+    /**
+     * Course of the bottom tolerance over its layers; missing = `flat`
+     * (the full value on every bottom and transition layer).
+     */
+    bottomToleranceTaper?: BottomToleranceTaper;
+    /**
+     * Who corrects the elephant's foot: the slicer (bottom tolerance, the
+     * default when missing), the printer firmware, or nobody. Only `slicer`
+     * applies `bottomToleranceMm`, so firmware and slicer never both shrink.
+     */
+    footCompensationBy?: FootCompensationBy;
     layerHeightMm: number;
     normalExposureSec: number;
     bottomExposureSec: number;
@@ -1381,6 +1403,7 @@ function sanitizeState(input: Partial<ProfileStoreState> | null | undefined): Pr
                             y: Number((profile as any).scaleCompensationPct?.y) || 0,
                             z: Number((profile as any).scaleCompensationPct?.z) || 0,
                         },
+                        ...pickBottomToleranceMm(profile),
                         layerHeightMm: Number((profile as any).layerHeightMm) || 0.05,
                         normalExposureSec: Number((profile as any).normalExposureSec) || 2.5,
                         bottomExposureSec: Number((profile as any).bottomExposureSec) || 28,
@@ -2037,6 +2060,7 @@ export function addMaterialProfile(
             y: partial?.scaleCompensationPct?.y ?? 0,
             z: partial?.scaleCompensationPct?.z ?? 0,
         },
+        ...pickBottomToleranceMm(partial),
         layerHeightMm: partial?.layerHeightMm ?? 0.05,
         normalExposureSec: partial?.normalExposureSec ?? 2.5,
         bottomExposureSec: partial?.bottomExposureSec ?? 28,
@@ -2696,6 +2720,7 @@ export function importPrinterBundle(payload: unknown): string {
                 y: Number(material.scaleCompensationPct?.y ?? 0),
                 z: Number(material.scaleCompensationPct?.z ?? 0),
             },
+            ...pickBottomToleranceMm(material),
             layerHeightMm: Number.isFinite(Number(material.layerHeightMm)) ? Number(material.layerHeightMm) : 0.05,
             normalExposureSec: Number.isFinite(Number(material.normalExposureSec)) ? Number(material.normalExposureSec) : 2.5,
             bottomExposureSec: Number.isFinite(Number(material.bottomExposureSec)) ? Number(material.bottomExposureSec) : 28,
@@ -3079,6 +3104,7 @@ export function importSceneMaterials(printerProfileId: string, materials: unknow
                 y: Number(source.scaleCompensationPct?.y ?? 0),
                 z: Number(source.scaleCompensationPct?.z ?? 0),
             },
+            ...pickBottomToleranceMm(source),
             layerHeightMm: Number.isFinite(Number(source.layerHeightMm)) ? Number(source.layerHeightMm) : 0.05,
             normalExposureSec: Number.isFinite(Number(source.normalExposureSec)) ? Number(source.normalExposureSec) : 2.5,
             bottomExposureSec: Number.isFinite(Number(source.bottomExposureSec)) ? Number(source.bottomExposureSec) : 28,

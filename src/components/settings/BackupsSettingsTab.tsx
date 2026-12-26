@@ -915,7 +915,7 @@ export function BackupsSettingsTab() {
   const copyOAuthEnvTemplate = React.useCallback(async () => {
     const secret = oauthCookieSecretDraft.trim() || '<generate_a_64_char_secret>';
     const text = [
-      '# DragonFruit GitHub Backup OAuth',
+      '# RayCraft GitHub Backup OAuth',
       'GITHUB_OAUTH_CLIENT_ID=<your_github_oauth_client_id>',
       'GITHUB_OAUTH_CLIENT_SECRET=<your_github_oauth_client_secret>',
       `GITHUB_OAUTH_REDIRECT_URI=${oauthCallbackUrl}`,
@@ -985,7 +985,7 @@ export function BackupsSettingsTab() {
                     style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-0)', color: 'var(--text-strong)' }}
                   >
                     <p>
-                      <Trans>Backups are stored in your own private GitHub repository. DragonFruit does not run a central backup server and does not keep a copy of your backup data outside your repository.</Trans>
+                      <Trans>Backups are stored in your own private GitHub repository. RayCraft does not run a central backup server and does not keep a copy of your backup data outside your repository.</Trans>
                     </p>
                     <p className="mt-2" style={{ color: 'var(--text-muted)' }}>
                       <Trans>You can disconnect GitHub at any time. OAuth access is used only for repository checks and syncing backup files.</Trans>
@@ -994,7 +994,7 @@ export function BackupsSettingsTab() {
                 </div>
               </div>
               <p className="mt-0.5 text-xs leading-snug" style={{ color: 'var(--text-muted)' }}>
-                <Trans>DragonFruit stores backups in your own private GitHub repository. We intentionally avoid ORA-hosted cloud storage and we do not operate a DragonFruit backup server.</Trans>
+                <Trans>RayCraft stores backups in your own private GitHub repository. We intentionally avoid ORA-hosted cloud storage and we do not operate a RayCraft backup server.</Trans>
               </p>
             </div>
           </div>
@@ -1004,7 +1004,7 @@ export function BackupsSettingsTab() {
             <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}><Trans>Onboarding</Trans></div>
             <h4 className="mt-0.5 text-sm font-semibold" style={{ color: 'var(--text-strong)' }}><Trans>Set up private backups</Trans></h4>
             <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
-              <Trans>DragonFruit handles setup automatically and uses only your own private GitHub repository.</Trans>
+              <Trans>RayCraft handles setup automatically and uses only your own private GitHub repository.</Trans>
             </p>
 
             <div className="mt-3 rounded-md border p-3 text-center" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-0)' }}>
@@ -1015,7 +1015,7 @@ export function BackupsSettingsTab() {
                   </h5>
                   <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
                     {backupsConfigured
-                      ? <Trans>Authorize DragonFruit so backups can be saved into your private repository.</Trans>
+                      ? <Trans>Authorize RayCraft so backups can be saved into your private repository.</Trans>
                       : <Trans>This self-compiled build needs your own GitHub OAuth app in .env before sign-in can work.</Trans>}
                   </p>
                   <div className="mt-2.5 flex items-center justify-center gap-2">
@@ -1165,7 +1165,7 @@ export function BackupsSettingsTab() {
             <h4 className="text-sm font-semibold" style={{ color: 'var(--text-strong)' }}><Trans>Backup Management</Trans></h4>
           </div>
           <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
-            <Trans>If GitHub has a newer backup, DragonFruit pauses sync and asks whether to restore remote or force-push local.</Trans>
+            <Trans>If GitHub has a newer backup, RayCraft pauses sync and asks whether to restore remote or force-push local.</Trans>
           </p>
 
           <div className="mt-2 rounded-md border p-2.5" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-0)' }}>
@@ -1657,7 +1657,7 @@ export function BackupsSettingsTab() {
                 <li><Trans>Set <span style={{ color: 'var(--text-strong)' }}>Homepage URL</span> to <span style={{ color: 'var(--text-strong)' }}>{oauthHomepageUrl}</span>.</Trans></li>
                 <li><Trans>Set <span style={{ color: 'var(--text-strong)' }}>Authorization callback URL</span> to <span style={{ color: 'var(--text-strong)' }}>{oauthCallbackUrl}</span>.</Trans></li>
                 <li><Trans>Copy the Client ID and Client Secret into your local <span style={{ color: 'var(--text-strong)' }}>.env</span>.</Trans></li>
-                <li><Trans>Restart DragonFruit, then click <span style={{ color: 'var(--text-strong)' }}>I configured it</span>.</Trans></li>
+                <li><Trans>Restart RayCraft, then click <span style={{ color: 'var(--text-strong)' }}>I configured it</span>.</Trans></li>
               </ol>
 
               <div className="rounded-md border p-2.5" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>

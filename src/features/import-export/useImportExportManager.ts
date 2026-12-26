@@ -1,4 +1,5 @@
 import React from 'react';
+import { createFootCalibrationFile, FOOT_CALIBRATION_EVENT } from '@/features/calibration/footCalibration';
 import * as THREE from 'three';
 import { detectIsIOS } from '@/hooks/usePlatform';
 import { suppressSceneAutosave } from '@/hooks/useSceneAutosave';
@@ -1026,6 +1027,20 @@ export function useImportExportManager({
   React.useEffect(() => {
     handleDroppedPrepareFilesRef.current = handleDroppedPrepareFiles;
   }, [handleDroppedPrepareFiles]);
+
+  // The foot calibration panel (material settings) asks for its cubes through
+  // a window event; they go through the same import as a dropped STL.
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onFootCalibration = (event: Event) => {
+      const values = (event as CustomEvent<{ values?: number[] }>).detail?.values;
+      if (!values) return;
+      const file = createFootCalibrationFile(values);
+      void handleDroppedPrepareFilesRef.current([file]);
+    };
+    window.addEventListener(FOOT_CALIBRATION_EVENT, onFootCalibration);
+    return () => window.removeEventListener(FOOT_CALIBRATION_EVENT, onFootCalibration);
+  }, []);
 
   React.useEffect(() => {
     if (mode !== 'prepare') return;

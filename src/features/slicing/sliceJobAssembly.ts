@@ -14,6 +14,16 @@ import {
   type SliceJobAntiAliasing,
   type SliceJobAntiAliasingRequest,
 } from '@/features/slicing/sliceAntiAliasing';
+import {
+  assertDimensionalCompensation,
+  materialBottomToleranceMm,
+  materialBottomToleranceTaper,
+  materialFootCompensationBy,
+  scaleCompensationFactor,
+  type BottomToleranceTaper,
+  type ScaleCompensationPct,
+} from '@/features/profiles/dimensionalCompensation';
+import { FootCalibrationError } from '@/features/calibration/footCalibrationErrors';
 
 /**
  * Slice-job assembly: printer profile, material profile and scene facts in, the
@@ -282,15 +292,26 @@ export function mergeMetadataOverridesIntoMetadata(
 
 /**
  * Layer count for a scene whose highest point is `maxZMm`, clipped to the
- * printer's build height.
+ * printer's build height. `scaleZPct` is the material's Z shrinkage
+ * compensation: the engine scales the mesh, so the count covers the scaled height.
  */
 export function resolveSliceLayerCount(options: {
   maxZMm: number;
   printerProfile: PrinterProfile;
   layerHeightMm: number;
+  scaleZPct?: number;
 }): { totalLayers: number; tallestObjectHeightMm: number } {
-  const buildHeight = Math.max(0, options.maxZMm);
+  const unscaledHeight = Math.max(0, options.maxZMm);
+  const buildHeight = options.scaleZPct
+    ? unscaledHeight * scaleCompensationFactor(options.scaleZPct)
+    : unscaledHeight;
   const maxBuildHeight = Math.max(0, Number(options.printerProfile.buildVolumeMm.height) || 0);
+  if (buildHeight > maxBuildHeight && unscaledHeight <= maxBuildHeight) {
+    throw new Error(
+      `Z shrinkage compensation makes the scene ${buildHeight.toFixed(3)} mm tall, `
+      + `above the printer's ${maxBuildHeight} mm build height.`,
+    );
+  }
   const tallestObjectHeightMm = Math.min(buildHeight, maxBuildHeight);
   const totalLayers = Math.max(1, Math.ceil(tallestObjectHeightMm / options.layerHeightMm));
   return { totalLayers, tallestObjectHeightMm };
@@ -410,7 +431,102 @@ export type AssembledSliceJob = {
   /** How the format's encoder takes its layers, which decides the PNG compression. */
   layerDataKind: SlicingFormatDefinition['layerDataKind'];
   metadataJson: string;
+  /** Present only when the material compensates shrinkage; see `resolveDimensionalCompensation`. */
+  scaleCompensationPct?: ScaleCompensationPct;
+  /** Present only when the material has a bottom tolerance (or calibration zones are set). */
+  bottomToleranceMm?: number;
+  bottomToleranceLayers?: number;
+  /** Present only when the taper is not flat. */
+  bottomToleranceTaper?: BottomToleranceTaper;
+  /** Present only for a foot calibration print; see `footCalibration.ts`. */
+  bottomToleranceZones?: BottomToleranceZone[];
 };
+
+/** A plate rectangle in mm (the frame of the slice mesh) with its own bottom tolerance. */
+export type BottomToleranceZone = {
+  xMinMm: number;
+  yMinMm: number;
+  xMaxMm: number;
+  yMaxMm: number;
+  toleranceMm: number;
+};
+
+/**
+ * Number of layers from the plate that count as bottom layers for the bottom
+ * tolerance: the bottom layers plus the transition layers, as CHITUBOX does.
+ * Read from the merged metadata, so a format's own settings win.
+ */
+export function resolveBottomToleranceLayerCount(metadataJson: string, outputFormat: string): number {
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(metadataJson) as Record<string, unknown>;
+  } catch {
+    return 0;
+  }
+  const node = (path: string): Record<string, unknown> | undefined => {
+    let cursor: unknown = parsed;
+    for (const key of path.split('.')) {
+      if (!cursor || typeof cursor !== 'object') return undefined;
+      cursor = (cursor as Record<string, unknown>)[key];
+    }
+    return cursor && typeof cursor === 'object' ? cursor as Record<string, unknown> : undefined;
+  };
+  const count = (value: unknown) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+  };
+  const formatKey = outputFormat.replace(/^\./, '').toLowerCase();
+  const bottom = count(node('material')?.bottomLayerCount);
+  const transitionSource = [formatKey, `export.${formatKey}`, 'material', 'ctb', 'export.ctb']
+    .map(node)
+    .find((entry) => entry?.transitionLayerCount !== undefined);
+  return bottom + count(transitionSource?.transitionLayerCount);
+}
+
+/**
+ * The job's compensation fields, empty when the material compensates nothing so
+ * an uncompensated job stays byte-identical. Throws on out-of-range values.
+ *
+ * The bottom tolerance applies only when the material leaves the foot to the
+ * slicer (`footCompensationBy`, default `slicer`); with `printer` or `none` the
+ * job carries no bottom tolerance, while the shrinkage stays. Calibration zones
+ * calibrate the slicer's value, so they need `slicer` too: with `printer` or
+ * `none` the job is refused with a message (`foot-calibration-mode`) instead of
+ * printing six equal cubes or correcting the foot twice.
+ */
+export function resolveDimensionalCompensation(
+  materialProfile: MaterialProfile,
+  metadataJson: string,
+  outputFormat: string,
+  zones: readonly BottomToleranceZone[] = [],
+): Pick<AssembledSliceJob, 'scaleCompensationPct' | 'bottomToleranceMm' | 'bottomToleranceLayers' | 'bottomToleranceTaper' | 'bottomToleranceZones'> {
+  const pct = {
+    x: Number(materialProfile.scaleCompensationPct?.x ?? 0),
+    y: Number(materialProfile.scaleCompensationPct?.y ?? 0),
+    z: Number(materialProfile.scaleCompensationPct?.z ?? 0),
+  };
+  const bySlicer = materialFootCompensationBy(materialProfile) === 'slicer';
+  if (zones.length > 0 && !bySlicer) throw new FootCalibrationError('foot-calibration-mode');
+  const bottomToleranceMm = bySlicer ? materialBottomToleranceMm(materialProfile) : 0;
+  assertDimensionalCompensation(pct, bottomToleranceMm);
+  for (const zone of zones) assertDimensionalCompensation({ x: 0, y: 0, z: 0 }, zone.toleranceMm);
+  const active = bottomToleranceMm !== 0 || zones.length > 0;
+  const bottomToleranceLayers = active
+    ? resolveBottomToleranceLayerCount(metadataJson, outputFormat)
+    : 0;
+  const taper = materialBottomToleranceTaper(materialProfile);
+  return {
+    ...(pct.x !== 0 || pct.y !== 0 || pct.z !== 0 ? { scaleCompensationPct: pct } : {}),
+    ...(active && bottomToleranceLayers > 0
+      ? {
+        bottomToleranceMm,
+        bottomToleranceLayers,
+        ...(taper !== 'flat' ? { bottomToleranceTaper: taper } : {}),
+        ...(zones.length > 0 ? { bottomToleranceZones: zones.map((zone) => ({ ...zone })) } : {}),
+      }
+      : {}),
+  };
+}
 
 /**
  * Builds the profile-driven part of a native slice job.
@@ -427,6 +543,8 @@ export function assembleSliceJob(options: {
   dither?: Pick<DitherPolicyInput, 'ditherEnabled' | 'ditherBitDepth' | 'ditherDeviceGamma'>;
   /** The user's anti-aliasing choice, when the caller has one; see `resolveSliceJobAntiAliasing`. */
   antiAliasing?: SliceJobAntiAliasingRequest;
+  /** Plate zones with their own bottom tolerance (foot calibration print). */
+  bottomToleranceZones?: readonly BottomToleranceZone[];
   createdAt?: Date;
 }): AssembledSliceJob {
   const { printerProfile, materialProfile, scene } = options;
@@ -448,6 +566,13 @@ export function assembleSliceJob(options: {
     ...buildSliceJobManifestNodes({ printerProfile, materialProfile, settings, scene }),
   };
   const dither = resolveEffectiveDitherPolicy({ printerProfile, materialProfile, ...options.dither });
+  const metadataJson = mergeMetadataOverridesIntoMetadata(
+    JSON.stringify(manifest),
+    format.outputFormat,
+    materialProfile,
+    settingsMode,
+    printerProfile.display.outputFormat,
+  );
 
   return {
     outputFormat: format.outputFormat,
@@ -474,13 +599,8 @@ export function assembleSliceJob(options: {
       request: options.antiAliasing,
     }),
     layerDataKind: format.layerDataKind,
-    metadataJson: mergeMetadataOverridesIntoMetadata(
-      JSON.stringify(manifest),
-      format.outputFormat,
-      materialProfile,
-      settingsMode,
-      printerProfile.display.outputFormat,
-    ),
+    metadataJson,
+    ...resolveDimensionalCompensation(materialProfile, metadataJson, format.outputFormat, options.bottomToleranceZones),
   };
 }
 
@@ -571,6 +691,12 @@ export function buildNativeSliceJob(assembled: AssembledSliceJob, options: {
     layerHeightMm: assembled.layerHeightMm,
     totalLayers: assembled.totalLayers,
     metadataJson: assembled.metadataJson,
+    ...(assembled.scaleCompensationPct ? { scaleCompensationPct: assembled.scaleCompensationPct } : {}),
+    ...(assembled.bottomToleranceMm !== undefined
+      ? { bottomToleranceMm: assembled.bottomToleranceMm, bottomToleranceLayers: assembled.bottomToleranceLayers }
+      : {}),
+    ...(assembled.bottomToleranceTaper ? { bottomToleranceTaper: assembled.bottomToleranceTaper } : {}),
+    ...(assembled.bottomToleranceZones ? { bottomToleranceZones: assembled.bottomToleranceZones } : {}),
   };
 }
 

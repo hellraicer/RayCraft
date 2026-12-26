@@ -49,7 +49,7 @@ const NOTABLE_GAP: Duration = Duration::from_secs(15);
 /// Event the webview answers with a heartbeat. Mirrored in `webviewHeartbeat.ts`.
 const PROBE_EVENT: &str = "webview-watchdog:probe";
 
-const DIALOG_TITLE: &str = "DragonFruit stopped responding";
+const DIALOG_TITLE: &str = "RayCraft stopped responding";
 const DIALOG_MESSAGE: &str = "The window's display process stopped and had to be shut down. \
      Reloading brings the window back, but unsaved changes to the scene are lost.\n\n\
      Reload now?";

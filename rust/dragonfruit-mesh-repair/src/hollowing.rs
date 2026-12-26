@@ -111,6 +111,39 @@ pub struct HollowReport {
     pub occupied_voxels: usize,
     pub shell_voxels: usize,
     pub removed_voxels: usize,
+    /// `ShellOpenFace` only: how the opening was cut, or why the model stayed
+    /// closed. `None` for the other modes and without the manifold backend.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open_face: Option<OpenFaceReport>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum OpenFaceStatus {
+    /// The ceiling over the cavity was cut through; the rest of the face and
+    /// the outer dimensions stay.
+    OpenedThroughCeiling,
+    /// The face was cut flat at the cut plane (the sides of an opening through
+    /// the ceiling would have been thinner than the wall).
+    OpenedFlatCut,
+    /// The cavity does not come close enough to the face; hollowed closed.
+    NoCavityAtFace,
+    /// The opening could not be cut; hollowed closed.
+    Failed,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenFaceReport {
+    pub status: OpenFaceStatus,
+    /// Distance from the open face to the nearest point of the cavity (mm).
+    pub cavity_depth_mm: f32,
+    /// Largest cavity depth the opening may cut to (mm).
+    pub reach_mm: f32,
+    /// Depth of the cut plane below the open face (mm); 0 when nothing was cut.
+    pub cut_depth_mm: f32,
+    /// Message for the user.
+    pub message: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -252,8 +285,10 @@ const N6: [(isize, isize, isize); 6] = [
 const SQRT_2: f32 = std::f32::consts::SQRT_2;
 const SQRT_3: f32 = 1.732_050_8_f32;
 
-/// Forward-scan neighbour offsets and weights for the two-pass 3-D chamfer
-/// distance transform (z-outer, y-middle, x-inner ascending scan order).
+/// Forward-scan neighbour offsets for the two-pass closest-point propagation
+/// in `build_shell_field` (z-outer, y-middle, x-inner ascending scan order).
+/// The weights are the old chamfer steps; the propagation only uses the
+/// offsets and measures true distances.
 /// These 13 entries cover voxels with a smaller linear index — already
 /// computed when the forward pass arrives at the current cell.
 const SHELL_DIST_FORWARD: [((isize, isize, isize), f32); 13] = [
@@ -295,6 +330,240 @@ const SHELL_DIST_BACKWARD: [((isize, isize, isize), f32); 13] = [
     ((1, 0, 0), 1.0_f32),
 ];
 
+/// Voxel classification and shell distance shared by `hollow_voxel` and
+/// `HollowSession` (one implementation, so preview, apply and slice
+/// preparation see the same field).
+struct ShellField {
+    solid: Vec<bool>,
+    /// Euclidean distance from each solid voxel centre to the nearest point of
+    /// the source surface, in voxel units (`f32::INFINITY` outside `solid`).
+    dist: Vec<f32>,
+    source_void_components: Vec<i32>,
+    occupied_voxels: usize,
+}
+
+const NO_SEED: u32 = u32::MAX;
+
+fn build_shell_field(mesh: &IndexedMesh, grid: &GridSpec) -> ShellField {
+    let (nx, ny, nz, voxel_mm) = (grid.nx, grid.ny, grid.nz, grid.voxel_mm);
+    let n = nx * ny * nz;
+    let tri_cache: Vec<TriangleCache> = mesh
+        .triangles
+        .iter()
+        .map(|tri| {
+            TriangleCache::from_points(
+                mesh.positions[tri[0] as usize],
+                mesh.positions[tri[1] as usize],
+                mesh.positions[tri[2] as usize],
+            )
+        })
+        .collect();
+
+    // Surface band: voxel centres within half a voxel diagonal of a triangle.
+    // The nearest triangle of each band voxel is remembered, because its
+    // closest point is what the distance is measured to — not the band voxel
+    // centre, which can sit up to 0.87 voxel on either side of the surface.
+    let mut surface = vec![false; n];
+    let mut band_d = vec![f32::INFINITY; n];
+    let mut band_tri = vec![NO_SEED; n];
+    let voxel_diag_half = (3.0f32).sqrt() * voxel_mm * 0.5;
+    for (ti, tri) in tri_cache.iter().enumerate() {
+        let min_ix = (((tri.min.x - grid.min.x) / voxel_mm).floor() as isize - 1).max(0) as usize;
+        let max_ix =
+            (((tri.max.x - grid.min.x) / voxel_mm).ceil() as isize + 1).min(nx as isize - 1) as usize;
+        let min_iy = (((tri.min.y - grid.min.y) / voxel_mm).floor() as isize - 1).max(0) as usize;
+        let max_iy =
+            (((tri.max.y - grid.min.y) / voxel_mm).ceil() as isize + 1).min(ny as isize - 1) as usize;
+        let min_iz = (((tri.min.z - grid.min.z) / voxel_mm).floor() as isize - 1).max(0) as usize;
+        let max_iz =
+            (((tri.max.z - grid.min.z) / voxel_mm).ceil() as isize + 1).min(nz as isize - 1) as usize;
+
+        for z in min_iz..=max_iz {
+            for y in min_iy..=max_iy {
+                for x in min_ix..=max_ix {
+                    let p = grid.center_world(x, y, z);
+                    let d = point_triangle_distance(p, tri.a, tri.b, tri.c);
+                    if d <= voxel_diag_half {
+                        let i = grid.idx(x, y, z);
+                        surface[i] = true;
+                        if d < band_d[i] {
+                            band_d[i] = d;
+                            band_tri[i] = ti as u32;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    drop(band_d);
+
+    // Outside flood-fill through non-surface voxels.
+    let mut outside = vec![false; n];
+    let mut q = VecDeque::<(usize, usize, usize)>::new();
+    let mut push_seed = |x: usize, y: usize, z: usize| {
+        let i = grid.idx(x, y, z);
+        if surface[i] || outside[i] {
+            return;
+        }
+        outside[i] = true;
+        q.push_back((x, y, z));
+    };
+    for x in 0..nx {
+        for y in 0..ny {
+            push_seed(x, y, 0);
+            push_seed(x, y, nz - 1);
+        }
+    }
+    for x in 0..nx {
+        for z in 0..nz {
+            push_seed(x, 0, z);
+            push_seed(x, ny - 1, z);
+        }
+    }
+    for y in 0..ny {
+        for z in 0..nz {
+            push_seed(0, y, z);
+            push_seed(nx - 1, y, z);
+        }
+    }
+    while let Some((x, y, z)) = q.pop_front() {
+        for (dx, dy, dz) in N6 {
+            let (nx_i, ny_i, nz_i) = (x as isize + dx, y as isize + dy, z as isize + dz);
+            if !grid.in_bounds(nx_i, ny_i, nz_i) {
+                continue;
+            }
+            let (ux, uy, uz) = (nx_i as usize, ny_i as usize, nz_i as usize);
+            let i = grid.idx(ux, uy, uz);
+            if surface[i] || outside[i] {
+                continue;
+            }
+            outside[i] = true;
+            q.push_back((ux, uy, uz));
+        }
+    }
+
+    // Fill interior = !outside. This includes the surface layer itself.
+    let mut solid: Vec<bool> = outside.iter().map(|o| !*o).collect();
+    drop(outside);
+
+    // Flood-fill alone treats sealed air pockets in already-hollow source
+    // shells as "solid". Classify only the non-surface components with parity
+    // so nested/smushed shells preserve their existing cavities without paying
+    // for a parity test on every occupied voxel.
+    refine_non_surface_solid_components_with_parity(grid, &surface, &mut solid, mesh);
+    let source_void_components = label_void_components(grid, &solid);
+    let occupied_voxels = solid.iter().filter(|v| **v).count();
+
+    // Shell distance: closest-point propagation (vector distance transform).
+    //
+    // Earlier versions seeded every band voxel with distance 0 and summed
+    // 26-neighbour chamfer weights (1, √2, √3). That had two systematic
+    // errors: the zero level sat on band voxel centres, between −0.13 and
+    // +0.87 voxel away from the real surface (walls came out up to ~0.9 voxel
+    // too thick, or 0.13 voxel too thin), and the chamfer metric
+    // overestimates Euclidean distance by up to 12.8 % (not "~2 %"), which
+    // made walls up to 11 % too thin at concave outer edges and on oblique
+    // faces. Here every band voxel carries the closest point on its nearest
+    // triangle, each sweep hands that point on to neighbours, and the
+    // distance is always measured from the voxel centre to an actual surface
+    // point — so it never underestimates and is within a small fraction of
+    // a voxel of the true distance. The minimum wall is still enforced on
+    // the final cavity mesh (`enforce_minimum_cavity_wall`).
+    let mut seed_points: Vec<Vec3> = Vec::new();
+    let mut nearest = vec![NO_SEED; n];
+    let mut d2 = vec![f32::INFINITY; n];
+    for z in 0..nz {
+        for y in 0..ny {
+            for x in 0..nx {
+                let i = grid.idx(x, y, z);
+                if !(solid[i] && surface[i]) || band_tri[i] == NO_SEED {
+                    continue;
+                }
+                let tri = &tri_cache[band_tri[i] as usize];
+                let c = grid.center_world(x, y, z);
+                let cp = crate::core::bvh::closest_point_on_triangle(c, tri.a, tri.b, tri.c);
+                let delta = c.sub(cp);
+                nearest[i] = seed_points.len() as u32;
+                d2[i] = delta.dot(delta);
+                seed_points.push(cp);
+            }
+        }
+    }
+    drop(band_tri);
+
+    let relax = |x: usize,
+                 y: usize,
+                 z: usize,
+                 offsets: &[((isize, isize, isize), f32); 13],
+                 nearest: &mut [u32],
+                 d2: &mut [f32]| {
+        let i = grid.idx(x, y, z);
+        if !solid[i] {
+            return;
+        }
+        let c = grid.center_world(x, y, z);
+        let mut best = d2[i];
+        let mut best_seed = nearest[i];
+        for &((dx, dy, dz), _) in offsets {
+            let (nx_i, ny_i, nz_i) = (x as isize + dx, y as isize + dy, z as isize + dz);
+            if !grid.in_bounds(nx_i, ny_i, nz_i) {
+                continue;
+            }
+            let ni = grid.idx(nx_i as usize, ny_i as usize, nz_i as usize);
+            let s = nearest[ni];
+            if !solid[ni] || s == NO_SEED || s == best_seed {
+                continue;
+            }
+            let delta = c.sub(seed_points[s as usize]);
+            let cand = delta.dot(delta);
+            if cand < best {
+                best = cand;
+                best_seed = s;
+            }
+        }
+        d2[i] = best;
+        nearest[i] = best_seed;
+    };
+    // Two forward/backward rounds: the second catches the few voxels whose
+    // nearest point arrives only along a path the first scan order missed.
+    for _ in 0..2 {
+        for z in 0..nz {
+            for y in 0..ny {
+                for x in 0..nx {
+                    relax(x, y, z, &SHELL_DIST_FORWARD, &mut nearest, &mut d2);
+                }
+            }
+        }
+        for z in (0..nz).rev() {
+            for y in (0..ny).rev() {
+                for x in (0..nx).rev() {
+                    relax(x, y, z, &SHELL_DIST_BACKWARD, &mut nearest, &mut d2);
+                }
+            }
+        }
+    }
+
+    let inv_voxel = 1.0 / voxel_mm;
+    let dist: Vec<f32> = d2
+        .iter()
+        .zip(solid.iter())
+        .map(|(&dd, &is_solid)| {
+            if is_solid && dd.is_finite() {
+                dd.sqrt() * inv_voxel
+            } else {
+                f32::INFINITY
+            }
+        })
+        .collect();
+
+    ShellField {
+        solid,
+        dist,
+        source_void_components,
+        occupied_voxels,
+    }
+}
+
 pub fn hollow_voxel(mut mesh: IndexedMesh, options: &HollowOptions) -> HollowOutcome {
     // Apply rotation so the voxel grid aligns with the rotated model.
     let is_identity = options.rotation_quat[0] == 0.0
@@ -327,9 +596,15 @@ pub fn hollow_voxel(mut mesh: IndexedMesh, options: &HollowOptions) -> HollowOut
                 occupied_voxels: 0,
                 shell_voxels: 0,
                 removed_voxels: 0,
+                open_face: None,
             },
         };
     }
+
+    // Open face: hollow closed first, then cut the opening (`open_hollow_face`).
+    let requested_options = options;
+    let closed_options = closed_options_for_open_face(options);
+    let options = closed_options.as_ref().unwrap_or(options);
 
     let source_bbox = mesh.bbox();
     let diag = source_bbox.max.sub(source_bbox.min);
@@ -338,10 +613,14 @@ pub fn hollow_voxel(mut mesh: IndexedMesh, options: &HollowOptions) -> HollowOut
     let voxel_mm = (max_extent / resolution).max(0.05);
     let shell_voxels = (options.shell_thickness_mm.max(0.2) / voxel_mm).ceil() as i32;
     let shell_voxels = shell_voxels.max(1);
+    // Same profile selection as `HollowSession::run`: from the exact shell
+    // thickness in voxels, not the ceiling. The ceiling used to switch the
+    // one-shot path (slice preparation) to a heavier smoothing profile than
+    // the session path (panel apply), so the two produced different walls.
     let smoothing_profile = effective_internal_cavity_smoothing_profile(
         options.shell_thickness_mm,
         options.smooth_internal_surfaces,
-        shell_voxels as f32,
+        options.shell_thickness_mm.max(0.2) / voxel_mm,
     );
 
     // Pad by 1 voxel so outside flood-fill has a guaranteed margin.
@@ -365,199 +644,12 @@ pub fn hollow_voxel(mut mesh: IndexedMesh, options: &HollowOptions) -> HollowOut
         min: padded.min,
     };
 
-    let tri_cache: Vec<TriangleCache> = mesh
-        .triangles
-        .iter()
-        .map(|tri| {
-            let a = mesh.positions[tri[0] as usize];
-            let b = mesh.positions[tri[1] as usize];
-            let c = mesh.positions[tri[2] as usize];
-            TriangleCache::from_points(a, b, c)
-        })
-        .collect();
-
-    let mut surface = vec![false; nx * ny * nz];
-    let voxel_diag_half = (3.0f32).sqrt() * voxel_mm * 0.5;
-
-    // Surface voxelization by triangle AABB walk + point-to-triangle distance.
-    for tri in &tri_cache {
-        let min_ix = (((tri.min.x - grid.min.x) / voxel_mm).floor() as isize - 1).max(0) as usize;
-        let max_ix = (((tri.max.x - grid.min.x) / voxel_mm).ceil() as isize + 1)
-            .min(nx as isize - 1) as usize;
-        let min_iy = (((tri.min.y - grid.min.y) / voxel_mm).floor() as isize - 1).max(0) as usize;
-        let max_iy = (((tri.max.y - grid.min.y) / voxel_mm).ceil() as isize + 1)
-            .min(ny as isize - 1) as usize;
-        let min_iz = (((tri.min.z - grid.min.z) / voxel_mm).floor() as isize - 1).max(0) as usize;
-        let max_iz = (((tri.max.z - grid.min.z) / voxel_mm).ceil() as isize + 1)
-            .min(nz as isize - 1) as usize;
-
-        for z in min_iz..=max_iz {
-            for y in min_iy..=max_iy {
-                for x in min_ix..=max_ix {
-                    let p = grid.center_world(x, y, z);
-                    let d = point_triangle_distance(p, tri.a, tri.b, tri.c);
-                    if d <= voxel_diag_half {
-                        surface[grid.idx(x, y, z)] = true;
-                    }
-                }
-            }
-        }
-    }
-
-    // Outside flood-fill through non-surface voxels.
-    let mut outside = vec![false; nx * ny * nz];
-    let mut q = VecDeque::<(usize, usize, usize)>::new();
-
-    let mut push_seed = |x: usize, y: usize, z: usize| {
-        let i = grid.idx(x, y, z);
-        if surface[i] || outside[i] {
-            return;
-        }
-        outside[i] = true;
-        q.push_back((x, y, z));
-    };
-
-    for x in 0..nx {
-        for y in 0..ny {
-            push_seed(x, y, 0);
-            push_seed(x, y, nz - 1);
-        }
-    }
-    for x in 0..nx {
-        for z in 0..nz {
-            push_seed(x, 0, z);
-            push_seed(x, ny - 1, z);
-        }
-    }
-    for y in 0..ny {
-        for z in 0..nz {
-            push_seed(0, y, z);
-            push_seed(nx - 1, y, z);
-        }
-    }
-
-    while let Some((x, y, z)) = q.pop_front() {
-        for (dx, dy, dz) in N6 {
-            let nx_i = x as isize + dx;
-            let ny_i = y as isize + dy;
-            let nz_i = z as isize + dz;
-            if !grid.in_bounds(nx_i, ny_i, nz_i) {
-                continue;
-            }
-            let ux = nx_i as usize;
-            let uy = ny_i as usize;
-            let uz = nz_i as usize;
-            let i = grid.idx(ux, uy, uz);
-            if surface[i] || outside[i] {
-                continue;
-            }
-            outside[i] = true;
-            q.push_back((ux, uy, uz));
-        }
-    }
-
-    // Fill interior = !outside. This includes the surface layer itself.
-    let mut solid = vec![false; nx * ny * nz];
-    for i in 0..solid.len() {
-        solid[i] = !outside[i];
-    }
-
-    // Flood-fill alone treats sealed air pockets in already-hollow source
-    // shells as "solid". Classify only the non-surface components with parity
-    // so nested/smushed shells preserve their existing cavities without paying
-    // for a parity test on every occupied voxel.
-    refine_non_surface_solid_components_with_parity(&grid, &surface, &mut solid, &mesh);
-    let source_void_components = label_void_components(&grid, &solid);
-
-    let occupied_voxels = solid.iter().filter(|v| **v).count();
-
-    // Multi-source BFS over solid voxels from boundary-adjacent solid cells.
-    // Two-pass 26-neighbour chamfer distance transform.
-    //
-    // The old 6-neighbour hop-count BFS measured the L1 (taxicab) distance,
-    // which underestimates the true Euclidean distance at diagonal directions
-    // by up to 1 − 1/√2 ≈ 29 %.  At a 90° convex exterior corner the cavity
-    // would intrude too deeply, producing thin walls and a 45° bevel where a
-    // right-angle inner surface was expected.
-    //
-    // The two-pass EDT approximates Euclidean distance (in voxel units) to
-    // within ~2 % by propagating face (cost 1), edge (cost √2), and corner
-    // (cost √3) steps.  Scan order: z-outer, y-middle, x-inner.
-    let mut dist = vec![f32::INFINITY; nx * ny * nz];
-
-    // Seed every mesh-surface voxel so thickness is preserved to both exterior
-    // walls and any pre-existing interior cavity walls.
-    for z in 0..nz {
-        for y in 0..ny {
-            for x in 0..nx {
-                let i = grid.idx(x, y, z);
-                if solid[i] && surface[i] {
-                    dist[i] = 0.0;
-                }
-            }
-        }
-    }
-
-    // Forward pass: relax each voxel via the 13 already-visited
-    // backward-offset neighbours.
-    for z in 0..nz {
-        for y in 0..ny {
-            for x in 0..nx {
-                let i = grid.idx(x, y, z);
-                if !solid[i] {
-                    continue;
-                }
-                let mut d = dist[i];
-                for &((dx, dy, dz), w) in &SHELL_DIST_FORWARD {
-                    let nx_i = x as isize + dx;
-                    let ny_i = y as isize + dy;
-                    let nz_i = z as isize + dz;
-                    if !grid.in_bounds(nx_i, ny_i, nz_i) {
-                        continue;
-                    }
-                    let ni = grid.idx(nx_i as usize, ny_i as usize, nz_i as usize);
-                    if !solid[ni] {
-                        continue;
-                    }
-                    let candidate = dist[ni] + w;
-                    if candidate < d {
-                        d = candidate;
-                    }
-                }
-                dist[i] = d;
-            }
-        }
-    }
-
-    // Backward pass: relax via the 13 complementary forward-offset neighbours.
-    for z in (0..nz).rev() {
-        for y in (0..ny).rev() {
-            for x in (0..nx).rev() {
-                let i = grid.idx(x, y, z);
-                if !solid[i] {
-                    continue;
-                }
-                let mut d = dist[i];
-                for &((dx, dy, dz), w) in &SHELL_DIST_BACKWARD {
-                    let nx_i = x as isize + dx;
-                    let ny_i = y as isize + dy;
-                    let nz_i = z as isize + dz;
-                    if !grid.in_bounds(nx_i, ny_i, nz_i) {
-                        continue;
-                    }
-                    let ni = grid.idx(nx_i as usize, ny_i as usize, nz_i as usize);
-                    if !solid[ni] {
-                        continue;
-                    }
-                    let candidate = dist[ni] + w;
-                    if candidate < d {
-                        d = candidate;
-                    }
-                }
-                dist[i] = d;
-            }
-        }
-    }
+    let ShellField {
+        solid,
+        dist,
+        source_void_components,
+        occupied_voxels,
+    } = build_shell_field(&mesh, &grid);
 
     // Shell-membership threshold in voxel units (exact float, not ceiling-rounded).
     let shell_voxels_f = options.shell_thickness_mm.max(0.2) / voxel_mm;
@@ -616,7 +708,7 @@ pub fn hollow_voxel(mut mesh: IndexedMesh, options: &HollowOptions) -> HollowOut
             options.internal_chamfer_passes,
         );
         for _ in 0..passes {
-            apply_internal_cavity_chamfer_pass(&grid, &solid, &mut keep, &dist);
+            apply_internal_cavity_chamfer_pass(&grid, &solid, &mut keep, &dist, shell_voxels_f);
         }
         if passes > 0 {
             preserve_source_void_separators(&grid, &solid, &source_void_components, &mut keep);
@@ -638,6 +730,8 @@ pub fn hollow_voxel(mut mesh: IndexedMesh, options: &HollowOptions) -> HollowOut
 
     let removed_voxels = occupied_voxels.saturating_sub(keep.iter().filter(|v| **v).count());
 
+    #[cfg_attr(not(feature = "manifold"), allow(unused_mut))]
+    let mut open_face_report = None;
     let (mut out_mesh, cavity_mesh) = if options.preview_voxel_spheres {
         // Sphere preview: skip the expensive mesh building entirely.
         // The frontend will render spheres at removed_voxel_centers instead.
@@ -671,6 +765,15 @@ pub fn hollow_voxel(mut mesh: IndexedMesh, options: &HollowOptions) -> HollowOut
             cavity,
             cavity_wall_score,
         );
+        #[cfg(feature = "manifold")]
+        let (out, cavity) = if closed_options.is_some() && !options.preview_cavity_only {
+            let (out, cavity, report) =
+                open_hollow_face(&mesh, requested_options, voxel_mm, out, cavity);
+            open_face_report = Some(report);
+            (out, cavity)
+        } else {
+            (out, cavity)
+        };
         (out, cavity)
     };
     let output_triangle_count = out_mesh.triangle_count();
@@ -748,7 +851,7 @@ pub fn hollow_voxel(mut mesh: IndexedMesh, options: &HollowOptions) -> HollowOut
         blocked_voxel_centers,
         blocked_voxel_indices: accepted_blocked_voxel_indices,
         report: HollowReport {
-            mode: options.mode,
+            mode: requested_options.mode,
             voxel_resolution: options.voxel_resolution,
             voxel_size_mm: voxel_mm,
             shell_thickness_mm: options.shell_thickness_mm,
@@ -758,6 +861,7 @@ pub fn hollow_voxel(mut mesh: IndexedMesh, options: &HollowOptions) -> HollowOut
             occupied_voxels,
             shell_voxels: kept_shell,
             removed_voxels,
+            open_face: open_face_report,
         },
     }
 }
@@ -809,174 +913,12 @@ impl HollowSession {
             min: padded.min,
         };
 
-        let tri_cache: Vec<TriangleCache> = mesh
-            .triangles
-            .iter()
-            .map(|tri| {
-                let a = mesh.positions[tri[0] as usize];
-                let b = mesh.positions[tri[1] as usize];
-                let c = mesh.positions[tri[2] as usize];
-                TriangleCache::from_points(a, b, c)
-            })
-            .collect();
-
-        let mut surface = vec![false; nx * ny * nz];
-        let voxel_diag_half = (3.0f32).sqrt() * voxel_mm * 0.5;
-        for tri in &tri_cache {
-            let min_ix =
-                (((tri.min.x - grid.min.x) / voxel_mm).floor() as isize - 1).max(0) as usize;
-            let max_ix = (((tri.max.x - grid.min.x) / voxel_mm).ceil() as isize + 1)
-                .min(nx as isize - 1) as usize;
-            let min_iy =
-                (((tri.min.y - grid.min.y) / voxel_mm).floor() as isize - 1).max(0) as usize;
-            let max_iy = (((tri.max.y - grid.min.y) / voxel_mm).ceil() as isize + 1)
-                .min(ny as isize - 1) as usize;
-            let min_iz =
-                (((tri.min.z - grid.min.z) / voxel_mm).floor() as isize - 1).max(0) as usize;
-            let max_iz = (((tri.max.z - grid.min.z) / voxel_mm).ceil() as isize + 1)
-                .min(nz as isize - 1) as usize;
-
-            for z in min_iz..=max_iz {
-                for y in min_iy..=max_iy {
-                    for x in min_ix..=max_ix {
-                        let p = grid.center_world(x, y, z);
-                        let d = point_triangle_distance(p, tri.a, tri.b, tri.c);
-                        if d <= voxel_diag_half {
-                            surface[grid.idx(x, y, z)] = true;
-                        }
-                    }
-                }
-            }
-        }
-
-        let mut outside = vec![false; nx * ny * nz];
-        let mut q = VecDeque::<(usize, usize, usize)>::new();
-        let mut push_seed = |x: usize, y: usize, z: usize| {
-            let i = grid.idx(x, y, z);
-            if surface[i] || outside[i] {
-                return;
-            }
-            outside[i] = true;
-            q.push_back((x, y, z));
-        };
-
-        for x in 0..nx {
-            for y in 0..ny {
-                push_seed(x, y, 0);
-                push_seed(x, y, nz - 1);
-            }
-        }
-        for x in 0..nx {
-            for z in 0..nz {
-                push_seed(x, 0, z);
-                push_seed(x, ny - 1, z);
-            }
-        }
-        for y in 0..ny {
-            for z in 0..nz {
-                push_seed(0, y, z);
-                push_seed(nx - 1, y, z);
-            }
-        }
-
-        while let Some((x, y, z)) = q.pop_front() {
-            for (dx, dy, dz) in N6 {
-                let nx_i = x as isize + dx;
-                let ny_i = y as isize + dy;
-                let nz_i = z as isize + dz;
-                if !grid.in_bounds(nx_i, ny_i, nz_i) {
-                    continue;
-                }
-                let ux = nx_i as usize;
-                let uy = ny_i as usize;
-                let uz = nz_i as usize;
-                let i = grid.idx(ux, uy, uz);
-                if surface[i] || outside[i] {
-                    continue;
-                }
-                outside[i] = true;
-                q.push_back((ux, uy, uz));
-            }
-        }
-
-        let mut solid = vec![false; nx * ny * nz];
-        for i in 0..solid.len() {
-            solid[i] = !outside[i];
-        }
-
-        refine_non_surface_solid_components_with_parity(&grid, &surface, &mut solid, &mesh);
-        let source_void_components = label_void_components(&grid, &solid);
-        let occupied_voxels = solid.iter().filter(|v| **v).count();
-
-        let mut dist = vec![f32::INFINITY; nx * ny * nz];
-        for z in 0..nz {
-            for y in 0..ny {
-                for x in 0..nx {
-                    let i = grid.idx(x, y, z);
-                    if solid[i] && surface[i] {
-                        dist[i] = 0.0;
-                    }
-                }
-            }
-        }
-
-        for z in 0..nz {
-            for y in 0..ny {
-                for x in 0..nx {
-                    let i = grid.idx(x, y, z);
-                    if !solid[i] {
-                        continue;
-                    }
-                    let mut d = dist[i];
-                    for &((dx, dy, dz), w) in &SHELL_DIST_FORWARD {
-                        let nx_i = x as isize + dx;
-                        let ny_i = y as isize + dy;
-                        let nz_i = z as isize + dz;
-                        if !grid.in_bounds(nx_i, ny_i, nz_i) {
-                            continue;
-                        }
-                        let ni = grid.idx(nx_i as usize, ny_i as usize, nz_i as usize);
-                        if !solid[ni] {
-                            continue;
-                        }
-                        let candidate = dist[ni] + w;
-                        if candidate < d {
-                            d = candidate;
-                        }
-                    }
-                    dist[i] = d;
-                }
-            }
-        }
-
-        for z in (0..nz).rev() {
-            for y in (0..ny).rev() {
-                for x in (0..nx).rev() {
-                    let i = grid.idx(x, y, z);
-                    if !solid[i] {
-                        continue;
-                    }
-                    let mut d = dist[i];
-                    for &((dx, dy, dz), w) in &SHELL_DIST_BACKWARD {
-                        let nx_i = x as isize + dx;
-                        let ny_i = y as isize + dy;
-                        let nz_i = z as isize + dz;
-                        if !grid.in_bounds(nx_i, ny_i, nz_i) {
-                            continue;
-                        }
-                        let ni = grid.idx(nx_i as usize, ny_i as usize, nz_i as usize);
-                        if !solid[ni] {
-                            continue;
-                        }
-                        let candidate = dist[ni] + w;
-                        if candidate < d {
-                            d = candidate;
-                        }
-                    }
-                    dist[i] = d;
-                }
-            }
-        }
+        let ShellField {
+            solid,
+            dist,
+            source_void_components,
+            occupied_voxels,
+        } = build_shell_field(&mesh, &grid);
 
         Self {
             source_mesh: mesh,
@@ -1071,7 +1013,13 @@ impl HollowSession {
                 options.internal_chamfer_passes,
             );
             for _ in 0..passes {
-                apply_internal_cavity_chamfer_pass(&self.grid, &self.solid, &mut keep, &self.dist);
+                apply_internal_cavity_chamfer_pass(
+                    &self.grid,
+                    &self.solid,
+                    &mut keep,
+                    &self.dist,
+                    shell_voxels_f,
+                );
             }
             if passes > 0 {
                 preserve_source_void_separators(
@@ -1115,6 +1063,9 @@ impl HollowSession {
         model_quat: [f32; 4],
         position: Vec3,
     ) -> Vec<u32> {
+        // Same cavity as `run` (closed for an open face, see there).
+        let closed_options = closed_options_for_open_face(options);
+        let options = closed_options.as_ref().unwrap_or(options);
         let (keep, _kept_shell) = self.compute_keep_mask(options);
         select_removed_voxels_in_polygon(
             &self.grid,
@@ -1133,6 +1084,10 @@ impl HollowSession {
     }
 
     pub fn run(&self, options: &HollowOptions) -> HollowOutcome {
+        // Open face: hollow closed first, then cut the opening (`open_hollow_face`).
+        let requested_options = options;
+        let closed_options = closed_options_for_open_face(options);
+        let options = closed_options.as_ref().unwrap_or(options);
         let shell_voxels_f = options.shell_thickness_mm.max(0.2) / self.grid.voxel_mm;
         let smoothing_profile = effective_internal_cavity_smoothing_profile(
             options.shell_thickness_mm,
@@ -1145,6 +1100,8 @@ impl HollowSession {
         let removed_voxels = self
             .occupied_voxels
             .saturating_sub(keep.iter().filter(|v| **v).count());
+        #[cfg_attr(not(feature = "manifold"), allow(unused_mut))]
+        let mut open_face_report = None;
         let (mut out_mesh, cavity_mesh) = if options.preview_voxel_spheres {
             // Sphere preview: skip the expensive mesh building entirely.
             (self.source_mesh.clone(), IndexedMesh::default())
@@ -1177,6 +1134,20 @@ impl HollowSession {
                 cavity,
                 cavity_wall_score,
             );
+            #[cfg(feature = "manifold")]
+            let (out, cavity) = if closed_options.is_some() && !options.preview_cavity_only {
+                let (out, cavity, report) = open_hollow_face(
+                    &self.source_mesh,
+                    requested_options,
+                    self.grid.voxel_mm,
+                    out,
+                    cavity,
+                );
+                open_face_report = Some(report);
+                (out, cavity)
+            } else {
+                (out, cavity)
+            };
             (out, cavity)
         };
         let output_triangle_count = out_mesh.triangle_count();
@@ -1258,7 +1229,7 @@ impl HollowSession {
             blocked_voxel_centers,
             blocked_voxel_indices: accepted_blocked_voxel_indices,
             report: HollowReport {
-                mode: options.mode,
+                mode: requested_options.mode,
                 voxel_resolution: self.voxel_resolution,
                 voxel_size_mm: self.grid.voxel_mm,
                 shell_thickness_mm: options.shell_thickness_mm,
@@ -1268,6 +1239,7 @@ impl HollowSession {
                 occupied_voxels: self.occupied_voxels,
                 shell_voxels: kept_shell,
                 removed_voxels,
+                open_face: open_face_report,
             },
         }
     }
@@ -1778,6 +1750,11 @@ fn build_smoothed_cavity_scalar_field(
         }
     }
 
+    // Blurring may round the cavity (raise the field: more material) but must
+    // never lower it below the exact shell field: around a concave outer edge
+    // the field is a cone (wall − radius) and an averaging blur pulls it
+    // down, which moved the cavity wall towards the outer skin.
+    let unblurred = field.clone();
     let mut scratch = field.clone();
     for _ in 0..smoothing_iterations {
         for z in 0..grid.nz {
@@ -1825,6 +1802,14 @@ fn build_smoothed_cavity_scalar_field(
             }
         }
         std::mem::swap(&mut field, &mut scratch);
+    }
+
+    if smoothing_iterations > 0 {
+        for (value, &floor) in field.iter_mut().zip(unblurred.iter()) {
+            if *value < floor {
+                *value = floor;
+            }
+        }
     }
 
     // Outer-skin guard: blur must never flip a kept voxel that sits on the
@@ -1877,6 +1862,7 @@ fn build_hollow_output_mesh(
     smoothing_profile: InternalCavitySmoothingProfile,
 ) -> (IndexedMesh, IndexedMesh, usize) {
     let (cavity_mesh, cavity_wall_score) = build_cavity_inner_mesh(
+        source_mesh,
         source_bbox,
         grid,
         solid,
@@ -1905,6 +1891,7 @@ fn build_hollow_output_mesh(
 /// This is the portion that depends on the smoothing profile and must be
 /// rebuilt on manifold retries. The outer shell is invariant.
 fn build_cavity_inner_mesh(
+    source_mesh: &IndexedMesh,
     source_bbox: &Aabb,
     grid: &GridSpec,
     solid: &[bool],
@@ -1930,13 +1917,21 @@ fn build_cavity_inner_mesh(
         smoothing_profile.scalar_field_blur_iterations,
     );
     let (cavity_mesh, wall_defect_score) =
-        drop_open_cavity_fragments(stabilize_cavity_mesh_for_boolean(
-            smooth_cavity_mesh(
-                organic_boundary_mesh(grid, &cavity_positive, &cavity_negative, &cavity_scalar),
+        // The minimum-wall clamp runs after the weld, so welding cannot move
+        // clamped vertices back towards the outer skin.
+        drop_open_cavity_fragments(enforce_minimum_cavity_wall(
+            stabilize_cavity_mesh_for_boolean(
+                smooth_cavity_mesh(
+                    organic_boundary_mesh(grid, &cavity_positive, &cavity_negative, &cavity_scalar),
+                    grid.voxel_mm,
+                    smoothing_profile.taubin_iterations,
+                    smoothing_profile.taubin_max_step_scale,
+                ),
                 grid.voxel_mm,
-                smoothing_profile.taubin_iterations,
-                smoothing_profile.taubin_max_step_scale,
             ),
+            source_mesh,
+            source_bbox,
+            options,
             grid.voxel_mm,
         ));
 
@@ -2128,6 +2123,417 @@ fn sort_points_around_axis(points: &mut [Vec3; 4], center: Vec3, axis: Vec3) {
     });
 }
 
+/// Extra distance the minimum-wall clamp adds on top of the shell thickness
+/// (f32 rounding and the residual chord after refinement).
+const MIN_WALL_MARGIN_MM: f32 = 0.01;
+
+/// Clamp/refine rounds of the minimum-wall pass. The last round only clamps,
+/// so every vertex the pass creates or retargets is placed before it returns.
+const MIN_WALL_ROUNDS: usize = 6;
+
+/// Shortest cavity edge the minimum-wall refinement still splits, in voxels.
+/// The sagitta of such a chord across a wall-radius arc is far below the
+/// tolerance, so a deficit left on a shorter edge is not a chord effect and
+/// falls back to raising the vertex target.
+const MIN_WALL_SPLIT_EDGE_VOXELS: f32 = 0.05;
+
+/// True when `p` lies in a region where the cavity is meant to reach the
+/// outside (shell open face, drain-hole corridor). The minimum-wall clamp must
+/// leave those vertices alone, or it would close or deform the opening.
+fn near_hollow_opening(p: Vec3, options: &HollowOptions, bbox: &Aabb, voxel_mm: f32) -> bool {
+    let wall = options.shell_thickness_mm.max(0.2);
+    let pad = wall + 2.0 * voxel_mm;
+    if matches!(options.mode, HollowMode::ShellOpenFace) {
+        let shell_cut_depth = wall.max(voxel_mm * 1.5);
+        let to_face = match options.open_face {
+            OpenFace::XMin => p.x - bbox.min.x,
+            OpenFace::XMax => bbox.max.x - p.x,
+            OpenFace::YMin => p.y - bbox.min.y,
+            OpenFace::YMax => bbox.max.y - p.y,
+            OpenFace::ZMin => p.z - bbox.min.z,
+            OpenFace::ZMax => bbox.max.z - p.z,
+        };
+        // Only the band the opening cuts away (same depth as
+        // `filter_source_mesh_for_openings`). The drain-hole `pad` used here
+        // before reached wall + 2 voxels deeper, so the side walls up to
+        // 5.3 mm below the open face were never clamped (1.88 mm at 2 mm).
+        if to_face <= shell_cut_depth {
+            return true;
+        }
+    }
+    if matches!(options.mode, HollowMode::Cavity) {
+        for hole in &options.drain_holes {
+            if hole.center_norm.iter().any(|&c| !(0.0..=1.0).contains(&c)) {
+                continue;
+            }
+            let center = Vec3::new(
+                bbox.min.x + (bbox.max.x - bbox.min.x) * hole.center_norm[0],
+                bbox.min.y + (bbox.max.y - bbox.min.y) * hole.center_norm[1],
+                bbox.min.z + (bbox.max.z - bbox.min.z) * hole.center_norm[2],
+            );
+            let (axis, length) =
+                hole_axis_and_length(hole.direction, hole.center_norm, hole.length_mm, bbox, voxel_mm);
+            let r = hole.radius_mm.max(voxel_mm * 0.75) * 1.2 + pad;
+            let d = p.sub(center);
+            let proj = d.dot(axis);
+            if proj < -voxel_mm - pad || proj > length + voxel_mm + pad {
+                continue;
+            }
+            if d.dot(d) - proj * proj <= r * r {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Hard minimum wall: push every cavity vertex that ended up closer than the
+/// shell thickness to the source surface back along the direction away from
+/// its nearest surface point. Runs after all smoothing, so neither the
+/// voxel grid, the scalar blur nor Taubin smoothing can leave a thin spot.
+/// Vertices in opening regions (open face, drain-hole corridors) are not
+/// moved. A move that would flip an incident triangle is
+/// shortened step by step; vertices it cannot place safely are left where
+/// they are (the wall measurement shows them).
+///
+/// Between the vertices (edge midpoints, centroids) the surface can still be
+/// too thin where it bends around a concave outer edge: the chord cuts the
+/// wall-radius arc. Such edges are split and the new vertex is clamped like
+/// any other, so the surface converges to the exact offset. Raising the
+/// target of the existing vertices instead (the previous approach) pushed the
+/// foot of the arc beyond the adjacent flat offset: under a flat cavity
+/// ceiling next to a raised feature it left a lip up to 0.15 mm deep, which
+/// the slicer prints as unsupported strips one layer below the ceiling, for
+/// any layer phase. Only a deficit that cannot be split (locked vertex, very
+/// short edge, vertex budget used up) still raises the target, by the largest
+/// single deficit and not by their sum.
+fn enforce_minimum_cavity_wall(
+    mut cavity: IndexedMesh,
+    source: &IndexedMesh,
+    bbox: &Aabb,
+    options: &HollowOptions,
+    voxel_mm: f32,
+) -> IndexedMesh {
+    use rayon::prelude::*;
+
+    if cavity.triangles.is_empty() || source.triangles.is_empty() {
+        return cavity;
+    }
+    let target = options.shell_thickness_mm.max(0.2) + MIN_WALL_MARGIN_MM;
+    // With an open face, the source triangles the opening removes are air:
+    // measure the wall against the skin that stays, or the clamp pushes the
+    // cavity just below the cut away from the removed cap (tiny islands).
+    let open_face_source;
+    let source = if matches!(options.mode, HollowMode::ShellOpenFace) {
+        open_face_source = filter_source_mesh_for_openings(source, options, bbox, voxel_mm);
+        &open_face_source
+    } else {
+        source
+    };
+    let bvh = Bvh::build(source);
+
+    // Only opening regions are locked. Open boundary edges elsewhere are
+    // hairline cracks that `stabilize_cavity_mesh_for_boolean` welds later;
+    // coincident crack vertices get the same target, so they stay weldable.
+    let mut locked: Vec<bool> = cavity
+        .positions
+        .iter()
+        .map(|p| near_hollow_opening(*p, options, bbox, voxel_mm))
+        .collect();
+
+    // Vertex -> incident triangles, for the flip check.
+    let mut incident: Vec<Vec<u32>> = vec![Vec::new(); cavity.positions.len()];
+    for (t, tri) in cavity.triangles.iter().enumerate() {
+        for &v in tri {
+            incident[v as usize].push(t as u32);
+        }
+    }
+
+    let nearest = |p: Vec3| -> Option<(f32, Vec3, u32)> {
+        let (dist2, face) = bvh.nearest_triangle(source, p)?;
+        let [a, b, c] = source.tri_positions(face);
+        Some((dist2.sqrt(), crate::core::bvh::closest_point_on_triangle(p, a, b, c), face))
+    };
+    // Shortest distance from `q` to the source, if it is below `limit`
+    // (None otherwise). Only faces whose boxes reach into the small query box
+    // are looked at, which keeps the per-sample check cheap.
+    let distance_below = |q: Vec3, limit: f32| -> Option<f32> {
+        let mut bb = Aabb::empty();
+        bb.expand(q.sub(Vec3::new(limit, limit, limit)));
+        bb.expand(q.add(Vec3::new(limit, limit, limit)));
+        let mut best = limit;
+        let mut found = false;
+        bvh.query_aabb(source, &bb, |f| {
+            let [a, b, c] = source.tri_positions(f);
+            let d = point_triangle_distance(q, a, b, c);
+            if d < best {
+                best = d;
+                found = true;
+            }
+        });
+        found.then_some(best)
+    };
+    let mut nv = cavity.positions.len();
+    // Per-vertex target: starts at wall + margin; only raised where a deficit
+    // between vertices cannot be removed by splitting the edge.
+    let mut tgt = vec![target; nv];
+    let mut dist: Vec<f32> = (0..nv)
+        .into_par_iter()
+        .map(|i| nearest(cavity.positions[i]).map(|(d, _, _)| d).unwrap_or(f32::MAX))
+        .collect();
+    let max_extra = 0.5 * voxel_mm;
+    let cluster_eps = 0.05 * voxel_mm;
+    let sample_limit = target - MIN_WALL_MARGIN_MM * 0.5;
+    let min_split_len = MIN_WALL_SPLIT_EDGE_VOXELS * voxel_mm;
+    // Refinement may at most double the vertex count.
+    let max_vertices = nv.saturating_mul(2);
+    let mut split_edges_total = 0usize;
+    let mut raised_vertices_total = 0usize;
+
+    for round in 0..MIN_WALL_ROUNDS {
+        // Vertex clamp. A few rounds: pushing away from one face near a
+        // concave corner can bring a vertex closer to the other face.
+        for _ in 0..4 {
+            let proposals: Vec<(usize, Vec3)> = (0..nv)
+                .into_par_iter()
+                .filter(|&i| !locked[i] && dist[i] < tgt[i] - 1e-4)
+                .filter_map(|i| {
+                    let p = cavity.positions[i];
+                    let (d, cp, _) = nearest(p)?;
+                    if d >= tgt[i] - 1e-4 || d <= 1e-6 {
+                        return None;
+                    }
+                    Some((i, cp.add(p.sub(cp).scale(tgt[i] / d))))
+                })
+                .collect();
+            if proposals.is_empty() {
+                break;
+            }
+            let mut moved = Vec::with_capacity(proposals.len());
+            for (i, wanted) in proposals {
+                let old = cavity.positions[i];
+                // Near-coincident neighbours (sliver triangles between them)
+                // move rigidly with the vertex, or the sliver would flip.
+                let mut group = vec![i];
+                for &t in &incident[i] {
+                    for &v in &cavity.triangles[t as usize] {
+                        let v = v as usize;
+                        if v != i
+                            && !locked[v]
+                            && !group.contains(&v)
+                            && cavity.positions[v].sub(old).length() < cluster_eps
+                        {
+                            group.push(v);
+                        }
+                    }
+                }
+                'try_moves: for members in [&group[..1], &group[..]] {
+                    for frac in [1.0f32, 0.5, 0.25] {
+                        let delta = wanted.sub(old).scale(frac);
+                        let shifted = |v: u32| -> Vec3 {
+                            let p = cavity.positions[v as usize];
+                            if members.contains(&(v as usize)) { p.add(delta) } else { p }
+                        };
+                        let flips = members.iter().flat_map(|&m| incident[m].iter()).any(|&t| {
+                            let tri = cavity.triangles[t as usize];
+                            let p = |v: u32| cavity.positions[v as usize];
+                            let n_old = p(tri[1]).sub(p(tri[0])).cross(p(tri[2]).sub(p(tri[0])));
+                            let n_new = shifted(tri[1]).sub(shifted(tri[0])).cross(shifted(tri[2]).sub(shifted(tri[0])));
+                            n_old.dot(n_new) <= 0.0
+                        });
+                        if !flips {
+                            for &m in members {
+                                cavity.positions[m] = cavity.positions[m].add(delta);
+                                moved.push(m);
+                            }
+                            break 'try_moves;
+                        }
+                    }
+                    if group.len() == 1 {
+                        break;
+                    }
+                }
+            }
+            let updated: Vec<(usize, f32)> = moved
+                .par_iter()
+                .map(|&i| (i, nearest(cavity.positions[i]).map(|(d, _, _)| d).unwrap_or(f32::MAX)))
+                .collect();
+            if updated.is_empty() {
+                break;
+            }
+            for (i, d) in updated {
+                dist[i] = d;
+            }
+        }
+        if round + 1 == MIN_WALL_ROUNDS {
+            break;
+        }
+
+        // Surface between vertices: edge midpoints and centroids of triangles
+        // near the wall limit. Per triangle: deficits of the midpoints of
+        // edges 01, 12, 20 and of the centroid (0 = no deficit).
+        let near_limit = target + max_extra;
+        let deficient: Vec<(usize, [f32; 4])> = cavity
+            .triangles
+            .par_iter()
+            .enumerate()
+            .filter(|(_, tri)| tri.iter().any(|&v| dist[v as usize] < near_limit && !locked[v as usize]))
+            .filter_map(|(t, tri)| {
+                let p = [
+                    cavity.positions[tri[0] as usize],
+                    cavity.positions[tri[1] as usize],
+                    cavity.positions[tri[2] as usize],
+                ];
+                let samples = [
+                    p[0].add(p[1]).scale(0.5),
+                    p[1].add(p[2]).scale(0.5),
+                    p[2].add(p[0]).scale(0.5),
+                    p[0].add(p[1]).add(p[2]).scale(1.0 / 3.0),
+                ];
+                let mut deficits = [0.0f32; 4];
+                for (k, q) in samples.into_iter().enumerate() {
+                    if let Some(d) = distance_below(q, sample_limit) {
+                        deficits[k] = (sample_limit - d).max(0.0);
+                    }
+                }
+                deficits.iter().any(|&d| d > 0.0).then_some((t, deficits))
+            })
+            .collect();
+        if deficient.is_empty() {
+            break;
+        }
+
+        // An edge is affected by its own midpoint and by the centroid of a
+        // triangle it bounds. Split it when possible, else raise the targets
+        // of its unlocked end vertices.
+        let classify = |allow_split: bool| -> (Vec<(u32, u32)>, Vec<(u32, f32)>) {
+            let mut split = Vec::new();
+            let mut raise = Vec::new();
+            for (t, deficits) in &deficient {
+                let tri = cavity.triangles[*t];
+                for (k, (a, b)) in [(0usize, 1usize), (1, 2), (2, 0)].into_iter().enumerate() {
+                    let deficit = deficits[k].max(deficits[3]);
+                    if deficit <= 0.0 {
+                        continue;
+                    }
+                    let (va, vb) = (tri[a], tri[b]);
+                    let (pa, pb) = (cavity.positions[va as usize], cavity.positions[vb as usize]);
+                    let splittable = allow_split
+                        && !locked[va as usize]
+                        && !locked[vb as usize]
+                        && pb.sub(pa).length() >= min_split_len
+                        && !near_hollow_opening(pa.add(pb).scale(0.5), options, bbox, voxel_mm);
+                    if splittable {
+                        split.push((va.min(vb), va.max(vb)));
+                    } else {
+                        for v in [va, vb] {
+                            if !locked[v as usize] {
+                                raise.push((v, deficit + 1e-3));
+                            }
+                        }
+                    }
+                }
+            }
+            split.sort_unstable();
+            split.dedup();
+            (split, raise)
+        };
+        let (mut split, mut raise) = classify(true);
+        if nv + split.len() > max_vertices {
+            (split, raise) = classify(false);
+        }
+
+        // Fallback: raise by the largest single deficit of the vertex.
+        if !raise.is_empty() {
+            let mut extra = vec![0.0f32; nv];
+            for (v, e) in raise {
+                let v = v as usize;
+                extra[v] = extra[v].max(e);
+            }
+            for (v, &e) in extra.iter().enumerate() {
+                if e > 0.0 {
+                    tgt[v] = (tgt[v].max(dist[v]) + e).min(target + max_extra);
+                    raised_vertices_total += 1;
+                }
+            }
+        }
+
+        if !split.is_empty() {
+            split_edges_total += split.len();
+            // New vertex per split edge, in sorted edge order (deterministic).
+            let mut midpoint_of: std::collections::HashMap<(u32, u32), u32> =
+                std::collections::HashMap::with_capacity(split.len());
+            for &(u, v) in &split {
+                let m = cavity.positions[u as usize].add(cavity.positions[v as usize]).scale(0.5);
+                midpoint_of.insert((u, v), cavity.positions.len() as u32);
+                cavity.positions.push(m);
+            }
+            let mid = |a: u32, b: u32| midpoint_of.get(&(a.min(b), a.max(b))).copied();
+            let mut triangles = Vec::with_capacity(cavity.triangles.len() + split.len() * 3);
+            for tri in &cavity.triangles {
+                let m = [mid(tri[0], tri[1]), mid(tri[1], tri[2]), mid(tri[2], tri[0])];
+                let count = m.iter().filter(|x| x.is_some()).count();
+                if count == 0 {
+                    triangles.push(*tri);
+                    continue;
+                }
+                // Rotate to a canonical pattern: one split edge first, or two
+                // consecutive split edges first. Winding is kept.
+                let r = (0..3)
+                    .find(|&k| match count {
+                        1 => m[k].is_some(),
+                        2 => m[k].is_some() && m[(k + 1) % 3].is_some(),
+                        _ => k == 0,
+                    })
+                    .unwrap_or(0);
+                let (a, b, c) = (tri[r], tri[(r + 1) % 3], tri[(r + 2) % 3]);
+                let (mab, mbc, mca) = (m[r], m[(r + 1) % 3], m[(r + 2) % 3]);
+                match (mab, mbc, mca) {
+                    (Some(x), None, None) => {
+                        triangles.push([a, x, c]);
+                        triangles.push([x, b, c]);
+                    }
+                    (Some(x), Some(y), None) => {
+                        triangles.push([x, b, y]);
+                        triangles.push([a, x, y]);
+                        triangles.push([a, y, c]);
+                    }
+                    (Some(x), Some(y), Some(z)) => {
+                        triangles.push([a, x, z]);
+                        triangles.push([x, b, y]);
+                        triangles.push([z, y, c]);
+                        triangles.push([x, y, z]);
+                    }
+                    _ => unreachable!("canonical rotation puts a split edge first"),
+                }
+            }
+            cavity.triangles = triangles;
+            let old_nv = nv;
+            nv = cavity.positions.len();
+            locked.resize(nv, false);
+            tgt.resize(nv, target);
+            let new_dist: Vec<f32> = (old_nv..nv)
+                .into_par_iter()
+                .map(|i| nearest(cavity.positions[i]).map(|(d, _, _)| d).unwrap_or(f32::MAX))
+                .collect();
+            dist.extend(new_dist);
+            incident = vec![Vec::new(); nv];
+            for (t, tri) in cavity.triangles.iter().enumerate() {
+                for &v in tri {
+                    incident[v as usize].push(t as u32);
+                }
+            }
+        }
+    }
+
+    if split_edges_total > 0 || raised_vertices_total > 0 {
+        eprintln!(
+            "[dragonfruit-mesh-repair] minimum wall refinement: split {split_edges_total} edges, raised {raised_vertices_total} vertex targets"
+        );
+    }
+    cavity
+}
+
 /// Taubin-smooth the cavity surface with the shared pass in [`crate::smoothing`].
 ///
 /// Locked boundary vertices and a voxel-scaled step, which is what the cavity needs: it meets preserved
@@ -2193,6 +2599,7 @@ fn apply_internal_cavity_chamfer_pass(
     solid: &[bool],
     keep: &mut [bool],
     dist: &[f32],
+    protect_voxels: f32,
 ) {
     let mut carve = vec![false; keep.len()];
 
@@ -2204,10 +2611,11 @@ fn apply_internal_cavity_chamfer_pass(
                     continue;
                 }
 
-                // Preserve outer shell margin: only bevel deeper shell voxels.
-                // Protect voxels within one diagonal step (√2 voxels) of the
-                // surface so bevelling never thins convex exterior corners.
-                if dist[i] <= SQRT_2 {
+                // Never bevel into the requested wall: only voxels farther
+                // from the surface than the shell thickness may be carved.
+                // (This used to protect only √2 voxels, so bevelling thinned
+                // the wall to ~0.9 mm at 0.65 mm voxels.)
+                if dist[i] <= protect_voxels {
                     continue;
                 }
 
@@ -2742,6 +3150,7 @@ fn finalize_hollow_output_mesh_for_manifold(
 
                 // Only rebuild the cavity mesh — the outer shell is cached.
                 let (retry_cavity_mesh, retry_score) = build_cavity_inner_mesh(
+                    source_mesh,
                     source_bbox,
                     grid,
                     solid,
@@ -2773,6 +3182,7 @@ fn finalize_hollow_output_mesh_for_manifold(
                 );
 
                 let (retry_cavity_mesh, retry_score) = build_cavity_inner_mesh(
+                    source_mesh,
                     source_bbox,
                     grid,
                     solid,
@@ -2800,6 +3210,490 @@ fn finalize_hollow_output_mesh_for_manifold(
             }
         }
     }
+}
+
+/// With the manifold backend, `ShellOpenFace` hollows exactly like `Cavity`
+/// (closed cavity, minimum wall against the whole skin) and
+/// `open_hollow_face` cuts the opening into the finished closed solid. The
+/// result is a closed manifold again (the cavity surface joins the skin at
+/// the rim), so drain holes can still be punched and the slicer sees a
+/// watertight part. Cutting the skin away and leaving the cavity surface open
+/// above it, as before, left a band the slicer filled (floating islands over
+/// the opening) and a mesh `punch_cylinders` rejected. Without the manifold
+/// backend there is no boolean, and the old voxel opening stays.
+fn closed_options_for_open_face(options: &HollowOptions) -> Option<HollowOptions> {
+    if cfg!(feature = "manifold") && matches!(options.mode, HollowMode::ShellOpenFace) {
+        Some(HollowOptions {
+            mode: HollowMode::Cavity,
+            // `ShellOpenFace` never applied drain-hole corridors.
+            drain_holes: Vec::new(),
+            ..options.clone()
+        })
+    } else {
+        None
+    }
+}
+
+/// How far below the shell cut depth (in voxels) the cavity may start and
+/// still count as reached by the open face. Under a flat face the cavity
+/// ceiling sits at the wall plus less than one voxel (grid phase, clamp
+/// margin); an edge or a corner pointing at the face keeps it much deeper,
+/// and cutting down to it would chop off a visible part of the model.
+#[cfg(feature = "manifold")]
+const OPEN_FACE_REACH_VOXELS: f32 = 2.0;
+
+/// Axis permutation that puts the outward normal of `face` on +Z. Only
+/// swaps and sign changes (a proper rotation), so it is exact in floating
+/// point and `open_face_from_local` undoes it bit for bit.
+#[cfg(feature = "manifold")]
+fn open_face_to_local(face: OpenFace, p: Vec3) -> Vec3 {
+    match face {
+        OpenFace::ZMax => p,
+        OpenFace::ZMin => Vec3::new(p.x, -p.y, -p.z),
+        OpenFace::XMax => Vec3::new(p.y, p.z, p.x),
+        OpenFace::XMin => Vec3::new(p.y, -p.z, -p.x),
+        OpenFace::YMax => Vec3::new(p.z, p.x, p.y),
+        OpenFace::YMin => Vec3::new(p.z, -p.x, -p.y),
+    }
+}
+
+#[cfg(feature = "manifold")]
+fn open_face_from_local(face: OpenFace, q: Vec3) -> Vec3 {
+    match face {
+        OpenFace::ZMax => q,
+        OpenFace::ZMin => Vec3::new(q.x, -q.y, -q.z),
+        OpenFace::XMax => Vec3::new(q.z, q.x, q.y),
+        OpenFace::XMin => Vec3::new(-q.z, q.x, -q.y),
+        OpenFace::YMax => Vec3::new(q.y, q.z, q.x),
+        OpenFace::YMin => Vec3::new(-q.y, -q.z, q.x),
+    }
+}
+
+/// Removes the local minima of the upper edge of an opening's cross-section,
+/// measured along `up` (the print direction, in the section plane; side
+/// faces only). The edge is the ceiling of the opening: every point where it
+/// hangs lower than on both sides starts an overhang the slicer prints as a
+/// free island one layer above it. Raising the edge there to the lower of the
+/// two neighbouring maxima ("filling the valley") only removes material; the
+/// prism's wall check still applies to the result. Only valleys at most
+/// `max_depth` deep (one voxel: ripples of the voxel surface) are filled.
+///
+/// The edge is sampled at every vertex position along the edge direction, so
+/// between two samples both the old edge and the new one are straight and the
+/// new one lies on or above the old one.
+#[cfg(feature = "manifold")]
+fn fill_opening_overhang_minima(
+    section: manifold_csg::CrossSection,
+    up: [f64; 2],
+    max_depth: f64,
+) -> manifold_csg::CrossSection {
+    use manifold_csg::CrossSection;
+
+    let across = [-up[1], up[0]];
+    let polys = section.to_polygons();
+    let to_ub = |p: [f64; 2]| (p[0] * across[0] + p[1] * across[1], p[0] * up[0] + p[1] * up[1]);
+    let edges: Vec<((f64, f64), (f64, f64))> = polys
+        .iter()
+        .flat_map(|poly| {
+            (0..poly.len()).map(move |i| (poly[i], poly[(i + 1) % poly.len()]))
+        })
+        .map(|(a, b)| (to_ub(a), to_ub(b)))
+        .collect();
+    let mut us: Vec<f64> = edges.iter().map(|e| e.0 .0).collect();
+    us.sort_by(|a, b| a.total_cmp(b));
+    us.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+    let mut samples = Vec::with_capacity(us.len() * 2);
+    for w in us.windows(2) {
+        samples.push(w[0]);
+        samples.push(0.5 * (w[0] + w[1]));
+    }
+    if let Some(&last) = us.last() {
+        samples.push(last);
+    }
+    // Topmost section interval on the line u = const: (inner middle, top).
+    let column = |u: f64| -> Option<(f64, f64)> {
+        let mut bs: Vec<f64> = edges
+            .iter()
+            .filter(|((ua, _), (ub, _))| ua != ub && (u - ua) * (u - ub) <= 0.0)
+            .map(|((ua, ba), (ub, bb))| ba + (bb - ba) * (u - ua) / (ub - ua))
+            .collect();
+        bs.sort_by(|a, b| b.total_cmp(a));
+        bs.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+        (bs.len() >= 2).then(|| (0.5 * (bs[0] + bs[1]), bs[0]))
+    };
+    let cols: Vec<Option<(f64, f64)>> = samples.iter().map(|&u| column(u)).collect();
+    let mut fills: Vec<Vec<[f64; 2]>> = Vec::new();
+    let mut start = 0;
+    while start < samples.len() {
+        if cols[start].is_none() {
+            start += 1;
+            continue;
+        }
+        let mut end = start;
+        while end + 1 < samples.len() && cols[end + 1].is_some() {
+            end += 1;
+        }
+        let top: Vec<f64> = (start..=end).map(|i| cols[i].unwrap().1).collect();
+        let mut left = top.clone();
+        for i in 1..left.len() {
+            left[i] = left[i].max(left[i - 1]);
+        }
+        let mut right = top.clone();
+        for i in (0..right.len().saturating_sub(1)).rev() {
+            right[i] = right[i].max(right[i + 1]);
+        }
+        let mut raised: Vec<f64> = (0..top.len()).map(|i| left[i].min(right[i])).collect();
+        // Only shallow valleys (ripples of the cavity's voxel surface); a
+        // deeper valley is real geometry, e.g. the wall between two lobes.
+        let mut i = 0;
+        while i < raised.len() {
+            if raised[i] - top[i] <= 1e-7 {
+                i += 1;
+                continue;
+            }
+            let mut j = i;
+            while j + 1 < raised.len() && raised[j + 1] - top[j + 1] > 1e-7 {
+                j += 1;
+            }
+            if (i..=j).any(|k| raised[k] - top[k] > max_depth) {
+                raised[i..=j].copy_from_slice(&top[i..=j]);
+            }
+            i = j + 1;
+        }
+        if raised.iter().zip(&top).any(|(r, t)| r - t > 1e-7) {
+            let from_ub = |u: f64, b: f64| [u * across[0] + b * up[0], u * across[1] + b * up[1]];
+            let mut poly: Vec<[f64; 2]> =
+                (0..top.len()).map(|i| from_ub(samples[start + i], raised[i])).collect();
+            for i in (0..top.len()).rev() {
+                poly.push(from_ub(samples[start + i], cols[start + i].unwrap().0));
+            }
+            let area: f64 = (0..poly.len())
+                .map(|i| {
+                    let (a, b) = (poly[i], poly[(i + 1) % poly.len()]);
+                    a[0] * b[1] - b[0] * a[1]
+                })
+                .sum();
+            if area < 0.0 {
+                poly.reverse();
+            }
+            fills.push(poly);
+        }
+        start = end + 1;
+    }
+    if fills.is_empty() {
+        return section;
+    }
+    // Between two samples the fill's lower edge is straight, the section's
+    // steep side is not: slivers between them stay as tiny holes, and a hole
+    // in the section is a loose rod in the prism. Drop the holes the union
+    // created that are smaller than a voxel face.
+    let hole_area = max_depth * max_depth;
+    let signed_area = |p: &Vec<[f64; 2]>| -> f64 {
+        0.5 * (0..p.len())
+            .map(|i| {
+                let (a, b) = (p[i], p[(i + 1) % p.len()]);
+                a[0] * b[1] - b[0] * a[1]
+            })
+            .sum::<f64>()
+    };
+    let kept: Vec<Vec<[f64; 2]>> = section
+        .union(&CrossSection::from_polygons(&fills))
+        .to_polygons()
+        .into_iter()
+        .filter(|p| {
+            let a = signed_area(p);
+            a > 0.0 || -a >= hole_area
+        })
+        .collect();
+    CrossSection::from_polygons(&kept)
+}
+
+/// Edge-connected surface components (any edge multiplicity connects).
+#[cfg(feature = "manifold")]
+fn surface_component_count(mesh: &IndexedMesh) -> usize {
+    let topo = crate::core::halfedge::Topology::build(mesh);
+    let mut parent: Vec<u32> = (0..mesh.triangles.len() as u32).collect();
+    fn find(parent: &mut [u32], mut i: u32) -> u32 {
+        while parent[i as usize] != i {
+            parent[i as usize] = parent[parent[i as usize] as usize];
+            i = parent[i as usize];
+        }
+        i
+    }
+    for info in topo.edges.values() {
+        let mut faces = info.faces.iter();
+        if let Some(&first) = faces.next() {
+            let root = find(&mut parent, first);
+            for &other in faces {
+                let other_root = find(&mut parent, other);
+                parent[other_root as usize] = root;
+            }
+        }
+    }
+    (0..mesh.triangles.len() as u32)
+        .filter(|&f| find(&mut parent, f) == f)
+        .count()
+}
+
+/// Cuts the opening of `ShellOpenFace` into the closed hollow `closed`.
+///
+/// The cut plane lies half a voxel below the top of the cavity (measured
+/// from the open face). The ceiling above the cavity's cross-section there
+/// is removed by a prism that runs straight out through the face, so the
+/// rest of the face, the rim and the outer dimensions stay. Where the skin
+/// curves in above the cut (a dome, a sphere) the prism's sides would come
+/// closer to the skin than the wall; then the face is cut flat at the cut
+/// plane instead, which leaves the cavity wall untouched. If the cavity
+/// does not come within `OPEN_FACE_REACH_VOXELS` of the shell cut depth, or
+/// the cut fails, the closed hollow is returned and the report says why.
+#[cfg(feature = "manifold")]
+fn open_hollow_face(
+    source: &IndexedMesh,
+    options: &HollowOptions,
+    voxel_mm: f32,
+    closed: IndexedMesh,
+    cavity: IndexedMesh,
+) -> (IndexedMesh, IndexedMesh, OpenFaceReport) {
+    use manifold_csg::{JoinType, Manifold};
+
+    let face = options.open_face;
+    let wall = options.shell_thickness_mm.max(0.2);
+    let shell_cut_depth = wall.max(voxel_mm * 1.5);
+    let reach = shell_cut_depth + OPEN_FACE_REACH_VOXELS * voxel_mm;
+    let top = source
+        .positions
+        .iter()
+        .map(|p| open_face_to_local(face, *p).z)
+        .fold(f32::MIN, f32::max);
+    let report = |status, cavity_depth: f32, cut_depth: f32, message: String| {
+        eprintln!("[dragonfruit-mesh-repair] open face {face:?}: {message}");
+        OpenFaceReport {
+            status,
+            cavity_depth_mm: cavity_depth,
+            reach_mm: reach,
+            cut_depth_mm: cut_depth,
+            message,
+        }
+    };
+    if cavity.triangles.is_empty() {
+        let r = report(
+            OpenFaceStatus::NoCavityAtFace,
+            0.0,
+            0.0,
+            "nothing was hollowed, so there is no cavity to open.".into(),
+        );
+        return (closed, cavity, r);
+    }
+    let cavity_top = cavity
+        .positions
+        .iter()
+        .map(|p| open_face_to_local(face, *p).z)
+        .fold(f32::MIN, f32::max);
+    let cavity_depth = top - cavity_top;
+    if cavity_depth > reach {
+        let r = report(
+            OpenFaceStatus::NoCavityAtFace,
+            cavity_depth,
+            0.0,
+            format!(
+                "the cavity starts {cavity_depth:.2} mm below this face, deeper than the \
+                 {reach:.2} mm an opening may cut (the part is too thin there for a cavity, \
+                 or an edge or corner points at it). The model \
+                 was hollowed closed: choose another face or punch drain holes."
+            ),
+        );
+        return (closed, cavity, r);
+    }
+    let failed = |closed: IndexedMesh, cavity: IndexedMesh, why: &str| {
+        let r = report(
+            OpenFaceStatus::Failed,
+            cavity_depth,
+            0.0,
+            format!("the opening could not be cut ({why}). The model was hollowed closed."),
+        );
+        (closed, cavity, r)
+    };
+
+    let local = |m: &IndexedMesh, flip: bool| -> Option<Manifold> {
+        let positions: Vec<f32> = m
+            .positions
+            .iter()
+            .flat_map(|p| {
+                let q = open_face_to_local(face, *p);
+                [q.x, q.y, q.z]
+            })
+            .collect();
+        let indices: Vec<u32> = m
+            .triangles
+            .iter()
+            .flat_map(|t| if flip { [t[0], t[2], t[1]] } else { *t })
+            .collect();
+        match Manifold::from_mesh_f32(&positions, 3, &indices) {
+            Ok(model) if !model.is_empty() && model.num_tri() > 0 => Some(model),
+            _ => None,
+        }
+    };
+    let Some(solid) = local(&closed, false) else {
+        return failed(closed, cavity, "the closed hollow is not manifold");
+    };
+    // The cavity surface faces into the void; flipped it is a closed solid.
+    let Some(void) = local(&cavity, true) else {
+        return failed(closed, cavity, "the cavity surface is not closed");
+    };
+
+    let cut_z = cavity_top - (0.5 * voxel_mm).max(0.05);
+    let cut_depth = top - cut_z;
+    // Close narrow notches of the section (grow, then shrink by the same
+    // amount). The prism carries every notch straight through the rim, and a
+    // notch a few hundredths of a millimetre wide leaves a free-standing fin
+    // there that the slicer prints as an island (model_full, XMin: 0.18 mm²).
+    let closing = 0.25 * voxel_mm as f64;
+    let section = void
+        .slice_to_cross_section(cut_z as f64)
+        .offset(closing, JoinType::Round, 2.0, 32)
+        .offset(-closing, JoinType::Round, 2.0, 32);
+    // Side faces: the print direction lies in the section plane.
+    let up = open_face_to_local(face, Vec3::new(0.0, 0.0, 1.0));
+    let section = if up.z.abs() < 0.5 {
+        fill_opening_overhang_minima(section, [up.x as f64, up.y as f64], voxel_mm as f64)
+    } else {
+        section
+    };
+    let min_area = (0.5 * voxel_mm as f64).powi(2);
+    if section.is_empty() || section.area() < min_area {
+        let r = report(
+            OpenFaceStatus::NoCavityAtFace,
+            cavity_depth,
+            0.0,
+            format!(
+                "the cavity touches the cut plane {cut_depth:.2} mm below this face only in a \
+                 point. The model was hollowed closed: choose another face or punch drain holes."
+            ),
+        );
+        return (closed, cavity, r);
+    }
+
+    // Prism over the section, from a quarter voxel below the cut plane (so its
+    // sides cross the cavity wall instead of touching it) out through the face.
+    let base = cut_z - 0.25 * voxel_mm;
+    let height = (top + 1.0 + voxel_mm - base) as f64;
+    let prism = Manifold::extrude(&section, height).translate(0.0, 0.0, base as f64);
+
+    // The prism's sides become cavity wall below the shell cut depth: they
+    // must keep the wall to the skin wherever they run through material.
+    let bvh = Bvh::build(source);
+    let z_hi = (top - shell_cut_depth).max(base);
+    let levels = (((z_hi - base) / (0.25 * voxel_mm)).ceil() as usize).max(1);
+    let mut thinnest = f32::MAX;
+    for poly in section.to_polygons() {
+        for i in 0..poly.len() {
+            let a = poly[i];
+            let b = poly[(i + 1) % poly.len()];
+            for xy in [a, [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]] {
+                for k in 0..=levels {
+                    let z = base + (z_hi - base) * k as f32 / levels as f32;
+                    let p = open_face_from_local(face, Vec3::new(xy[0] as f32, xy[1] as f32, z));
+                    let d = bvh
+                        .nearest_triangle(source, p)
+                        .map(|(d2, _)| d2.sqrt())
+                        .unwrap_or(f32::MAX);
+                    if d < wall && point_inside_mesh_parity(source, &bvh, p, voxel_mm) {
+                        thinnest = thinnest.min(d);
+                    }
+                }
+            }
+        }
+    }
+    let (cutter, status) = if thinnest >= wall {
+        (prism, OpenFaceStatus::OpenedThroughCeiling)
+    } else {
+        let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
+        for p in &source.positions {
+            let q = open_face_to_local(face, *p);
+            lo = [lo[0].min(q.x), lo[1].min(q.y)];
+            hi = [hi[0].max(q.x), hi[1].max(q.y)];
+        }
+        let slab = Manifold::cube(
+            (hi[0] - lo[0] + 2.0) as f64,
+            (hi[1] - lo[1] + 2.0) as f64,
+            height,
+            false,
+        )
+        .translate((lo[0] - 1.0) as f64, (lo[1] - 1.0) as f64, cut_z as f64);
+        (slab, OpenFaceStatus::OpenedFlatCut)
+    };
+
+    let opened = solid.difference(&cutter);
+    if opened.is_empty() || opened.num_tri() == 0 {
+        return failed(closed, cavity, "the cut removed everything");
+    }
+    if opened.decompose().len() > solid.decompose().len() {
+        return failed(closed, cavity, "the cut would leave loose pieces");
+    }
+    let (vp, np, ti) = opened.to_mesh_f32();
+    if np != 3 || vp.is_empty() || ti.is_empty() {
+        return failed(closed, cavity, "invalid boolean output");
+    }
+    let mesh = IndexedMesh {
+        positions: vp
+            .chunks_exact(3)
+            .map(|c| open_face_from_local(face, Vec3::new(c[0], c[1], c[2])))
+            .collect(),
+        triangles: ti.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect(),
+    };
+    // Where the prism's sides cross the cavity wall the boolean creates
+    // vertices nanometres apart that round to one f32 position (zero-area
+    // triangles). Weld them; keep the welded mesh only if it is still
+    // manifold.
+    let welded = normalize_mesh_for_boolean(mesh.clone());
+    let mesh = if welded.triangles.len() != mesh.triangles.len()
+        && try_roundtrip_manifold_mesh(welded.clone()).is_ok()
+    {
+        welded
+    } else {
+        mesh
+    };
+    // Opened means the cavity surface now joins the skin: one surface fewer.
+    if surface_component_count(&mesh) >= surface_component_count(&closed) {
+        return failed(closed, cavity, "the cut did not reach the cavity");
+    }
+
+    // Inner surface of the opened part (interior view): everything that is
+    // neither original skin nor the flat cut face.
+    let mut inner = IndexedMesh {
+        positions: mesh.positions.clone(),
+        triangles: Vec::new(),
+    };
+    for t in &mesh.triangles {
+        let [a, b, c] = [0, 1, 2].map(|k| mesh.positions[t[k] as usize]);
+        let centroid = a.add(b).add(c).scale(1.0 / 3.0);
+        let on_skin = bvh
+            .nearest_triangle(source, centroid)
+            .map(|(d2, _)| d2.sqrt() < 1e-3)
+            .unwrap_or(false);
+        let la = open_face_to_local(face, a);
+        let lb = open_face_to_local(face, b);
+        let lc = open_face_to_local(face, c);
+        let on_cut = status == OpenFaceStatus::OpenedFlatCut
+            && [la.z, lb.z, lc.z].iter().all(|z| (z - cut_z).abs() < 1e-4);
+        if !on_skin && !on_cut {
+            inner.triangles.push(*t);
+        }
+    }
+    compact_unreferenced_vertices(&mut inner);
+
+    let message = match status {
+        OpenFaceStatus::OpenedThroughCeiling => format!(
+            "opened through the ceiling over the cavity, {cut_depth:.2} mm deep; the outer \
+             dimensions are unchanged."
+        ),
+        _ => format!(
+            "cut flat {cut_depth:.2} mm below the face (an opening through the ceiling would \
+             have left the rim {thinnest:.2} mm thin, less than the {wall:.2} mm wall)."
+        ),
+    };
+    let r = report(status, cavity_depth, cut_depth, message);
+    (mesh, inner, r)
 }
 
 fn retain_largest_connected_cavity_component(grid: &GridSpec, solid: &[bool], keep: &mut [bool]) {
@@ -4986,6 +5880,387 @@ mod tests {
             positions,
             triangles,
         }
+    }
+
+    // --- Wall thickness regressions (Hellraicer round 4) -------------------
+
+    /// Closed cuboid `[0,sx]x[0,sy]x[0,sz]`, outward winding, transformed by `f`.
+    fn cuboid(sx: f32, sy: f32, sz: f32, f: impl Fn(Vec3) -> Vec3) -> IndexedMesh {
+        let mut m = box_mesh(0.0, 1.0, false);
+        for p in &mut m.positions {
+            *p = f(Vec3::new(p.x * sx, p.y * sy, p.z * sz));
+        }
+        m
+    }
+
+    /// Closed mesh of the union of unit cells (`cell` mm) for which `filled`
+    /// is true; only faces between a filled and an empty cell are emitted, so
+    /// the mesh is watertight and manifold for face-connected shapes.
+    fn cell_mesh(n: [i32; 3], cell: f32, filled: impl Fn(i32, i32, i32) -> bool) -> IndexedMesh {
+        let inside = |i: i32, j: i32, k: i32| {
+            i >= 0 && j >= 0 && k >= 0 && i < n[0] && j < n[1] && k < n[2] && filled(i, j, k)
+        };
+        let faces: [((i32, i32, i32), [(i32, i32, i32); 4]); 6] = [
+            ((-1, 0, 0), [(0, 0, 0), (0, 0, 1), (0, 1, 1), (0, 1, 0)]),
+            ((1, 0, 0), [(1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1)]),
+            ((0, -1, 0), [(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)]),
+            ((0, 1, 0), [(0, 1, 0), (0, 1, 1), (1, 1, 1), (1, 1, 0)]),
+            ((0, 0, -1), [(0, 0, 0), (0, 1, 0), (1, 1, 0), (1, 0, 0)]),
+            ((0, 0, 1), [(0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)]),
+        ];
+        let mut soup = Vec::<f32>::new();
+        for i in 0..n[0] {
+            for j in 0..n[1] {
+                for k in 0..n[2] {
+                    if !inside(i, j, k) {
+                        continue;
+                    }
+                    for ((di, dj, dk), c) in faces {
+                        if inside(i + di, j + dj, k + dk) {
+                            continue;
+                        }
+                        let q: Vec<[f32; 3]> = c
+                            .iter()
+                            .map(|&(a, b, d)| [(i + a) as f32 * cell, (j + b) as f32 * cell, (k + d) as f32 * cell])
+                            .collect();
+                        for t in [[0usize, 1, 2], [0, 2, 3]] {
+                            for v in t {
+                                soup.extend_from_slice(&q[v]);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        IndexedMesh::from_triangle_soup(&soup, 1e-6)
+    }
+
+    /// Minimum and median distance from the cavity surface to the source:
+    /// vertices plus edge midpoints and centroids (the surface between them).
+    fn cavity_wall_stats(source: &IndexedMesh, cavity: &IndexedMesh) -> (f32, f32) {
+        let bvh = Bvh::build(source);
+        let d = |p: Vec3| bvh.nearest_triangle(source, p).map(|(d2, _)| d2.sqrt()).unwrap_or(f32::MAX);
+        let mut all: Vec<f32> = cavity.positions.iter().map(|p| d(*p)).collect();
+        let mut min = all.iter().cloned().fold(f32::MAX, f32::min);
+        for t in &cavity.triangles {
+            let [a, b, c] = cavity.tri_positions_of(t);
+            for q in [a.add(b).scale(0.5), b.add(c).scale(0.5), c.add(a).scale(0.5), a.add(b).add(c).scale(1.0 / 3.0)] {
+                min = min.min(d(q));
+            }
+        }
+        all.sort_by(|x, y| x.total_cmp(y));
+        (min, all[all.len() / 2])
+    }
+
+    trait TriPositions {
+        fn tri_positions_of(&self, t: &[u32; 3]) -> [Vec3; 3];
+    }
+    impl TriPositions for IndexedMesh {
+        fn tri_positions_of(&self, t: &[u32; 3]) -> [Vec3; 3] {
+            [self.positions[t[0] as usize], self.positions[t[1] as usize], self.positions[t[2] as usize]]
+        }
+    }
+
+    fn app_cavity_options(voxel_resolution: u16, wall: f32) -> HollowOptions {
+        HollowOptions {
+            mode: HollowMode::Cavity,
+            voxel_resolution,
+            shell_thickness_mm: wall,
+            smooth_internal_surfaces: true,
+            internal_chamfer_passes: 2,
+            ..HollowOptions::default()
+        }
+    }
+
+    fn assert_wall(name: &str, source: &IndexedMesh, outcome: &HollowOutcome, wall: f32) {
+        let cavity = outcome.cavity_mesh.as_ref().expect("cavity mesh");
+        let (min, median) = cavity_wall_stats(source, cavity);
+        assert!(min >= wall - 0.02, "{name}: thinnest wall {min:.3} mm < {wall} mm - 0.02");
+        assert!(median <= wall + 0.1, "{name}: median wall {median:.3} mm, expected close to {wall} mm");
+        let topo = crate::core::halfedge::Topology::build(&outcome.mesh);
+        assert_eq!(topo.boundary_edges().len(), 0, "{name}: output has open edges");
+        assert_eq!(topo.non_manifold_edges().len(), 0, "{name}: output has non-manifold edges");
+    }
+
+    /// A step block (concave outer edge where the upper block meets the lower
+    /// one). The 26-neighbour chamfer distance used to cut the wall to ~66 %
+    /// of the setting there at 0.65 mm voxels (1.32 mm for 2 mm).
+    #[test]
+    fn wall_is_not_thinner_than_requested_at_concave_outer_edge() {
+        let source = cell_mesh([30, 30, 30], 1.0, |i, _j, k| k < 20 || i < 12);
+        let outcome = hollow_voxel(source.clone(), &app_cavity_options(46, 2.0));
+        assert_wall("concave edge", &source, &outcome, 2.0);
+    }
+
+    /// Top face 0.12 voxel below a voxel centre: the old band seeding put the
+    /// zero level outside the model there and the wall came out 0.08 mm thin.
+    #[test]
+    fn wall_is_not_thinner_than_requested_at_unfavourable_grid_phase() {
+        let voxel = 30.0 / 46.0;
+        let source = cuboid(30.0, 30.0, 20.38 * voxel, |p| p);
+        let outcome = hollow_voxel(source.clone(), &app_cavity_options(46, 2.0));
+        assert_wall("grid phase", &source, &outcome, 2.0);
+    }
+
+    /// Faces oriented along (1, 0.414, 0.318), the direction the chamfer
+    /// metric overestimated most (12.8 %).
+    #[test]
+    fn wall_is_not_thinner_than_requested_on_oblique_faces() {
+        let a = vec3_normalize(Vec3::new(1.0, 2f32.sqrt() - 1.0, 2f32.sqrt() * (1.5f32.sqrt() - 1.0))).unwrap();
+        let b = vec3_normalize(Vec3::new(0.0, 0.0, 1.0).cross(a)).unwrap();
+        let c = a.cross(b);
+        let rotate = move |p: Vec3| {
+            let q = p.sub(Vec3::new(15.0, 15.0, 12.0));
+            a.scale(q.x).add(b.scale(q.y)).add(c.scale(q.z))
+        };
+        let source = cuboid(30.0, 30.0, 24.0, rotate);
+        let outcome = hollow_voxel(source.clone(), &app_cavity_options(70, 3.0));
+        assert_wall("oblique", &source, &outcome, 3.0);
+    }
+
+    /// The minimum-wall clamp must leave drain-hole corridors alone: cavity
+    /// vertices inside the corridor are not pushed back into the wall.
+    #[test]
+    fn minimum_wall_clamp_keeps_drain_hole_open() {
+        // Finely tessellated (1 mm cells) like real models: the opening filter
+        // drops source triangles by centroid, so a 12-triangle box never opens.
+        let source = cell_mesh([30, 30, 24], 1.0, |_, _, _| true);
+        let mut options = app_cavity_options(46, 2.0);
+        options.drain_holes = vec![DrainHoleSpec {
+            center_norm: [0.0, 0.5, 0.25],
+            radius_mm: 1.5,
+            direction: Some([1.0, 0.0, 0.0]),
+            length_mm: Some(6.0),
+        }];
+        let outcome = hollow_voxel(source, &options);
+        let topo = crate::core::halfedge::Topology::build(&outcome.mesh);
+        assert_eq!(topo.non_manifold_edges().len(), 0);
+        // Note: the in-hollow drain-hole path does not join outer skin and
+        // cavity into one surface even without the clamp (verified against
+        // the original code); the app punches holes with `punch_cylinders`.
+        // What the clamp must guarantee is that it leaves the corridor open.
+        // Cavity surface must still reach into the wall (x < wall) inside the
+        // hole radius; without the opening lock the clamp would push those
+        // vertices back to x >= wall + margin and close the corridor.
+        let cavity = outcome.cavity_mesh.as_ref().expect("cavity");
+        let in_corridor = cavity
+            .positions
+            .iter()
+            .filter(|p| p.x < 1.9 && ((p.y - 15.0).powi(2) + (p.z - 6.0).powi(2)).sqrt() < 1.9)
+            .count();
+        assert!(in_corridor > 0, "no cavity surface in the drain corridor at the outer face");
+    }
+
+    /// Open face (ZMax): only the band the opening cuts away (shell thickness
+    /// below the top) may stay thinner than the wall. The opening lock of the
+    /// minimum-wall clamp used to reach wall + 2 voxels deeper, so the side
+    /// walls 2.0 to 5.3 mm below the top were never clamped (model_full:
+    /// 1.88 mm at 2.0 mm requested).
+    #[test]
+    fn open_face_wall_is_not_thinner_than_requested_below_the_opening() {
+        // Finely tessellated (the opening filter drops source triangles by
+        // centroid) and tilted like box_obl, normal ~ (2.5, 1, 1). A corner
+        // points up, so the cut does not reach the cavity here; it only shows
+        // the side walls just below the cut band (old: 1.963 mm).
+        let a = vec3_normalize(Vec3::new(2.5, 1.0, 1.0)).unwrap();
+        let b = vec3_normalize(Vec3::new(0.0, 0.0, 1.0).cross(a)).unwrap();
+        let c = a.cross(b);
+        let mut tilted = cell_mesh([30, 30, 24], 1.0, |_, _, _| true);
+        for p in &mut tilted.positions {
+            let q = p.sub(Vec3::new(15.0, 15.0, 12.0));
+            *p = a.scale(q.x).add(b.scale(q.y)).add(c.scale(q.z));
+        }
+        let (min, _) = open_face_wall_check("tilted box", &tilted, 2.0);
+        assert!(min >= 2.0 - 1e-3, "tilted box: thinnest wall below the opening {min:.4} mm");
+        // Axis-aligned step block: the cut opens the cavity, which must keep
+        // an open rim (the lock still covers the cut band).
+        let step = cell_mesh([30, 30, 30], 1.0, |i, _j, k| k < 20 || i < 12);
+        let (min, rim) = open_face_wall_check("step block", &step, 2.0);
+        assert!(min >= 2.0 - 1e-3, "step block: thinnest wall below the opening {min:.4} mm");
+        assert!(rim > 0, "step block: opening closed, cavity has no open rim");
+    }
+
+    /// Hollow `source` with an open ZMax face at 0.65 mm voxels; returns the
+    /// thinnest wall (vertices, edge midpoints, centroids) more than the cut
+    /// depth below the top and the number of open rim edges of the cavity.
+    fn open_face_wall_check(name: &str, source: &IndexedMesh, wall: f32) -> (f32, usize) {
+        let source = source.clone();
+        let ext = source.bbox().max.sub(source.bbox().min);
+        let resolution = (ext.x.max(ext.y).max(ext.z) / 0.65).round() as u16;
+        let options = HollowOptions {
+            mode: HollowMode::ShellOpenFace,
+            open_face: OpenFace::ZMax,
+            ..app_cavity_options(resolution, wall)
+        };
+        let outcome = hollow_voxel(source.clone(), &options);
+        let cavity = outcome.cavity_mesh.as_ref().expect("cavity mesh");
+        let voxel = outcome.report.voxel_size_mm;
+        let cut = wall.max(voxel * 1.5);
+        let top = source.bbox().max.z;
+        // The wall that is printed: against the skin the opening leaves.
+        let skin = filter_source_mesh_for_openings(&source, &options, &source.bbox(), voxel);
+        let bvh = Bvh::build(&skin);
+        let d = |p: Vec3| {
+            bvh.nearest_triangle(&skin, p)
+                .map(|(d2, _)| d2.sqrt())
+                .unwrap_or(f32::MAX)
+        };
+        let mut min = f32::MAX;
+        let mut at = Vec3::new(0.0, 0.0, 0.0);
+        let mut check = |q: Vec3| {
+            if top - q.z > cut {
+                let w = d(q);
+                if w < min {
+                    min = w;
+                    at = q;
+                }
+            }
+        };
+        for t in &cavity.triangles {
+            let [a, b, c] = cavity.tri_positions_of(t);
+            for q in [
+                a,
+                b,
+                c,
+                a.add(b).scale(0.5),
+                b.add(c).scale(0.5),
+                c.add(a).scale(0.5),
+                a.add(b).add(c).scale(1.0 / 3.0),
+            ] {
+                check(q);
+            }
+        }
+        // The opening itself stays open: the cavity wall has a rim (open
+        // boundary) at the top.
+        let rim = crate::core::halfedge::Topology::build(cavity).boundary_edges().len();
+        let topo = crate::core::halfedge::Topology::build(&outcome.mesh);
+        eprintln!(
+            "open-face test {name}: min wall {min:.4} at {at:?} (top - z = {:.3}), cavity rim edges {rim}",
+            top - at.z
+        );
+        assert_eq!(topo.non_manifold_edges().len(), 0, "{name}: non-manifold output");
+        (min, rim)
+    }
+
+    /// Open face with the manifold backend: hollowed closed, then the opening
+    /// is cut through the ceiling. The result is one closed manifold surface
+    /// (skin and cavity joined), the outer dimensions stay, the cavity is open
+    /// at the face, and drain holes can still be punched (R6: `NotManifold`).
+    #[cfg(feature = "manifold")]
+    #[test]
+    fn open_face_opens_a_closed_hollow_and_keeps_it_punchable() {
+        let source = cell_mesh([30, 30, 30], 1.0, |_, _, _| true);
+        let sb = source.bbox();
+        for face in [OpenFace::ZMax, OpenFace::XMin] {
+            let options = HollowOptions {
+                mode: HollowMode::ShellOpenFace,
+                open_face: face,
+                ..app_cavity_options(46, 2.0)
+            };
+            let outcome = hollow_voxel(source.clone(), &options);
+            let report = outcome.report.open_face.as_ref().expect("open face report");
+            assert_eq!(report.status, OpenFaceStatus::OpenedThroughCeiling, "{face:?}");
+            let topo = crate::core::halfedge::Topology::build(&outcome.mesh);
+            assert_eq!(topo.boundary_edges().len(), 0, "{face:?}: open edges");
+            assert_eq!(topo.non_manifold_edges().len(), 0, "{face:?}: non-manifold edges");
+            assert_eq!(surface_component_count(&outcome.mesh), 1, "{face:?}: cavity not opened");
+            let ob = outcome.mesh.bbox();
+            for (o, s) in [(ob.min, sb.min), (ob.max, sb.max)] {
+                assert!(o.sub(s).length() < 1e-4, "{face:?}: outer dimensions changed");
+            }
+            // The face centre lies in the opening: no material on the line
+            // from just inside the face to the middle of the part.
+            let bvh = Bvh::build(&outcome.mesh);
+            let (start, step) = match face {
+                OpenFace::ZMax => (Vec3::new(15.0, 15.0, 29.9), Vec3::new(0.0, 0.0, -1.0)),
+                _ => (Vec3::new(0.1, 15.0, 15.0), Vec3::new(1.0, 0.0, 0.0)),
+            };
+            for k in 0..15 {
+                let p = start.add(step.scale(k as f32));
+                assert!(
+                    !point_inside_mesh_parity(&outcome.mesh, &bvh, p, 0.65),
+                    "{face:?}: material at {p:?}"
+                );
+            }
+            // Drain hole through the -Y wall into the cavity.
+            let punched = punch_cylinders(
+                outcome.mesh.clone(),
+                &HolePunchOptions {
+                    punches: vec![HolePunchSpec {
+                        center_norm: [0.5, -1.0 / 30.0, 0.4],
+                        radius_mm: 1.5,
+                        radius_y_mm: None,
+                        direction: Some([0.0, 1.0, 0.0]),
+                        length_mm: Some(6.0),
+                    }],
+                },
+            );
+            assert!(punched.report.removed_triangle_count > 0, "{face:?}: punch removed nothing");
+            let pt = crate::core::halfedge::Topology::build(&punched.mesh);
+            assert_eq!(pt.boundary_edges().len(), 0, "{face:?}: punched mesh open");
+            assert_eq!(pt.non_manifold_edges().len(), 0, "{face:?}: punched mesh non-manifold");
+        }
+    }
+
+    /// Panel apply (`HollowSession::run`) and slice preparation
+    /// (`hollow_voxel`) must produce the same hollow: they used to pick
+    /// different smoothing profiles (ceil vs exact shell voxels).
+    #[test]
+    fn session_and_one_shot_paths_produce_the_same_hollow() {
+        let source = cell_mesh([30, 30, 30], 1.0, |i, _j, k| k < 20 || i < 12);
+        let options = app_cavity_options(46, 2.0);
+        let one_shot = hollow_voxel(source.clone(), &options);
+        let session = HollowSession::new(source, 46).run(&options);
+        assert_eq!(one_shot.report.removed_voxels, session.report.removed_voxels);
+        assert_eq!(one_shot.mesh.triangles, session.mesh.triangles);
+        assert_eq!(one_shot.mesh.positions, session.mesh.positions);
+    }
+
+    /// Flat cavity ceiling next to a raised block (the foot of the "F" on
+    /// model_full_x5, 0.78 mm voxels, 2 mm wall). The minimum-wall pass used
+    /// to raise the target of the vertices around the concave outer edge at
+    /// the block's base and pushed the foot of the arc below the flat ceiling
+    /// (a lip up to 0.15 mm). The slicer prints that as unsupported strips one
+    /// layer under the ceiling, whatever the layer phase. The surface between
+    /// the vertices must still keep the full wall.
+    #[test]
+    fn cavity_ceiling_has_no_lip_below_the_flat_offset_next_to_a_raised_block() {
+        let source = cell_mesh([60, 60, 40], 1.0, |i, j, k| {
+            k < 30 || ((20..40).contains(&i) && (15..45).contains(&j))
+        });
+        let wall = 2.0;
+        let options = app_cavity_options(77, wall);
+        let outcome = hollow_voxel(source.clone(), &options);
+        let cavity = outcome.cavity_mesh.as_ref().expect("cavity mesh");
+        let ceiling = 30.0 - wall - MIN_WALL_MARGIN_MM;
+        // Ceiling band around the block footprint (2 mm inside to 3 mm
+        // outside its edge), away from the outer side walls.
+        let mut lip = 0.0f32;
+        let mut samples = 0usize;
+        for p in &cavity.positions {
+            let outside = (20.0 - p.x).max(p.x - 40.0).max((15.0 - p.y).max(p.y - 45.0));
+            if p.z < ceiling - 1.0 || p.z > 30.0 || outside <= -2.0 || outside >= 3.0 {
+                continue;
+            }
+            if p.x < 6.0 || p.x > 54.0 || p.y < 6.0 || p.y > 54.0 {
+                continue;
+            }
+            samples += 1;
+            lip = lip.max(ceiling - p.z);
+        }
+        assert!(samples > 100, "too few ceiling vertices near the block ({samples})");
+        assert!(
+            lip <= 0.002,
+            "cavity surface hangs {lip:.4} mm below the flat ceiling (z {ceiling:.3}) next to the block"
+        );
+        let (min, _) = cavity_wall_stats(&source, cavity);
+        assert!(min >= wall, "thinnest wall between vertices {min:.4} mm < {wall} mm");
+        let topo = crate::core::halfedge::Topology::build(&outcome.mesh);
+        assert_eq!(topo.boundary_edges().len(), 0, "output has open edges");
+        assert_eq!(topo.non_manifold_edges().len(), 0, "output has non-manifold edges");
+        let session = HollowSession::new(source, 77).run(&options);
+        assert_eq!(outcome.mesh.positions, session.mesh.positions, "session path differs");
+        assert_eq!(outcome.mesh.triangles, session.mesh.triangles, "session path differs");
     }
 
     #[test]

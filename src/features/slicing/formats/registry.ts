@@ -127,6 +127,12 @@ export function outputFormatUsesPngLayers(outputFormat: PrinterOutputFormat | st
   return definition.layerDataKind === 'png';
 }
 
+/** Whether the format declares that the engine applies a bottom tolerance despite PNG layers. */
+export function outputFormatSupportsBottomTolerance(outputFormat: PrinterOutputFormat | string | null | undefined): boolean {
+  if (!outputFormat) return false;
+  return resolveBuiltinPluginSlicingFormat(outputFormat as PrinterOutputFormat)?.bottomToleranceSupported === true;
+}
+
 export function getAvailableOutputFormatOptions(): Array<{ value: PrinterOutputFormat; label: string }> {
   const formats = new Set<PrinterOutputFormat>();
 

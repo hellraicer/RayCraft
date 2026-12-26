@@ -205,6 +205,43 @@ enum Command {
         #[arg(long, default_value_t = false)]
         pretty: bool,
     },
+    /// Hollow a mesh the way the app does (`mesh_hollow_staged` / Apply), without a window.
+    ///
+    /// The input is a triangle soup (`.bin`, LE f32, nine per triangle — what the app hands the
+    /// native side) or a mesh file (a binary STL is read as its soup in file order). The options
+    /// are the app's `HollowOptions` JSON (camelCase); an unknown field is refused.
+    Hollow {
+        input: PathBuf,
+        /// Options JSON, inline (starts with `{`) or a file path.
+        #[arg(long)]
+        options: String,
+        /// `staged` (slice preparation, `mesh_hollow_staged`) or `session` (the panel's Apply).
+        #[arg(long, default_value = "staged")]
+        path: String,
+        /// Output soup (LE f32, nine per triangle): the bytes the app reads back.
+        #[arg(long)]
+        out_soup: Option<PathBuf>,
+        #[arg(long)]
+        out_stl: Option<PathBuf>,
+        /// Interior cavity surface (the app's interior view), when the mode has one.
+        #[arg(long)]
+        cavity_stl: Option<PathBuf>,
+        #[arg(long, default_value_t = false)]
+        pretty: bool,
+    },
+    /// Punch cylindrical holes the way the app does (`mesh_punch_staged`), without a window.
+    Punch {
+        input: PathBuf,
+        /// Options JSON `{ "punches": [...] }`, inline or a file path; unknown fields refused.
+        #[arg(long)]
+        options: String,
+        #[arg(long)]
+        out_soup: Option<PathBuf>,
+        #[arg(long)]
+        out_stl: Option<PathBuf>,
+        #[arg(long, default_value_t = false)]
+        pretty: bool,
+    },
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -489,6 +526,72 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             println!("{s}");
         }
+        Command::Hollow { input, options, path, out_soup, out_stl, cavity_stl, pretty } => {
+            use dragonfruit_mesh_repair::staged_ops;
+            let options = staged_ops::parse_hollow_options_strict(&read_options_arg(&options)?)?;
+            let soup = staged_ops::soup_from_mesh_file(&input)?;
+            let started = std::time::Instant::now();
+            let outcome = match path.as_str() {
+                "staged" => staged_ops::hollow_staged(&soup, &options)?,
+                "session" => staged_ops::hollow_session_apply(&soup, &options)?,
+                other => {
+                    return Err(format!("--path: 'staged' oder 'session' erwartet, nicht '{other}'").into())
+                }
+            };
+            let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+            if let Some(p) = &out_soup {
+                std::fs::write(p, staged_ops::soup_bytes(&outcome.mesh))?;
+            }
+            if let Some(p) = &out_stl {
+                dragonfruit_mesh_repair::io::stl::write_binary(&outcome.mesh, p)?;
+            }
+            if let (Some(p), Some(cavity)) = (&cavity_stl, outcome.cavity_mesh.as_ref()) {
+                dragonfruit_mesh_repair::io::stl::write_binary(cavity, p)?;
+            }
+            let value = serde_json::json!({
+                "path": path,
+                "elapsedMs": elapsed_ms,
+                "report": outcome.report,
+                "hasCavityMesh": outcome.cavity_mesh.is_some(),
+            });
+            print_json(&value, pretty)?;
+        }
+        Command::Punch { input, options, out_soup, out_stl, pretty } => {
+            use dragonfruit_mesh_repair::staged_ops;
+            let options = staged_ops::parse_punch_options_strict(&read_options_arg(&options)?)?;
+            let soup = staged_ops::soup_from_mesh_file(&input)?;
+            let started = std::time::Instant::now();
+            let outcome = staged_ops::punch_staged(&soup, &options)?;
+            let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+            if let Some(p) = &out_soup {
+                std::fs::write(p, staged_ops::soup_bytes(&outcome.mesh))?;
+            }
+            if let Some(p) = &out_stl {
+                dragonfruit_mesh_repair::io::stl::write_binary(&outcome.mesh, p)?;
+            }
+            let value = serde_json::json!({ "elapsedMs": elapsed_ms, "report": outcome.report });
+            print_json(&value, pretty)?;
+        }
     }
+    Ok(())
+}
+
+/// An options argument: inline JSON when it starts with `{`, otherwise a file to read.
+fn read_options_arg(arg: &str) -> Result<String, Box<dyn std::error::Error>> {
+    if arg.trim_start().starts_with('{') {
+        Ok(arg.to_string())
+    } else {
+        std::fs::read_to_string(arg)
+            .map_err(|e| format!("Optionen-Datei '{arg}' nicht lesbar: {e}").into())
+    }
+}
+
+fn print_json(value: &serde_json::Value, pretty: bool) -> Result<(), Box<dyn std::error::Error>> {
+    let s = if pretty {
+        serde_json::to_string_pretty(value)?
+    } else {
+        serde_json::to_string(value)?
+    };
+    println!("{s}");
     Ok(())
 }

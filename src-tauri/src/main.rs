@@ -16,6 +16,8 @@ mod overhang;
 mod spacemouse;
 mod updater_channel;
 mod undo_spill;
+mod portable;
+mod startup_status;
 
 fn default_minimum_aa_alpha_percent() -> f32 {
     35.0
@@ -83,6 +85,7 @@ mod plugin_sideload_encoder;
 mod plugin_test_support;
 mod plugin_sideload_runtime;
 mod webview_watchdog;
+mod window_icon;
 mod window_state;
 
 use rayon::{ThreadPool, ThreadPoolBuilder};
@@ -660,6 +663,16 @@ struct SliceJobMetadata {
     mesh_encoding: Option<String>,
     #[serde(default)]
     mesh_quantization: Option<MeshQuantizationMetadata>,
+    #[serde(default)]
+    scale_compensation_pct: dragonfruit_slicing_engine::types::ScaleCompensationPctV3,
+    #[serde(default)]
+    bottom_tolerance_mm: f32,
+    #[serde(default)]
+    bottom_tolerance_layers: u32,
+    #[serde(default)]
+    bottom_tolerance_taper: dragonfruit_slicing_engine::types::BottomToleranceTaperV3,
+    #[serde(default)]
+    bottom_tolerance_zones: Vec<dragonfruit_slicing_engine::types::BottomToleranceZoneV3>,
     metadata_json: String,
 }
 
@@ -844,6 +857,8 @@ struct NativeSliceTempPathResult {
     perf: Option<NativeSlicerPerfMetrics>,
     runtime: NativeSlicerRuntimeMetrics,
     mesh_input: SliceMeshInput,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    warnings: Vec<String>,
 }
 
 /// How the slice got its mesh out of the native mesh store, for the metrics panel.
@@ -1215,6 +1230,11 @@ async fn slice_solid_native_to_temp_path(
             layer_height_mm: meta.layer_height_mm,
             total_layers: meta.total_layers,
             export_thumbnail_png_base64: meta.export_thumbnail_png_base64,
+            scale_compensation_pct: meta.scale_compensation_pct,
+            bottom_tolerance_mm: meta.bottom_tolerance_mm,
+            bottom_tolerance_layers: meta.bottom_tolerance_layers,
+            bottom_tolerance_taper: meta.bottom_tolerance_taper,
+            bottom_tolerance_zones: meta.bottom_tolerance_zones,
             triangles_xyz,
             metadata_json: meta.metadata_json,
         };
@@ -1266,7 +1286,10 @@ async fn slice_solid_native_to_temp_path(
         let requested_output_path = requested_output_path.clone();
 
         slicer_pool().install(
-            || -> Result<(String, u64, NativeSlicerPerfMetrics, NativeSlicerRuntimeMetrics), String> {
+            || -> Result<
+                (String, u64, NativeSlicerPerfMetrics, NativeSlicerRuntimeMetrics, Vec<String>),
+                String,
+            > {
             let ext = if job.output_format.trim().is_empty() {
                 let format_provider = plugin_registry::get_format_provider()
                     .unwrap_or_else(|_| plugin_registry::get_default_format_provider());
@@ -1329,11 +1352,16 @@ async fn slice_solid_native_to_temp_path(
                 wrapper_overhead_ns,
             );
 
+            for warning in &perf_raw.warnings {
+                eprintln!("[slice] warning: {warning}");
+            }
+
             Ok((
                 path.to_string_lossy().to_string(),
                 byte_len,
                 perf,
                 runtime,
+                perf_raw.warnings,
             ))
         },
         )
@@ -1348,6 +1376,7 @@ async fn slice_solid_native_to_temp_path(
         perf: Some(result.2),
         runtime: result.3,
         mesh_input,
+        warnings: result.4,
     })
 }
 
@@ -1822,11 +1851,7 @@ fn extract_backup_document_updated_at(raw: &str) -> Option<String> {
 #[tauri::command]
 async fn local_backup_default_directory(app: DragonFruitAppHandle) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        use tauri::Manager;
-
-        let base = app
-            .path()
-            .app_data_dir()
+        let base = portable::app_data_dir(&app)
             .map_err(|err| format!("Failed resolving app data directory: {err}"))?;
 
         let directory = base.join("backups");
@@ -2624,10 +2649,7 @@ fn resolve_scene_autosave_target(
 }
 
 fn scene_autosave_resolve_dir(app: &DragonFruitAppHandle) -> Result<std::path::PathBuf, String> {
-    use tauri::Manager;
-    let base = app
-        .path()
-        .app_data_dir()
+    let base = portable::app_data_dir(app)
         .map_err(|err| format!("Failed resolving app data dir: {err}"))?;
     let dir = base.join(SCENE_AUTOSAVE_DIR_NAME);
     std::fs::create_dir_all(&dir)
@@ -3191,6 +3213,7 @@ const SPLASH_FALLBACK_DELAY: std::time::Duration = std::time::Duration::from_sec
 /// Shows the main window and closes the splash. Every failure is logged: a
 /// splash that cannot close is an app the user reads as frozen.
 fn reveal_main_window(app: &DragonFruitAppHandle) {
+    startup_status::set(startup_status::Stage::Ready);
     // Show the main window first so there is no gap between splash close and
     // main window appearance (which would expose the desktop for a frame).
     // Geometry (restored session state or first-launch maximize) was already
@@ -3216,6 +3239,30 @@ fn reveal_main_window(app: &DragonFruitAppHandle) {
     if let Some(splash) = app.get_webview_window("splashscreen") {
         if let Err(error) = splash.close() {
             log::warn!("[startup] Failed to close the splash screen: {error}");
+        }
+    }
+}
+
+/// RayCraft: a startup failure stays visible. The splash shows the message and
+/// a close button and stops covering other windows; without a splash the
+/// message goes to a native dialog.
+fn report_startup_failure(app: &DragonFruitAppHandle, message: String) {
+    startup_status::fail(message.clone());
+    match app.get_webview_window("splashscreen") {
+        Some(splash) => {
+            if let Err(error) = splash.set_always_on_top(false) {
+                log::warn!("[startup] Failed to lower the splash screen: {error}");
+            }
+        }
+        None => {
+            std::thread::spawn(move || {
+                let _ = rfd::MessageDialog::new()
+                    .set_level(rfd::MessageLevel::Error)
+                    .set_title("RayCraft")
+                    .set_description(format!("RayCraft could not start.\n\n{message}"))
+                    .set_buttons(rfd::MessageButtons::Ok)
+                    .show();
+            });
         }
     }
 }
@@ -3791,15 +3838,23 @@ async fn fetch_external_text(url: String) -> Result<String, String> {
     Ok(text)
 }
 
+/// Bundle identifier from `tauri.conf.json`. RayCraft uses its own identifier so
+/// its data, config, log and WebView2 folders, and its single-instance lock, never
+/// collide with an installed DragonFruit (`org.openresinalliance.dragonfruit`).
+const RAYCRAFT_IDENTIFIER: &str = "io.github.hellraicer.raycraft";
+
 /// Returns the path to the log-level preference file.
 /// This is intentionally computed with raw env vars so it can be called
 /// before the Tauri app (and its path resolver) is initialised.
 fn resolve_log_level_pref_path() -> std::path::PathBuf {
+    if let Some(path) = portable::log_level_pref_path() {
+        return path;
+    }
     #[cfg(target_os = "windows")]
     {
         let appdata = std::env::var("APPDATA").unwrap_or_default();
         std::path::PathBuf::from(appdata)
-            .join("org.openresinalliance.dragonfruit")
+            .join(RAYCRAFT_IDENTIFIER)
             .join("loglevel")
     }
     #[cfg(target_os = "macos")]
@@ -3808,7 +3863,7 @@ fn resolve_log_level_pref_path() -> std::path::PathBuf {
         std::path::PathBuf::from(home)
             .join("Library")
             .join("Application Support")
-            .join("org.openresinalliance.dragonfruit")
+            .join(RAYCRAFT_IDENTIFIER)
             .join("loglevel")
     }
     #[cfg(target_os = "linux")]
@@ -3817,7 +3872,7 @@ fn resolve_log_level_pref_path() -> std::path::PathBuf {
             format!("{}/.local/share", std::env::var("HOME").unwrap_or_default())
         });
         std::path::PathBuf::from(base)
-            .join("org.openresinalliance.dragonfruit")
+            .join(RAYCRAFT_IDENTIFIER)
             .join("loglevel")
     }
 }
@@ -3922,10 +3977,7 @@ async fn set_log_level_pref(level: String) -> Result<(), String> {
 /// Returns an empty string if the file does not yet exist.
 #[tauri::command]
 async fn read_log_tail(app: DragonFruitAppHandle, lines: usize) -> Result<String, String> {
-    use tauri::Manager;
-    let log_dir = app
-        .path()
-        .app_log_dir()
+    let log_dir = portable::app_log_dir(&app)
         .map_err(|e| format!("Failed to resolve log dir: {e}"))?;
     let log_file = log_dir.join("dragonfruit.log");
     match std::fs::read_to_string(&log_file) {
@@ -3948,10 +4000,7 @@ async fn read_log_tail(app: DragonFruitAppHandle, lines: usize) -> Result<String
 /// Open the log file in the OS default text editor / viewer.
 #[tauri::command]
 async fn open_log_file(app: DragonFruitAppHandle) -> Result<(), String> {
-    use tauri::Manager;
-    let log_dir = app
-        .path()
-        .app_log_dir()
+    let log_dir = portable::app_log_dir(&app)
         .map_err(|e| format!("Failed to resolve log dir: {e}"))?;
     let log_file = log_dir.join("dragonfruit.log");
     if !log_file.exists() {
@@ -3986,10 +4035,7 @@ async fn open_log_file(app: DragonFruitAppHandle) -> Result<(), String> {
 /// Delete the log file so it starts fresh on the next write.
 #[tauri::command]
 async fn delete_log_file(app: DragonFruitAppHandle) -> Result<(), String> {
-    use tauri::Manager;
-    let log_dir = app
-        .path()
-        .app_log_dir()
+    let log_dir = portable::app_log_dir(&app)
         .map_err(|e| format!("Failed to resolve log dir: {e}"))?;
     let log_file = log_dir.join("dragonfruit.log");
     match std::fs::remove_file(&log_file) {
@@ -4000,6 +4046,10 @@ async fn delete_log_file(app: DragonFruitAppHandle) -> Result<(), String> {
 }
 
 fn main() {
+    // Portable mode sets TEMP/TMP and the WebView2 data folder; must run before
+    // any thread or webview starts.
+    portable::init_env();
+
     // Issue #83: on Linux with Nvidia+Wayland, WebKitGTK's DMA-BUF renderer
     // can crash inside gbm_bo_create_with_modifiers. Setting this env var
     // before any GTK/WebKit init forces the SHM fallback path, which is
@@ -4070,8 +4120,14 @@ fn main() {
         LogBuilder::new()
             .targets([
                 Target::new(TargetKind::Stdout),
-                Target::new(TargetKind::LogDir {
-                    file_name: Some("dragonfruit".to_string()),
+                Target::new(match portable::log_dir() {
+                    Some(path) => TargetKind::Folder {
+                        path,
+                        file_name: Some("dragonfruit".to_string()),
+                    },
+                    None => TargetKind::LogDir {
+                        file_name: Some("dragonfruit".to_string()),
+                    },
                 }),
                 Target::new(TargetKind::Webview),
             ])
@@ -4111,8 +4167,30 @@ fn main() {
     let builder = builder.setup(|app| {
         let app_handle = app.handle().clone();
 
+        // The splash screen has `create: false` in tauri.conf.json and is built
+        // here, at the point where Tauri would create config windows. Tauri
+        // creates LocalAppData\<identifier> on disk for every webview without an
+        // explicit data directory, so portable mode must set one before build.
+        if let Some(splash_config) = app
+            .config()
+            .app
+            .windows
+            .iter()
+            .find(|w| w.label == "splashscreen")
+            .cloned()
+        {
+            let splash = tauri::WebviewWindowBuilder::from_config(&app_handle, &splash_config)?;
+            let splash = match portable::webview_data_dir() {
+                Some(dir) => splash.data_directory(dir),
+                None => splash,
+            };
+            window_icon::apply(&splash.build()?);
+        }
+        startup_status::set(startup_status::Stage::Backend);
+
         // Point the sideloaded plugin runtime at the installed packages before
         // anything can route a request to one.
+        startup_status::set(startup_status::Stage::Plugins);
         match plugin_sideload::plugin_root(&app_handle) {
             Ok(root) => {
                 plugin_sideload_encoder::register_installed_encoders(&root);
@@ -4139,9 +4217,11 @@ fn main() {
             #[cfg(target_os = "windows")]
             tokio::time::sleep(std::time::Duration::from_millis(120)).await;
 
+            startup_status::set(startup_status::Stage::MainWindow);
             let config = app_handle.config();
             let Some(window_config) = config.app.windows.iter().find(|w| w.label == "main") else {
                 log::error!("Missing 'main' window config in tauri.conf.json");
+                report_startup_failure(&app_handle, "Missing 'main' window config in tauri.conf.json".to_string());
                 return;
             };
 
@@ -4149,6 +4229,7 @@ fn main() {
                 Ok(b) => b,
                 Err(e) => {
                     log::error!("Failed to create main window builder: {e}");
+                    report_startup_failure(&app_handle, format!("Failed to create main window builder: {e}"));
                     return;
                 }
             };
@@ -4165,8 +4246,14 @@ fn main() {
             #[cfg(target_os = "windows")]
             let builder = builder.skip_taskbar(true);
 
+            let builder = match portable::webview_data_dir() {
+                Some(dir) => builder.data_directory(dir),
+                None => builder,
+            };
+
             match builder.build() {
                 Ok(window) => {
+                    window_icon::apply(&window);
                     // Restore the previous session's geometry while the window
                     // is still hidden; first launch keeps the maximized default.
                     match window_state::load(&app_handle) {
@@ -4189,9 +4276,13 @@ fn main() {
                         }
                     }
                     log::info!("Main window created successfully");
+                    startup_status::set(startup_status::Stage::LoadingUi);
                     spawn_splash_fallback(app_handle.clone());
                 }
-                Err(e) => log::error!("Failed to build main window: {e}"),
+                Err(e) => {
+                    log::error!("Failed to build main window: {e}");
+                    report_startup_failure(&app_handle, format!("Failed to build main window: {e}"));
+                }
             }
         });
 
@@ -4261,6 +4352,8 @@ fn main() {
             notify_launch_scene_handoff,
             focus_main_window_command,
             reveal_main_window_command,
+            startup_status::startup_status,
+            startup_status::startup_failure_quit,
             write_bytes_to_path,
             read_print_file_bytes,
             read_print_file_size,
@@ -4344,12 +4437,24 @@ fn main() {
             mesh_repair::load_mesh_bytes,
             mesh_repair::load_mesh_range,
             updater_channel::check_updates,
+            updater_channel::updater_status_command,
             updater_channel::perform_update,
             updater_channel::get_saved_update_channel,
             updater_channel::save_update_channel
         ])
         .build(tauri::generate_context!())
-        .expect("error while running DragonFruit desktop app")
+        .unwrap_or_else(|error| {
+            // RayCraft: setup failed (the splash is gone with the process), so
+            // say why in a dialog instead of exiting silently.
+            log::error!("[startup] error while running the desktop app: {error}");
+            let _ = rfd::MessageDialog::new()
+                .set_level(rfd::MessageLevel::Error)
+                .set_title("RayCraft")
+                .set_description(format!("RayCraft could not start.\n\n{error}"))
+                .set_buttons(rfd::MessageButtons::Ok)
+                .show();
+            std::process::exit(1);
+        })
         .run(|app_handle, event| {
             // CloseRequested does not fire on macOS Cmd+Q, so also flush the
             // tracked window state when the app itself is quitting.
@@ -4361,6 +4466,70 @@ fn main() {
                 plugin_sideload_runtime::shutdown_all();
             }
         });
+}
+
+#[cfg(test)]
+mod raycraft_identity_tests {
+    const TAURI_CONF: &str = include_str!("../tauri.conf.json");
+    const CARGO_TOML: &str = include_str!("../Cargo.toml");
+    const PACKAGE_JSON: &str = include_str!("../../package.json");
+
+    fn conf() -> serde_json::Value {
+        serde_json::from_str(TAURI_CONF).expect("tauri.conf.json parses")
+    }
+
+    #[test]
+    fn identifier_is_raycraft_and_matches_constant() {
+        let c = conf();
+        assert_eq!(c["identifier"], super::RAYCRAFT_IDENTIFIER);
+        assert_ne!(c["identifier"], "org.openresinalliance.dragonfruit");
+        assert_eq!(c["productName"], "RayCraft");
+    }
+
+    #[test]
+    fn version_is_consistent_everywhere() {
+        let v = conf()["version"].as_str().unwrap().to_string();
+        assert_eq!(v, "0.4.0-beta.1");
+        assert_eq!(env!("CARGO_PKG_VERSION"), v);
+        assert!(CARGO_TOML.contains(&format!("version = \"{v}\"")));
+        let pkg: serde_json::Value = serde_json::from_str(PACKAGE_JSON).unwrap();
+        assert_eq!(pkg["version"], v.as_str());
+    }
+
+    #[test]
+    fn voxl_association_and_mime_unchanged() {
+        let c = conf();
+        let assoc = c["bundle"]["fileAssociations"].as_array().unwrap();
+        let voxl = assoc
+            .iter()
+            .find(|a| a["ext"].as_array().unwrap().iter().any(|e| e == "voxl"))
+            .expect("voxl association present");
+        assert_eq!(voxl["mimeType"], "application/vnd.dragonfruit.voxl+json");
+        // Must differ from DragonFruit's ProgID so uninstall cannot delete its class.
+        assert_ne!(voxl["name"], "DragonFruit Scene File");
+        for a in assoc {
+            assert_ne!(a["name"], "ORA LUMEN File", "ProgID shared with DragonFruit");
+        }
+    }
+
+    #[test]
+    fn nsis_hooks_match_bundle_config() {
+        const HOOKS: &str = include_str!("../nsis/thumbnail-hooks.nsh");
+        const WIN_CONF: &str = include_str!("../tauri.windows.conf.json");
+        let c = conf();
+        assert_eq!(c["bundle"]["publisher"], "Hellraicer");
+        for a in c["bundle"]["fileAssociations"].as_array().unwrap() {
+            let name = a["name"].as_str().unwrap();
+            assert!(HOOKS.contains(&format!("\"{name}\"")), "hooks miss ProgID {name}");
+        }
+        let win: serde_json::Value = serde_json::from_str(WIN_CONF).unwrap();
+        let target = win["bundle"]["resources"]["windows-resources/dragonfruit_voxl_thumbnail_com.dll"]
+            .as_str()
+            .unwrap();
+        let installed = format!("$INSTDIR\\{}", target.replace('/', "\\"));
+        assert!(HOOKS.contains(&installed), "hooks must register {installed}");
+        assert!(!HOOKS.contains("$INSTDIR\\resources\\"));
+    }
 }
 
 #[cfg(test)]

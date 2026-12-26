@@ -48,6 +48,44 @@ export interface HollowOptions {
    *  is inversely rotated so DragonFruit's unrotated geometry stays in sync.
    *  Default identity [0,0,0,1] means no rotation. */
   rotationQuat?: [number, number, number, number];
+  /** Hive lattice under wide unsupported ceilings (cavity mode only). Absent = no hive. */
+  hive?: HiveRequest;
+}
+
+/** Hole punch the hive step punches after the hive (Rust `HolePunchSpec`, source-local space). */
+export interface HivePunchSpec {
+  centerNorm: [number, number, number];
+  radiusMm: number;
+  radiusYMm?: number;
+  direction?: [number, number, number];
+  lengthMm?: number;
+}
+
+/** Rust `HiveRequest`: cell size and wall in model millimetres, optional punches. */
+export interface HiveRequest {
+  cellMm: number;
+  wallMm: number;
+  punches?: { punches: HivePunchSpec[] };
+}
+
+/** Rust `HiveStatus`. */
+export type HiveStatus = 'applied' | 'not_needed' | 'blocked_open_face' | 'blocked_mode' | 'failed' | 'filled_too_much' | 'punch_refused';
+
+/** Rust `HiveStageReport`. */
+export interface HiveStageReport {
+  status: HiveStatus;
+  cellMm: number;
+  wallMm: number;
+  maxSpanMm: number;
+  cells: number;
+  punch?: { sourceTriangleCount: number; outputTriangleCount: number; removedTriangleCount: number; punchCount: number };
+  error?: string;
+  /** Plain hollow's cavity, filled as cut-off pockets (and its share), resin and void left (mm³). */
+  cavityMm3?: number;
+  filledMm3?: number;
+  filledShare?: number;
+  resinMm3?: number;
+  remainingVoidMm3?: number;
 }
 
 export interface HollowReport {
@@ -61,6 +99,28 @@ export interface HollowReport {
   occupiedVoxels: number;
   shellVoxels: number;
   removedVoxels: number;
+  /** `shell_open_face` only: how the opening was cut, or why the model stayed closed. */
+  openFace?: OpenFaceReport;
+  /** Present when the options asked for a hive. */
+  hive?: HiveStageReport;
+}
+
+/** Outcome of cutting the opening of an open-face shell (Rust `OpenFaceReport`). */
+export type OpenFaceStatus =
+  | 'opened_through_ceiling'
+  | 'opened_flat_cut'
+  | 'no_cavity_at_face'
+  | 'failed';
+
+export interface OpenFaceReport {
+  status: OpenFaceStatus;
+  /** Distance from the open face to the nearest point of the cavity (mm, model space). */
+  cavityDepthMm: number;
+  /** How deep an opening may cut below the face (mm, model space). */
+  reachMm: number;
+  /** Depth of the cut below the face (mm, model space); 0 when nothing was cut. */
+  cutDepthMm: number;
+  message: string;
 }
 
 export interface HollowResult {
@@ -73,6 +133,8 @@ export interface HollowResult {
   removedVoxelIndices?: Uint32Array;
   blockedVoxelCenters?: Float32Array;
   blockedVoxelIndices?: Uint32Array;
+  /** The hive body before the punch, when the hive step punched holes. */
+  prePunchPositions?: Float32Array;
 }
 
 /** Request for the Rust-side lasso voxel selection. Mirrors the model
@@ -102,6 +164,7 @@ const HOLLOW_OUTPUT_ID_KEYS = [
   'removedVoxelIndicesId',
   'blockedVoxelCentersId',
   'blockedVoxelIndicesId',
+  'prePunchId',
 ] as const;
 
 type HollowOutputIds = Partial<Record<(typeof HOLLOW_OUTPUT_ID_KEYS)[number], string>>;
@@ -134,6 +197,7 @@ async function collectHollowOutputs(
       removedVoxelIndices,
       blockedVoxelCenters,
       blockedVoxelIndices,
+      prePunchPositions,
     ] = await Promise.all([
       readNativeMesh(core, resultMeshId(raw, command), { release: true }),
       take(raw.cavityId),
@@ -142,6 +206,7 @@ async function collectHollowOutputs(
       takeU32(raw.removedVoxelIndicesId),
       take(raw.blockedVoxelCentersId),
       takeU32(raw.blockedVoxelIndicesId),
+      take(raw.prePunchId),
     ]);
     return {
       report,
@@ -152,6 +217,7 @@ async function collectHollowOutputs(
       removedVoxelIndices,
       blockedVoxelCenters,
       blockedVoxelIndices,
+      ...(prePunchPositions ? { prePunchPositions } : {}),
     };
   } finally {
     // Ids already read with `release` are gone; dropping them again is a no-op.

@@ -53,6 +53,8 @@ pub struct SlicingPerfV3 {
     /// CPU time spent in the tail-cure LUT remap, previously folded into
     /// `post_blur_ns` together with the dither.
     pub tail_remap_ns: u64,
+    /// Findings the user should see, e.g. fine structures the bottom tolerance kept.
+    pub warnings: Vec<String>,
 }
 
 impl SlicingPerfV3 {

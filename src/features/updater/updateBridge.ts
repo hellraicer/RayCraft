@@ -1,6 +1,11 @@
 /**
- * Bridge for update checking, using custom Rust commands for channel-aware
- * checks (stable vs dev prerelease) and the plugin's download+install flow.
+ * Bridge to the RayCraft updater commands in Rust (`updater_channel.rs`).
+ *
+ * Rules (RayCraft):
+ *  - a check only reads the small feed file; nothing is downloaded;
+ *  - download + install run only after the user confirmed in a dialog;
+ *  - the automatic check can be switched off (`setAutoCheckEnabled`);
+ *  - portable copies may show a hint, but never install.
  *
  * Browser-mode calls return null gracefully.
  */
@@ -18,6 +23,9 @@ export type UpdateInfo = {
   currentVersion: string;
   body: string | undefined;
   date: string | undefined;
+  /** False for portable copies: show the release page instead of "Install". */
+  installSupported: boolean;
+  releaseUrl: string;
 };
 
 export type DownloadProgress = {
@@ -27,6 +35,69 @@ export type DownloadProgress = {
 
 export type UpdateChannel = 'stable' | 'dev';
 
+export type UpdaterStatus = {
+  installSupported: boolean;
+  portable: boolean;
+  releasesUrl: string;
+  testFeed: boolean;
+};
+
+/** Error classes sent by Rust as `"<kind>: <detail>"`. */
+export type UpdateErrorKind =
+  | 'feed-unreachable'
+  | 'feed-invalid'
+  | 'no-platform'
+  | 'insecure-url'
+  | 'signature-invalid'
+  | 'download-failed'
+  | 'install-not-supported'
+  | 'no-cached-update'
+  | 'other';
+
+const ERROR_KINDS: readonly UpdateErrorKind[] = [
+  'feed-unreachable',
+  'feed-invalid',
+  'no-platform',
+  'insecure-url',
+  'signature-invalid',
+  'download-failed',
+  'install-not-supported',
+  'no-cached-update',
+  'other',
+];
+
+export class UpdateError extends Error {
+  readonly kind: UpdateErrorKind;
+  readonly detail: string;
+  constructor(kind: UpdateErrorKind, detail: string) {
+    super(`${kind}: ${detail}`);
+    this.name = 'UpdateError';
+    this.kind = kind;
+    this.detail = detail;
+  }
+}
+
+/** Parse a backend error string; unknown shapes become `other`. */
+export function parseUpdaterError(raw: unknown): UpdateError {
+  if (raw instanceof UpdateError) return raw;
+  const text = raw instanceof Error ? raw.message : String(raw ?? '');
+  const match = /^([a-z-]+):\s?([\s\S]*)$/.exec(text);
+  if (match && (ERROR_KINDS as readonly string[]).includes(match[1])) {
+    return new UpdateError(match[1] as UpdateErrorKind, match[2]);
+  }
+  return new UpdateError('other', text);
+}
+
+// ---------------------------------------------------------------------------
+// Addresses (RayCraft only)
+// ---------------------------------------------------------------------------
+
+export const RAYCRAFT_RELEASES_URL = 'https://github.com/hellraicer/RayCraft/releases';
+
+export function releaseTagUrl(version: string): string {
+  return `${RAYCRAFT_RELEASES_URL}/tag/v${version}`;
+}
+
 // ---------------------------------------------------------------------------
 // Tauri availability check (gets rid of errors in pure frontend mode)
 // ---------------------------------------------------------------------------
@@ -35,50 +106,99 @@ function isTauriAvailable(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
-// ---------------------------------------------------------------------------
-// Platform delivery
-// ---------------------------------------------------------------------------
-
-/** Where the latest DragonFruit release is published for Linux users. */
-export const LINUX_RELEASES_URL =
-  'https://github.com/Open-Resin-Alliance/DragonFruit/releases';
-
-/** Flatpak application id, for the `flatpak update` hint shown on Linux. */
-export const FLATPAK_APP_ID = 'org.openresinalliance.dragonfruit';
-
-/**
- * True when updates are installed outside the app.
- *
- * Linux ships only as a Flatpak bundle: the updater feed has no Linux entry,
- * and the sandbox cannot write over a running install anyway. Those users
- * update through Flatpak instead.
- */
+/** True when updates are installed outside the app (Linux builds). */
 export function updatesAreExternal(): boolean {
   return detectPlatform() === 'linux';
 }
 
+export async function getUpdaterStatus(): Promise<UpdaterStatus | null> {
+  if (!isTauriAvailable()) return null;
+  try {
+    return await invoke<UpdaterStatus>('updater_status_command');
+  } catch {
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------------------
-// Channel preference (persisted in app data dir via Rust)
+// Automatic check on/off (default on; it only reads the feed)
+// ---------------------------------------------------------------------------
+
+export const STORAGE_KEY_AUTO_CHECK = 'raycraft-updater-auto-check';
+export const AUTO_CHECK_EVENT = 'raycraft-updater-auto-check-changed';
+
+type MinimalStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+function defaultStorage(): MinimalStorage | null {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isAutoCheckEnabled(storage: MinimalStorage | null = defaultStorage()): boolean {
+  try {
+    return storage?.getItem(STORAGE_KEY_AUTO_CHECK) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function setAutoCheckEnabled(enabled: boolean, storage: MinimalStorage | null = defaultStorage()): void {
+  try {
+    storage?.setItem(STORAGE_KEY_AUTO_CHECK, enabled ? '1' : '0');
+  } catch {
+    // ignore storage errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(AUTO_CHECK_EVENT, { detail: enabled }));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Unsaved work
+// ---------------------------------------------------------------------------
+
+type SceneHooks = {
+  __df_hasUnsavedSceneChanges?: () => boolean;
+  __df_flushAutosave?: () => Promise<void>;
+};
+
+/** True when the open scene has changes that are not saved to its file. */
+export function hasUnsavedSceneChanges(win: unknown = typeof window !== 'undefined' ? window : undefined): boolean {
+  try {
+    return (win as SceneHooks | undefined)?.__df_hasUnsavedSceneChanges?.() === true;
+  } catch {
+    // Unknown state counts as unsaved: better one question too many.
+    return true;
+  }
+}
+
+/** Write the recovery autosave before the installer closes the app. */
+export async function flushSceneAutosave(): Promise<void> {
+  try {
+    await (window as unknown as SceneHooks).__df_flushAutosave?.();
+  } catch {
+    // the confirmation dialog already warned about unsaved work
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Channel preference (kept for compatibility; one feed serves both)
 // ---------------------------------------------------------------------------
 
 export async function getUpdateChannel(): Promise<UpdateChannel> {
-  if (!isTauriAvailable()) {
-    return 'stable';
-  }
+  if (!isTauriAvailable()) return 'stable';
   try {
-    const ch = await invoke<UpdateChannel>('get_saved_update_channel');
-    console.log('[updater] saved channel:', ch);
-    return ch;
-  } catch (err) {
-    console.warn('[updater] getUpdateChannel failed, defaulting to stable:', err);
+    return await invoke<UpdateChannel>('get_saved_update_channel');
+  } catch {
     return 'stable';
   }
 }
 
 export async function setUpdateChannel(channel: UpdateChannel): Promise<void> {
-  if (!isTauriAvailable()) {
-    return;
-  }
+  if (!isTauriAvailable()) return;
   try {
     await invoke('save_update_channel', { channel });
   } catch {
@@ -87,59 +207,54 @@ export async function setUpdateChannel(channel: UpdateChannel): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Check for updates (channel-aware, via Rust)
+// Check (reads the feed only)
 // ---------------------------------------------------------------------------
 
+type RawCheckResult = {
+  updateAvailable: boolean;
+  version: string;
+  currentVersion: string;
+  body: string | null;
+  date: string | null;
+  installSupported: boolean;
+  releaseUrl: string;
+} | null;
+
 /**
- * Check for updates using the given release channel.
- * Returns null if no update is available or the check fails.
- *
- * Internally calls the Rust `check_updates` command which:
- *  1. Picks the right GitHub Releases endpoint based on channel
- *  2. Uses the plugin's `UpdaterExt` API for the check
- *  3. Caches the `Update` object for subsequent download+install
+ * Returns the newer version, or null when the installed one is current.
+ * Throws `UpdateError` when the feed is unreachable or broken, so the UI can
+ * say so instead of claiming "up to date".
  */
 export async function fetchUpdateInfo(
   channel?: UpdateChannel,
   allowSameVersion = false,
 ): Promise<UpdateInfo | null> {
-  if (!isTauriAvailable()) {
-    return null;
-  }
-  if (updatesAreExternal()) {
-    console.log('[updater] Linux ships as a Flatpak — skipping the update check');
-    return null;
-  }
-  console.log('[updater] fetchUpdateInfo called, channel:', channel ?? 'null (Rust default)', 'allowSameVersion:', allowSameVersion);
+  if (!isTauriAvailable() || updatesAreExternal()) return null;
+  let result: RawCheckResult;
   try {
-    const result = await invoke<{
-      updateAvailable: boolean;
-      version: string;
-      currentVersion: string;
-      body: string | null;
-      date: string | null;
-    } | null>('check_updates', { channel: channel ?? null, allow_same_version: allowSameVersion, allowSameVersion: allowSameVersion } as unknown as Record<string, unknown>);
-    console.log('[updater] check_updates result:', result);
-
-    if (!result?.updateAvailable) return null;
-
-    return {
-      version: result.version,
-      currentVersion: result.currentVersion,
-      body: result.body ?? undefined,
-      date: result.date ?? undefined,
-    };
+    result = await invoke<RawCheckResult>('check_updates', {
+      channel: channel ?? null,
+      allow_same_version: allowSameVersion,
+      allowSameVersion,
+    } as unknown as Record<string, unknown>);
   } catch (err) {
-    console.error('[updater] check_updates invoke failed:', err);
-    return null;
+    throw parseUpdaterError(err);
   }
+  if (!result?.updateAvailable) return null;
+  return {
+    version: result.version,
+    currentVersion: result.currentVersion,
+    body: result.body ?? undefined,
+    date: result.date ?? undefined,
+    installSupported: result.installSupported,
+    releaseUrl: result.releaseUrl || releaseTagUrl(result.version),
+  };
 }
 
 // ---------------------------------------------------------------------------
-// Download + install (via Rust — uses cached Update)
+// Download + install (only after explicit confirmation)
 // ---------------------------------------------------------------------------
 
-/** Progress payload pushed by the Rust `perform_update` channel. */
 type PerformUpdateProgress = {
   downloadedBytes: number;
   totalBytes: number | null;
@@ -147,38 +262,33 @@ type PerformUpdateProgress = {
 };
 
 /**
- * Download and install the previously cached update.
- * The Rust side handles signature verification, installer launch, and exit.
- *
- * Throws with the real backend message on failure — the caller shows it.
+ * Download, verify and start the installer of the update found by the last
+ * check. Call only from a confirmation dialog. Throws `UpdateError`.
  */
 export async function downloadAndInstall(
   onProgress?: (progress: DownloadProgress) => void,
+  onInstalling?: () => void,
 ): Promise<void> {
   if (!isTauriAvailable()) {
-    throw new Error('Updates are only available in the desktop app.');
+    throw new UpdateError('install-not-supported', 'desktop app only');
   }
-
-  // `perform_update` takes a Channel. Invoking without it fails argument
-  // deserialization before the command body runs at all, so the channel is
-  // what makes the call reach Rust — not just what reports progress.
+  // `perform_update` takes a Channel; without it the call never reaches Rust.
   const onChunk = new Channel<PerformUpdateProgress>();
   onChunk.onmessage = ({ downloadedBytes, totalBytes, phase }) => {
-    console.log(`[updater] ${phase}: ${downloadedBytes}/${totalBytes ?? '?'} bytes`);
+    if (phase === 'installing') {
+      onInstalling?.();
+      return;
+    }
     onProgress?.({ contentLength: totalBytes ?? 0, downloaded: downloadedBytes });
   };
-
   try {
     await invoke('perform_update', { onChunk });
   } catch (err) {
-    console.error('[updater] perform_update failed:', err);
-    throw err instanceof Error ? err : new Error(String(err));
+    throw parseUpdaterError(err);
   }
-
   try {
     await relaunch();
   } catch (err) {
-    console.error('[updater] relaunch after install failed:', err);
-    throw err instanceof Error ? err : new Error(String(err));
+    throw parseUpdaterError(err);
   }
 }

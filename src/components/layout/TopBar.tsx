@@ -769,14 +769,14 @@ export function TopBar({
               ? 'color-mix(in srgb, var(--accent), transparent 80%)'
               : 'transparent',
           }}
-          title={_(msg({ message: 'DragonFruit menu', comment: '"DragonFruit" is the product name and should stay untranslated/unchanged; only "menu" needs translating.' }))}
-          aria-label={_(msg({ message: 'Open DragonFruit menu', comment: '"DragonFruit" is the product name and should stay untranslated/unchanged.' }))}
+          title={_(msg({ message: 'RayCraft menu', comment: '"RayCraft" is the product name and should stay untranslated/unchanged; only "menu" needs translating.' }))}
+          aria-label={_(msg({ message: 'Open RayCraft menu', comment: '"RayCraft" is the product name and should stay untranslated/unchanged.' }))}
           data-no-window-drag="true"
         >
           <img
-            src="/dragonfruit_assets/branding/simple_icon.svg"
+            src="/dragonfruit_assets/branding/raycraft_icon.png"
             // i18n-ignore: product name
-            alt="DragonFruit"
+            alt="RayCraft"
             className="h-7 w-7 object-contain"
             draggable={false}
             style={isLightTheme ? { filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.35))' } : undefined}
@@ -882,8 +882,8 @@ export function TopBar({
           onClose={closeAppMenu}
           dismissIgnoreRef={appMenuButtonRef}
           // i18n-ignore: product name
-          title="DragonFruit"
-          ariaLabel={_(msg({ message: 'DragonFruit app menu', comment: '"DragonFruit" is the product name and should stay untranslated/unchanged.' }))}
+          title="RayCraft"
+          ariaLabel={_(msg({ message: 'RayCraft app menu', comment: '"RayCraft" is the product name and should stay untranslated/unchanged.' }))}
         />
       )}
 

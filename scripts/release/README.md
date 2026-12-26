@@ -1,0 +1,29 @@
+# RayCraft updates – release helpers
+
+**Feed (fixed address, includes betas):**
+`https://raw.githubusercontent.com/hellraicer/RayCraft/update-feed/latest.json`
+(file `latest.json` on the orphan branch `update-feed` of `hellraicer/RayCraft`; no GitHub Pages, no Actions).
+Installers: `https://github.com/hellraicer/RayCraft/releases/download/v<version>/RayCraft_<version>_x64-setup.exe`.
+
+## DE – Ablauf je Release
+1. Version in `tauri.conf.json`, `package.json`, `Cargo.toml` (+ Locks) anheben.
+2. Signiert bauen: `createUpdaterArtifacts: true`, Schlüssel **nur** über
+   `TAURI_SIGNING_PRIVATE_KEY` (Pfad) und `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (aus der Passwortdatei gelesen).
+   Der Privatschlüssel liegt nie im Repo.
+3. `node scripts/release/updateFeed.mjs build --installer <exe> --sig <exe>.sig --notes-file notes.md --previous-feed <altes latest.json> --out latest.json`
+   prüft Version, Dateiname, https-Adresse, kein Downgrade und die Signatur gegen den pubkey in `tauri.conf.json`.
+4. Erst das Release mit Installer + `.sig` veröffentlichen, **danach** `latest.json` auf den Branch `update-feed` legen.
+5. Gegenprobe: `node scripts/release/updateFeed.mjs check --feed latest.json --installer <exe>`.
+
+## EN – per release
+Bump the version, build with `createUpdaterArtifacts: true` and the signing key passed only through
+`TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, run `updateFeed.mjs build …`, publish
+the release assets first and the feed file last, then `updateFeed.mjs check …`.
+
+## Local test feed (test builds only)
+- Build with `--features updater-test-feed` (Cargo) and `--config scripts/release/updater-test-feed.conf.json`
+  (allows http), or use a debug build. Release builds contain no code that reads the variable below.
+- `node scripts/release/updateFeed.mjs build … --test-base-url http://127.0.0.1:8765/ --out <dir>/latest.json`
+- `node scripts/release/serveTestFeed.mjs <dir> 8765`
+- Start the test build with `RAYCRAFT_UPDATER_TEST_FEED=http://127.0.0.1:8765/latest.json`.
+  The signature is still checked against the real pubkey: a manipulated installer or `.sig` must be rejected.

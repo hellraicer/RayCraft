@@ -235,14 +235,14 @@ const ATLAS_3DSS_THEME_COLORS: ThemeCustomColors = {
 const BUILT_IN_THEME_PROFILES: ThemeProfile[] = [
   {
     id: 'dragonfruit-dark',
-    name: 'DragonFruit Dark',
+    name: 'RayCraft Dark',
     preference: 'dark',
     colors: DEFAULT_THEME_CUSTOM_COLORS,
     isBuiltIn: true,
   },
   {
     id: 'dragonfruit-light',
-    name: 'DragonFruit Light',
+    name: 'RayCraft Light',
     preference: 'light',
     colors: DRAGONFRUIT_LIGHT_THEME_COLORS,
     isBuiltIn: true,

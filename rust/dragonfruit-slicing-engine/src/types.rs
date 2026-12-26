@@ -281,10 +281,81 @@ pub struct SliceJobV3 {
     /// Device panel gamma used to translate grayscale values to physical energy space
     #[serde(default = "default_dither_device_gamma")]
     pub dither_device_gamma: f64,
+    /// Material shrinkage compensation in percent per axis; the factor is
+    /// `1 + pct / 100`. XY scales about the plate centre, Z about the plate.
+    /// The engine applies it once to the whole mesh (model and supports).
+    #[serde(default)]
+    pub scale_compensation_pct: ScaleCompensationPctV3,
+    /// Bottom tolerance in millimetres: grows (positive) or shrinks (negative)
+    /// the outline of the first `bottom_tolerance_layers` layers.
+    #[serde(default)]
+    pub bottom_tolerance_mm: f32,
+    /// Layers the bottom tolerance applies to, counted from the plate.
+    #[serde(default)]
+    pub bottom_tolerance_layers: u32,
+    /// How the bottom tolerance runs over its layers; flat when absent.
+    #[serde(default)]
+    pub bottom_tolerance_taper: BottomToleranceTaperV3,
+    /// Plate areas with their own bottom tolerance (foot calibration print).
+    /// Inside a zone its value replaces `bottom_tolerance_mm`; empty when absent.
+    #[serde(default)]
+    pub bottom_tolerance_zones: Vec<BottomToleranceZoneV3>,
     /// Flat triangle buffer (`x,y,z` * 3 vertices per triangle).
     pub triangles_xyz: Vec<f32>,
     /// Opaque metadata JSON passed through from app layer.
     pub metadata_json: String,
+}
+
+/// Course of the bottom tolerance over its `bottom_tolerance_layers` layers.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BottomToleranceTaperV3 {
+    /// The full value on every layer (CHITUBOX).
+    #[default]
+    Flat,
+    /// PrusaSlicer's elephant foot fade: the full value on the first layer,
+    /// falling linearly to 0 on the last one.
+    Linear,
+}
+
+/// A plate rectangle in millimetres (the frame of `triangles_xyz`) with its
+/// own bottom tolerance. Zones must not overlap and should leave a gap around
+/// the parts they hold.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct BottomToleranceZoneV3 {
+    pub x_min_mm: f32,
+    pub y_min_mm: f32,
+    pub x_max_mm: f32,
+    pub y_max_mm: f32,
+    pub tolerance_mm: f32,
+}
+
+/// Per-axis shrinkage compensation in percent; zero leaves the axis unscaled.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct ScaleCompensationPctV3 {
+    #[serde(default)]
+    pub x: f32,
+    #[serde(default)]
+    pub y: f32,
+    #[serde(default)]
+    pub z: f32,
+}
+
+impl ScaleCompensationPctV3 {
+    #[inline]
+    pub fn is_zero(&self) -> bool {
+        self.x == 0.0 && self.y == 0.0 && self.z == 0.0
+    }
+
+    /// Scale factors `1 + pct / 100` for x, y and z.
+    #[inline]
+    pub fn factors(&self) -> [f32; 3] {
+        [
+            1.0 + self.x / 100.0,
+            1.0 + self.y / 100.0,
+            1.0 + self.z / 100.0,
+        ]
+    }
 }
 
 impl SliceJobV3 {

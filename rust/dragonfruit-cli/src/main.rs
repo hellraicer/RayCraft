@@ -1725,7 +1725,7 @@ fn cmd_slice_run(
         .unwrap_or_default();
     let perf = slice_result.map_err(|e| format!("Slice failed: {e}"))?;
 
-    let result = serde_json::json!({
+    let mut result = serde_json::json!({
         "output": output.display().to_string(),
         "format": job.output_format,
         "layers": job.total_layers,
@@ -1772,6 +1772,12 @@ fn cmd_slice_run(
         },
         "resources": capture_resources(wall_s, samples_vec, sample_interval_ms),
     });
+    if !perf.warnings.is_empty() {
+        result["warnings"] = serde_json::json!(perf.warnings);
+    }
+    for warning in &perf.warnings {
+        eprintln!("slice: warning: {warning}");
+    }
 
     if json_output {
         println!("{}", serde_json::to_string_pretty(&result).unwrap());

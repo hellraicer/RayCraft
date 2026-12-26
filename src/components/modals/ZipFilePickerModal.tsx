@@ -232,7 +232,7 @@ export function ZipFilePickerModal({
                 Select Files from ZIP
               </h2>
               <p className="mt-0.5 text-[11px] leading-snug" style={{ color: 'var(--text-muted)' }}>
-                DragonFruit found {categoryLabel} in this archive for {actionLabel}
+                RayCraft found {categoryLabel} in this archive for {actionLabel}
               </p>
             </div>
           </div>

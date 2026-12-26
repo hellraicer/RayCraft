@@ -247,6 +247,42 @@ test('hollowing edits land in undo history', async (t) => {
         delete tauriWindow.__TAURI_INTERNALS__;
       }
     });
+
+    // App test R7 (tests/r7_app 38-41): holes punched into the hollowed body kept their stale
+    // source through Remove Hollowing, so the next punch brought the old shell back.
+    await t.test('Remove Hollowing drops holes punched into the hollowed body', async () => {
+      const hole = { id: 'h1', centerNorm: [0.5, 0, 0.5] as [number, number, number], radiusMm: 2, depthMm: 3, direction: [0, 1, 0] as [number, number, number] };
+      const hollowedGeometry = current().scene.models[0].geometry.geometry;
+      assert.equal(hollowingModifier()?.bakedIntoGeometry, true, 'starts hollowed');
+      current().scene.setModelMeshModifiers(modelId, {
+        ...(current().scene.getModelMeshModifiers(modelId) ?? {}),
+        holePunches: [hole],
+        holePunchAppliedPlacements: [hole],
+        holePunchesBakedIntoGeometry: true,
+        holePunchSourcePositionsBase64: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        holePunchSourcePositionCount: 3,
+        holePunchesBakedOverHollowing: true,
+      });
+      await settle(20);
+      clearHistory();
+
+      current().hollowing.handleResetHollowing();
+      await waitFor(() => current().scene.models[0].geometry.geometry !== hollowedGeometry, 'the restored solid');
+      await settle(20);
+      const after = current().scene.getModelMeshModifiers(modelId);
+      assert.equal(after?.hollowing, undefined);
+      assert.equal(after?.holePunchesBakedIntoGeometry, false, 'the solid has no holes in it');
+      assert.equal(after?.holePunchSourcePositionsBase64, undefined, 'the hollowed source is gone');
+      assert.equal(after?.holePunchesBakedOverHollowing, undefined);
+      assert.deepEqual(after?.holePunches?.map((placement) => placement.id), ['h1'], 'the hole stays as a draft');
+
+      undo();
+      await settle(20);
+      const undone = current().scene.getModelMeshModifiers(modelId);
+      assert.equal(undone?.holePunchesBakedIntoGeometry, true, 'undo brings the punched shell back');
+      assert.equal(undone?.holePunchesBakedOverHollowing, true);
+      assert.equal(current().scene.models[0].geometry.geometry, hollowedGeometry);
+    });
   } finally {
     await tree.unmount();
   }

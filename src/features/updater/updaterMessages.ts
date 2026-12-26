@@ -44,6 +44,30 @@ export function formatUpdateVersionReady(version: string, translate: Translate):
   return translate(msg`Version ${version} • update ready`);
 }
 
+/** Plain-language text for an updater error class (detail is shown below it). */
+export function describeUpdateError(kind: string, translate: Translate): string {
+  switch (kind) {
+    case 'feed-unreachable':
+      return translate(msg`The update server could not be reached. Check your internet connection and try again later.`);
+    case 'feed-invalid':
+      return translate(msg`The update information is damaged or incomplete. Nothing was downloaded.`);
+    case 'no-platform':
+      return translate(msg`The newest release has no installer for this system yet.`);
+    case 'insecure-url':
+      return translate(msg`The update address is not secure (https). Nothing was downloaded.`);
+    case 'signature-invalid':
+      return translate(msg`The downloaded update failed the signature check and was rejected. Nothing was installed.`);
+    case 'download-failed':
+      return translate(msg`The download failed. Nothing was installed.`);
+    case 'install-not-supported':
+      return translate(msg`This copy cannot update itself. Download the new version from the release page.`);
+    case 'no-cached-update':
+      return translate(msg`Please check for updates again first.`);
+    default:
+      return translate(msg`The update did not work.`);
+  }
+}
+
 /** Subtitle of the "Update & Restart?" confirmation dialog. */
 export function formatUpdateReadyToInstall(version: string, translate: Translate): string {
   return translate(msg`Version ${version} is ready to install`);

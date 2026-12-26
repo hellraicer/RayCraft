@@ -1,19 +1,24 @@
-//! Channel-aware update checker using the official Tauri updater plugin's
-//! Rust API directly.  This lets us choose the GitHub Releases endpoint at
-//! runtime based on the user's release channel preference (stable vs dev).
+//! RayCraft update checker built on the official Tauri updater plugin.
 //!
 //! The flow:
-//!  1. Frontend calls `check_updates(channel)` → returns `UpdateCheckResult`.
+//!  1. Frontend calls `check_updates()` → returns `UpdateCheckResult` or an
+//!     error string `"<kind>: <detail>"` (see [`UpdateErrorKind`]).
 //!  2. If an update is available, the `Update` object is cached in a static.
-//!  3. Frontend calls `perform_update()` → downloads & installs the cached
-//!     update (signature verification, installer launch, app exit — the
-//!     plugin handles everything).
+//!     Nothing is downloaded at this point.
+//!  3. Only after the user explicitly confirms in the UI, the frontend calls
+//!     `perform_update()` → downloads, verifies the minisign signature against
+//!     the pubkey in `tauri.conf.json`, and starts the NSIS installer with its
+//!     normal UI (`installMode: basicUi`), so the user sees every step.
+//!
+//! Feed: one fixed file `latest.json` on the `update-feed` branch of the public
+//! repo `hellraicer/RayCraft`, served by raw.githubusercontent.com. It always
+//! names the newest release *including* betas, which GitHub's
+//! `releases/latest` would skip. No GitHub Pages, no Actions needed.
 
 use log::{info, warn};
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use std::sync::OnceLock;
-use tauri::Manager;
 
 // ---------------------------------------------------------------------------
 // Runtime type aliases — match main.rs
@@ -23,6 +28,26 @@ use tauri::Manager;
 type UpdaterAppHandle = tauri::AppHandle<tauri::Cef>;
 #[cfg(not(feature = "tauri-cef"))]
 type UpdaterAppHandle = tauri::AppHandle<tauri::Wry>;
+
+// ---------------------------------------------------------------------------
+// RayCraft addresses (the only ones the updater talks to)
+// ---------------------------------------------------------------------------
+
+/// Fixed feed address. Includes prereleases (`-beta.N`).
+pub const RAYCRAFT_FEED_URL: &str =
+    "https://raw.githubusercontent.com/hellraicer/RayCraft/update-feed/latest.json";
+/// Every installer named by the feed must live below this prefix.
+pub const RAYCRAFT_DOWNLOAD_PREFIX: &str = "https://github.com/hellraicer/RayCraft/releases/download/";
+/// Release notes fallback (the `tags` endpoint also returns prereleases).
+pub const RAYCRAFT_RELEASE_API_PREFIX: &str =
+    "https://api.github.com/repos/hellraicer/RayCraft/releases/tags/";
+/// Human release page (portable hint, Linux hint, "view on GitHub").
+pub const RAYCRAFT_RELEASES_PAGE: &str = "https://github.com/hellraicer/RayCraft/releases";
+
+/// Environment variable read ONLY by test builds (`--features updater-test-feed`
+/// or debug builds). Release builds do not contain the code that reads it.
+#[cfg_attr(not(any(debug_assertions, feature = "updater-test-feed")), allow(dead_code))]
+pub const TEST_FEED_ENV: &str = "RAYCRAFT_UPDATER_TEST_FEED";
 
 // ---------------------------------------------------------------------------
 // Types exposed to the frontend
@@ -37,44 +62,166 @@ pub struct UpdateCheckResult {
     pub body: Option<String>,
     pub date: Option<String>,
     pub download_url: Option<String>,
+    /// False in portable mode: the UI only points to the release page.
+    pub install_supported: bool,
+    pub release_url: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdaterStatus {
+    /// In-app install possible (installed copy, not portable, not Linux).
+    pub install_supported: bool,
+    pub portable: bool,
+    pub releases_url: String,
+    /// True when a test build reads a loopback feed (shown in the UI).
+    pub test_feed: bool,
+}
+
+/// Error classes the frontend maps to translated messages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateErrorKind {
+    FeedUnreachable,
+    FeedInvalid,
+    NoWindowsBuild,
+    InsecureUrl,
+    SignatureInvalid,
+    DownloadFailed,
+    InstallNotSupported,
+    NoCachedUpdate,
+    Other,
+}
+
+impl UpdateErrorKind {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::FeedUnreachable => "feed-unreachable",
+            Self::FeedInvalid => "feed-invalid",
+            Self::NoWindowsBuild => "no-platform",
+            Self::InsecureUrl => "insecure-url",
+            Self::SignatureInvalid => "signature-invalid",
+            Self::DownloadFailed => "download-failed",
+            Self::InstallNotSupported => "install-not-supported",
+            Self::NoCachedUpdate => "no-cached-update",
+            Self::Other => "other",
+        }
+    }
+}
+
+fn err(kind: UpdateErrorKind, detail: impl std::fmt::Display) -> String {
+    format!("{}: {detail}", kind.code())
+}
+
+/// Map a plugin error to one of our classes. `during_check` separates a
+/// failed feed request from a failed installer download.
+pub fn classify_plugin_error(e: &tauri_plugin_updater::Error, during_check: bool) -> UpdateErrorKind {
+    use tauri_plugin_updater::Error as E;
+    match e {
+        E::Reqwest(r) if r.is_decode() => UpdateErrorKind::FeedInvalid,
+        E::Reqwest(_) if during_check => UpdateErrorKind::FeedUnreachable,
+        E::Reqwest(_) | E::Network(_) => UpdateErrorKind::DownloadFailed,
+        // Non-2xx answer (e.g. 404 before the first release) or empty feed.
+        E::ReleaseNotFound => UpdateErrorKind::FeedUnreachable,
+        E::Serialization(_) | E::Semver(_) | E::UrlParse(_) => UpdateErrorKind::FeedInvalid,
+        E::TargetNotFound(_) | E::TargetsNotFound(_) => UpdateErrorKind::NoWindowsBuild,
+        E::Minisign(_) | E::Base64(_) | E::SignatureUtf8(_) => UpdateErrorKind::SignatureInvalid,
+        E::InsecureTransportProtocol => UpdateErrorKind::InsecureUrl,
+        _ => UpdateErrorKind::Other,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Pure rules (unit-tested)
+// ---------------------------------------------------------------------------
+
+/// Semver 2.0 incl. prerelease order: 0.4.0-beta.1 < 0.4.0-beta.2 < 0.4.0.
+/// Never a downgrade; equal only when the user forces a reinstall.
+pub fn is_offered(current: &semver::Version, remote: &semver::Version, allow_same_version: bool) -> bool {
+    if allow_same_version {
+        remote >= current
+    } else {
+        remote > current
+    }
+}
+
+fn is_loopback(url: &url::Url) -> bool {
+    matches!(url.host_str(), Some("127.0.0.1") | Some("localhost") | Some("[::1]"))
+}
+
+/// Installer URLs: https and inside the RayCraft release downloads. A loopback
+/// address is only accepted while a test build reads the loopback test feed.
+pub fn validate_download_url(url: &url::Url, local_test_feed: bool) -> Result<(), String> {
+    if local_test_feed && is_loopback(url) {
+        return Ok(());
+    }
+    if url.scheme() != "https" {
+        return Err(err(UpdateErrorKind::InsecureUrl, format!("download is not https: {url}")));
+    }
+    if !url.as_str().starts_with(RAYCRAFT_DOWNLOAD_PREFIX) {
+        return Err(err(
+            UpdateErrorKind::FeedInvalid,
+            format!("download is not a RayCraft release asset: {url}"),
+        ));
+    }
+    Ok(())
+}
+
+/// Test builds only: a loopback feed from `RAYCRAFT_UPDATER_TEST_FEED`.
+#[cfg(any(debug_assertions, feature = "updater-test-feed"))]
+fn test_feed_override() -> Option<url::Url> {
+    let raw = std::env::var(TEST_FEED_ENV).ok()?;
+    let url = url::Url::parse(raw.trim()).ok()?;
+    if is_loopback(&url) && matches!(url.scheme(), "http" | "https") {
+        Some(url)
+    } else {
+        warn!("[updater] {TEST_FEED_ENV} ignored: only loopback addresses are allowed");
+        None
+    }
+}
+
+/// Release builds: no override exists.
+#[cfg(not(any(debug_assertions, feature = "updater-test-feed")))]
+fn test_feed_override() -> Option<url::Url> {
+    None
+}
+
+fn feed_url() -> (url::Url, bool) {
+    match test_feed_override() {
+        Some(u) => (u, true),
+        None => (RAYCRAFT_FEED_URL.parse().expect("constant feed URL"), false),
+    }
+}
+
+fn install_supported() -> bool {
+    !crate::portable::is_active() && !cfg!(target_os = "linux")
 }
 
 // ---------------------------------------------------------------------------
 // Static: cached `Update` from the plugin's check
 // ---------------------------------------------------------------------------
 
-static CACHED_UPDATE: OnceLock<Mutex<Option<tauri_plugin_updater::Update>>> = OnceLock::new();
+static CACHED_UPDATE: OnceLock<Mutex<Option<(tauri_plugin_updater::Update, bool)>>> = OnceLock::new();
 
-fn cached_update() -> &'static Mutex<Option<tauri_plugin_updater::Update>> {
+fn cached_update() -> &'static Mutex<Option<(tauri_plugin_updater::Update, bool)>> {
     CACHED_UPDATE.get_or_init(|| Mutex::new(None))
 }
 
 // ---------------------------------------------------------------------------
-// Endpoint URLs per channel
+// Tauri commands
 // ---------------------------------------------------------------------------
 
-// Unused on Linux, where the check is skipped entirely (see `check_updates`).
-#[cfg(not(target_os = "linux"))]
-const STABLE_ENDPOINT: &str =
-    "https://open-resin-alliance.github.io/DragonFruit/latest.json";
-#[cfg(not(target_os = "linux"))]
-const DEV_ENDPOINT: &str =
-    "https://open-resin-alliance.github.io/DragonFruit/latest-dev.json";
-
-#[cfg(not(target_os = "linux"))]
-fn endpoint_for_channel(channel: &str) -> &'static str {
-    match channel {
-        "dev" | "prerelease" => DEV_ENDPOINT,
-        _ => STABLE_ENDPOINT,
+#[tauri::command]
+pub fn updater_status_command() -> UpdaterStatus {
+    UpdaterStatus {
+        install_supported: install_supported(),
+        portable: crate::portable::is_active(),
+        releases_url: RAYCRAFT_RELEASES_PAGE.to_string(),
+        test_feed: feed_url().1,
     }
 }
 
-// ---------------------------------------------------------------------------
-// Tauri command: check_updates
-// ---------------------------------------------------------------------------
-
-/// Check for updates using the given release channel.
-/// Returns `null` (None) if no update is available.
+/// Check the RayCraft feed. Only reads the small feed file; never downloads
+/// an installer. `channel` is accepted for compatibility: there is one feed.
 #[tauri::command]
 pub async fn check_updates(
     app_handle: UpdaterAppHandle,
@@ -82,217 +229,103 @@ pub async fn check_updates(
     allow_same_version: Option<bool>,
     #[allow(non_snake_case)] allowSameVersion: Option<bool>,
 ) -> Result<Option<UpdateCheckResult>, String> {
-    let allow_same_version = allow_same_version.or(allowSameVersion);
-    // Linux ships only as a Flatpak bundle, so the updater feed has no
-    // `linux-x86_64` key — and even with one, the plugin cannot install over a
-    // running sandboxed app (`/app` is read-only). Flatpak updates come from
-    // the remote. Skip the check instead of letting it fail with a warning
-    // that reads as a broken updater.
-    #[cfg(target_os = "linux")]
-    {
-        let _ = (app_handle, channel, allow_same_version, allowSameVersion);
-        info!("[updater] Linux build is distributed as a Flatpak — skipping the update check");
-        Ok(None)
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    check_updates_impl(app_handle, channel, allow_same_version.unwrap_or(false)).await
-}
-
-#[cfg(not(target_os = "linux"))]
-async fn check_updates_impl(
-    app_handle: UpdaterAppHandle,
-    channel: Option<String>,
-    allow_same_version: bool,
-) -> Result<Option<UpdateCheckResult>, String> {
-    let channel = channel.as_deref().unwrap_or("stable");
-    let endpoint_str = endpoint_for_channel(channel);
-
-    info!("[updater] check_updates called — channel={channel} endpoint={endpoint_str} allow_same_version={allow_same_version}");
-
-    let endpoint_url: url::Url = endpoint_str
-        .parse()
-        .map_err(|e: url::ParseError| format!("Invalid endpoint URL: {e}"))?;
+    let _ = channel;
+    let allow_same_version = allow_same_version.or(allowSameVersion).unwrap_or(false);
+    let (endpoint_url, local_test_feed) = feed_url();
+    info!("[updater] check_updates — feed={endpoint_url} test_feed={local_test_feed} allow_same_version={allow_same_version}");
 
     use tauri_plugin_updater::UpdaterExt;
 
-    // PRESERVED (Cross-Platform Compatibility):
-    // #[allow(unused_mut)]: `builder` is mutated on macOS (`#[cfg(target_os = "macos")] builder = builder.target("darwin-universal");`).
-    // Kept mutable for macOS universal binary auto-updater targeting.
     #[allow(unused_mut)]
     let mut builder = app_handle
         .updater_builder()
         .endpoints(vec![endpoint_url])
-        .map_err(|e| {
-            warn!("[updater] Failed to set updater endpoints: {e}");
-            format!("Failed to set updater endpoints: {e}")
-        })?;
+        .map_err(|e| err(classify_plugin_error(&e, true), e))?
+        .timeout(std::time::Duration::from_secs(30))
+        .version_comparator(move |current, remote: tauri_plugin_updater::RemoteRelease| {
+            is_offered(&current, &remote.version, allow_same_version)
+        });
 
-    // We ship a single universal macOS binary, so the plugin's default
-    // arch-sniffing ("darwin-aarch64"/"darwin-x86_64") never matches the
-    // "darwin-universal" key in the updater feed — force it explicitly.
+    // One universal macOS binary: force the feed key.
     #[cfg(target_os = "macos")]
     {
         builder = builder.target("darwin-universal");
     }
 
-    // Debug: allow same-version reinstall (0.1.15 -> 0.1.15) via Ctrl+Shift+U in Updates.
-    // The default comparator treats equal as NotGreater, so same version is "no update".
-    // When allow_same_version, treat >= as available so the current version's installer
-    // is returned as an available update for in-place reinstall testing.
-    if allow_same_version {
-        builder = builder.version_comparator(|current, remote: tauri_plugin_updater::RemoteRelease| {
-            remote.version >= current
-        });
-    }
-
-    let updater = builder.build().map_err(|e| {
-        warn!("[updater] Failed to build updater: {e}");
-        format!("Failed to build updater: {e}")
+    let updater = builder.build().map_err(|e| err(classify_plugin_error(&e, true), e))?;
+    let update = updater.check().await.map_err(|e| {
+        let kind = classify_plugin_error(&e, true);
+        warn!("[updater] check failed ({}): {e}", kind.code());
+        err(kind, e)
     })?;
 
-    let update = updater
-        .check()
-        .await
-        .map_err(|e| {
-            warn!("[updater] Update check failed: {e}");
-            format!("Update check failed: {e}")
-        })?;
+    let Some(update) = update else {
+        info!("[updater] no newer version in the feed");
+        return Ok(None);
+    };
 
-    match update {
-        Some(update) => {
-            // Cache the full Update object so perform_update can use it.
-            let version = update.version.clone();
-            let current_version = update.current_version.clone();
-            let mut body = update.body.clone();
-            // If same-version reinstall has no body (feed has no notes or empty), fetch from GitHub release for changelog
-            if body.as_ref().map_or(true, |b| b.trim().is_empty()) && allow_same_version {
-                let tag = version.to_string();
-                let gh_url = format!("https://api.github.com/repos/Open-Resin-Alliance/DragonFruit/releases/tags/v{tag}");
-                if let Ok(client) = reqwest::Client::builder().user_agent("DragonFruit-updater").build() {
-                    if let Ok(resp) = client.get(&gh_url).send().await {
-                        if let Ok(json) = resp.json::<serde_json::Value>().await {
-                            if let Some(b) = json.get("body").and_then(|v| v.as_str()) {
-                                if !b.trim().is_empty() {
-                                    body = Some(b.to_string());
-                                }
-                            }
-                            if let Some(_pub_at) = json.get("published_at").and_then(|v| v.as_str()) {
-                                // Try to keep date from GitHub if updater date is None (currently unused — updater provides date)
-                            }
-                        }
-                    }
-                }
-            }
-            // RFC 3339, not Display: `time` renders as "2026-07-06 4:55:17.703
-            // +00:00:00", which `new Date()` on the frontend cannot parse.
-            let date = update
-                .date
-                .and_then(|d| d.format(&time::format_description::well_known::Rfc3339).ok());
-            let download_url = Some(update.download_url.to_string());
+    validate_download_url(&update.download_url, local_test_feed)?;
 
-            info!("[updater] Update available: current={current_version} → new={version} url={} body_len={}", download_url.as_deref().unwrap_or("?"), body.as_ref().map(|b| b.len()).unwrap_or(0));
-
-            let mut cache = cached_update()
-                .lock()
-                .map_err(|e| format!("Cache lock poisoned: {e}"))?;
-            *cache = Some(update);
-
-            Ok(Some(UpdateCheckResult {
-                update_available: true,
-                version,
-                current_version,
-                body,
-                date,
-                download_url,
-            }))
-        }
-        None => {
-            if allow_same_version {
-                // No newer version, but debug wants in-place reinstall of current version.
-                // Fabricate an available update with version == currentVersion using real release notes.
-                let current_version = app_handle.package_info().version.to_string();
-                let version = current_version.clone();
-                // Try to get real body/date from the current version's GitHub release via the updater's
-                // endpoint for the current version's tag. Fallback to minimal body if fetch fails.
-                let (body, date, download_url) = {
-                    // Re-use the same feed endpoint but ensure allow_same_version path via dbg_builder
-                    // (the primary check already used allow_same_version, but if it still returned None due to transient, retry explicitly)
-                    let feed_url: Result<url::Url, _> = endpoint_str.parse();
-                    if let Ok(url) = feed_url {
-                        if let Ok(mut dbg_builder) = app_handle.updater_builder().endpoints(vec![url]) {
-                            #[cfg(target_os = "macos")]
-                            {
-                                dbg_builder = dbg_builder.target("darwin-universal");
-                            }
-                            dbg_builder = dbg_builder.version_comparator(|cur, rem: tauri_plugin_updater::RemoteRelease| rem.version >= cur);
-                            if let Ok(updater) = dbg_builder.build() {
-                                if let Ok(Some(dbg_update)) = updater.check().await {
-                                    let body = dbg_update.body.clone();
-                                    let date = dbg_update.date.and_then(|d| d.format(&time::format_description::well_known::Rfc3339).ok());
-                                    let dl = Some(dbg_update.download_url.to_string());
-                                    if let Ok(mut cache) = cached_update().lock() {
-                                        *cache = Some(dbg_update);
-                                    }
-                                    return Ok(Some(UpdateCheckResult {
-                                        update_available: true,
-                                        version: version.clone(),
-                                        current_version: current_version.clone(),
-                                        body,
-                                        date,
-                                        download_url: dl,
-                                    }));
-                                }
-                            }
-                        }
-                    }
-                    // Final fallback: fabricated without download URL
-                    (None, None, None)
-                };
-                info!("[updater] Debug same-version reinstall fabricated: current={current_version} → new={version}");
-                return Ok(Some(UpdateCheckResult {
-                    update_available: true,
-                    version,
-                    current_version,
-                    body,
-                    date,
-                    download_url,
-                }));
-            }
-            info!("[updater] No update available on channel={channel}");
-            Ok(None)
-        }
+    let version = update.version.clone();
+    let current_version = update.current_version.clone();
+    let mut body = update.body.clone();
+    if body.as_ref().map_or(true, |b| b.trim().is_empty()) && !local_test_feed {
+        body = fetch_release_notes(&version).await;
     }
+    let date = update
+        .date
+        .and_then(|d| d.format(&time::format_description::well_known::Rfc3339).ok());
+    let download_url = Some(update.download_url.to_string());
+    info!("[updater] update available: {current_version} → {version}");
+
+    let mut cache = cached_update()
+        .lock()
+        .map_err(|e| err(UpdateErrorKind::Other, format!("cache lock poisoned: {e}")))?;
+    *cache = Some((update, local_test_feed));
+
+    Ok(Some(UpdateCheckResult {
+        update_available: true,
+        release_url: format!("{RAYCRAFT_RELEASES_PAGE}/tag/v{version}"),
+        version,
+        current_version,
+        body,
+        date,
+        download_url,
+        install_supported: install_supported(),
+    }))
 }
 
-// ---------------------------------------------------------------------------
-// Tauri command: perform_update
-// ---------------------------------------------------------------------------
+async fn fetch_release_notes(version: &str) -> Option<String> {
+    let url = format!("{RAYCRAFT_RELEASE_API_PREFIX}v{version}");
+    let client = reqwest::Client::builder().user_agent("RayCraft-updater").build().ok()?;
+    let json = client.get(&url).send().await.ok()?.json::<serde_json::Value>().await.ok()?;
+    json.get("body").and_then(|v| v.as_str()).filter(|b| !b.trim().is_empty()).map(str::to_string)
+}
 
-/// Download and install the cached update. The plugin handles signature
-/// verification, installer launch, and app exit.
+/// Download, verify and start the installer of the cached update. Called only
+/// after the user confirmed in the UI. Portable copies never self-update.
 #[tauri::command]
 pub async fn perform_update(
     on_chunk: tauri::ipc::Channel<PerformUpdateProgress>,
 ) -> Result<String, String> {
-    let update = {
+    if !install_supported() {
+        return Err(err(
+            UpdateErrorKind::InstallNotSupported,
+            "this copy (portable or Linux) is not updated in-app",
+        ));
+    }
+    let cached = {
         let mut cache = cached_update()
             .lock()
-            .map_err(|e| format!("Cache lock poisoned: {e}"))?;
+            .map_err(|e| err(UpdateErrorKind::Other, format!("cache lock poisoned: {e}")))?;
         cache.take()
     };
-
-    let Some(update) = update else {
-        warn!("[updater] perform_update called with no cached update");
-        return Err("No cached update. Call check_updates first.".into());
+    let Some((update, local_test_feed)) = cached else {
+        return Err(err(UpdateErrorKind::NoCachedUpdate, "check for updates first"));
     };
+    validate_download_url(&update.download_url, local_test_feed)?;
 
-    info!(
-        "[updater] perform_update starting: version={} url={}",
-        update.version, update.download_url
-    );
-
-    // Emit a Started progress event.
+    info!("[updater] perform_update: version={} url={}", update.version, update.download_url);
     let _ = on_chunk.send(PerformUpdateProgress {
         downloaded_bytes: 0,
         total_bytes: None,
@@ -301,9 +334,6 @@ pub async fn perform_update(
 
     // The plugin reports the length of each chunk, not the running total.
     let downloaded = std::sync::atomic::AtomicU64::new(0);
-
-    // The plugin's Update::download_and_install handles the whole flow:
-    // download → verify signature → launch installer → exit app.
     update
         .download_and_install(
             |chunk_len, total_len| {
@@ -317,7 +347,7 @@ pub async fn perform_update(
                 });
             },
             || {
-                info!("[updater] download complete — installing");
+                info!("[updater] download verified — starting installer");
                 let _ = on_chunk.send(PerformUpdateProgress {
                     downloaded_bytes: 0,
                     total_bytes: None,
@@ -327,17 +357,13 @@ pub async fn perform_update(
         )
         .await
         .map_err(|e| {
-            warn!("[updater] download_and_install failed: {e}");
-            format!("Update failed: {e}")
+            let kind = classify_plugin_error(&e, false);
+            warn!("[updater] download_and_install failed ({}): {e}", kind.code());
+            err(kind, e)
         })?;
 
-    info!("[updater] update installed successfully");
     Ok("Update installed successfully".into())
 }
-
-// ---------------------------------------------------------------------------
-// Helper types for progress reporting
-// ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -348,52 +374,214 @@ pub struct PerformUpdateProgress {
 }
 
 // ---------------------------------------------------------------------------
-// Tauri command: get_update_channel
+// Channel preference (kept for the settings UI; one feed serves both)
 // ---------------------------------------------------------------------------
 
-/// Return the saved channel preference from app data dir or default to "stable".
 #[tauri::command]
 pub fn get_saved_update_channel(app_handle: UpdaterAppHandle) -> String {
-    let path = app_handle
-        .path()
-        .app_data_dir()
-        .map(|p| p.join("update-channel.txt"));
-
-    let channel = match path {
+    let path = crate::portable::app_data_dir(&app_handle).map(|p| p.join("update-channel.txt"));
+    match path {
         Ok(p) if p.exists() => std::fs::read_to_string(&p)
             .ok()
             .map(|s| s.trim().to_string())
             .filter(|s| s == "stable" || s == "dev")
             .unwrap_or_else(|| "stable".to_string()),
         _ => "stable".to_string(),
-    };
-    info!("[updater] get_saved_update_channel → {channel}");
-    channel
+    }
 }
 
-/// Save the channel preference to app data dir.
 #[tauri::command]
 pub fn save_update_channel(app_handle: UpdaterAppHandle, channel: String) -> Result<(), String> {
-    let valid = channel == "stable" || channel == "dev";
-    if !valid {
-        return Err(format!(
-            "Invalid channel '{channel}'. Must be 'stable' or 'dev'."
-        ));
+    if channel != "stable" && channel != "dev" {
+        return Err(format!("Invalid channel '{channel}'. Must be 'stable' or 'dev'."));
     }
-
-    let path = app_handle
-        .path()
-        .app_data_dir()
+    let path = crate::portable::app_data_dir(&app_handle)
         .map_err(|e| format!("Failed to resolve app data dir: {e}"))?
         .join("update-channel.txt");
-
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create app data dir: {e}"))?;
+        std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create app data dir: {e}"))?;
+    }
+    std::fs::write(&path, &channel).map_err(|e| format!("Failed to write channel preference: {e}"))
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod raycraft_updater_tests {
+    use super::*;
+    use base64::Engine as _;
+
+    const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/updater");
+
+    fn v(s: &str) -> semver::Version {
+        semver::Version::parse(s).unwrap()
     }
 
-    std::fs::write(&path, &channel)
-        .map_err(|e| format!("Failed to write channel preference: {e}"))?;
+    fn fixture(name: &str) -> Vec<u8> {
+        std::fs::read(format!("{FIXTURES}/{name}")).unwrap_or_else(|e| panic!("{name}: {e}"))
+    }
 
-    Ok(())
+    fn fixture_str(name: &str) -> String {
+        String::from_utf8(fixture(name)).unwrap().trim().to_string()
+    }
+
+    fn conf() -> serde_json::Value {
+        let raw = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tauri.conf.json")).unwrap();
+        serde_json::from_str(&raw).unwrap()
+    }
+
+    fn conf_pubkey() -> String {
+        conf()["plugins"]["updater"]["pubkey"].as_str().unwrap().to_string()
+    }
+
+    /// Exactly what tauri-plugin-updater 2.x `verify_signature` does.
+    fn verify(data: &[u8], sig_b64: &str, pub_b64: &str) -> Result<(), String> {
+        let dec = |s: &str| -> Result<String, String> {
+            let bytes = base64::engine::general_purpose::STANDARD.decode(s).map_err(|e| e.to_string())?;
+            String::from_utf8(bytes).map_err(|e| e.to_string())
+        };
+        let pk = minisign_verify::PublicKey::decode(&dec(pub_b64)?).map_err(|e| e.to_string())?;
+        let sig = minisign_verify::Signature::decode(&dec(sig_b64)?).map_err(|e| e.to_string())?;
+        pk.verify(data, &sig, true).map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn semver_prerelease_order_and_no_downgrade() {
+        let b1 = v("0.4.0-beta.1");
+        let b2 = v("0.4.0-beta.2");
+        let rel = v("0.4.0");
+        assert!(b1 < b2 && b2 < rel);
+        assert!(is_offered(&b1, &b2, false));
+        assert!(is_offered(&b1, &rel, false));
+        assert!(is_offered(&b2, &rel, false));
+        assert!(!is_offered(&b2, &b1, false), "no downgrade");
+        assert!(!is_offered(&rel, &b2, false), "no downgrade from release to beta");
+        assert!(!is_offered(&b1, &b1, false), "same version is not an update");
+        assert!(is_offered(&b1, &b1, true), "forced reinstall of the same version");
+        assert!(!is_offered(&b2, &b1, true), "forced reinstall never downgrades");
+        // 10 > 9 numerically, not lexically
+        assert!(is_offered(&v("0.4.0-beta.9"), &v("0.4.0-beta.10"), false));
+    }
+
+    #[test]
+    fn current_version_parses_as_semver() {
+        let version = conf()["version"].as_str().unwrap().to_string();
+        assert_eq!(v(&version).to_string(), version);
+    }
+
+    #[test]
+    fn only_raycraft_https_addresses() {
+        for u in [RAYCRAFT_FEED_URL, RAYCRAFT_DOWNLOAD_PREFIX, RAYCRAFT_RELEASE_API_PREFIX, RAYCRAFT_RELEASES_PAGE] {
+            assert!(u.starts_with("https://"), "{u}");
+            assert!(u.contains("hellraicer/RayCraft"), "{u}");
+        }
+        assert!(!RAYCRAFT_FEED_URL.contains("releases/latest"));
+        let endpoints = conf()["plugins"]["updater"]["endpoints"].clone();
+        assert_eq!(endpoints, serde_json::json!([RAYCRAFT_FEED_URL]));
+        let src = include_str!("updater_channel.rs").to_lowercase();
+        let needle = ["open-resin", "-alliance"].concat();
+        assert!(!src.contains(&needle), "upstream address left in updater");
+        assert!(!src.contains(&["enable_upstream", "_updates"].concat()));
+    }
+
+    #[test]
+    fn download_url_rules() {
+        let ok: url::Url = format!("{RAYCRAFT_DOWNLOAD_PREFIX}v0.4.0-beta.2/RayCraft_0.4.0-beta.2_x64-setup.exe")
+            .parse()
+            .unwrap();
+        assert!(validate_download_url(&ok, false).is_ok());
+        let http: url::Url = "http://github.com/hellraicer/RayCraft/releases/download/v1/x.exe".parse().unwrap();
+        assert!(validate_download_url(&http, false).unwrap_err().starts_with("insecure-url"));
+        let foreign: url::Url = "https://github.com/someone/else/releases/download/v1/x.exe".parse().unwrap();
+        assert!(validate_download_url(&foreign, false).unwrap_err().starts_with("feed-invalid"));
+        let local: url::Url = "http://127.0.0.1:8765/x.exe".parse().unwrap();
+        assert!(validate_download_url(&local, false).is_err(), "loopback only with the test feed");
+        assert!(validate_download_url(&local, true).is_ok());
+    }
+
+    #[test]
+    fn release_config_has_no_backdoor() {
+        let c = conf();
+        let upd = &c["plugins"]["updater"];
+        assert!(upd.get("dangerousInsecureTransportProtocol").is_none());
+        assert!(upd.get("dangerousAcceptInvalidCerts").is_none());
+        assert!(upd.get("dangerousAcceptInvalidHostnames").is_none());
+        assert_eq!(upd["windows"]["installMode"], "basicUi", "installer must show its UI");
+        let cargo = include_str!("../Cargo.toml");
+        let default_line = cargo.lines().find(|l| l.starts_with("default = ")).unwrap();
+        assert!(!default_line.contains("updater-test-feed"));
+    }
+
+    #[test]
+    fn broken_feed_is_reported_as_invalid() {
+        // Same parse the plugin does on the feed body.
+        let garbage = serde_json::from_str::<serde_json::Value>("<html>404</html>");
+        let e: tauri_plugin_updater::Error = garbage.unwrap_err().into();
+        assert_eq!(classify_plugin_error(&e, true), UpdateErrorKind::FeedInvalid);
+        assert_eq!(
+            classify_plugin_error(&tauri_plugin_updater::Error::ReleaseNotFound, true),
+            UpdateErrorKind::FeedUnreachable
+        );
+        let no_win = tauri_plugin_updater::Error::TargetNotFound("windows-x86_64".into());
+        assert_eq!(classify_plugin_error(&no_win, true), UpdateErrorKind::NoWindowsBuild);
+        assert_eq!(err(UpdateErrorKind::FeedInvalid, "x"), "feed-invalid: x");
+    }
+
+    #[test]
+    fn unreachable_feed_is_reported_as_unreachable() {
+        // Port 9 on loopback: nothing listens → connection refused.
+        // The plugin installs this provider in the app; the test does it itself.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let e = tauri::async_runtime::block_on(async {
+            reqwest_updater::Client::new()
+                .get("http://127.0.0.1:9/latest.json")
+                .timeout(std::time::Duration::from_secs(5))
+                .send()
+                .await
+                .unwrap_err()
+        });
+        let e: tauri_plugin_updater::Error = e.into();
+        assert_eq!(classify_plugin_error(&e, true), UpdateErrorKind::FeedUnreachable);
+        assert_eq!(classify_plugin_error(&e, false), UpdateErrorKind::DownloadFailed);
+    }
+
+    #[test]
+    fn real_pubkey_accepts_its_own_signature() {
+        // payload.bin signed with the real RayCraft key (sign_real.ps1).
+        let data = fixture("payload.bin");
+        verify(&data, &fixture_str("payload.bin.sig.raycraft"), &conf_pubkey()).expect("real signature");
+        assert_eq!(fixture_str("raycraft.pub"), conf_pubkey());
+    }
+
+    #[test]
+    fn tampered_file_is_rejected() {
+        let mut data = fixture("payload.bin");
+        data[0] ^= 0x01;
+        let e = verify(&data, &fixture_str("payload.bin.sig.raycraft"), &conf_pubkey()).unwrap_err();
+        let plugin_err: tauri_plugin_updater::Error =
+            minisign_verify::Error::InvalidSignature.into();
+        assert_eq!(classify_plugin_error(&plugin_err, false), UpdateErrorKind::SignatureInvalid);
+        assert!(!e.is_empty());
+    }
+
+    #[test]
+    fn foreign_key_signature_is_rejected() {
+        // Signed with a throwaway key that was deleted after signing.
+        let data = fixture("payload.bin");
+        let foreign_sig = fixture_str("payload.bin.sig.throwaway");
+        let foreign_pub = fixture_str("throwaway.pub");
+        verify(&data, &foreign_sig, &foreign_pub).expect("throwaway pair is consistent");
+        assert!(verify(&data, &foreign_sig, &conf_pubkey()).is_err(), "foreign key must be rejected");
+        assert!(verify(&data, &fixture_str("payload.bin.sig.raycraft"), &foreign_pub).is_err());
+    }
+
+    #[test]
+    fn garbage_signature_is_rejected() {
+        let data = fixture("payload.bin");
+        assert!(verify(&data, "not base64!", &conf_pubkey()).is_err());
+        let fake = base64::engine::general_purpose::STANDARD.encode("untrusted comment: x\nAAAA\n");
+        assert!(verify(&data, &fake, &conf_pubkey()).is_err());
+    }
 }

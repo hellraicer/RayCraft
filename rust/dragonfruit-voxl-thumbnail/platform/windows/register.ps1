@@ -1,4 +1,4 @@
-# Register the DragonFruit thumbnail provider on Windows.
+# Register the RayCraft thumbnail provider on Windows.
 #
 # Answers for `.voxl` scenes and `.lumen` prints; the DLL decides which it has
 # from the file's own bytes.
@@ -19,7 +19,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$CLSID = '{8B4F2E3A-7C1D-4A5E-B9F0-6D2E8C3A1B5F}'
+$CLSID = '{4BD52DE7-67AD-438E-B3FB-E49D244332D0}'  # RayCraft; DragonFruit uses {8B4F2E3A-7C1D-4A5E-B9F0-6D2E8C3A1B5F}
 $ThumbnailHandlerCATID = '{E357FCCD-A995-4576-B01F-234630154E96}'
 
 function Resolve-DllPath {
@@ -70,7 +70,7 @@ if (-not (Test-Path $DllPath)) {
 $DllPath = (Resolve-Path $DllPath).Path
 $RegSvr32 = Join-Path $env:WINDIR 'System32\regsvr32.exe'
 
-Write-Host "Registering DragonFruit thumbnail handler via regsvr32..."
+Write-Host "Registering RayCraft thumbnail handler via regsvr32..."
 Write-Host "  DLL:  $DllPath"
 
 # regsvr32 is a GUI-subsystem binary: `&` does not wait for it and leaves

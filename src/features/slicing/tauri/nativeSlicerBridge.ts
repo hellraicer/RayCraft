@@ -70,6 +70,15 @@ export type NativeSolidSliceJobEnvelope = {
   ditherEnabled?: boolean;
   ditherBitDepth?: number;
   ditherDeviceGamma?: number;
+  /** Material shrinkage compensation in percent per axis; the engine scales the mesh. */
+  scaleCompensationPct?: { x: number; y: number; z: number };
+  /** Bottom tolerance in mm and the number of layers from the plate it applies to. */
+  bottomToleranceMm?: number;
+  bottomToleranceLayers?: number;
+  /** Course over the layers; absent means flat. */
+  bottomToleranceTaper?: 'flat' | 'linear';
+  /** Plate zones with their own bottom tolerance (foot calibration print). */
+  bottomToleranceZones?: Array<{ xMinMm: number; yMinMm: number; xMaxMm: number; yMaxMm: number; toleranceMm: number }>;
 };
 
 /** Metadata-only payload for the binary mesh staging path (no inline triangles). */
@@ -127,6 +136,12 @@ type NativeSolidSliceMetadataPayload = {
   dither_enabled?: boolean;
   dither_bit_depth?: number | null;
   dither_device_gamma?: number;
+  /** Present only when set; absent keeps an uncompensated payload byte-identical. */
+  scale_compensation_pct?: { x: number; y: number; z: number };
+  bottom_tolerance_mm?: number;
+  bottom_tolerance_layers?: number;
+  bottom_tolerance_taper?: 'flat' | 'linear';
+  bottom_tolerance_zones?: Array<{ x_min_mm: number; y_min_mm: number; x_max_mm: number; y_max_mm: number; tolerance_mm: number }>;
 };
 
 type SliceProgressEvent = {
@@ -238,6 +253,24 @@ export function toNativeMetadataPayload(job: NativeSolidSliceJobEnvelope): Nativ
     dither_enabled: job.ditherEnabled ?? false,
     dither_bit_depth: job.ditherBitDepth ?? null,
     dither_device_gamma: job.ditherDeviceGamma ?? 3.0,
+    ...(job.scaleCompensationPct ? { scale_compensation_pct: { ...job.scaleCompensationPct } } : {}),
+    ...(job.bottomToleranceMm || job.bottomToleranceZones?.length
+      ? { bottom_tolerance_mm: job.bottomToleranceMm ?? 0, bottom_tolerance_layers: job.bottomToleranceLayers ?? 0 }
+      : {}),
+    ...(job.bottomToleranceTaper && job.bottomToleranceTaper !== 'flat'
+      ? { bottom_tolerance_taper: job.bottomToleranceTaper }
+      : {}),
+    ...(job.bottomToleranceZones?.length
+      ? {
+        bottom_tolerance_zones: job.bottomToleranceZones.map((zone) => ({
+          x_min_mm: zone.xMinMm,
+          y_min_mm: zone.yMinMm,
+          x_max_mm: zone.xMaxMm,
+          y_max_mm: zone.yMaxMm,
+          tolerance_mm: zone.toleranceMm,
+        })),
+      }
+      : {}),
   };
 }
 
@@ -265,6 +298,8 @@ export type NativeSliceMeshInput = {
 export type NativeSliceTempPathArtifact = {
   tempPath: string;
   byteLen: number;
+  /** Findings the engine wants the user to see; empty when none. */
+  warnings: string[];
   perf: NativeSlicerPerfMetrics | null;
   runtime: NativeSlicerRuntimeMetrics | null;
   meshInput: NativeSliceMeshInput | null;
@@ -274,6 +309,7 @@ export type NativeSliceTempPathArtifact = {
 type NativeSliceTempPathResult = {
   tempPath: string;
   byteLen: number;
+  warnings?: string[];
   perf?: NativeSlicerPerfMetrics | null;
   runtime?: NativeSlicerRuntimeMetrics | null;
   meshInput?: NativeSliceMeshInput | null;
@@ -351,7 +387,7 @@ export async function sliceSolidAndEncodeWithNativeSlicerToTempPath(
   const bridgeStart = performance.now();
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native slicer is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native slicer is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   if (abortSignal?.aborted) {
@@ -416,6 +452,7 @@ export async function sliceSolidAndEncodeWithNativeSlicerToTempPath(
     const buildResult = (result: NativeSliceTempPathResult): NativeSliceTempPathArtifact => ({
       tempPath: result.tempPath,
       byteLen: Number.isFinite(result.byteLen) ? result.byteLen : 0,
+      warnings: Array.isArray(result.warnings) ? result.warnings : [],
       perf: result.perf ?? null,
       runtime: result.runtime ?? null,
       meshInput: result.meshInput ?? null,
@@ -479,7 +516,7 @@ export async function savePrintArtifactWithNativeDialog(
 ): Promise<string> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native save dialog is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native save dialog is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   const path = await core.invoke<string>('save_print_file', {
@@ -498,7 +535,7 @@ export async function savePrintArtifactPathWithNativeDialog(
 ): Promise<string> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native save dialog is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native save dialog is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   const path = await core.invoke<string>('save_print_file_from_path', {
@@ -514,7 +551,7 @@ export async function savePrintArtifactPathWithNativeDialog(
 export async function pickSavePathWithNativeDialog(defaultFilename: string): Promise<string> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native save dialog is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native save dialog is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   return core.invoke<string>('pick_save_path', {
@@ -532,7 +569,7 @@ export async function pickSavePathWithNativeDialogOptions(
 ): Promise<string> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native save dialog is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native save dialog is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   return core.invoke<string>('pick_save_path', {
@@ -546,7 +583,7 @@ export async function pickSavePathWithNativeDialogOptions(
 export async function pickDirectoryWithNativeDialog(currentPath?: string): Promise<string> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native folder picker is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native folder picker is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   return core.invoke<string>('local_backup_pick_directory', {
@@ -561,7 +598,7 @@ export async function pickOpenFilesWithNativeDialog(
 ): Promise<NativePickedOpenFile[]> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native open dialog is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native open dialog is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   return core.invoke<NativePickedOpenFile[]>('pick_open_files', {
@@ -599,7 +636,7 @@ function toPayloadBytes(payload: ArrayBuffer | ArrayBufferView | number[]): Uint
 export async function loadMeshFileFromNativePath(filePath: string, classify?: boolean): Promise<Uint8Array> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native mesh loading is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native mesh loading is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   const payload = await core.invoke<ArrayBuffer | Uint8Array | number[]>('load_mesh_file', {
@@ -623,7 +660,7 @@ export async function loadMeshBytes(
 ): Promise<Uint8Array> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native mesh loading is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native mesh loading is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   const payload = await core.invoke<ArrayBuffer | Uint8Array | number[]>('load_mesh_bytes', bytes, {
@@ -641,7 +678,7 @@ export async function writeBytesToNativePath(
 ): Promise<string> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native file writing is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native file writing is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   return core.invoke<string>('write_bytes_to_path', {
@@ -751,7 +788,7 @@ export async function writeChunkedToNativePath(
 ): Promise<void> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Chunked file writing is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Chunked file writing is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   return writeChunkedUnlocked(core.invoke, destinationPath, bytes, chunkSize);
@@ -861,7 +898,7 @@ export async function writeFileAtomicStreamedToNativePath(
 ): Promise<number> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Atomic file writing is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Atomic file writing is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   return runExclusiveNativeWrite(() =>
@@ -884,7 +921,7 @@ export async function writeFileAtomicToNativePath(
 ): Promise<void> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Atomic file writing is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Atomic file writing is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   return runExclusiveNativeWrite(() =>
@@ -913,7 +950,7 @@ export async function exportSoupToMeshFile(
 ): Promise<string> {
   const core = await loadMeshStoreCore();
   if (!core) {
-    throw new Error('exportSoupToMeshFile is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('exportSoupToMeshFile is only available in RayCraft Desktop (Tauri runtime).');
   }
   const upload = await beginNativeUpload(core, soup.byteLength);
   try {
@@ -937,7 +974,7 @@ export async function exportSoupToMeshFile(
 export async function readPrintArtifactBytesFromPath(sourcePath: string): Promise<Uint8Array> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native slicer is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native slicer is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   const result = await core.invoke<ArrayBuffer>('read_print_file_bytes', {
@@ -954,7 +991,7 @@ export async function readPrintLayerPreviewPngFromPath(
 ): Promise<Uint8Array> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native slicer is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native slicer is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   const safeLayerNumber = Math.max(1, Math.floor(layerNumber));
@@ -983,7 +1020,7 @@ export async function readPrintLayerPreviewPngsFromPath(
 
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native slicer is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native slicer is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   const packed = new Uint8Array(await core.invoke<ArrayBuffer>('read_print_layer_pngs', {
@@ -1037,7 +1074,7 @@ export async function readPrintLayerTankPreviewPngsFromPath(
 ): Promise<TankLayerPreviewPng[]> {
   const core = await loadTauriCore();
   if (!core) {
-    throw new Error('Native slicer is only available in DragonFruit Desktop (Tauri runtime).');
+    throw new Error('Native slicer is only available in RayCraft Desktop (Tauri runtime).');
   }
 
   const safeLayerNumber = Math.max(1, Math.floor(layerNumber));

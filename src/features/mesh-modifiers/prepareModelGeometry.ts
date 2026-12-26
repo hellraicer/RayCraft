@@ -12,7 +12,8 @@ import {
   resolveBlockedVoxelValidity,
   worldMmToLocalMm,
 } from './hollowingGrid';
-import { hollowFromGeometry, type HollowOptions } from '@/utils/meshHollowing';
+import { hollowFromGeometry, type HiveStageReport, type HollowOptions } from '@/utils/meshHollowing';
+import { HIVE_CELL_MM, HIVE_WALL_MM, hiveScaleIsUniform } from '@/features/hollowing/hollowApplyOptions';
 import { punchFromGeometry, type PunchOptions } from '@/utils/meshPunching';
 import { splitClassifiedSupportGeometry } from '@/features/scene/splitClassifiedSupports';
 
@@ -89,6 +90,10 @@ function buildModifierSignature(model: LoadedModel): string | null {
       infillCellMm: hollowing.infillCellMm ?? 4.2426,
       infillBeamRadiusMm: hollowing.infillBeamRadiusMm ?? 0.35,
       openFace: hollowing.openFace,
+      // Every scale axis: the hive is refused on uneven scaling, which the mean below hides.
+      ...(hollowing.hiveEnabled
+        ? { hive: true, scaleAxes: [model.transform.scale.x, model.transform.scale.y, model.transform.scale.z].map((v) => Number(v.toFixed(6))) }
+        : {}),
       // Rotation and scale change the Rust voxel grid; the blocker hash changes
       // the keep mask. Geometry version does not change on transform (rotation
       // is a transform, geometry is local-space), so without these the cache
@@ -245,7 +250,33 @@ function buildPunchOptionsFromPlacements(
   };
 }
 
+/**
+ * A hive draft this path cannot build is an error, never a silent result without hive: over
+ * holes already punched it has no clearances for them, and on an unevenly scaled model its walls
+ * would come out thinner than set. Checked before the cache, which must not hide either.
+ */
+function assertHiveDraftBuildable(model: LoadedModel): void {
+  const modifiers = resolveModelMeshModifiers(model);
+  const hollowing = modifiers?.hollowing;
+  if (!hasHollowingToBake(modifiers) || !hollowing?.hiveEnabled || hollowing.mode !== 'cavity') return;
+  if (modifiers?.holePunchesBakedIntoGeometry) {
+    throw new Error(`"${model.name}" has a hollowing with hive that is not applied yet, over punched holes. Apply the hollowing first.`);
+  }
+  if (!hiveScaleIsUniform(model.transform.scale)) {
+    throw new Error(`"${model.name}" has a hollowing with hive on an unevenly scaled model. Scale it evenly or turn the hive off.`);
+  }
+}
+
+/** The native hive step reported that the hive is missing from the result: stop the export. */
+function assertHiveBuilt(model: LoadedModel, hive: HiveStageReport | undefined): void {
+  if (!hive || hive.status === 'applied' || hive.status === 'not_needed'
+    || hive.status === 'blocked_open_face' || hive.status === 'blocked_mode') return;
+  const why = hive.error ? ` (${hive.error})` : '';
+  throw new Error(`The hive of "${model.name}" could not be built${why}. Apply the hollowing in the panel to see the reason, or turn the hive off.`);
+}
+
 export async function prepareModelGeometryForOutput(model: LoadedModel): Promise<PreparedModelGeometry> {
+  assertHiveDraftBuildable(model);
   const cacheKey = getPreparedGeometryCacheKey(model);
   if (cacheKey) {
     const cachedPositions = getCachedPreparedPositions(cacheKey);
@@ -295,6 +326,7 @@ export async function prepareModelGeometryForOutput(model: LoadedModel): Promise
     // the same grid the preview showed, so forwarded blockers land on the right
     // voxels.
     const scaleFactor = getUniformScaleFactorForThickness(model.transform.scale);
+
     const voxelResolution = computeVoxelResolution(
       worldMmToLocalMm(hollowing.voxelSizeMm, scaleFactor),
       maxExtent,
@@ -314,12 +346,17 @@ export async function prepareModelGeometryForOutput(model: LoadedModel): Promise
       smoothInternalSurfaces: true,
       internalChamferPasses: 2,
       rotationQuat: [quat.x, quat.y, quat.z, quat.w],
+      // Over holes already baked or at uneven scale assertHiveDraftBuildable threw.
+      ...(hollowing.hiveEnabled && !modifiers?.holePunchesBakedIntoGeometry && hiveScaleIsUniform(model.transform.scale)
+        ? { hive: { cellMm: worldMmToLocalMm(HIVE_CELL_MM, scaleFactor), wallMm: worldMmToLocalMm(HIVE_WALL_MM, scaleFactor) } }
+        : {}),
     };
 
     const hollowResult = await hollowFromGeometry(workingGeometry, hollowOptions);
     if (!hollowResult) {
-      throw new Error(`Hollowing for "${model.name}" is only available in DragonFruit Desktop.`);
+      throw new Error(`Hollowing for "${model.name}" is only available in RayCraft Desktop.`);
     }
+    if (hollowOptions.hive) assertHiveBuilt(model, hollowResult.report?.hive);
 
     createdGeometry = createGeometryFromPositions(hollowResult.positions);
     workingGeometry = createdGeometry;
@@ -330,7 +367,7 @@ export async function prepareModelGeometryForOutput(model: LoadedModel): Promise
     const punchResult = await punchFromGeometry(workingGeometry, punchOptions);
     if (!punchResult) {
       if (createdGeometry) createdGeometry.dispose();
-      throw new Error(`Hole punching for "${model.name}" is only available in DragonFruit Desktop.`);
+      throw new Error(`Hole punching for "${model.name}" is only available in RayCraft Desktop.`);
     }
 
     if (createdGeometry) {

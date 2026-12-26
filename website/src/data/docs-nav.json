@@ -185,6 +185,10 @@
         {
           "label": "Command-Line Interface",
           "slug": "reference/cli"
+        },
+        {
+          "label": "Headless MCP Server and API",
+          "slug": "reference/headless-mcp-api"
         }
       ]
     },

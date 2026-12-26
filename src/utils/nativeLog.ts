@@ -2,7 +2,7 @@
  * Write a line to DragonFruit's own log file.
  *
  * The log file is the only place the renderer's import pipeline can be read next
- * to the Rust timings it is measured against — `%APPDATA%/org.openresinalliance.dragonfruit/logs/dragonfruit.log`
+ * to the Rust timings it is measured against — `%LOCALAPPDATA%/io.github.hellraicer.raycraft/logs/dragonfruit.log` (Windows)
  * — and only `tauri-plugin-log` reaches it: `attachConsole` forwards Rust records
  * *to* DevTools, never the other way, so a plain `console.*` from here appears
  * nowhere near the native lines it belongs with. See `AppLogger.tsx`.

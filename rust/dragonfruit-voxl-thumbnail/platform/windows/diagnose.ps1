@@ -1,4 +1,4 @@
-# Diagnose Windows DragonFruit thumbnail handler registration.
+# Diagnose Windows RayCraft thumbnail handler registration.
 #
 # Usage:
 #   .\diagnose.ps1 [-DllPath <path>] [-Path <sample.voxl|sample.lumen>]
@@ -10,7 +10,7 @@ param(
 
 $ErrorActionPreference = 'Continue'
 
-$CLSID = '{8B4F2E3A-7C1D-4A5E-B9F0-6D2E8C3A1B5F}'
+$CLSID = '{4BD52DE7-67AD-438E-B3FB-E49D244332D0}'  # RayCraft; DragonFruit uses {8B4F2E3A-7C1D-4A5E-B9F0-6D2E8C3A1B5F}
 $ThumbnailHandlerCATID = '{E357FCCD-A995-4576-B01F-234630154E96}'
 
 function Resolve-DllPath {
@@ -170,7 +170,7 @@ if (-not $DllPath) {
     $DllPath = Resolve-DllPath -ScriptDir $ScriptDir
 }
 
-Write-Host "=== DragonFruit Thumbnail Handler Diagnostics ==="
+Write-Host "=== RayCraft Thumbnail Handler Diagnostics ==="
 
 $hasDll = $DllPath -and (Test-Path $DllPath)
 Print-Check -Label 'COM DLL exists' -Ok $hasDll -Detail (Coalesce -Value $DllPath -Fallback '<not found>')

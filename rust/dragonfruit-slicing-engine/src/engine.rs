@@ -1,5 +1,6 @@
 //! V3 engine orchestration and validation layer.
 
+use crate::compensation::{scaled_job, validate_compensation, BottomTolerance, RleEncodeFn};
 use crate::binary_mask::{
     BoundedBinaryMask, BoundedBinaryMaskRef, BoundedGrayMask, BoundedGrayMaskRef,
 };
@@ -68,6 +69,8 @@ pub enum SlicerV3Error {
     LayerPreview(String),
     #[error("external encoder failed: {0}")]
     ExternalEncoder(String),
+    #[error("invalid dimensional compensation: {0}")]
+    InvalidCompensation(String),
 }
 
 fn validate_job(job: &SliceJobV3) -> Result<(), SlicerV3Error> {
@@ -3519,8 +3522,89 @@ fn rasterize_vertical_aa_streaming_v3(
 
 /// Clean-room V3 entry point with full pipeline:
 /// parse triangles -> build layer index -> bounded parallel render -> zip archive encode.
+///
+/// Applies the job's dimensional compensation (see [`crate::compensation`]).
 pub fn slice_with_progress_v3(
     job: &SliceJobV3,
+    on_progress: Option<ProgressCallbackV3>,
+    cancel_flag: Option<&AtomicBool>,
+) -> Result<SliceArtifactV3, SlicerV3Error> {
+    let (scaled, bottom) = prepare_compensation(job)?;
+    let job = scaled.as_ref().unwrap_or(job);
+    let mut artifact =
+        slice_with_progress_v3_impl(job, bottom.as_ref(), on_progress, cancel_flag)?;
+    if let Some(bottom) = bottom {
+        artifact.perf.warnings.extend(bottom.warnings());
+    }
+    Ok(artifact)
+}
+
+/// Validates the compensation and returns the scaled job (when scaled) and the
+/// bottom tolerance (when active).
+fn prepare_compensation(
+    job: &SliceJobV3,
+) -> Result<(Option<SliceJobV3>, Option<Arc<BottomTolerance>>), SlicerV3Error> {
+    validate_compensation(job)?;
+    let scaled = scaled_job(job)?;
+    let bottom = BottomTolerance::from_job(scaled.as_ref().unwrap_or(job));
+    if bottom.is_some() && job.is_multi_tank() {
+        return Err(SlicerV3Error::InvalidCompensation(
+            "bottom tolerance is not supported for multi-tank jobs".to_string(),
+        ));
+    }
+    Ok((scaled, bottom))
+}
+
+fn adjust_bottom_runs(
+    bottom: Option<&Arc<BottomTolerance>>,
+    layer: u32,
+    runs: Vec<crate::rle::RleRun>,
+) -> Result<Vec<crate::rle::RleRun>, SlicerV3Error> {
+    match bottom {
+        Some(bottom) => bottom.adjust_runs(layer, runs),
+        None => Ok(runs),
+    }
+}
+
+fn wrap_bottom_encode_fn(
+    bottom: Option<&Arc<BottomTolerance>>,
+    encode_fn: Option<RleEncodeFn>,
+) -> Option<RleEncodeFn> {
+    match (bottom, encode_fn) {
+        (Some(bottom), Some(encode_fn)) => Some(bottom.wrap_encode_fn(encode_fn)),
+        (_, encode_fn) => encode_fn,
+    }
+}
+
+fn apply_bottom_to_rendered(
+    bottom: Option<&Arc<BottomTolerance>>,
+    mut rendered: RenderedLayersV3,
+    mut stats: Vec<LayerAreaStatsV3>,
+) -> Result<(RenderedLayersV3, Vec<LayerAreaStatsV3>), SlicerV3Error> {
+    let Some(bottom) = bottom else {
+        return Ok((rendered, stats));
+    };
+    if let Some(masks) = rendered.raw_mask_layers.as_mut() {
+        for (layer, mask) in masks.iter_mut().enumerate() {
+            if !bottom.applies(layer as u32) {
+                break;
+            }
+            bottom.adjust_mask(layer as u32, mask)?;
+        }
+    }
+    bottom.patch_area_stats(&mut stats);
+    Ok((rendered, stats))
+}
+
+fn bottom_tolerance_unsupported(format: &str, path: &str) -> SlicerV3Error {
+    SlicerV3Error::InvalidCompensation(format!(
+        "bottom tolerance is not supported for {format} ({path}); set it to 0"
+    ))
+}
+
+fn slice_with_progress_v3_impl(
+    job: &SliceJobV3,
+    bottom: Option<&Arc<BottomTolerance>>,
     on_progress: Option<ProgressCallbackV3>,
     cancel_flag: Option<&AtomicBool>,
 ) -> Result<SliceArtifactV3, SlicerV3Error> {
@@ -3599,6 +3683,12 @@ pub fn slice_with_progress_v3(
             // Multi-tank jobs take the tank path instead: a block carries one film.
             if !is_3daa && !job.is_multi_tank() {
                 if let Some(blocks) = rle_enc.rle_blocks(job) {
+                    if bottom.is_some() {
+                        return Err(bottom_tolerance_unsupported(
+                            encoder.output_format(),
+                            "column-block layers",
+                        ));
+                    }
                     let encode_block_fn = rle_enc.parallel_encode_block_fn();
                     let on_block = |layer: u32,
                                     block: u32,
@@ -3673,8 +3763,10 @@ pub fn slice_with_progress_v3(
                 // then we apply XY blur, Z blur, LUT, and support merge in
                 // streaming order without materializing full-frame masks.
                 let rle_enc_cell = std::cell::RefCell::new(rle_enc);
-                let parallel_encode_fn = rle_enc_cell.borrow().parallel_encode_fn();
+                let parallel_encode_fn =
+                    wrap_bottom_encode_fn(bottom, rle_enc_cell.borrow().parallel_encode_fn());
                 let mut rle_sink = |idx: u32, runs: Vec<crate::rle::RleRun>| {
+                    let runs = adjust_bottom_runs(bottom, idx, runs)?;
                     rle_enc_cell.borrow_mut().consume_rle_layer(idx, runs)
                 };
                 let mut store_sink = |idx: u32, bytes: Vec<u8>| -> Result<(), SlicerV3Error> {
@@ -3692,7 +3784,9 @@ pub fn slice_with_progress_v3(
                 );
                 rle_enc = rle_enc_cell.into_inner();
                 res?
-            } else if let Some(encode_fn) = rle_enc.parallel_encode_fn() {
+            } else if let Some(encode_fn) =
+                wrap_bottom_encode_fn(bottom, rle_enc.parallel_encode_fn())
+            {
                 let mut store_sink = |idx: u32, bytes: Vec<u8>| -> Result<(), SlicerV3Error> {
                     rle_enc.store_encoded_layer(idx, bytes);
                     Ok(())
@@ -3706,8 +3800,10 @@ pub fn slice_with_progress_v3(
                     cancel_flag,
                 )?
             } else {
-                let mut rle_sink =
-                    |idx: u32, runs: Vec<crate::rle::RleRun>| rle_enc.consume_rle_layer(idx, runs);
+                let mut rle_sink = |idx: u32, runs: Vec<crate::rle::RleRun>| {
+                    let runs = adjust_bottom_runs(bottom, idx, runs)?;
+                    rle_enc.consume_rle_layer(idx, runs)
+                };
                 slice_and_rasterize_rle_v3(
                     job,
                     requires_area_stats,
@@ -3717,6 +3813,10 @@ pub fn slice_with_progress_v3(
                 )?
             };
 
+            let mut layer_area_stats = layer_area_stats;
+            if let Some(bottom) = bottom {
+                bottom.patch_area_stats(&mut layer_area_stats);
+            }
             rle_enc.set_area_stats(layer_area_stats);
 
             if let Some(cb) = on_progress.as_ref() {
@@ -3752,7 +3852,10 @@ pub fn slice_with_progress_v3(
             let job_total_layers = job.total_layers;
             let progress_total = job_total_layers.saturating_add(1);
             let mut raw_mask_sink =
-                |layer_index: u32, raw_mask: Vec<u8>, _stats: LayerAreaStatsV3| {
+                |layer_index: u32, mut raw_mask: Vec<u8>, _stats: LayerAreaStatsV3| {
+                    if let Some(bottom) = bottom {
+                        bottom.adjust_mask(layer_index, &mut raw_mask)?;
+                    }
                     stream_encoder.consume_raw_mask_layer(layer_index, raw_mask)
                 };
 
@@ -3815,6 +3918,10 @@ pub fn slice_with_progress_v3(
         )));
     }
 
+    if bottom.is_some() && requires_png_layers {
+        return Err(bottom_tolerance_unsupported(encoder.output_format(), "PNG layers"));
+    }
+
     // raster_job_owned / raster_job were computed before the RLE guard above.
     let (rendered_layers, layer_area_stats, mut perf) = if is_3daa {
         rasterize_vertical_aa_streaming_v3(
@@ -3839,6 +3946,9 @@ pub fn slice_with_progress_v3(
             cancel_flag,
         )?
     };
+
+    let (rendered_layers, layer_area_stats) =
+        apply_bottom_to_rendered(bottom, rendered_layers, layer_area_stats)?;
 
     let encode_units = encoder
         .estimate_encode_progress_units(&rendered_layers)
@@ -5933,8 +6043,32 @@ pub fn dispatch_encode_by_format_to_path(
 ///
 /// This avoids materializing the final encoded artifact in-memory at the call
 /// boundary, reducing bridge and copy overhead in desktop/Tauri flows.
+///
+/// Applies the job's dimensional compensation (see [`crate::compensation`]).
 pub fn slice_with_progress_v3_to_path(
     job: &SliceJobV3,
+    output_path: &Path,
+    on_progress: Option<ProgressCallbackV3>,
+    cancel_flag: Option<&AtomicBool>,
+) -> Result<SlicingPerfV3, SlicerV3Error> {
+    let (scaled, bottom) = prepare_compensation(job)?;
+    let job = scaled.as_ref().unwrap_or(job);
+    let mut perf = slice_with_progress_v3_to_path_impl(
+        job,
+        bottom.as_ref(),
+        output_path,
+        on_progress,
+        cancel_flag,
+    )?;
+    if let Some(bottom) = bottom {
+        perf.warnings.extend(bottom.warnings());
+    }
+    Ok(perf)
+}
+
+fn slice_with_progress_v3_to_path_impl(
+    job: &SliceJobV3,
+    bottom: Option<&Arc<BottomTolerance>>,
     output_path: &Path,
     on_progress: Option<ProgressCallbackV3>,
     cancel_flag: Option<&AtomicBool>,
@@ -6014,6 +6148,12 @@ pub fn slice_with_progress_v3_to_path(
             // path instead: a block carries one film.
             if !is_3daa && !job.is_multi_tank() {
                 if let Some(blocks) = rle_enc.rle_blocks(job) {
+                    if bottom.is_some() {
+                        return Err(bottom_tolerance_unsupported(
+                            encoder.output_format(),
+                            "column-block layers",
+                        ));
+                    }
                     let encode_block_fn = rle_enc.parallel_encode_block_fn();
                     let on_block = |layer: u32,
                                     block: u32,
@@ -6087,8 +6227,10 @@ pub fn slice_with_progress_v3_to_path(
                 // then we apply XY blur, Z blur, LUT, and support merge in
                 // streaming order without materializing full-frame masks.
                 let rle_enc_cell = std::cell::RefCell::new(rle_enc);
-                let parallel_encode_fn = rle_enc_cell.borrow().parallel_encode_fn();
+                let parallel_encode_fn =
+                    wrap_bottom_encode_fn(bottom, rle_enc_cell.borrow().parallel_encode_fn());
                 let mut rle_sink = |idx: u32, runs: Vec<crate::rle::RleRun>| {
+                    let runs = adjust_bottom_runs(bottom, idx, runs)?;
                     rle_enc_cell.borrow_mut().consume_rle_layer(idx, runs)
                 };
                 let mut store_sink = |idx: u32, bytes: Vec<u8>| -> Result<(), SlicerV3Error> {
@@ -6106,7 +6248,9 @@ pub fn slice_with_progress_v3_to_path(
                 );
                 rle_enc = rle_enc_cell.into_inner();
                 res?
-            } else if let Some(encode_fn) = rle_enc.parallel_encode_fn() {
+            } else if let Some(encode_fn) =
+                wrap_bottom_encode_fn(bottom, rle_enc.parallel_encode_fn())
+            {
                 let mut store_sink = |idx: u32, bytes: Vec<u8>| -> Result<(), SlicerV3Error> {
                     rle_enc.store_encoded_layer(idx, bytes);
                     Ok(())
@@ -6120,8 +6264,10 @@ pub fn slice_with_progress_v3_to_path(
                     cancel_flag,
                 )?
             } else {
-                let mut rle_sink =
-                    |idx: u32, runs: Vec<crate::rle::RleRun>| rle_enc.consume_rle_layer(idx, runs);
+                let mut rle_sink = |idx: u32, runs: Vec<crate::rle::RleRun>| {
+                    let runs = adjust_bottom_runs(bottom, idx, runs)?;
+                    rle_enc.consume_rle_layer(idx, runs)
+                };
                 slice_and_rasterize_rle_v3(
                     job,
                     requires_area_stats,
@@ -6131,6 +6277,10 @@ pub fn slice_with_progress_v3_to_path(
                 )?
             };
 
+            let mut layer_area_stats = layer_area_stats;
+            if let Some(bottom) = bottom {
+                bottom.patch_area_stats(&mut layer_area_stats);
+            }
             rle_enc.set_area_stats(layer_area_stats);
 
             if let Some(cb) = on_progress.as_ref() {
@@ -6166,7 +6316,10 @@ pub fn slice_with_progress_v3_to_path(
             let job_total_layers = job.total_layers;
             let progress_total = job_total_layers.saturating_add(1);
             let mut raw_mask_sink =
-                |layer_index: u32, raw_mask: Vec<u8>, _stats: LayerAreaStatsV3| {
+                |layer_index: u32, mut raw_mask: Vec<u8>, _stats: LayerAreaStatsV3| {
+                    if let Some(bottom) = bottom {
+                        bottom.adjust_mask(layer_index, &mut raw_mask)?;
+                    }
                     stream_encoder.consume_raw_mask_layer(layer_index, raw_mask)
                 };
 
@@ -6229,6 +6382,10 @@ pub fn slice_with_progress_v3_to_path(
         )));
     }
 
+    if bottom.is_some() && requires_png_layers {
+        return Err(bottom_tolerance_unsupported(encoder.output_format(), "PNG layers"));
+    }
+
     // raster_job_owned / raster_job were computed before the RLE guard above.
     let (rendered_layers, layer_area_stats, mut perf) = if is_3daa {
         rasterize_vertical_aa_streaming_v3(
@@ -6253,6 +6410,9 @@ pub fn slice_with_progress_v3_to_path(
             cancel_flag,
         )?
     };
+
+    let (rendered_layers, layer_area_stats) =
+        apply_bottom_to_rendered(bottom, rendered_layers, layer_area_stats)?;
 
     let encode_units = encoder
         .estimate_encode_progress_units(&rendered_layers)

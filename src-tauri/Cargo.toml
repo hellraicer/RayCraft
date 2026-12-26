@@ -1,6 +1,6 @@
 [package]
 name = "dragonfruit-desktop"
-version = "0.3.3"
+version = "0.4.0-beta.1"
 edition = "2021"
 
 [build-dependencies]
@@ -21,6 +21,7 @@ tauri-plugin-single-instance = { version = "2", optional = true }
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
 tauri-plugin-process = "2"
 url = "2"
+semver = "1"
 # Decodes the `x-mesh-stage-path` IPC header: HTTP header values are
 # visible-ASCII only, so destination paths cross the bridge percent-encoded.
 percent-encoding = "2"
@@ -54,6 +55,8 @@ dragonfruit-mesh-core = { path = "../rust/dragonfruit-mesh-core" }
 dragonfruit-ao-gpu = { path = "../rust/dragonfruit-ao-gpu" }
 dragonfruit-mesh-repair = { path = "../rust/dragonfruit-mesh-repair", features = ["manifold"] }
 dragonfruit-organic-cut = { path = "../rust/dragonfruit-organic-cut", features = ["manifold"] }
+# AGPL-3.0-only (code from Encrust); the app is AGPL, the MIT crates must not depend on it.
+dragonfruit-hive-infill = { path = "../rust/dragonfruit-hive-infill" }
 dragonfruit-plugin-package = { path = "../rust/dragonfruit-plugin-package" }
 dragonfruit-plugin-sdk = { path = "../rust/dragonfruit-plugin-sdk" }
 # The host maps the shared ring the plugin reads layer bytes from.
@@ -85,6 +88,13 @@ block2 = "0.6"
 [target.'cfg(target_os = "windows")'.dependencies]
 libloading = "0.8"
 
+[dev-dependencies]
+# Same verifier the updater plugin uses; tests check RayCraft signatures with it.
+minisign-verify = "0.2"
+# The reqwest major version tauri-plugin-updater uses (for its error type).
+reqwest-updater = { package = "reqwest", version = "0.13", default-features = false }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+
 [features]
 default = ["custom-protocol", "tauri-wry"]
 custom-protocol = ["tauri/custom-protocol"]
@@ -99,6 +109,11 @@ logging = ["dep:tauri-plugin-log"]
 # builds only, enabled by build-preview.yml; releases never ship it. On macOS
 # it sets a private WKPreferences key, which also covers macOS < 13.3.
 devtools = ["tauri/devtools"]
+# RayCraft: lets a TEST build read its update feed from a loopback address
+# (RAYCRAFT_UPDATER_TEST_FEED=http://127.0.0.1:<port>/latest.json). Never part
+# of a release: not in `default`, and `raycraft_updater_tests` checks that. The
+# signature is still verified against the pubkey in tauri.conf.json.
+updater-test-feed = []
 
 # Redirect all transitive tauri crate deps to the feat/cef branch so Cargo
 # resolves a single tauri version tree. Safe for macOS/Windows since wry

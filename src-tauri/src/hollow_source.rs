@@ -30,6 +30,11 @@ impl HollowSource {
         }
     }
 
+    /// The parsed source the session was opened on.
+    pub fn mesh(&self) -> &IndexedMesh {
+        &self.mesh
+    }
+
     /// What the store counts for this entry: the parsed source. The voxel grid is not counted
     /// yet; it is built on first use and its size depends on the resolution.
     pub fn byte_len(&self) -> usize {

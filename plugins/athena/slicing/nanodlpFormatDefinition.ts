@@ -13,6 +13,8 @@ export const ATHENA_NANODLP_FORMAT_DEFINITION: SlicingFormatDefinition = {
   displayName: 'NanoDLP (Athena)',
   ownership: 'plugin',
   layerDataKind: 'png',
+  // The NanoDLP encoder takes the RLE stream, so the engine applies a bottom tolerance.
+  bottomToleranceSupported: true,
   pluginId: 'athena-builtin',
   xPackingStrategy: 'bitdepth-packed-x',
   rustModulePath: 'formats::nanodlp',

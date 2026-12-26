@@ -25,6 +25,7 @@ import {
     type NativeMeshUpload,
 } from '@/utils/nativeMeshStore';
 import { assembleSliceJob, buildNativeSliceJob, resolveSliceRasterSettings } from './sliceJobAssembly';
+import { footCalibrationZones } from '@/features/calibration/footCalibration';
 import { resolveSliceJobAntiAliasing, type SliceJobAntiAliasingRequest } from './sliceAntiAliasing';
 
 const DEBUG_PREFIX = '[SlicingDebug]';
@@ -141,6 +142,8 @@ export type SliceExportResult = {
     nativeAvailable: boolean;
     nativeError: string | null;
     artifact: SliceExportArtifact | null;
+    /** Engine findings for the user, e.g. fine structures the bottom tolerance kept. Absent when none. */
+    warnings?: string[];
     benchmark: {
         totalElapsedMs: number;
         meshPrepMs: number | null;
@@ -323,7 +326,7 @@ async function sliceAndExport(
     const nativeAvailable = await isNativeSlicerAvailable();
     const core = nativeAvailable ? await loadTauriCore() : null;
     if (!core) {
-        throw new Error('Native slicer requires DragonFruit Desktop (Tauri). JS/WebGPU slicing has been removed.');
+        throw new Error('Native slicer requires RayCraft Desktop (Tauri). JS/WebGPU slicing has been removed.');
     }
     sliceMesh.core = core;
 
@@ -512,6 +515,7 @@ async function sliceAndExport(
         },
         dither: options,
         antiAliasing: options.antiAliasing,
+        bottomToleranceZones: footCalibrationZones(visibleModels, options.plateOffsetMm),
     });
 
     const nativeJob = {
@@ -600,11 +604,17 @@ async function sliceAndExport(
         ? ((cumulativeBytesStage / (1024 * 1024)) / (stageMeshIpcMs / 1000))
         : null;
 
+    const engineWarnings = encodedArtifact.warnings ?? [];
+    if (engineWarnings.length > 0) {
+        console.warn('[slice] engine warnings', engineWarnings);
+    }
+
     return {
         backend: 'native-rust-tauri',
         outputFormat: format.outputFormat,
         nativeAvailable,
         nativeError: null,
+        ...(engineWarnings.length > 0 ? { warnings: engineWarnings } : {}),
         artifact: {
             blob: null,
             outputName,

@@ -30,8 +30,7 @@ pub struct WindowState {
 pub struct WindowStateTracker(Mutex<Option<WindowState>>);
 
 fn state_file_path<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
-    app.path()
-        .app_config_dir()
+    crate::portable::app_config_dir(app)
         .ok()
         .map(|dir| dir.join(STATE_FILE))
 }

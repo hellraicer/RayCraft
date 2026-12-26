@@ -71,7 +71,7 @@ export function GpuPerformanceWarningModal() {
       open={open}
       ariaLabel={_(msg`Graphics performance warning`)}
       title={_(msg`Graphics performance warning`)}
-      subtitle={_(msg`DragonFruit may run slowly`)}
+      subtitle={_(msg`RayCraft may run slowly`)}
       icon={<AlertTriangle className="h-4 w-4" />}
       iconTone="warning"
       zIndexClassName="z-[130]"
@@ -90,7 +90,7 @@ export function GpuPerformanceWarningModal() {
     >
       <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
         <Trans>
-          Windows is rendering DragonFruit on an integrated or software GPU. If this computer also
+          Windows is rendering RayCraft on an integrated or software GPU. If this computer also
           has a discrete graphics card, Windows may not be using it — the viewport can feel much
           slower than it should.
         </Trans>
@@ -122,7 +122,7 @@ export function GpuPerformanceWarningModal() {
           </li>
           <li>
             <Trans>
-              Set it to <strong>High performance</strong>, then restart DragonFruit.
+              Set it to <strong>High performance</strong>, then restart RayCraft.
             </Trans>
           </li>
         </ol>

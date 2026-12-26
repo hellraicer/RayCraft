@@ -46,8 +46,8 @@ try {
             if ($forbidden.Count -gt 0) {
                 throw "Microsoft runtime payloads must not ship in $($installer.Name): $($forbidden.Name -join ', ')"
             }
-            $executables = @($files | Where-Object Name -eq 'dragonfruit-desktop.exe')
-            if ($executables.Count -ne 1) { throw "Expected one DragonFruit executable in $($installer.Name)." }
+            $executables = @($files | Where-Object Name -eq 'RayCraft.exe')
+            if ($executables.Count -ne 1) { throw "Expected one RayCraft executable in $($installer.Name)." }
             if ($RequireSignature) {
                 $signature = Get-AuthenticodeSignature -LiteralPath $executables[0].FullName
                 if (-not $signature.SignerCertificate) {

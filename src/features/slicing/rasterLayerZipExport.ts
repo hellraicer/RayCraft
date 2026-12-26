@@ -2196,6 +2196,7 @@ export async function buildSolidSliceMeshForWasm(options: RasterLayerZipExportOp
     maxZMm: maxZ,
     printerProfile: options.printerProfile,
     layerHeightMm: settings.layerHeightMm,
+    scaleZPct: options.materialProfile.scaleCompensationPct?.z,
   });
 
   const trianglesXYZ = await collector.finalize();

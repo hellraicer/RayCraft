@@ -86,12 +86,12 @@ Function DF_VcConsentPage
     StrCpy $DF_VC_Message "Unable to display Microsoft prerequisite consent. Install the x64 runtime from ${DF_VC_DOWNLOAD_URL}, then run setup again."
     Call DF_VcStop
   ${EndIf}
-  ${NSD_CreateLabel} 0 0 100% 40u "DragonFruit requires Microsoft Visual C++ v14 Redistributable (x64) ${DF_VC_VERSION} or newer. Setup can download the official installer directly from Microsoft and install it quietly. Administrator approval may be requested."
+  ${NSD_CreateLabel} 0 0 100% 40u "RayCraft requires Microsoft Visual C++ v14 Redistributable (x64) ${DF_VC_VERSION} or newer. Setup can download the official installer directly from Microsoft and install it quietly. Administrator approval may be requested."
   Pop $0
   ${NSD_CreateLink} 0 46u 100% 12u "Read Microsoft's runtime license terms"
   Pop $0
   ${NSD_OnClick} $0 DF_VcOpenTerms
-  ${NSD_CreateLabel} 0 65u 100% 25u "This is separate Microsoft software, not part of DragonFruit's AGPL license. Setup will not restart Windows automatically."
+  ${NSD_CreateLabel} 0 65u 100% 25u "This is separate Microsoft software, not part of RayCraft's AGPL license. Setup will not restart Windows automatically."
   Pop $0
   ${NSD_CreateCheckbox} 0 96u 100% 30u "I accept Microsoft's runtime license terms and agree to download and install the prerequisite."
   Pop $DF_VC_ConsentCheckbox
@@ -163,7 +163,7 @@ Function DF_EnsureVcRuntime
   ${If} $0 != "OK"
     Delete "$PLUGINSDIR\VC_redist.x64.exe"
     StrCpy $DF_VC_ExitCode 1603
-    StrCpy $DF_VC_Message "Microsoft prerequisite download failed or was canceled: $0. DragonFruit setup cannot continue. Install the runtime from ${DF_VC_DOWNLOAD_URL}, then run setup again."
+    StrCpy $DF_VC_Message "Microsoft prerequisite download failed or was canceled: $0. RayCraft setup cannot continue. Install the runtime from ${DF_VC_DOWNLOAD_URL}, then run setup again."
     Call DF_VcStop
   ${EndIf}
 
@@ -192,7 +192,7 @@ Function DF_EnsureVcRuntime
   ${If} $DF_VC_ExitCode = 3010
     ; Stop before application files/COM registration and all launch callbacks.
     ; A successful runtime install is not yet a completed DragonFruit install.
-    StrCpy $DF_VC_Message "Microsoft Visual C++ requires a Windows restart. DragonFruit has not been installed by this run. Restart Windows yourself, then run DragonFruit setup again."
+    StrCpy $DF_VC_Message "Microsoft Visual C++ requires a Windows restart. RayCraft has not been installed by this run. Restart Windows yourself, then run RayCraft setup again."
     Call DF_VcStop
   ${EndIf}
   ${If} $DF_VC_ExitCode = 0

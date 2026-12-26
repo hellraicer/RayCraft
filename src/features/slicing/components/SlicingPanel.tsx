@@ -4,6 +4,7 @@ import { msg, plural } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import type { MessageDescriptor } from '@lingui/core';
 import { useEscapeToClose } from '@/hotkeys/useEscapeToClose';
+import { resolveSliceRunStop, sliceErrorText } from '@/features/slicing/sliceFailure';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, ChevronDown, CircleHelp, Cpu, Download, Edit3, ExternalLink, Layers3, Play, Printer, Timer, X } from 'lucide-react';
 import { MouseTooltip } from '@/components/ui/MouseTooltip';
@@ -196,6 +197,7 @@ const SLICING_PHASE_LABELS: Record<string, MessageDescriptor> = {
   Opening: msg`Opening`,
   Cancelled: msg`Cancelled`,
   Cancelling: msg`Cancelling`,
+  Failed: msg`Failed`,
 };
 
 /**
@@ -846,6 +848,8 @@ export function SlicingPanel({
   const smoothedMetricsRef = useRef({ layersPerSec: 0, remainingMs: 0 });
   const [showSlicingModal, setShowSlicingModal] = useState(false);
   const [slicingModalStage, setSlicingModalStage] = useState<'running' | 'finished' | 'failed' | 'cancelled'>('running');
+  // Why the last run failed, shown in the slicing modal; null while running or after success.
+  const [slicingErrorMessage, setSlicingErrorMessage] = useState<string | null>(null);
   const [displayProgressPercent, setDisplayProgressPercent] = useState(0);
   const [aaMode, setAaMode] = useState<'Off' | 'Blur' | '3DAA'>(resolveInitialAaMode);
   const [showOutOfBoundsWarningModal, setShowOutOfBoundsWarningModal] = useState(false);
@@ -1954,6 +1958,7 @@ export function SlicingPanel({
     setEstimatedRemainingMs(null);
     smoothedMetricsRef.current = { layersPerSec: 0, remainingMs: 0 };
     setShowSlicingModal(true);
+    setSlicingErrorMessage(null);
     setSlicingModalStage('running');
     onSlicingBusyChange?.(true);
     // Report what this run actually is: a preview chosen in the not-connected dialog is a
@@ -2164,8 +2169,11 @@ export function SlicingPanel({
         }));
 
         setCurrentPhase('Ready');
-        // i18n-ignore: sliceStatus is never rendered
-        setSliceStatus(`Generated ${result.outputFormat} via native Rust backend.`);
+        const outputFormat = result.outputFormat;
+        const sliceWarnings = result.warnings?.join(' ') ?? '';
+        setSliceStatus(sliceWarnings
+          ? _(msg`Generated ${outputFormat}. Warning: ${sliceWarnings}`)
+          : _(msg`Generated ${outputFormat} via native Rust backend.`));
         // A batch reaches "finished" once, at the end: one plate of several is not the run's end,
         // and the modal would otherwise announce every plate but the last.
         if (!batch) setSlicingModalStage('finished');
@@ -2198,14 +2206,16 @@ export function SlicingPanel({
       });
       if (!attempted2.ok) {
         const error = attempted2.error;
-        if ((error as { name?: string } | null)?.name === 'AbortError') {
-          setCurrentPhase('Cancelled');
-          // i18n-ignore: sliceStatus is never rendered
-          setSliceStatus('Cancelled');
-          setSlicingModalStage('cancelled');
-        } else {
+        // Every error ends the run visibly: cancelled for an abort, otherwise failed with the
+        // reason in the modal, which can then be closed. A failure used to stay on "Running".
+        const stop = resolveSliceRunStop(_, error);
+        setCurrentPhase(stop.phase);
+        setSliceStatus(stop.phase);
+        setSlicingErrorMessage(stop.message);
+        setSlicingModalStage(stop.stage);
+        if (stop.stage === 'failed') {
           console.error('Slice ZIP export failed:', error);
-          const message = error instanceof Error ? error.message : 'Unknown slicing error.';
+          const message = sliceErrorText(error);
 
           // If disk space error, aggressively clean ALL temp files to recover space
           if (message.includes('not enough space') || message.includes('os error 112') || message.includes('disk full')) {
@@ -2280,9 +2290,21 @@ export function SlicingPanel({
       totalLayers: number;
       savedPath?: string;
     }> = [];
+    let stopped = false;
     for (const scope of populatedPlateScopes) {
       const sliced = await handleSliceZipExport(scope, { destinationDirectory, completed });
-      if (!sliced) break;
+      if (!sliced) {
+        stopped = true;
+        break;
+      }
+    }
+    // A plate that failed or was cancelled already put the modal in that state; announcing the
+    // batch as finished would hide the reason. The files written so far stay on disk.
+    if (stopped) {
+      // A plate that stopped before its run began (a declined prompt) leaves the modal on the
+      // previous plate's "Running"; end it as cancelled rather than leave it hanging.
+      setSlicingModalStage((stage) => (stage === 'running' ? 'cancelled' : stage));
+      return;
     }
 
     // The batch's own end. Every plate reached "Ready" on its own; this is what the modal waits
@@ -3117,6 +3139,21 @@ export function SlicingPanel({
                   </div>
                 )}
               </div>
+
+              {slicingModalStage === 'failed' && slicingErrorMessage && (
+                <div
+                  role="alert"
+                  data-testid="slicing-error-message"
+                  className="rounded-md border px-3 py-2 text-xs whitespace-pre-wrap break-words"
+                  style={{
+                    borderColor: 'color-mix(in srgb, #ef4444, var(--border-subtle) 45%)',
+                    background: 'var(--surface-1)',
+                    color: 'var(--danger)',
+                  }}
+                >
+                  {slicingErrorMessage}
+                </div>
+              )}
 
               <div className="h-2.5 rounded overflow-hidden" style={{ background: 'var(--surface-2)' }}>
                 <div

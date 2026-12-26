@@ -16,5 +16,7 @@ export function serializeHollowingModifier(modifier: ModelHollowingModifier | nu
     openFaceSelected: modifier.mode === 'shell_open_face'
       ? (modifier.openFaceSelected ?? true)
       : true,
+    // Only when on, so modifiers from before the hive serialize as they did.
+    ...(modifier.hiveEnabled ? { hiveEnabled: true } : {}),
   });
 }

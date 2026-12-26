@@ -22,13 +22,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use dragonfruit_mesh_repair::{
-    analyze, classify_support_split, hollow_voxel, io, punch_cylinders, repair_auto_with_progress,
+    analyze, classify_support_split, io, repair_auto_with_progress, staged_ops,
     repair_separate_parts,
     shrink_wrap_with_progress, solid_remesh_with_progress, tet_surface_with_progress, HolePunchOptions,
-    HollowOptions, IndexedMesh, MeshHealthReport, RepairOptions, ShrinkWrapOptions, SolidRemeshOptions,
+    HollowOptions, HollowOutcome, HollowReport, IndexedMesh, MeshHealthReport, RepairOptions,
+    ShrinkWrapOptions, SolidRemeshOptions,
     TetWrapOptions,
     Vec3,
 };
+// AGPL-3.0-only, see rust/dragonfruit-hive-infill/NOTICE.md.
+use dragonfruit_hive_infill::{hive_after_hollow, HiveRequest, HiveStageReport};
 // The organic cut feature now lives in its own crate.
 use dragonfruit_organic_cut::{organic_cut, OrganicCutOptions};
 use rayon::prelude::*;
@@ -98,6 +101,50 @@ fn parse_hollow_options(options_json: &str) -> Result<HollowOptions, String> {
     }
     serde_json::from_str::<HollowOptions>(options_json)
         .map_err(|e| format!("invalid hollow options JSON: {e}"))
+}
+
+/// The optional `hive` member of the hollow options JSON, which `HollowOptions` itself ignores.
+fn parse_hive_request(options_json: &str) -> Result<Option<HiveRequest>, String> {
+    #[derive(Deserialize)]
+    struct WithHive {
+        #[serde(default)]
+        hive: Option<HiveRequest>,
+    }
+    if options_json.trim().is_empty() {
+        return Ok(None);
+    }
+    serde_json::from_str::<WithHive>(options_json)
+        .map(|w| w.hive)
+        .map_err(|e| format!("invalid hollow options JSON: {e}"))
+}
+
+/// Runs the hive step on a finished hollow when the options ask for one.
+fn with_hive(
+    outcome: HollowOutcome,
+    source: &IndexedMesh,
+    options: &HollowOptions,
+    hive: Option<&HiveRequest>,
+) -> (HollowOutcome, Option<IndexedMesh>, Option<HiveStageReport>) {
+    // Same step `raycraft-hive` runs (rust/dragonfruit-hive-infill/src/bin/raycraft_hive.rs).
+    let after = hive_after_hollow(outcome, source, options, hive);
+    (after.outcome, after.pre_punch, after.report)
+}
+
+/// A hollow report as JSON, with the hive step's report under `hive` when there was one.
+fn hollow_report_json(
+    report: &HollowReport,
+    hive: Option<HiveStageReport>,
+    ids: Vec<(&'static str, String)>,
+) -> Result<String, String> {
+    let Some(hive) = hive else {
+        return report_json_with_ids(report, ids);
+    };
+    let mut value = serde_json::to_value(report).map_err(|e| format!("serialize report: {e}"))?;
+    if let Some(object) = value.as_object_mut() {
+        let hive = serde_json::to_value(hive).map_err(|e| format!("serialize report: {e}"))?;
+        object.insert("hive".into(), hive);
+    }
+    report_json_with_ids(&value, ids)
 }
 
 fn parse_shrinkwrap_options(options_json: &str) -> Result<ShrinkWrapOptions, String> {
@@ -540,21 +587,33 @@ pub async fn mesh_analyze_staged(mesh_id: String) -> Result<String, String> {
 #[tauri::command]
 pub async fn mesh_hollow_staged(options_json: String, mesh_id: String) -> Result<String, String> {
     let options = parse_hollow_options(&options_json)?;
+    let hive = parse_hive_request(&options_json)?;
     let store = mesh_store::global();
     let input = store.get_soup(&mesh_id)?;
     let owner = store.owner_of(&mesh_id)?;
-    let (outputs, report) = tauri::async_runtime::spawn_blocking(move || {
+    let (outputs, report, hive_report) = tauri::async_runtime::spawn_blocking(move || {
         let bytes = input.soup_bytes().expect("get_soup returned a soup");
-        let mesh = io::staged::load_positions_le(bytes).map_err(|e| e.to_string())?;
-        let outcome = hollow_voxel(mesh, &options);
+        // Shared with the headless CLI (`dragonfruit-mesh-repair hollow`), so both compute the same.
+        let outcome = staged_ops::hollow_staged(bytes, &options).map_err(|e| e.to_string())?;
+        let (outcome, pre_punch, hive_report) = match hive.as_ref() {
+            Some(_) => {
+                let source = io::staged::load_positions_le(bytes).map_err(|e| e.to_string())?;
+                with_hive(outcome, &source, &options, hive.as_ref())
+            }
+            None => (outcome, None, None),
+        };
+        let mut outputs =
+            HollowOutputs::mesh_and_cavity(&outcome.mesh, outcome.cavity_mesh.as_ref());
+        outputs.pre_punch = pre_punch.as_ref().map(soup_bytes);
         Ok::<_, String>((
-            HollowOutputs::mesh_and_cavity(&outcome.mesh, outcome.cavity_mesh.as_ref()),
+            outputs,
             outcome.report,
+            hive_report,
         ))
     })
     .await
     .map_err(|e| format!("hollow task panicked: {e}"))??;
-    report_json_with_ids(&report, outputs.store(&owner))
+    hollow_report_json(&report, hive_report, outputs.store(&owner))
 }
 
 /// Runs one surfacing pass on the stored soup `mesh_id` names and stores its result for the
@@ -737,20 +796,26 @@ pub async fn mesh_hollow_session_apply(
     options_json: String,
 ) -> Result<String, String> {
     let options = parse_hollow_options(&options_json)?;
+    let hive = parse_hive_request(&options_json)?;
     let store = mesh_store::global();
     let source = store.hollow_source(&session_id)?;
     let owner = store.owner_of(&session_id)?;
-    let (outputs, report) = tauri::async_runtime::spawn_blocking(move || {
+    let (outputs, report, hive_report) = tauri::async_runtime::spawn_blocking(move || {
         let session = source.session_for(options.voxel_resolution, options.rotation_quat);
         let outcome = session.run(&options);
+        let (outcome, pre_punch, hive_report) = with_hive(outcome, source.mesh(), &options, hive.as_ref());
+        let mut outputs =
+            HollowOutputs::mesh_and_cavity(&outcome.mesh, outcome.cavity_mesh.as_ref());
+        outputs.pre_punch = pre_punch.as_ref().map(soup_bytes);
         Ok::<_, String>((
-            HollowOutputs::mesh_and_cavity(&outcome.mesh, outcome.cavity_mesh.as_ref()),
+            outputs,
             outcome.report,
+            hive_report,
         ))
     })
     .await
     .map_err(|e| format!("hollow apply task panicked: {e}"))??;
-    report_json_with_ids(&report, outputs.store(&owner))
+    hollow_report_json(&report, hive_report, outputs.store(&owner))
 }
 
 /// The byte outputs of one hollow run, before they go into the store.
@@ -759,6 +824,8 @@ struct HollowOutputs {
     cavity: Option<Vec<u8>>,
     infill: Option<Vec<u8>>,
     voxels: Option<HollowVoxelBuffers>,
+    /// The hive body before its punch, when the hive step punched holes.
+    pre_punch: Option<Vec<u8>>,
 }
 
 /// The voxel sets a preview draws and the lasso picks from.
@@ -776,6 +843,7 @@ impl HollowOutputs {
             cavity: cavity.map(soup_bytes),
             infill: None,
             voxels: None,
+            pre_punch: None,
         }
     }
 
@@ -791,6 +859,9 @@ impl HollowOutputs {
         }
         if let Some(infill) = self.infill {
             ids.push(("infillId", put(Soup(infill))));
+        }
+        if let Some(pre_punch) = self.pre_punch {
+            ids.push(("prePunchId", put(Soup(pre_punch))));
         }
         if let Some(voxels) = self.voxels {
             ids.push(("removedVoxelCentersId", put(Buffer(voxels.removed_centers))));
@@ -882,8 +953,8 @@ pub async fn mesh_punch_staged(options_json: String, mesh_id: String) -> Result<
     let owner = store.owner_of(&mesh_id)?;
     let (result, report) = tauri::async_runtime::spawn_blocking(move || {
         let bytes = input.soup_bytes().expect("get_soup returned a soup");
-        let mesh = io::staged::load_positions_le(bytes).map_err(|e| e.to_string())?;
-        let outcome = punch_cylinders(mesh, &options);
+        // Shared with the headless CLI (`dragonfruit-mesh-repair punch`).
+        let outcome = staged_ops::punch_staged(bytes, &options).map_err(|e| e.to_string())?;
         Ok::<_, String>((soup_bytes(&outcome.mesh), outcome.report))
     })
     .await
@@ -2152,8 +2223,7 @@ fn report_json_with_ids<T: serde::Serialize>(
 }
 
 fn soup_bytes(mesh: &IndexedMesh) -> Vec<u8> {
-    let soup = mesh.to_triangle_soup();
-    bytemuck::cast_slice::<f32, u8>(&soup).to_vec()
+    staged_ops::soup_bytes(mesh)
 }
 
 #[cfg(test)]
@@ -2372,6 +2442,17 @@ mod tests {
             .expect("well-formed JSON parses");
         assert_eq!(parsed.voxel_resolution, 128);
         assert!((parsed.shell_thickness_mm - 1.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn hollow_options_without_hive_ask_for_none() {
+        assert!(parse_hive_request("").unwrap().is_none());
+        assert!(parse_hive_request(r#"{"voxelResolution": 128}"#).unwrap().is_none());
+        let hive = parse_hive_request(r#"{"mode": "cavity", "hive": {}}"#).unwrap().expect("hive");
+        assert_eq!((hive.cell_mm, hive.wall_mm), (12.0, 0.8));
+        assert!(hive.punches.is_none());
+        let options = parse_hollow_options(r#"{"mode": "cavity", "hive": {"cellMm": 10}}"#).unwrap();
+        assert_eq!(options.voxel_resolution, HollowOptions::default().voxel_resolution);
     }
 
     #[test]

@@ -137,3 +137,30 @@ pub fn project_triangles_inplace(triangles: &mut [Triangle], job: &SliceJobV3) {
         tri.px_cy = tri.c.y * ay + by;
     }
 }
+
+/// Scales a flat `[x,y,z,...]` buffer in place: XY about the plate centre
+/// (`x = y = 0`), Z about the plate (`z = 0`).
+pub fn scale_flat_xyz_inplace(flat: &mut [f32], factors: [f32; 3]) {
+    for vertex in flat.chunks_exact_mut(3) {
+        vertex[0] *= factors[0];
+        vertex[1] *= factors[1];
+        vertex[2] *= factors[2];
+    }
+}
+
+/// Axis-aligned bounds `[min_x, min_y, min_z, max_x, max_y, max_z]` of a flat
+/// `[x,y,z,...]` buffer, or `None` when it holds no vertex.
+pub fn flat_xyz_bounds(flat: &[f32]) -> Option<[f32; 6]> {
+    let mut vertices = flat.chunks_exact(3);
+    let first = vertices.next()?;
+    let mut b = [first[0], first[1], first[2], first[0], first[1], first[2]];
+    for v in vertices {
+        b[0] = b[0].min(v[0]);
+        b[1] = b[1].min(v[1]);
+        b[2] = b[2].min(v[2]);
+        b[3] = b[3].max(v[0]);
+        b[4] = b[4].max(v[1]);
+        b[5] = b[5].max(v[2]);
+    }
+    Some(b)
+}

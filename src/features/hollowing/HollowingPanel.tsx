@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import type { HollowMode, InfillMode, OpenFace } from '@/utils/meshHollowing';
-import { Button, Card, CardHeader, Select, Spinner } from '@/components/atoms';
+import { Button, Card, CardHeader, Select, Spinner, Toggle } from '@/components/atoms';
 import { PanelCollapseToggle } from '@/components/atoms/PanelCollapseToggle';
 import { ScrollableNumberField } from '@/components/ui/scrollableNumberField';
 
@@ -16,6 +16,8 @@ export interface HollowingPanelState {
   infillCellMm: number;
   infillBeamRadiusMm: number;
   openFace: OpenFace;
+  /** Hive lattice under wide ceilings; cavity mode only. Absent = off. */
+  hiveEnabled?: boolean;
 }
 
 interface HollowingPanelProps {
@@ -35,6 +37,10 @@ interface HollowingPanelProps {
   isEditMode?: boolean;
   isHollowingApplied?: boolean;
   shellFaceSelectionPending?: boolean;
+  /** What the last Apply did with the opening (closed instead of open, cut flat). */
+  openFaceNotice?: string | null;
+  /** What the last Apply did with the hive (computed without it, and why). */
+  hiveNotice?: string | null;
 }
 
 export function HollowingPanel({
@@ -54,6 +60,8 @@ export function HollowingPanel({
   isEditMode = false,
   isHollowingApplied = false,
   shellFaceSelectionPending = false,
+  openFaceNotice = null,
+  hiveNotice = null,
 }: HollowingPanelProps) {
   const { _ } = useLingui();
   const [expanded, setExpanded] = React.useState(true);
@@ -61,6 +69,13 @@ export function HollowingPanel({
   const maxInfillCellMm = 24;
   const minInfillDiameterMm = 0.5;
   const maxInfillDiameterMm = 6.0;
+
+  // The hive stands on the cavity floor: not for open-face shells, and the infill mode has its own lattice.
+  const hiveBlockedReason = state.mode === 'shell_open_face'
+    ? _(msg`Hive is not available with an open face: the lattice needs a closed cavity.`)
+    : state.mode === 'infill'
+      ? _(msg`Hive is only available in the Cavity mode.`)
+      : null;
 
   const setState = React.useCallback((patch: Partial<HollowingPanelState>) => {
     onStateChange({ ...state, ...patch });
@@ -143,7 +158,7 @@ export function HollowingPanel({
           ) : (
             <div className="rounded-md border p-2 space-y-1.5 min-h-[4.5rem] box-border" style={accentCardStyle}>
               <div className="ui-meta" style={{ color: 'var(--text-muted)' }}><Trans>Mode</Trans></div>
-              <div className="grid grid-cols-2 gap-1 min-h-8">
+              <div className="grid grid-cols-3 gap-1 min-h-8">
                 <Button
                   variant="secondary"
                   size="auto"
@@ -164,6 +179,17 @@ export function HollowingPanel({
                   disabled={isApplying}
                 >
                   <Trans>Infill</Trans>
+                </Button>
+
+                <Button
+                  variant="secondary"
+                  size="auto"
+                  className="!h-8 whitespace-nowrap px-1.5 text-[10px] sm:text-[11px]"
+                  onClick={() => setState({ mode: 'shell_open_face' })}
+                  style={state.mode === 'shell_open_face' ? activeModeStyle : undefined}
+                  disabled={isApplying}
+                >
+                  <Trans>Open Face</Trans>
                 </Button>
 
               </div>
@@ -198,6 +224,28 @@ export function HollowingPanel({
               disabled={isApplying}
               className="mt-1"
             />
+          </div>
+
+          <div className="rounded-md border p-2 space-y-1.5" style={panelCardStyle}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="ui-meta" style={{ color: 'var(--text-muted)' }}><Trans>Hive under wide ceilings</Trans></span>
+              <Toggle
+                size="sm"
+                checked={Boolean(state.hiveEnabled) && !hiveBlockedReason}
+                onChange={(checked) => setState({ hiveEnabled: checked })}
+                label={_(msg`Hive under wide ceilings`)}
+                disabled={isApplying || Boolean(hiveBlockedReason)}
+                className="disabled:opacity-50"
+              />
+            </div>
+            <p className="text-[11px] leading-tight" style={{ color: 'var(--text-muted)' }}>
+              {hiveBlockedReason ?? _(msg`Off by default. Supports ceilings wider than 12 mm with a hive lattice (0.8 mm walls). Needs more resin, tiny enclosed spots of up to 5 pixels may remain, not yet print-tested.`)}
+            </p>
+            {hiveNotice && (
+              <p role="status" className="text-[11px] leading-tight" style={{ color: 'var(--text-strong)' }}>
+                {hiveNotice}
+              </p>
+            )}
           </div>
 
           {state.mode === 'infill' && (
@@ -284,6 +332,16 @@ export function HollowingPanel({
               {shellFaceSelectionPending && (
                 <p className="mt-1.5 text-[11px] leading-tight" style={{ color: 'var(--text-muted)' }}>
                   <Trans>Click the face you want to open in the scene.</Trans>
+                </p>
+              )}
+
+              <p className="mt-1.5 text-[11px] leading-tight" style={{ color: 'var(--text-muted)' }}>
+                <Trans>The preview shows the cavity only. The opening at the chosen face is cut when you apply.</Trans>
+              </p>
+
+              {openFaceNotice && (
+                <p role="status" className="mt-1.5 text-[11px] leading-tight" style={{ color: 'var(--text-strong)' }}>
+                  {openFaceNotice}
                 </p>
               )}
             </div>

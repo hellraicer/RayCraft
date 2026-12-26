@@ -1509,7 +1509,12 @@ export default function Home() {
   // Expose flush for updater's pre-restart autosave (force trigger before Update & Restart)
   React.useEffect(() => {
     (window as unknown as Record<string, unknown>).__df_flushAutosave = flushAutosave;
-    return () => { delete (window as unknown as Record<string, unknown>).__df_flushAutosave; };
+    // RayCraft: the update dialog asks before an install would drop unsaved work.
+    (window as unknown as Record<string, unknown>).__df_hasUnsavedSceneChanges = () => hasUnsavedSceneChangesRef.current;
+    return () => {
+      delete (window as unknown as Record<string, unknown>).__df_flushAutosave;
+      delete (window as unknown as Record<string, unknown>).__df_hasUnsavedSceneChanges;
+    };
   }, [flushAutosave]);
 
   // `window.__dfPerf` for support-pathfinding timings. Installed here, not from
@@ -8319,7 +8324,7 @@ export default function Home() {
     ? _(msg`Opening scene…`)
     : importOverlayState.label;
   const emptyStateLoadingDetail = pendingStartupSceneHandoff
-    ? _(msg`Letting DragonFruit finish its startup animation before loading your scene.`)
+    ? _(msg`Letting RayCraft finish its startup animation before loading your scene.`)
     : importOverlayState.detail;
 
   // An empty scene has nothing to list, so the list is hidden outright. Otherwise
@@ -10052,6 +10057,7 @@ export default function Home() {
         infillBeamRadiusMm: next.infillBeamRadiusMm ?? defaultHollowingState.infillBeamRadiusMm,
         openFace: next.openFace,
         openFaceSelected: next.mode === 'shell_open_face' ? false : true,
+        hiveEnabled: next.hiveEnabled ? true : undefined,
       },
     }, { historyDescription: HOLLOWING_SETTINGS_LABEL });
   }, [defaultHollowingState, hollowingState, pendingBlockerResetState, persistActiveModelModifiers, scene.activeModel, setBlockedHollowVoxelIndices, setEditingBlockedHollowVoxelIndices, setHollowingDraftEnabled, setHollowingState, setIsShellOpenFaceSelected]);
@@ -10149,13 +10155,14 @@ export default function Home() {
       persistedHollowing?.enabled || persistedHollowing?.bakedIntoGeometry,
     );
     const nextHollowingPanelState = {
-      mode: (persistedHollowing?.mode ?? defaultHollowingState.mode) === 'shell_open_face' ? 'cavity' : (persistedHollowing?.mode ?? defaultHollowingState.mode),
+      mode: persistedHollowing?.mode ?? defaultHollowingState.mode,
       voxelSizeMm: persistedHollowing?.voxelSizeMm ?? defaultHollowingState.voxelSizeMm,
       shellThicknessMm: persistedHollowing?.shellThicknessMm ?? defaultHollowingState.shellThicknessMm,
       infillMode: persistedHollowing?.infillMode ?? defaultHollowingState.infillMode,
       infillCellMm: persistedHollowing?.infillCellMm ?? defaultHollowingState.infillCellMm,
       infillBeamRadiusMm: persistedHollowing?.infillBeamRadiusMm ?? defaultHollowingState.infillBeamRadiusMm,
       openFace: persistedHollowing?.openFace ?? defaultHollowingState.openFace,
+      ...(persistedHollowing?.hiveEnabled ? { hiveEnabled: true } : {}),
     };
 
     const nextShellOpenFaceSelected = nextHollowingPanelState.mode === 'shell_open_face'
@@ -10625,6 +10632,8 @@ export default function Home() {
                   isEditMode={hollowing.hollowingEditMode}
                   isHollowingApplied={hollowing.isHollowingApplied}
                   shellFaceSelectionPending={hollowing.isShellFaceSelectionPending}
+                  openFaceNotice={hollowing.openFaceNotice}
+                  hiveNotice={hollowing.hiveNotice}
                 />
                 <HolePunchPanel
                   key="support-hole-punch"

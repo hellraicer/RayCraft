@@ -100,11 +100,11 @@ export function FirstRunOnboarding({ onExit }: FirstRunOnboardingProps) {
       }}
       role="dialog"
       aria-modal="true"
-      aria-label={_(msg`DragonFruit first-time setup`)}
+      aria-label={_(msg`RayCraft first-time setup`)}
     >
       {/* Faded, blurred brand icon as a backdrop watermark. */}
       <img
-        src="/dragonfruit_assets/branding/simple_icon.svg"
+        src="/dragonfruit_assets/branding/raycraft_icon.png"
         alt=""
         aria-hidden="true"
         draggable={false}
@@ -164,9 +164,9 @@ export function FirstRunOnboarding({ onExit }: FirstRunOnboardingProps) {
                 <div className="flex flex-1 flex-col items-center justify-start text-center">
                   <div className="mt-2 max-w-[340px] text-base leading-relaxed text-pretty" />
                   <img
-                    src="/dragonfruit_assets/branding/text_logo.svg"
+                    src="/dragonfruit_assets/branding/raycraft_text_logo.svg"
                     // i18n-ignore: product name
-                    alt="DragonFruit"
+                    alt="RayCraft"
                     className="h-11 w-auto object-contain"
                     draggable={false}
                   />
@@ -174,7 +174,7 @@ export function FirstRunOnboarding({ onExit }: FirstRunOnboardingProps) {
                     {_(msg`Welcome!`)}
                   </h2>
                   <p className="mt-6 max-w-[540px] text-base leading-relaxed text-pretty" style={{ color: 'var(--text-muted)' }}>
-                    {_(msg`DragonFruit is a free, open-source slicer for resin 3D printing. Load a model, orient it, add supports, and slice it for your printer.`)}
+                    {_(msg`RayCraft is a free, open-source slicer for resin 3D printing. Load a model, orient it, add supports, and slice it for your printer.`)}
                   </p>
                   <p className="mt-10 max-w-[540px] text-base leading-relaxed text-pretty" style={{ color: 'var(--text-muted)' }}>
                     {_(msg`From the community, for the community. Free to use, open to contribute, and shaped by the people who print with it.`)}
@@ -325,7 +325,7 @@ export function FirstRunOnboarding({ onExit }: FirstRunOnboardingProps) {
                     onClick={startReveal}
                     className="ui-onboarding-success-action !h-10 !px-7 text-[15px]"
                   >
-                    {_(msg`Start using DragonFruit`)}
+                    {_(msg`Start using RayCraft`)}
                   </Button>
                 </div>
               </div>

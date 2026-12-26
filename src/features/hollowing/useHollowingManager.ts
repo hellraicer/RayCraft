@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLingui } from '@lingui/react';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import * as THREE from 'three';
 import {
   hollowingDesktopOnlyMessage,
@@ -7,6 +8,9 @@ import {
   hollowingPreviewDesktopOnlyMessage,
   hollowingPreviewFailedMessage,
   hollowingRemoveUnavailableMessage,
+  hiveOutcomeMessage,
+  hiveUnevenScaleMessage,
+  openFaceOutcomeMessage,
   shellModeNeedsFaceMessage,
 } from '@/features/hollowing/hollowingMessages';
 import { SCENE_MODELS_SNAPSHOT_APPLY, type useSceneCollectionManager } from '@/features/scene/useSceneCollectionManager';
@@ -36,6 +40,19 @@ import {
 import { centerCavityPositions, uncenterCavityPositions } from '@/features/hollowing/cavityCentering';
 import { getRotationQuatTuple, resolveBlockedVoxelValidity } from '@/features/mesh-modifiers/hollowingGrid';
 import { toPersistedHolePunchPlacements } from '@/features/hole-punching/holePunchPersistence';
+import {
+  buildApplyHollowOptions,
+  hiveDeferredToPunch,
+  hiveNoticeApplies,
+  hiveScaleIsUniform,
+  type HiveNoticeKey,
+} from '@/features/hollowing/hollowApplyOptions';
+import { countTriangles } from '@/utils/geometry';
+import { clearHivePendingForPunch, markHivePendingForPunch } from '@/features/hole-punching/rehollowPunchSource';
+import {
+  holePunchStateAfterHollowingRemoved,
+  holesBakedIntoHollowingSource,
+} from '@/features/hole-punching/holePunchHollowingState';
 import type { GeometryWithBounds } from '@/hooks/useStlGeometry';
 import { serializeHollowingModifier } from '@/features/hollowing/hollowingSerialize';
 import { HOLLOWING_BLOCKERS_EDIT } from '@/features/hollowing/history/actionTypes';
@@ -130,6 +147,7 @@ export function useHollowingManager({
   deps: depsRef,
 }: UseHollowingManagerOptions) {
   const { _ } = useLingui();
+  const fmt = useLocaleFormat();
   // Members, not the manager objects: both are new objects on every render, so a
   // dependency list can only name what a callback actually reads.
   const {
@@ -154,6 +172,10 @@ export function useHollowingManager({
     openFace: 'z_max',
   });
   const [isShellOpenFaceSelected, setIsShellOpenFaceSelected] = React.useState(true);
+  // What the last open-face Apply did with the opening, for the panel (the toast fades).
+  const [openFaceNotice, setOpenFaceNotice] = React.useState<{ modelId: string; text: string } | null>(null);
+  // What the last Apply did with the hive, for the panel.
+  const [hiveNotice, setHiveNotice] = React.useState<{ key: HiveNoticeKey; text: string } | null>(null);
   const [hollowingDraftEnabled, setHollowingDraftEnabled] = React.useState(false);
   const [hollowingEditMode, setHollowingEditMode] = React.useState(false);
   const [blockedHollowVoxelIndices, setBlockedHollowVoxelIndices] = React.useState<number[]>([]);
@@ -251,7 +273,9 @@ export function useHollowingManager({
         return;
       }
 
-      const holesWereAlreadyBaked = activeModel.meshModifiers?.holePunchesBakedIntoGeometry === true;
+      // Holes cut into an earlier hollowed body are not in the hollowing source: they are
+      // re-punched into the new body below, from a fresh source.
+      const holesWereAlreadyBaked = holesBakedIntoHollowingSource(activeModel.meshModifiers);
 
       const existingSource = hollowingSourceByModelIdRef.current.get(activeModel.id);
       const needsNewSource = !existingSource || !persistedHollowing?.enabled;
@@ -280,31 +304,19 @@ export function useHollowingManager({
       setIsApplyingHollowing(true);
       return withCleanupAsync(async () => {
         const outcome = await attemptAsync(async () => {
-          const effectiveHollowMode = hollowingState.mode === 'shell_open_face'
-            ? 'cavity'
-            : hollowingState.mode;
+          // Open-face shells go to the hollower as such: it hollows closed, then cuts the
+          // opening into the closed solid, so the result stays watertight and punchable.
+          const effectiveHollowMode = hollowingState.mode;
           const shellScaleFactor = getUniformScaleFactorForThickness(activeModel.transform.scale);
-          const bbox = sourceGeometry.boundingBox ?? new THREE.Box3().setFromBufferAttribute(
-            sourceGeometry.getAttribute('position') as THREE.BufferAttribute,
+          const hiveUneven = hollowingState.hiveEnabled && !hiveScaleIsUniform(activeModel.transform.scale);
+          const deferHiveToPunch = hiveDeferredToPunch(holesWereAlreadyBaked, hollowingState, activeModel.transform.scale);
+          // Shared with re-hollowing before holes are punched again (useHolePunchManager).
+          const options: HollowOptions = buildApplyHollowOptions(
+            deferHiveToPunch ? { ...hollowingState, hiveEnabled: false } : hollowingState,
+            sourceGeometry,
+            activeModel.transform,
+            blockedHollowVoxelIndices,
           );
-          const bboxSize = bbox.getSize(new THREE.Vector3());
-          const maxExtent = Math.max(bboxSize.x, bboxSize.y, bboxSize.z);
-          const applyQuat = quaternionFromGlobalEuler(activeModel.transform.rotation);
-          const options: HollowOptions = {
-            mode: effectiveHollowMode,
-            voxelResolution: computeVoxelResolution(worldMmToLocalMm(hollowingState.voxelSizeMm, shellScaleFactor), maxExtent),
-            shellThicknessMm: worldMmToLocalMm(hollowingState.shellThicknessMm, shellScaleFactor),
-            blockedVoxelIndices: blockedHollowVoxelIndices,
-            infillMode: hollowingState.infillMode,
-            infillCellMm: worldMmToLocalMm(hollowingState.infillCellMm, shellScaleFactor),
-            infillBeamRadiusMm: worldMmToLocalMm(hollowingState.infillBeamRadiusMm, shellScaleFactor),
-            openFace: hollowingState.openFace,
-            drainHoles: [],
-            previewCavityOnly: false,
-            smoothInternalSurfaces: true,
-            internalChamferPasses: 2,
-            rotationQuat: [applyQuat.x, applyQuat.y, applyQuat.z, applyQuat.w],
-          };
           const sourceGeometryKey = buildGeometryVersionKey(sourceGeometry);
           const sessionId = await openHollowSession(
             sourceGeometry,
@@ -403,7 +415,10 @@ export function useHollowingManager({
           // When holes were already baked before hollowing, they were passed as
           // drainHoles to the hollower which already cut them — no re-apply needed.
           // Only auto-reapply holes that were in draft state (not yet baked).
-          const shouldAutoReapplyHolePunches = !holesWereAlreadyBaked && persistedHolePunches.length > 0;
+          // A hive stood without clearances in front of holes already in the source: punch them
+          // again, which hollows the solid without holes with the hive and keeps the holes free.
+          const hiveNeedsHolesAgain = deferHiveToPunch;
+          const shouldAutoReapplyHolePunches = (!holesWereAlreadyBaked || hiveNeedsHolesAgain) && persistedHolePunches.length > 0;
 
           const nextModifiers: ModelMeshModifiers = {
             ...(activeModel.meshModifiers ?? {}),
@@ -428,6 +443,9 @@ export function useHollowingManager({
               openFaceSelected: hollowingState.mode === 'shell_open_face'
                 ? isShellOpenFaceSelected
                 : true,
+              // Left to the re-punch: recorded there, with the body that has the hive. Until then
+              // (and after undoing that step) this body has none and is recorded so.
+              hiveEnabled: hollowingState.hiveEnabled && !deferHiveToPunch ? true : undefined,
             },
             holePunches: persistedHolePunches,
             holePunchAppliedPlacements: holesWereAlreadyBaked ? persistedHolePunches : [],
@@ -438,6 +456,9 @@ export function useHollowingManager({
             holePunchSourcePositionCount: holesWereAlreadyBaked
               ? (activeModel.meshModifiers?.holePunchSourcePositionCount ?? undefined)
               : undefined,
+            // Holes already in the source: their hole-punch source is the solid from before
+            // punching, without this hollowing. Changing the holes later hollows it again.
+            holePunchesBakedOverHollowing: holesWereAlreadyBaked ? false : undefined,
           };
 
           const previousBaked = bakedHollowingBeforeDraftRef.current.get(activeModel.id)
@@ -467,6 +488,39 @@ export function useHollowingManager({
           }
           bakedHollowingBeforeDraftRef.current.delete(activeModel.id);
 
+          // The opening's outcome, in scene millimetres: closed instead of open, or cut flat.
+          const openFaceReport = result.report.openFace;
+          const openFaceText = effectiveHollowMode === 'shell_open_face' && openFaceReport
+            ? openFaceOutcomeMessage({
+              ...openFaceReport,
+              cavityDepthMm: openFaceReport.cavityDepthMm * shellScaleFactor,
+              reachMm: openFaceReport.reachMm * shellScaleFactor,
+              cutDepthMm: openFaceReport.cutDepthMm * shellScaleFactor,
+            }, _, fmt)
+            : null;
+          setOpenFaceNotice(openFaceText ? { modelId: activeModel.id, text: openFaceText } : null);
+          if (openFaceText) depsRef.current.showOperationError(openFaceText);
+          // Deferred to the re-punch step, which reports the hive; with no hole to punch the hive
+          // is not built at all, and that is said.
+          const hiveText = !hollowingState.hiveEnabled
+            ? null
+            : hiveUneven
+              ? hiveUnevenScaleMessage(_)
+              : deferHiveToPunch
+                ? (persistedHolePunches.length === 0 ? hiveOutcomeMessage({ status: 'failed' }, _) : null)
+                : hiveOutcomeMessage(result.report.hive, _);
+          setHiveNotice(hiveText
+            ? {
+              key: {
+                modelId: activeModel.id,
+                sourcePositionsBase64: sourceSnapshot.sourcePositionsBase64,
+                polygonCount: countTriangles(nextGeometry),
+              },
+              text: hiveText,
+            }
+            : null);
+          if (hiveText && result.report.hive?.status !== 'not_needed') depsRef.current.showOperationError(hiveText);
+
           const existingCavity = cavityGeometryByModelIdRef.current.get(activeModel.id);
           existingCavity?.geometry.dispose();
           if (cavityGeometry) {
@@ -481,6 +535,8 @@ export function useHollowingManager({
           depsRef.current.setHolePunchPlacements(nextHolePunchPlacements);
           clearHollowPreview();
 
+          if (hiveNeedsHolesAgain && shouldAutoReapplyHolePunches) markHivePendingForPunch(activeModel.id);
+          else clearHivePendingForPunch(activeModel.id);
           if (shouldAutoReapplyHolePunches) {
             depsRef.current.setPendingHolePunchAutoApplyModelId(activeModel.id);
           }
@@ -495,7 +551,7 @@ export function useHollowingManager({
         setIsApplyingBlockersHollowing(false);
       });
     })();
-  }, [_, blockedHollowVoxelIndices, hollowingDraftEnabled, hollowingState, isShellOpenFaceSelected, markCavityGeometryChanged, depsRef, replaceModelGeometry, sceneActiveModel, clearHollowPreview]);
+  }, [_, fmt, blockedHollowVoxelIndices, hollowingDraftEnabled, hollowingState, isShellOpenFaceSelected, markCavityGeometryChanged, depsRef, replaceModelGeometry, sceneActiveModel, clearHollowPreview]);
 
   const handleResetHollowing = React.useCallback(() => {
     const activeModel = sceneActiveModel;
@@ -516,13 +572,9 @@ export function useHollowingManager({
     }
     const nextModifiers: ModelMeshModifiers = {
       ...(activeModel.meshModifiers ?? {}),
-      // Preserve hole punch baked state — the geometry restored from the
-      // hollowing source still contains any pre-baked holes, so the system
-      // must not lose track of them.
-      holePunchAppliedPlacements: activeModel.meshModifiers?.holePunches ?? [],
-      holePunchesBakedIntoGeometry: activeModel.meshModifiers?.holePunchesBakedIntoGeometry === true,
-      holePunchSourcePositionsBase64: activeModel.meshModifiers?.holePunchSourcePositionsBase64,
-      holePunchSourcePositionCount: activeModel.meshModifiers?.holePunchSourcePositionCount,
+      // Holes baked before hollowing are in the restored source and stay baked; holes cut
+      // into the hollowed body go back to drafts, with their stale source dropped.
+      ...holePunchStateAfterHollowingRemoved(activeModel.meshModifiers),
     };
     delete nextModifiers.hollowing;
 
@@ -564,10 +616,7 @@ export function useHollowingManager({
     }
     const nextModifiers: ModelMeshModifiers = {
       ...(activeModel.meshModifiers ?? {}),
-      holePunchAppliedPlacements: activeModel.meshModifiers?.holePunches ?? [],
-      holePunchesBakedIntoGeometry: activeModel.meshModifiers?.holePunchesBakedIntoGeometry === true,
-      holePunchSourcePositionsBase64: activeModel.meshModifiers?.holePunchSourcePositionsBase64,
-      holePunchSourcePositionCount: activeModel.meshModifiers?.holePunchSourcePositionCount,
+      ...holePunchStateAfterHollowingRemoved(activeModel.meshModifiers),
     };
     delete nextModifiers.hollowing;
 
@@ -617,6 +666,8 @@ export function useHollowingManager({
 
     setHollowingState(next);
     setIsShellOpenFaceSelected(nextShellOpenFaceSelected);
+    setOpenFaceNotice(null);
+    setHiveNotice(null);
     setHollowingDraftEnabled(true);
     setBlockedHollowVoxelIndices(blockedVoxelIndices);
     // Clear editing indices when voxel resolution changes (new grid), but
@@ -651,6 +702,7 @@ export function useHollowingManager({
         infillBeamRadiusMm: next.infillBeamRadiusMm,
         openFace: next.openFace,
         openFaceSelected: nextShellOpenFaceSelected,
+        hiveEnabled: next.hiveEnabled ? true : undefined,
       },
     }, { historyDescription: HOLLOWING_SETTINGS_LABEL, merge: true });
   }, [blockedHollowVoxelIndices, hollowingEditMode, hollowingState.mode, hollowingState.openFace, hollowingState.shellThicknessMm, hollowingState.voxelSizeMm, isShellOpenFaceSelected, rememberBakedHollowing, sceneActiveModel, depsRef]);
@@ -679,9 +731,11 @@ export function useHollowingManager({
       openFaceSelected: hollowingState.mode === 'shell_open_face'
         ? isShellOpenFaceSelected
         : true,
+      hiveEnabled: hollowingState.hiveEnabled,
     }),
     [
       hollowingDraftEnabled,
+      hollowingState.hiveEnabled,
       blockedHollowVoxelIndices,
       hollowingState.mode,
       hollowingState.openFace,
@@ -878,6 +932,7 @@ export function useHollowingManager({
         openFaceSelected: hollowingState.mode === 'shell_open_face'
           ? isShellOpenFaceSelected
           : true,
+        hiveEnabled: hollowingState.hiveEnabled ? true : undefined,
       },
     });
   }, [hollowingState, isShellOpenFaceSelected, rememberBakedHollowing, sceneActiveModel, depsRef]);
@@ -1770,6 +1825,15 @@ export function useHollowingManager({
     persistedHollowingSignature,
     draftHollowingSignature,
     isShellFaceSelectionPending,
+    // Tied to the applied result, not only the model: gone after removing or undoing it.
+    hiveNotice: hiveNotice && hiveNoticeApplies(hiveNotice.key, sceneActiveModel
+      ? { id: sceneActiveModel.id, polygonCount: sceneActiveModel.polygonCount, hollowing: sceneActiveModel.meshModifiers?.hollowing }
+      : null)
+      ? hiveNotice.text
+      : null,
+    openFaceNotice: openFaceNotice && openFaceNotice.modelId === sceneActiveModel?.id
+      ? openFaceNotice.text
+      : null,
     isHollowingDirty,
     canResetHollowing,
     blockedHollowVoxelIndexSet,

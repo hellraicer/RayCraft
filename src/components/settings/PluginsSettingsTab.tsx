@@ -906,7 +906,7 @@ export function PluginsSettingsTab() {
       >
         <div className="space-y-1.5">
           <p className="text-sm leading-relaxed" style={{ color: 'var(--text-strong)' }}>
-            <Trans>DragonFruit cannot confirm who published this repository.</Trans>
+            <Trans>RayCraft cannot confirm who published this repository.</Trans>
           </p>
           <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
             <Trans>A profile pack is data only — presets and material templates — so installing it cannot add code. The values it declares are still yours to check.</Trans>
@@ -1513,12 +1513,12 @@ export function PluginsSettingsTab() {
         open={reloadRequired}
         ariaLabel={_(msg`Reload required`)}
         title={<Trans>Reload Required</Trans>}
-        subtitle={<Trans>The plugin list has changed, DragonFruit has to reload.</Trans>}
+        subtitle={<Trans>The plugin list has changed, RayCraft has to reload.</Trans>}
         icon={<RotateCcw className="h-4 w-4" />}
         iconTone="warning"
         zIndexClassName="z-[200]"
         maxWidthClassName="max-w-md"
-        closeAriaLabel={_(msg`Reload DragonFruit now`)}
+        closeAriaLabel={_(msg`Reload RayCraft now`)}
         onClose={reloadDragonFruit}
         onBackdropClick={reloadDragonFruit}
         actions={(

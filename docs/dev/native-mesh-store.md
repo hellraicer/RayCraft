@@ -87,6 +87,15 @@ The preview's buffers are `removedVoxelCentersId` and `blockedVoxelCentersId` (`
 per voxel) and `removedVoxelIndicesId` and `blockedVoxelIndicesId` (`u32`). `cavityId` and
 `infillId` appear only when the mode produces them.
 
+`mesh_hollow_staged` and `mesh_hollow_session_apply` also take an optional `hive` member in
+`optionsJson` (`cellMm`, `wallMm`, and `punches` as `mesh_punch_staged` takes them). Then the
+`hive_stage` of `rust/dragonfruit-hive-infill` (AGPL-3.0-only, see its `NOTICE.md`) runs on the
+hollow: a hive lattice under the unsupported ceilings wider than one cell, in the print frame of
+`rotationQuat`, then the punches with a wall-free clearance in front of each hole. The report gets
+a `hive` member (`status`: `applied`, `not_needed`, `blocked_open_face`, `blocked_mode`, `failed`),
+and with punches the result also has `prePunchId`, the body before the punch. Without `hive` the
+commands behave as before. The hive is never built for `shell_open_face` or `infill`.
+
 **Hole punching** runs on the store only, and its command requires the id too. It keeps
 nothing between runs, so it has no session: the preview keeps its source as a stored soup
 and punches it again by id on every change.

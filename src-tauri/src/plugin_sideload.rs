@@ -13,7 +13,6 @@ use std::path::{Path, PathBuf};
 
 use dragonfruit_plugin_package as package;
 use serde::{Deserialize, Serialize};
-use tauri::Manager;
 
 const DIR_NAME: &str = "plugins-sideloaded";
 const SETTINGS_FILE: &str = "settings.json";
@@ -111,9 +110,7 @@ pub fn installed_manifest(root: &Path, id: &str) -> Option<package::Manifest> {
 }
 
 fn root_dir<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Result<PathBuf, String> {
-    let base = app
-        .path()
-        .app_data_dir()
+    let base = crate::portable::app_data_dir(app)
         .map_err(|err| format!("Failed resolving app data dir: {err}"))?;
     let dir = base.join(DIR_NAME);
     std::fs::create_dir_all(&dir)
@@ -369,7 +366,7 @@ pub async fn sideloaded_plugin_pick<R: tauri::Runtime>(
 ) -> Result<Option<String>, String> {
     let picked = tauri::async_runtime::spawn_blocking(|| {
         rfd::FileDialog::new()
-            .add_filter("DragonFruit plugin", &["dfplugin"])
+            .add_filter("RayCraft plugin", &["dfplugin"])
             .pick_file()
     })
     .await

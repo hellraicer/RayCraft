@@ -35,6 +35,8 @@ export type ModelHollowingModifier = {
   infillBeamRadiusMm?: number;
   openFace: MeshModifierOpenFace;
   openFaceSelected?: boolean;
+  /** Hive lattice under wide ceilings, cavity mode only. Absent on older scenes = off. */
+  hiveEnabled?: boolean;
 };
 
 export type ModelHolePunchPlacement = {
@@ -54,6 +56,12 @@ export type ModelMeshModifiers = {
   holePunchesBakedIntoGeometry?: boolean;
   holePunchSourcePositionsBase64?: string;
   holePunchSourcePositionCount?: number;
+  /**
+   * The baked holes were cut into the hollowed body, so the hole-punch source is the hollowed
+   * geometry and the hollowing source has no holes. Removing or re-applying the hollowing then
+   * drops the baked state instead of carrying a stale source along. Absent on older scenes.
+   */
+  holePunchesBakedOverHollowing?: boolean;
   /** VOXL 3.1 dedup pointer for the PSRC chunk (see `ModelHollowingModifier.sourceChunkIndex`). */
   holePunchSourceChunkIndex?: number;
 };

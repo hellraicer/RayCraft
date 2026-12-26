@@ -22,6 +22,10 @@ export type SlicingFormatDefinition = {
   displayName: string;
   ownership: SlicingFormatOwnership;
   layerDataKind: 'png' | 'raw-mask';
+  /** The engine can apply a bottom tolerance although `layerDataKind` is 'png',
+   *  because the encoder takes the run-length stream (NanoDLP). Unset keeps the
+   *  'png' block. Raw-mask formats need no flag. */
+  bottomToleranceSupported?: boolean;
   /** When false, the artifact exists only to be delivered to the device and the
    *  UI must not offer it as a downloadable file. Defaults to true. */
   fileExportable?: boolean;

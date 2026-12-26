@@ -1,173 +1,61 @@
 'use client';
 
-import React, { useCallback } from 'react';
-import { AlertTriangle, FlaskConical, Settings, ShieldCheck } from 'lucide-react';
-import { useIsLinux } from '@/hooks/usePlatform';
+import React from 'react';
+import { Trans } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react';
+import { msg } from '@lingui/core/macro';
 import { UpdateCheckerSection } from '@/features/updater/UpdateCheckerSection';
-import { setUpdateChannel } from '@/features/updater/updateBridge';
+import { AUTO_CHECK_EVENT, isAutoCheckEnabled, setAutoCheckEnabled } from '@/features/updater/updateBridge';
 import type { UpdateChannel } from '@/features/updater/updateBridge';
-import { StructuredDialogModal } from '@/components/ui/StructuredDialogModal';
-import { Button, IconButton } from '@/components/atoms';
-const activeChannelStyle: React.CSSProperties = {
-  borderColor: 'color-mix(in srgb, var(--accent), var(--border-subtle) 30%)',
-  background: 'color-mix(in srgb, var(--accent), var(--surface-1) 85%)',
-  color: 'var(--text-strong)',
-};
+import { Toggle } from '@/components/atoms';
 
 interface UpdatesSettingsTabProps {
+  /** Kept for SettingsModal; RayCraft has one feed that includes betas. */
   channel: UpdateChannel;
   onChannelChange: (channel: UpdateChannel) => void;
 }
 
-export function UpdatesSettingsTab({
-  channel,
-  onChannelChange,
-}: UpdatesSettingsTabProps) {
-  const isLinux = useIsLinux();
-  const [showChannelSettings, setShowChannelSettings] = React.useState(false);
-  const [pendingChannel, setPendingChannel] = React.useState<UpdateChannel>(channel);
-
-  const commitChannel = useCallback(
-    (newChannel: UpdateChannel) => {
-      onChannelChange(newChannel);
-      void setUpdateChannel(newChannel);
-    },
-    [onChannelChange],
-  );
-  const handleChannelSelect = useCallback(
-    (newChannel: UpdateChannel) => {
-      setPendingChannel(newChannel);
-    },
-    [],
-  );
-
-  const handleApplyChannel = useCallback(() => {
-    if (pendingChannel === channel) {
-      setShowChannelSettings(false);
-      return;
-    }
-    commitChannel(pendingChannel);
-    setShowChannelSettings(false);
-  }, [pendingChannel, channel, commitChannel]);
+export function UpdatesSettingsTab(_props: UpdatesSettingsTabProps) {
+  const { _ } = useLingui();
+  const [autoCheck, setAutoCheck] = React.useState<boolean>(() => isAutoCheckEnabled());
 
   React.useEffect(() => {
-    if (showChannelSettings) setPendingChannel(channel);
-  }, [showChannelSettings, channel]);
-
-  const isPendingDevSwitch = pendingChannel === 'dev' && channel !== 'dev';
+    const onChange = () => setAutoCheck(isAutoCheckEnabled());
+    window.addEventListener(AUTO_CHECK_EVENT, onChange);
+    return () => window.removeEventListener(AUTO_CHECK_EVENT, onChange);
+  }, []);
 
   return (
     <div className="flex h-full min-h-0 flex-col space-y-3">
       <section
+        className="flex items-center gap-3 rounded-lg border p-3"
+        style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold" style={{ color: 'var(--text-strong)' }}>
+            <Trans>Check for updates automatically</Trans>
+          </span>
+          <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+            <Trans>At start and every few hours RayCraft reads its update feed on GitHub. It only shows a notice; downloading and installing always need your confirmation.</Trans>
+          </span>
+        </span>
+        <Toggle
+          checked={autoCheck}
+          onChange={(next) => {
+            setAutoCheckEnabled(next);
+            setAutoCheck(next);
+          }}
+          label={_(msg`Check for updates automatically`)}
+        />
+      </section>
+      <section
         className="relative flex min-h-0 flex-1 flex-col rounded-lg border p-3"
         style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}
       >
-        {!isLinux && (
-          <IconButton
-            variant="surface"
-            size="sm"
-            tone="accent"
-            onClick={() => setShowChannelSettings(true)}
-            className="absolute right-3 top-3 hover:brightness-110"
-            aria-label="Release channel settings"
-            title="Release channel settings"
-          >
-            <Settings className="h-4 w-4" />
-          </IconButton>
-        )}
         <div className="flex min-h-0 flex-1 flex-col">
           <UpdateCheckerSection className="flex min-h-0 flex-1 flex-col" />
         </div>
       </section>
-      <StructuredDialogModal
-        open={showChannelSettings}
-        ariaLabel="Release channel settings"
-        title="Release Channel"
-        subtitle="Choose which update feed to check for new versions."
-        icon={<Settings className="h-5 w-5" style={{ color: 'var(--accent)' }} />}
-        iconTone="neutral"
-        onClose={() => setShowChannelSettings(false)}
-        onBackdropClick={() => setShowChannelSettings(false)}
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={() => setShowChannelSettings(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="secondary"
-              size="md"
-              className="inline-flex items-center justify-center gap-1.5"
-              style={
-                pendingChannel === channel
-                  ? { borderColor: 'var(--border-subtle)', background: 'var(--surface-1)', color: 'var(--text-muted)', opacity: 0.6 as unknown as string }
-                  : isPendingDevSwitch
-                    ? { borderColor: 'color-mix(in srgb, #f59e0b, var(--border-subtle) 45%)', background: 'color-mix(in srgb, #f59e0b, var(--surface-1) 86%)', color: '#f59e0b' }
-                    : { borderColor: 'color-mix(in srgb, var(--accent), var(--border-subtle) 45%)', background: 'color-mix(in srgb, var(--accent), var(--surface-1) 86%)', color: 'var(--accent)' }
-              }
-              onClick={handleApplyChannel}
-              disabled={pendingChannel === channel}
-            >
-              {isPendingDevSwitch ? (
-                <>
-                  <FlaskConical className="w-3.5 h-3.5" />
-                  Switch to Previews
-                </>
-              ) : (
-                'Apply'
-              )}
-            </Button>
-          </>
-        }
-      >
-        <div className="grid gap-2.5" role="tablist" aria-label="Release channel">
-          <Button
-            variant="secondary"
-            size="auto"
-            role="tab"
-            aria-selected={pendingChannel === 'stable'}
-            onClick={() => handleChannelSelect('stable')}
-            className="flex flex-col items-center justify-center gap-1.5 px-2 py-6 text-center min-h-[64px]"
-            style={pendingChannel === 'stable' ? activeChannelStyle : undefined}
-          >
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold leading-none">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              Stable Builds
-            </span>
-            <span className="text-xs font-normal leading-tight" style={{ color: 'var(--text-muted)' }}>
-              Recommended · Production
-            </span>
-          </Button>
-          <Button
-            variant="secondary"
-            size="auto"
-            role="tab"
-            aria-selected={pendingChannel === 'dev'}
-            onClick={() => handleChannelSelect('dev')}
-            className="flex flex-col items-center justify-center gap-1.5 px-2 py-6 text-center min-h-[64px]"
-            style={pendingChannel === 'dev' ? activeChannelStyle : undefined}
-          >
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold leading-none">
-              <FlaskConical className="h-3.5 w-3.5 shrink-0" />
-              Development Previews
-            </span>
-            <span className="text-xs font-normal leading-tight" style={{ color: 'var(--text-muted)' }}>
-              Early access · May be unstable
-            </span>
-          </Button>
-        </div>
-        {isPendingDevSwitch && (
-          <div className="mt-3 rounded-md border px-3 py-2.5 flex gap-2.5" style={{ borderColor: 'color-mix(in srgb, #f59e0b, var(--border-subtle) 40%)', background: 'color-mix(in srgb, #f59e0b, var(--surface-1) 90%)' }}>
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: '#f59e0b' }} />
-            <div className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              <span style={{ color: 'var(--text-strong)', fontWeight: 600 }}>Development Previews</span> are built from the <span style={{ color: 'var(--text-strong)', fontWeight: 600 }}>dev</span> branch for early testing. Expect bugs and breaking changes — switch back to Stable Builds at any time.
-            </div>
-          </div>
-        )}
-      </StructuredDialogModal>
     </div>
   );
 }

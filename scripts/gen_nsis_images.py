@@ -7,9 +7,8 @@ with open(f"package.json", "r", encoding="utf-8") as f:
 APP_VERSION = _pkg.get("version", "")
 OUT_DIR = f"src-tauri/nsis/assets"
 
-# Load source assets
-dragon = Image.open(f"src-tauri/icons/128x128.png").convert("RGBA")
-ora = Image.open(f"public/dragonfruit_assets/branding/open_resin_alliance_logo_darkmode.png").convert("RGBA")
+# Load source assets (RayCraft icon)
+dragon = Image.open(f"src-tauri/icons/128x128@2x.png").convert("RGBA")
 
 
 def load_font(*paths, size):
@@ -70,7 +69,7 @@ paste_logo(header, dragon, LOGO_SIZE // 2 + 8, H_H // 2 - 1, LOGO_SIZE)
 
 # "DragonFruit" + "Installer" text block, truly vertically centered
 tx = LOGO_SIZE + 13  # Start of text block, with some padding after logo
-title_text = "DragonFruit"
+title_text = "RayCraft"
 subtitle_text = f"Installer {APP_VERSION}" if APP_VERSION else "Installer"
 
 title_bbox = draw.textbbox((0, 0), title_text, font=font_bold)
@@ -99,15 +98,22 @@ draw = ImageDraw.Draw(sidebar)
 
 paint_brand_gradient(draw, W_S, H_S)
 
-LOGO_SIZE_S = 90  # Both logos same size
+LOGO_SIZE_S = 110
 
-# Dragon logo - upper area, centered
-dragon_cy = H_S // 3 - 20
+# RayCraft icon - upper area, centered
+dragon_cy = H_S // 3 - 10
 paste_logo(sidebar, dragon, W_S // 2, dragon_cy, LOGO_SIZE_S)
 
-# ORA logo - lower area, centered, same visual size as dragon
-ora_cy = (H_S * 2) // 3 + 20
-paste_logo(sidebar, ora, W_S // 2, ora_cy, LOGO_SIZE_S)
+
+def centered_text(draw, y, text, font, fill):
+    bbox = draw.textbbox((0, 0), text, font=font)
+    draw.text(((W_S - (bbox[2] - bbox[0])) // 2 - bbox[0], y), text, font=font, fill=fill)
+
+
+# Name and attribution (RayCraft is based on DragonFruit, AGPL-3.0)
+centered_text(draw, dragon_cy + LOGO_SIZE_S // 2 + 14, "RayCraft", font_bold, WHITE)
+centered_text(draw, H_S - 52, "based on DragonFruit", font_small, DIM)
+centered_text(draw, H_S - 34, "AGPL-3.0-or-later", font_small, DIM)
 
 # Accent line on right edge
 # draw.line([(W_S - 2, 0), (W_S - 2, H_S)], fill=ACCENT, width=2)

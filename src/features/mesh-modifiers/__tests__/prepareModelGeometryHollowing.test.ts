@@ -16,7 +16,7 @@ type InvokeCall = { cmd: string; args: unknown };
 // the window per test is sufficient even though loadTauriCore module-caches its
 // promise. Command names mirror the real hollowFromGeometry sequence on the
 // native mesh store (put, hollow by id, read the result, drop).
-function installFakeTauri(): InvokeCall[] {
+function installFakeTauri(reportExtra: Record<string, unknown> = {}): InvokeCall[] {
   const calls: InvokeCall[] = [];
   const positions = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
   const invoke = async (cmd: string, args?: unknown) => {
@@ -27,7 +27,7 @@ function installFakeTauri(): InvokeCall[] {
       case 'mesh_store_put':
         return 'hollow-input';
       case 'mesh_hollow_staged':
-        return JSON.stringify({ removedVoxels: 10, meshId: 'hollow-result' });
+        return JSON.stringify({ removedVoxels: 10, meshId: 'hollow-result', ...reportExtra });
       case 'mesh_store_read':
         return new Uint8Array(positions.buffer.slice(0));
       case 'mesh_store_drop':
@@ -269,5 +269,94 @@ test('undo releases only the reversed model\'s prepared shell before another bak
     model.geometry.geometry.dispose();
     other.geometry.geometry.dispose();
     delete (globalThis as { window?: unknown }).window;
+  }
+});
+
+// R8-6: a hive draft the export path cannot build must stop the export, never drop the hive silently.
+function withHive(model: LoadedModel, extra: Record<string, unknown> = {}): LoadedModel {
+  const hollowing = model.meshModifiers?.hollowing;
+  assert.ok(hollowing);
+  return { ...model, meshModifiers: { ...model.meshModifiers, hollowing: { ...hollowing, hiveEnabled: true }, ...extra } } as LoadedModel;
+}
+
+function hollowOptionsSent(calls: InvokeCall[]): { hive?: unknown; shellThicknessMm?: number }[] {
+  return calls
+    .filter((call) => call.cmd === 'mesh_hollow_staged')
+    .map((call) => JSON.parse((call.args as { optionsJson: string }).optionsJson) as { hive?: unknown; shellThicknessMm?: number });
+}
+
+test('an unapplied hive over punched holes stops the export instead of dropping the hive', async () => {
+  const calls = installFakeTauri();
+  try {
+    const model = withHive(buildHollowedModel(new THREE.Euler(), []), { holePunchesBakedIntoGeometry: true });
+    await assert.rejects(prepareModelGeometryForOutput(model), /hive.*Apply the hollowing first/);
+    assert.equal(hollowOptionsSent(calls).length, 0);
+  } finally {
+    delete (globalThis as { window?: unknown }).window;
+  }
+});
+
+test('an unapplied hive on an unevenly scaled model stops the export; without hive nothing changes', async () => {
+  const calls = installFakeTauri();
+  try {
+    const uneven = new THREE.Vector3(1, 1, 2);
+    await assert.rejects(
+      prepareModelGeometryForOutput(withHive(buildHollowedModel(new THREE.Euler(), [], uneven))),
+      /unevenly scaled/,
+    );
+    assert.equal(hollowOptionsSent(calls).length, 0);
+    await prepareModelGeometryForOutput(buildHollowedModel(new THREE.Euler(), [], uneven));
+    const [plain] = hollowOptionsSent(calls);
+    assert.equal(plain?.hive, undefined);
+    assert.equal(plain?.shellThicknessMm, 2 / (4 / 3), 'thickness still uses the mean scale');
+    await prepareModelGeometryForOutput(withHive(buildHollowedModel(new THREE.Euler(), [], new THREE.Vector3(2, 2, 2))));
+    assert.deepEqual(hollowOptionsSent(calls)[1]?.hive, { cellMm: 6, wallMm: 0.4 });
+  } finally {
+    delete (globalThis as { window?: unknown }).window;
+  }
+});
+
+// Codex R8 2: (1,1,1) and (0.5,1,1.5) share the mean scale, so a cached hive shell was served.
+test('an uneven rescale of a hive model is refused even when the shell is cached', async () => {
+  const calls = installFakeTauri({ hive: { status: 'applied' } });
+  const model = withHive(buildHollowedModel(new THREE.Euler(), []));
+  try {
+    await prepareModelGeometryForOutput(model);
+    assert.equal(hollowOptionsSent(calls).length, 1);
+    const uneven = { ...model, transform: { ...model.transform, scale: new THREE.Vector3(0.5, 1, 1.5) } } as LoadedModel;
+    await assert.rejects(prepareModelGeometryForOutput(uneven), /unevenly scaled/);
+    const stretched = { ...model, transform: { ...model.transform, scale: new THREE.Vector3(1, 1, 1.001) } } as LoadedModel;
+    await assert.rejects(prepareModelGeometryForOutput(stretched), /unevenly scaled/);
+    assert.equal(hollowOptionsSent(calls).length, 1, 'refused before any hollow');
+  } finally {
+    clearPreparedGeometryCacheForModel(model.id);
+    delete (globalThis as { window?: unknown }).window;
+  }
+});
+
+// Codex R8 3: a hive the native side could not build must not reach the export silently.
+for (const status of ['failed', 'filled_too_much', 'punch_refused']) {
+  test(`a native hive status ${status} stops the export`, async () => {
+    installFakeTauri({ hive: { status, error: 'lattice too large' } });
+    const model = withHive({ ...buildHollowedModel(new THREE.Euler(), []), id: `hive-${status}` } as LoadedModel);
+    try {
+      await assert.rejects(prepareModelGeometryForOutput(model), /hive of "hollow-model.stl" could not be built \(lattice too large\)/);
+    } finally {
+      clearPreparedGeometryCacheForModel(model.id);
+      delete (globalThis as { window?: unknown }).window;
+    }
+  });
+}
+
+test('hive statuses that need no lattice export normally', async () => {
+  for (const status of ['applied', 'not_needed', 'blocked_open_face', 'blocked_mode']) {
+    installFakeTauri({ hive: { status } });
+    const model = withHive({ ...buildHollowedModel(new THREE.Euler(), []), id: `hive-ok-${status}` } as LoadedModel);
+    try {
+      await prepareModelGeometryForOutput(model);
+    } finally {
+      clearPreparedGeometryCacheForModel(model.id);
+      delete (globalThis as { window?: unknown }).window;
+    }
   }
 });

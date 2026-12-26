@@ -581,8 +581,8 @@ export function SceneFileModals({
           <>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
               {hasUnsavedSceneChanges
-                ? <Trans>You’re about to close DragonFruit with unsaved scene changes.</Trans>
-                : <Trans>Close DragonFruit now?</Trans>}
+                ? <Trans>You’re about to close RayCraft with unsaved scene changes.</Trans>
+                : <Trans>Close RayCraft now?</Trans>}
             </p>
             <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
               <strong><Trans>Please ensure you have saved any important work.</Trans></strong>

@@ -1,26 +1,27 @@
 'use client';
 
-import React, { useCallback } from 'react';
+import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import {
+  AlertTriangle,
   Check,
-  CloudDownload,
   CloudOff,
   Download,
   ExternalLink,
   Package,
   RotateCcw,
 } from 'lucide-react';
-import { FLATPAK_APP_ID, LINUX_RELEASES_URL } from '@/features/updater/updateBridge';
+import { RAYCRAFT_RELEASES_URL, flushSceneAutosave, hasUnsavedSceneChanges } from '@/features/updater/updateBridge';
 import { StructuredDialogModal } from '@/components/ui/StructuredDialogModal';
 import { Button, Spinner } from '@/components/atoms';
 import { useUpdateChecker } from '@/features/updater/useUpdateChecker';
 import type { UpdateState } from '@/features/updater/useUpdateChecker';
-import { isAllowSameVersionEnabled, enableAllowSameVersionForSession } from '@/features/updater/debugForceSession';
+import { enableAllowSameVersionForSession } from '@/features/updater/debugForceSession';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import {
+  describeUpdateError,
   formatUpdateDownloadedBytes,
   formatUpdateReadyToInstall,
   formatUpdateVersionChip,
@@ -28,10 +29,6 @@ import {
 } from '@/features/updater/updaterMessages';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import type { UnitFormat } from '@/utils/unitFormatting';
-import { attemptAsync } from '@/utils/compilerControlFlow';
-
-// Dynamic imports live outside components: the React Compiler cannot lower `import()`.
-const loadUpdateBridge = () => import('@/features/updater/updateBridge');
 
 // Helpers
 // ---------------------------------------------------------------------------
@@ -68,32 +65,39 @@ function ProgressBar({ pct }: { pct: number }) {
   );
 }
 
+function CenterIcon({ tone, children }: { tone: string; children: React.ReactNode }) {
+  return (
+    <span
+      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border"
+      style={{
+        borderColor: `color-mix(in srgb, ${tone}, var(--border-subtle) 40%)`,
+        background: `color-mix(in srgb, ${tone}, var(--surface-1) 82%)`,
+        color: tone,
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // State renderers
 // ---------------------------------------------------------------------------
 
 function IdleState({ onCheck }: { onCheck: () => void }) {
-  const { _ } = useLingui();
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center">
+      <span className="block text-sm" style={{ color: 'var(--text-muted)' }}>
+        <Trans>RayCraft only checks for new versions. Nothing is downloaded or installed without your confirmation.</Trans>
+      </span>
       <Button
         variant="secondary"
-        size="md"
+        size="auto"
         onClick={onCheck}
-        className="inline-flex items-center justify-center gap-1.5"
+        className="!h-10 px-8 text-sm inline-flex items-center justify-center gap-1.5"
       >
-        <RotateCcw className="h-3.5 w-3.5" />
+        <RotateCcw className="h-4 w-4" />
         <Trans>Check for Updates</Trans>
-      </Button>
-      <Button
-        variant="secondary"
-        size="md"
-        disabled
-        className="inline-flex items-center justify-center gap-1.5 opacity-50 cursor-not-allowed"
-        title={_(msg`No update available`)}
-      >
-        <Download className="h-3.5 w-3.5" />
-        <Trans>Install</Trans>
       </Button>
     </div>
   );
@@ -103,22 +107,13 @@ function CheckingState() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16">
       <div className="flex flex-col items-center gap-3 text-center">
-        <span
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border"
-          style={{
-            borderColor: 'color-mix(in srgb, var(--accent), var(--border-subtle) 40%)',
-            background: 'color-mix(in srgb, var(--accent), var(--surface-1) 82%)',
-            color: 'var(--accent)',
-          }}
-        >
-          <Spinner size="xl" />
-        </span>
+        <CenterIcon tone="var(--accent)"><Spinner size="xl" /></CenterIcon>
         <span className="min-w-0">
           <span className="block text-lg font-bold" style={{ color: 'var(--text-strong)' }}>
             <Trans>Checking for Updates…</Trans>
           </span>
           <span className="block text-sm mt-1.5 font-medium" style={{ color: 'var(--text-muted)' }}>
-            <Trans>Querying GitHub releases</Trans>
+            <Trans>Reading the RayCraft update feed</Trans>
           </span>
         </span>
       </div>
@@ -130,16 +125,7 @@ function UpToDateState({ onCheck }: { onCheck: () => void }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-8 py-16">
       <div className="flex flex-col items-center gap-3 text-center">
-        <span
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border"
-          style={{
-            borderColor: 'color-mix(in srgb, var(--success), var(--border-subtle) 40%)',
-            background: 'color-mix(in srgb, var(--success), var(--surface-1) 82%)',
-            color: 'var(--success)',
-          }}
-        >
-          <Check className="h-6 w-6" />
-        </span>
+        <CenterIcon tone="var(--success)"><Check className="h-6 w-6" /></CenterIcon>
         <span className="min-w-0">
           <span className="block text-lg font-bold" style={{ color: 'var(--success)' }}>
             <Trans>Up to date</Trans>
@@ -173,7 +159,26 @@ function AvailableState({
 }) {
   const { _ } = useLingui();
   const info = s.info;
-  const [showWarning, setShowWarning] = React.useState(false);
+  const [showConfirm, setShowConfirm] = React.useState(false);
+  const [unsaved, setUnsaved] = React.useState(false);
+  const [acceptLoss, setAcceptLoss] = React.useState(false);
+
+  const openConfirm = () => {
+    setUnsaved(hasUnsavedSceneChanges());
+    setAcceptLoss(false);
+    setShowConfirm(true);
+  };
+
+  const confirmInstall = async () => {
+    // Work may have changed while the dialog was open: ask again.
+    if (hasUnsavedSceneChanges() && !acceptLoss) {
+      setUnsaved(true);
+      return;
+    }
+    setShowConfirm(false);
+    await flushSceneAutosave();
+    onDownload();
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col space-y-2">
@@ -203,25 +208,22 @@ function AvailableState({
       {info.body && (
         <div
           className="flex-1 min-h-0 overflow-y-auto custom-scrollbar rounded-md border px-3 py-3 text-xs leading-relaxed"
-          style={{
-            borderColor: 'var(--border-subtle)',
-            background: 'var(--surface-0)',
-            color: 'var(--text-muted)',
-          }}
+          style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-0)', color: 'var(--text-muted)' }}
         >
-          <div className="prose prose-invert max-w-none prose-sm prose-headings:font-semibold prose-headings:text-[13px] prose-headings:text-[var(--text-strong)] prose-h2:text-sm prose-h3:text-xs prose-p:text-xs prose-p:leading-relaxed prose-p:text-[var(--text-muted)] prose-li:text-xs prose-li:leading-relaxed prose-a:text-[var(--accent)] prose-a:underline-offset-2 hover:prose-a:underline prose-strong:text-[var(--text-strong)] prose-code:font-mono prose-code:text-[11px] prose-code:font-medium prose-code:text-[var(--text-strong)] prose-code:bg-[var(--surface-1)] prose-code:border prose-code:border-[var(--border-subtle)] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:before:content-none prose-code:after:content-none prose-pre:bg-[var(--surface-1)] prose-pre:border prose-pre:border-[var(--border-subtle)] prose-pre:p-3 prose-pre:rounded-md prose-pre:overflow-x-auto prose-pre:text-[11px] prose-pre:leading-relaxed prose-pre:prose-code:bg-transparent prose-pre:prose-code:border-0 prose-pre:prose-code:p-0 prose-pre:prose-code:text-[var(--text-muted)] prose-hr:my-2 prose-hr:border-[var(--border-subtle)]" style={{ color: 'var(--text-muted)' }}>
+          <div className="prose prose-invert max-w-none prose-sm prose-p:text-xs prose-li:text-xs prose-a:text-[var(--accent)] prose-strong:text-[var(--text-strong)]" style={{ color: 'var(--text-muted)' }}>
             <ReactMarkdown>{info.body}</ReactMarkdown>
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-2">
-        <Button
-          variant="secondary"
-          size="md"
-          onClick={onCheck}
-          className="inline-flex items-center justify-center gap-1.5"
-        >
+      {!info.installSupported && (
+        <div className="rounded-md border px-3 py-2.5 text-xs leading-relaxed" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-0)', color: 'var(--text-muted)' }}>
+          <Trans>This is a portable copy. It does not update itself: download the new version from the release page and replace the folder.</Trans>
+        </div>
+      )}
+
+      <div className={info.installSupported ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2'}>
+        <Button variant="secondary" size="md" onClick={onCheck} className="inline-flex items-center justify-center gap-1.5">
           <RotateCcw className="h-3.5 w-3.5" />
           <Trans>Check for Updates</Trans>
         </Button>
@@ -229,69 +231,72 @@ function AvailableState({
           variant="secondary"
           size="md"
           className="inline-flex items-center justify-center gap-1.5"
-          onClick={() => {
-            void openExternal(`https://github.com/Open-Resin-Alliance/DragonFruit/releases/tag/v${info.version}`);
-          }}
-          style={{
-            borderColor: 'color-mix(in srgb, var(--accent-secondary), var(--border-subtle) 45%)',
-            background: 'color-mix(in srgb, var(--accent-secondary), var(--surface-1) 86%)',
-            color: 'var(--accent-secondary)',
-          }}
+          onClick={() => { void openExternal(info.releaseUrl); }}
         >
           <ExternalLink className="h-3.5 w-3.5" />
           <Trans>View on GitHub</Trans>
         </Button>
-        <Button
-          variant="tinted-accent"
-          size="md"
-          onClick={() => setShowWarning(true)}
-          className="inline-flex items-center justify-center gap-1.5"
-        >
-          <Download className="h-3.5 w-3.5" />
-          <Trans>Install</Trans>
-        </Button>
+        {info.installSupported && (
+          <Button variant="tinted-accent" size="md" onClick={openConfirm} className="inline-flex items-center justify-center gap-1.5">
+            <Download className="h-3.5 w-3.5" />
+            <Trans>Install…</Trans>
+          </Button>
+        )}
       </div>
       <StructuredDialogModal
-        open={showWarning}
+        open={showConfirm}
         ariaLabel={_(msg`Confirm update and restart`)}
-        title={_(msg`Update & Restart?`)}
+        title={_(msg`Download and install the update?`)}
         subtitle={formatUpdateReadyToInstall(info.version, _)}
         icon={<Download className="h-4 w-4" />}
         iconTone="warning"
-        onClose={() => setShowWarning(false)}
-        onBackdropClick={() => setShowWarning(false)}
+        onClose={() => setShowConfirm(false)}
+        onBackdropClick={() => setShowConfirm(false)}
         actions={
           <>
-            <Button variant="secondary" size="auto" className="!h-9 px-4 text-xs" onClick={() => setShowWarning(false)}>{_(msg`Cancel`)}</Button>
-            <Button variant="tinted-accent" size="auto" className="!h-9 px-4 text-xs inline-flex items-center justify-center gap-1.5" onClick={async () => { setShowWarning(false); const attempted = await attemptAsync(async () => { await (window as unknown as { __df_flushAutosave?: () => Promise<void> }).__df_flushAutosave?.(); });
-            if (!attempted.ok) {} try { await new Promise<void>((r) => setTimeout(r, 400)); } catch {} onDownload(); }}>{_(msg`Update & Restart`)}</Button>
+            <Button variant="secondary" size="auto" className="!h-9 px-4 text-xs" onClick={() => setShowConfirm(false)}>{_(msg`Cancel`)}</Button>
+            <Button
+              variant="tinted-accent"
+              size="auto"
+              className="!h-9 px-4 text-xs inline-flex items-center justify-center gap-1.5"
+              disabled={unsaved && !acceptLoss}
+              onClick={() => { void confirmInstall(); }}
+            >
+              {_(msg`Download and install`)}
+            </Button>
           </>
         }
       >
         <div className="space-y-3 text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
           <p>
-            <Trans>DragonFruit will <span style={{ color: 'var(--text-strong)', fontWeight: 600 }}>download, verify and install</span> the update, then restart automatically.</Trans>
+            <Trans>RayCraft downloads the installer from the RayCraft release page and checks its signature. Then RayCraft closes and the installer opens with its normal window, so you see every step.</Trans>
           </p>
-          <p>
-            <Trans>Please <span style={{ color: 'var(--text-strong)', fontWeight: 600 }}>save your scene and any unsaved progress</span> before continuing.</Trans>
-          </p>
-          <p
-            className="pt-3 mt-1 border-t text-sm font-semibold leading-relaxed"
-            style={{ borderColor: 'var(--border-subtle)', color: 'color-mix(in srgb, var(--danger), white 32%)' }}
-          >
-            <Trans>Unsaved changes may be lost.</Trans>
-          </p>
+          {unsaved ? (
+            <div className="rounded-md border px-3 py-2.5 flex gap-2.5" style={{ borderColor: 'color-mix(in srgb, var(--danger), var(--border-subtle) 40%)', background: 'color-mix(in srgb, var(--danger), var(--surface-1) 90%)' }}>
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--danger)' }} />
+              <div className="space-y-2">
+                <p style={{ color: 'var(--text-strong)', fontWeight: 600 }}>
+                  <Trans>The open scene has unsaved changes.</Trans>
+                </p>
+                <p>
+                  <Trans>Cancel and save the scene first. If you continue, only the recovery autosave is kept; the changes are not written to your scene file.</Trans>
+                </p>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={acceptLoss} onChange={(e) => setAcceptLoss(e.target.checked)} />
+                  <span><Trans>Continue without saving</Trans></span>
+                </label>
+              </div>
+            </div>
+          ) : (
+            <p><Trans>The open scene has no unsaved changes.</Trans></p>
+          )}
         </div>
       </StructuredDialogModal>
     </div>
   );
 }
 
-function DownloadingState({
-  state: s,
-}: {
-  state: UpdateState & { status: 'downloading' };
-}) {
+function DownloadingState({ state: s }: { state: UpdateState & { status: 'downloading' } }) {
   const { _ } = useLingui();
   const fmt = useLocaleFormat();
   const { contentLength, downloaded } = s.progress;
@@ -301,16 +306,7 @@ function DownloadingState({
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16">
       <div className="flex flex-col items-center gap-3 text-center">
-        <span
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border"
-          style={{
-            borderColor: 'color-mix(in srgb, var(--accent), var(--border-subtle) 40%)',
-            background: 'color-mix(in srgb, var(--accent), var(--surface-1) 82%)',
-            color: 'var(--accent)',
-          }}
-        >
-          <Spinner size="xl" />
-        </span>
+        <CenterIcon tone="var(--accent)"><Spinner size="xl" /></CenterIcon>
         <span className="min-w-0">
           <span className="block text-lg font-bold" style={{ color: 'var(--text-strong)' }}>
             <Trans>Downloading update</Trans>
@@ -331,22 +327,13 @@ function InstallingState() {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-16">
       <div className="flex flex-col items-center gap-3 text-center">
-        <span
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border"
-          style={{
-            borderColor: 'color-mix(in srgb, var(--accent), var(--border-subtle) 40%)',
-            background: 'color-mix(in srgb, var(--accent), var(--surface-1) 82%)',
-            color: 'var(--accent)',
-          }}
-        >
-          <Spinner size="xl" />
-        </span>
+        <CenterIcon tone="var(--accent)"><Spinner size="xl" /></CenterIcon>
         <span className="min-w-0">
           <span className="block text-lg font-bold" style={{ color: 'var(--text-strong)' }}>
-            <Trans>Installing Update…</Trans>
+            <Trans>Signature OK – starting the installer…</Trans>
           </span>
           <span className="block text-sm mt-1.5 font-medium" style={{ color: 'var(--text-muted)' }}>
-            <Trans>The update is being installed. DragonFruit will restart automatically.</Trans>
+            <Trans>RayCraft closes now. Follow the steps in the installer window.</Trans>
           </span>
         </span>
       </div>
@@ -354,98 +341,45 @@ function InstallingState() {
   );
 }
 
-
 function InstalledState() {
   return (
-    <div
-      className="w-full rounded-md border p-2.5"
-      style={{
-        borderColor: 'color-mix(in srgb, var(--accent-secondary), var(--border-subtle) 50%)',
-        background: 'color-mix(in srgb, var(--accent-secondary), var(--surface-0) 92%)',
-      }}
-    >
-      <div className="flex items-center gap-2.5">
-        <span
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border"
-          style={{
-            borderColor: 'color-mix(in srgb, var(--accent-secondary), var(--border-subtle) 38%)',
-            background: 'color-mix(in srgb, var(--accent-secondary), var(--surface-1) 85%)',
-          }}
-        >
-          <CloudOff className="h-4 w-4" style={{ color: 'var(--accent-secondary)' }} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold" style={{ color: 'var(--text-strong)' }}>
-            <Trans>Update installed. DragonFruit will restart.</Trans>
-          </span>
-        </span>
-      </div>
+    <div className="w-full rounded-md border p-2.5" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-0)' }}>
+      <span className="block text-sm font-semibold" style={{ color: 'var(--text-strong)' }}>
+        <Trans>Update installed. RayCraft will restart.</Trans>
+      </span>
     </div>
   );
 }
 
 function ExternalState() {
   return (
-    <div
-      className="w-full rounded-md border p-2.5"
-      style={{
-        borderColor: 'var(--border-subtle)',
-        background: 'var(--surface-0)',
-      }}
-    >
+    <div className="w-full rounded-md border p-2.5" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-0)' }}>
       <div className="flex items-center gap-2.5">
-        <span
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border"
-          style={{
-            borderColor: 'var(--border-subtle)',
-            background: 'color-mix(in srgb, var(--surface-2), transparent 8%)',
-          }}
-        >
-          <Package className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-        </span>
+        <Package className="h-4 w-4 shrink-0" style={{ color: 'var(--accent)' }} />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold" style={{ color: 'var(--text-strong)' }}>
-            <Trans>Managed by Flatpak</Trans>
+            <Trans>Updates outside the app</Trans>
           </span>
           <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            <Trans>DragonFruit for Linux ships as a Flatpak, so updates are installed outside the app.</Trans>
+            <Trans>On Linux, RayCraft is not updated in-app. New versions are on the release page.</Trans>
           </span>
         </span>
         <button
           type="button"
-          onClick={() => void openExternal(LINUX_RELEASES_URL)}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs transition-all duration-150"
-          style={{
-            color: 'var(--text-muted)',
-            borderColor: 'var(--border-subtle)',
-            background: 'var(--surface-2)',
-          }}
+          onClick={() => void openExternal(RAYCRAFT_RELEASES_URL)}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs"
+          style={{ color: 'var(--text-muted)', borderColor: 'var(--border-subtle)', background: 'var(--surface-2)' }}
         >
           <ExternalLink className="h-3.5 w-3.5" />
           <Trans>Releases</Trans>
         </button>
       </div>
-      <code
-        className="mt-2 block rounded-md border px-2 py-1.5 text-[11px]"
-        style={{
-          borderColor: 'var(--border-subtle)',
-          background: 'var(--surface-1)',
-          color: 'var(--text-muted)',
-        }}
-      >
-        flatpak update {FLATPAK_APP_ID}
-      </code>
     </div>
   );
 }
 
-function ErrorState({
-  message,
-  onRetry,
-}: {
-  message: string;
-  onRetry: () => void;
-}) {
+function ErrorState({ kind, message, onRetry }: { kind: string; message: string; onRetry: () => void }) {
+  const { _ } = useLingui();
   return (
     <div
       className="w-full rounded-md border p-2.5"
@@ -455,32 +389,22 @@ function ErrorState({
       }}
     >
       <div className="flex items-center gap-2.5">
-        <span
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border"
-          style={{
-            borderColor: 'color-mix(in srgb, #b91c1c, var(--border-subtle) 38%)',
-            background: 'color-mix(in srgb, #b91c1c, var(--surface-1) 85%)',
-          }}
-        >
-          <CloudOff className="h-4 w-4" style={{ color: '#ef4444' }} />
-        </span>
+        <CloudOff className="h-4 w-4 shrink-0" style={{ color: '#ef4444' }} />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold" style={{ color: 'var(--text-strong)' }}>
-            <Trans>Update failed</Trans>
+            {describeUpdateError(kind, _)}
           </span>
-          <span className="block text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            {message}
-          </span>
+          {message && (
+            <span className="block text-[11px] mt-0.5 break-all" style={{ color: 'var(--text-muted)' }}>
+              {message}
+            </span>
+          )}
         </span>
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] transition-all duration-150"
-          style={{
-            color: 'var(--text-muted)',
-            borderColor: 'var(--border-subtle)',
-            background: 'var(--surface-2)',
-          }}
+          className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px]"
+          style={{ color: 'var(--text-muted)', borderColor: 'var(--border-subtle)', background: 'var(--surface-2)' }}
         >
           <RotateCcw className="h-3 w-3" />
           <Trans>Retry</Trans>
@@ -498,92 +422,40 @@ interface UpdateCheckerSectionProps {
   className?: string;
 }
 
-export function UpdateCheckerSection({
-  className = '',
-}: UpdateCheckerSectionProps) {
-  const {
-    state,
-    checkForUpdates,
-    downloadAndInstall,
-    dismiss,
-    channel,
-  } = useUpdateChecker();
-  const [debugForceAvailable, setDebugForceAvailable] = React.useState<UpdateState | null>(null);
+export function UpdateCheckerSection({ className = '' }: UpdateCheckerSectionProps) {
+  const { state, checkForUpdates, downloadAndInstall, autoCheckEnabled } = useUpdateChecker();
 
-  // Persist session
-
-
-
-  // Dev shortcut: just enables allow_same_version for regular logic until reload
+  // Dev shortcut: Ctrl+Shift+U offers a same-version reinstall (never a downgrade).
   React.useEffect(() => {
-    const handleKeyDown = async (e: CustomEvent) => {
-      console.log('[updater] checker hotkey raw', (e as CustomEvent).detail);
-      const detail = e.detail as unknown;
-      if (!detail || typeof detail !== 'object' || !('key' in detail) || !('ctrlKey' in detail) || !('shiftKey' in detail)) return;
-      const key = (detail as { key: unknown }).key;
-      const ctrlKey = (detail as { ctrlKey: unknown }).ctrlKey;
-      const shiftKey = (detail as { shiftKey: unknown }).shiftKey;
-      if (ctrlKey !== true || shiftKey !== true || typeof key !== 'string' || key.toLowerCase() !== 'u') return;
+    const handleKeyDown = (e: CustomEvent) => {
+      const detail = e.detail as { key?: unknown; ctrlKey?: unknown; shiftKey?: unknown } | null;
+      if (!detail || detail.ctrlKey !== true || detail.shiftKey !== true) return;
+      if (typeof detail.key !== 'string' || detail.key.toLowerCase() !== 'u') return;
       enableAllowSameVersionForSession();
-      console.log('[updater] debug Ctrl+Shift+U -> allow_same_version enabled for session, channel:', channel);
-      try {
-        const { fetchUpdateInfo } = await loadUpdateBridge();
-        const info = await fetchUpdateInfo(channel, true);
-        console.log('[updater] debug fetch result:', info);
-        if (info) setDebugForceAvailable({ status: 'available', info } as UpdateState);
-      } catch {}
+      void checkForUpdates();
     };
     window.addEventListener('app-hotkey-keydown', handleKeyDown as unknown as EventListener);
     return () => window.removeEventListener('app-hotkey-keydown', handleKeyDown as unknown as EventListener);
-  }, [channel]);
-
-  // Auto-check when opening Updates tab
-  React.useEffect(() => {
-    checkForUpdates();
   }, [checkForUpdates]);
-  const effectiveState = debugForceAvailable ?? state;
-  const handleDismissDebug = React.useCallback(() => {
-    if (debugForceAvailable) setDebugForceAvailable(null);
-    dismiss();
-  }, [debugForceAvailable, dismiss]);
-  const handleForceInstall = React.useCallback(async () => {
-    if (debugForceAvailable?.status === 'available') return;
-    enableAllowSameVersionForSession();
-    console.log('[updater] Install in Up to date clicked, fetching allowSameVersion=true, channel:', channel);
-    try {
-      const { fetchUpdateInfo } = await loadUpdateBridge();
-      const info = await fetchUpdateInfo(channel, true);
-      console.log('[updater] forceInstall fetch result:', info);
-      if (info) {
-        setDebugForceAvailable({ status: 'available', info } as UpdateState);
-        return;
-      }
-    } catch {
-      // ignore
-    }
-  }, [channel, debugForceAvailable]);
+
+  // Opening the tab reads the feed only when the automatic check is on.
+  React.useEffect(() => {
+    if (autoCheckEnabled) void checkForUpdates();
+  }, [autoCheckEnabled, checkForUpdates]);
 
   return (
     <div className={className}>
-      {effectiveState.status === 'external' && <ExternalState />}
-      {effectiveState.status === 'idle' && <IdleState onCheck={checkForUpdates} />}
-      {effectiveState.status === 'checking' && <CheckingState />}
-      {effectiveState.status === 'up-to-date' && (
-        <UpToDateState onCheck={checkForUpdates} />
+      {state.status === 'external' && <ExternalState />}
+      {state.status === 'idle' && <IdleState onCheck={checkForUpdates} />}
+      {state.status === 'checking' && <CheckingState />}
+      {state.status === 'up-to-date' && <UpToDateState onCheck={checkForUpdates} />}
+      {state.status === 'available' && (
+        <AvailableState state={state} onDownload={downloadAndInstall} onCheck={checkForUpdates} />
       )}
-      {effectiveState.status === 'available' && (
-        <AvailableState
-          state={effectiveState as UpdateState & { status: 'available' }}
-          onDownload={downloadAndInstall}
-          onCheck={checkForUpdates}
-        />
-      )}
-      {effectiveState.status === 'downloading' && <DownloadingState state={effectiveState as UpdateState & { status: 'downloading' }} />}
-      {effectiveState.status === 'installing' && <InstallingState />}
-      {effectiveState.status === 'installed' && <InstalledState />}
-      {effectiveState.status === 'error' && (
-        <ErrorState message={(effectiveState as UpdateState & { status: 'error' }).message} onRetry={checkForUpdates} />
-      )}
+      {state.status === 'downloading' && <DownloadingState state={state} />}
+      {state.status === 'installing' && <InstallingState />}
+      {state.status === 'installed' && <InstalledState />}
+      {state.status === 'error' && <ErrorState kind={state.kind} message={state.message} onRetry={checkForUpdates} />}
     </div>
   );
 }

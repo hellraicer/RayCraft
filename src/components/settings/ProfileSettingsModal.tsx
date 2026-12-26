@@ -69,12 +69,15 @@ import {
   getAvailableOutputFormatOptions,
   getAvailableFormatVersionOptions,
   outputFormatSupportsMultiTank,
+  outputFormatUsesPngLayers,
+  outputFormatSupportsBottomTolerance,
   getAvailableSettingsModeOptions,
   resolveOutputFormatVersion,
   resolveOutputSettingsMode,
   printerPresetNeedsInitialSetup,
   printerPresetRequiresNetworkConnection,
 } from '@/features/slicing/formats/registry';
+import { bottomToleranceBlockedReason } from '@/features/profiles/dimensionalCompensation';
 import {
   getSideloadedOutputFormatsSnapshot,
   subscribeSideloadedFileTypes,
@@ -941,6 +944,17 @@ export function ProfileSettingsModal({
   const usePluginLocalSettingsAsReplacement = Boolean(
     selectedLocalMaterialSettingsAdapter?.replacesDefaultMaterialSettings,
   );
+
+  const materialBottomToleranceBlockedReason = React.useMemo(() => bottomToleranceBlockedReason({
+    outputFormat: selectedPrinter?.display.outputFormat,
+    formatVersion: selectedResolvedFormatVersion,
+    usesPngLayers: outputFormatUsesPngLayers(selectedPrinter?.display.outputFormat),
+    bottomToleranceSupported: outputFormatSupportsBottomTolerance(selectedPrinter?.display.outputFormat),
+    isMultiTank: selectedPrinter?.materialMode === 'multiTank',
+  }), [selectedPrinter?.display.outputFormat, selectedPrinter?.materialMode, selectedResolvedFormatVersion]);
+  // A PNG-layer format unlocked by its flag (NanoDLP) may compensate the burn-in layers itself.
+  const materialBottomTolerancePrinterSideNote = outputFormatUsesPngLayers(selectedPrinter?.display.outputFormat)
+    && outputFormatSupportsBottomTolerance(selectedPrinter?.display.outputFormat);
 
   const replacementMaterialEditorTabs = React.useMemo(() => {
     if (!usePluginLocalSettingsAsReplacement || !selectedLocalMaterialSettingsAdapter) return [] as Array<{ id: string; title: string; order: number }>;
@@ -3237,6 +3251,9 @@ export function ProfileSettingsModal({
         y: selectedMaterial.scaleCompensationPct.y,
         z: selectedMaterial.scaleCompensationPct.z,
       },
+      bottomToleranceMm: selectedMaterial.bottomToleranceMm,
+      bottomToleranceTaper: selectedMaterial.bottomToleranceTaper,
+      footCompensationBy: selectedMaterial.footCompensationBy,
       layerHeightMm: selectedMaterial.layerHeightMm,
       normalExposureSec: selectedMaterial.normalExposureSec,
       bottomExposureSec: selectedMaterial.bottomExposureSec,
@@ -3606,6 +3623,9 @@ export function ProfileSettingsModal({
       bottleCapacityMl: selectedMaterial.bottleCapacityMl,
       resinFamily: selectedMaterial.resinFamily,
       scaleCompensationPct: selectedMaterial.scaleCompensationPct,
+      bottomToleranceMm: selectedMaterial.bottomToleranceMm,
+      bottomToleranceTaper: selectedMaterial.bottomToleranceTaper,
+      footCompensationBy: selectedMaterial.footCompensationBy,
       layerHeightMm: selectedMaterial.layerHeightMm,
       normalExposureSec: selectedMaterial.normalExposureSec,
       bottomExposureSec: selectedMaterial.bottomExposureSec,
@@ -5232,7 +5252,7 @@ export function ProfileSettingsModal({
                 <div>
                   <h3 className="text-sm font-semibold" style={{ color: 'var(--text-strong)' }}>Edit Unit</h3>
                   <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    Customize nickname and card thumbnail for this fleet unit in DragonFruit.
+                    Customize nickname and card thumbnail for this fleet unit in RayCraft.
                   </p>
                 </div>
                 <IconButton
@@ -5534,6 +5554,7 @@ export function ProfileSettingsModal({
                     printerDitherBitDepth={printerDitherBitDepth}
                     printerPanelBitDepth={printerPanelBitDepth}
                     isMultiTankPrinter={selectedPrinter?.materialMode === 'multiTank'}
+                    bottomToleranceBlockedReason={materialBottomToleranceBlockedReason}
                     outputFormat={selectedPrinter?.display.outputFormat ?? '.lys'}
                     settingsMode={selectedResolvedSettingsMode}
                     adapter={selectedLocalMaterialSettingsAdapter}
@@ -5551,6 +5572,8 @@ export function ProfileSettingsModal({
                       printerProfiles={profileState.printerProfiles}
                       shareablePrinterIds={editShareablePrinterIds}
                       ownerPrinterId={selectedMaterial?.printerProfileId}
+                      bottomToleranceBlockedReason={materialBottomToleranceBlockedReason}
+                      bottomTolerancePrinterSideNote={materialBottomTolerancePrinterSideNote}
                     />
                     <MaterialAntiAliasingSection
                       draft={editMaterialDraft}
@@ -6455,6 +6478,7 @@ export function ProfileSettingsModal({
                     printerDitherBitDepth={printerDitherBitDepth}
                     printerPanelBitDepth={printerPanelBitDepth}
                     isMultiTankPrinter={selectedPrinter?.materialMode === 'multiTank'}
+                    bottomToleranceBlockedReason={materialBottomToleranceBlockedReason}
                     outputFormat={selectedPrinter.display.outputFormat}
                     settingsMode={selectedResolvedSettingsMode}
                     adapter={selectedLocalMaterialSettingsAdapter}
@@ -6472,6 +6496,8 @@ export function ProfileSettingsModal({
                       printerProfiles={profileState.printerProfiles}
                       shareablePrinterIds={newShareablePrinterIds}
                       ownerPrinterId={selectedPrinter?.id}
+                      bottomToleranceBlockedReason={materialBottomToleranceBlockedReason}
+                      bottomTolerancePrinterSideNote={materialBottomTolerancePrinterSideNote}
                     />
                     <MaterialAntiAliasingSection
                       draft={newMaterialDraft}

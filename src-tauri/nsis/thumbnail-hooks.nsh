@@ -1,10 +1,12 @@
-; NSIS installer hooks for DragonFruit.
+; NSIS installer hooks for RayCraft (based on DragonFruit).
 ; Referenced by bundle.windows.nsis.installerHooks in tauri.windows.conf.json.
 ;
 ; Provides:
 ;   - Dark-mode page backgrounds via WM_CTLCOLOR message handling
 ;   - Direct-from-Microsoft Visual C++ prerequisite deployment
-;   - VOXL thumbnail COM DLL registration
+;   - VOXL thumbnail COM DLL registration (own CLSID, restores previous handler)
+;   - Safe .voxl/.lumen association: a previous owner (e.g. DragonFruit) gets its
+;     association back on uninstall, also after an update re-ran the installer.
 ;
 ; Note on dark mode: NSIS MUI2 does not support dark mode natively.
 ; The dark appearance in the branded regions (header/sidebar) comes from
@@ -14,11 +16,81 @@
 
 !include "${__FILEDIR__}\runtime-prerequisite.nsh"
 
+; ProgIDs must match bundle.fileAssociations[].name in tauri.conf.json.
+!define RC_VOXL_CLASS "RayCraft Scene File"
+!define RC_LUMEN_CLASS "RayCraft LUMEN File"
+; Own value next to the extension's default: the class that owned the
+; extension before RayCraft took it. Survives updates (the template's
+; "<class>_backup" value is overwritten with our own class on reinstall).
+!define RC_PREV_VALUE "RayCraft_previous_class"
+
+Var RC_VoxlOwnerAtUninstall
+Var RC_LumenOwnerAtUninstall
+
+; Before Tauri's APP_ASSOCIATE: remember a foreign owner once.
+!macro RC_REMEMBER_OWNER EXT CLASS
+  Push $0
+  ReadRegStr $0 SHCTX "Software\Classes\.${EXT}" ""
+  ${If} $0 != ""
+  ${AndIf} $0 != "${CLASS}"
+    WriteRegStr SHCTX "Software\Classes\.${EXT}" "${RC_PREV_VALUE}" "$0"
+  ${EndIf}
+  Pop $0
+!macroend
+
+; After Tauri's APP_ASSOCIATE: make its backup value point at the real
+; previous owner, so APP_UNASSOCIATE restores it.
+!macro RC_FIX_TEMPLATE_BACKUP EXT CLASS
+  Push $0
+  ReadRegStr $0 SHCTX "Software\Classes\.${EXT}" "${RC_PREV_VALUE}"
+  WriteRegStr SHCTX "Software\Classes\.${EXT}" "${CLASS}_backup" "$0"
+  Pop $0
+!macroend
+
+; After Tauri's APP_UNASSOCIATE (which already deleted our ProgID).
+!macro RC_RESTORE_OWNER EXT CLASS OWNER_AT_UNINSTALL
+  Push $0
+  Push $1
+  ${If} ${OWNER_AT_UNINSTALL} != ""
+  ${AndIf} ${OWNER_AT_UNINSTALL} != "${CLASS}"
+    ; Another program took the extension after us: keep its value.
+    WriteRegStr SHCTX "Software\Classes\.${EXT}" "" "${OWNER_AT_UNINSTALL}"
+  ${Else}
+    ReadRegStr $0 SHCTX "Software\Classes\.${EXT}" ""
+    ClearErrors
+    EnumRegKey $1 SHCTX "Software\Classes\$0" 0
+    ${If} $0 == ""
+    ${OrIf} $0 == "${CLASS}"
+    ${OrIf} ${Errors}
+      ; Nothing valid to restore: drop only the dangling default value.
+      DeleteRegValue SHCTX "Software\Classes\.${EXT}" ""
+    ${EndIf}
+  ${EndIf}
+  DeleteRegValue SHCTX "Software\Classes\.${EXT}" "${CLASS}_backup"
+  DeleteRegValue SHCTX "Software\Classes\.${EXT}" "${RC_PREV_VALUE}"
+  ; Remove the extension key only when it holds nothing at all. ("DeleteRegKey
+  ; /ifempty" checks subkeys only and would drop a restored default value.)
+  ; At this point the default value is either a real owner or already deleted.
+  ReadRegStr $0 SHCTX "Software\Classes\.${EXT}" ""
+  ${If} $0 == ""
+    EnumRegValue $0 SHCTX "Software\Classes\.${EXT}" 0
+    EnumRegKey $1 SHCTX "Software\Classes\.${EXT}" 0
+    ${If} $0 == ""
+    ${AndIf} $1 == ""
+      DeleteRegKey /ifempty SHCTX "Software\Classes\.${EXT}"
+    ${EndIf}
+  ${EndIf}
+  Pop $1
+  Pop $0
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
   !if "${ARCH}" != "x64"
-    !error "The DragonFruit Visual C++ prerequisite supports x64 packages only."
+    !error "The RayCraft Visual C++ prerequisite supports x64 packages only."
   !endif
   Call DF_EnsureVcRuntime
+  !insertmacro RC_REMEMBER_OWNER "voxl" "${RC_VOXL_CLASS}"
+  !insertmacro RC_REMEMBER_OWNER "lumen" "${RC_LUMEN_CLASS}"
 !macroend
 
 ; ── Dark mode outer window coloring ──────────────────────────────────────────
@@ -29,17 +101,29 @@
 !macroend
 
 ; ── VOXL Thumbnail COM extension ─────────────────────────────────────────────
-; The COM DLL is installed by Tauri into "$INSTDIR\resources\".
-; DllRegisterServer writes to HKCU\SOFTWARE\Classes (no elevation required)
-; and adds the CLSID to the Shell Extensions Approved list.
+; bundle.resources maps the DLL to the install root: "$INSTDIR\<name>.dll"
+; (the generated installer.nsi writes it there, not into "resources\").
+; DllRegisterServer writes to HKCU\SOFTWARE\Classes (no elevation required),
+; saves any previous thumbnail handler and adds the CLSID to the approved list.
 
 !macro NSIS_HOOK_POSTINSTALL
+  !insertmacro RC_FIX_TEMPLATE_BACKUP "voxl" "${RC_VOXL_CLASS}"
+  !insertmacro RC_FIX_TEMPLATE_BACKUP "lumen" "${RC_LUMEN_CLASS}"
   ; Register the thumbnail provider (per-user, no elevation needed)
-  ExecWait '"$SYSDIR\regsvr32.exe" /s "$INSTDIR\resources\dragonfruit_voxl_thumbnail_com.dll"'
+  ExecWait '"$SYSDIR\regsvr32.exe" /s "$INSTDIR\dragonfruit_voxl_thumbnail_com.dll"'
   ; Notify Explorer so open windows pick up the new handler immediately
   System::Call 'shell32::SHChangeNotify(i 0x8000000, i 0, p 0, p 0)'
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  ExecWait '"$SYSDIR\regsvr32.exe" /s /u "$INSTDIR\resources\dragonfruit_voxl_thumbnail_com.dll"'
+  ReadRegStr $RC_VoxlOwnerAtUninstall SHCTX "Software\Classes\.voxl" ""
+  ReadRegStr $RC_LumenOwnerAtUninstall SHCTX "Software\Classes\.lumen" ""
+  ; Restores the previous thumbnail handler where the key still points at us.
+  ExecWait '"$SYSDIR\regsvr32.exe" /s /u "$INSTDIR\dragonfruit_voxl_thumbnail_com.dll"'
+!macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  !insertmacro RC_RESTORE_OWNER "voxl" "${RC_VOXL_CLASS}" $RC_VoxlOwnerAtUninstall
+  !insertmacro RC_RESTORE_OWNER "lumen" "${RC_LUMEN_CLASS}" $RC_LumenOwnerAtUninstall
+  System::Call 'shell32::SHChangeNotify(i 0x8000000, i 0, p 0, p 0)'
 !macroend

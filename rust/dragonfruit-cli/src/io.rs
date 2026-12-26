@@ -1638,6 +1638,25 @@ mod tests {
     }
 
     #[test]
+    fn slice_job_from_json_keeps_the_dimensional_compensation() {
+        let text = APP_JOB.replacen(
+            '{',
+            r#"{"scale_compensation_pct": {"x": 0.25, "y": 0.25, "z": 0.5},
+                "bottom_tolerance_mm": -0.15, "bottom_tolerance_layers": 7,"#,
+            1,
+        );
+        let job = slice_job_from_json(&text, vec![0.0; 18], 2).unwrap();
+        assert_eq!(job.scale_compensation_pct.x, 0.25);
+        assert_eq!(job.scale_compensation_pct.z, 0.5);
+        assert_eq!(job.bottom_tolerance_mm, -0.15);
+        assert_eq!(job.bottom_tolerance_layers, 7);
+
+        let plain = slice_job_from_json(APP_JOB, vec![0.0; 18], 2).unwrap();
+        assert!(plain.scale_compensation_pct.is_zero());
+        assert_eq!(plain.bottom_tolerance_mm, 0.0);
+    }
+
+    #[test]
     fn slice_job_from_json_keeps_a_known_model_triangle_count() {
         let text = APP_JOB.replace("\"model_triangle_count\": 0", "\"model_triangle_count\": 1");
         let job = slice_job_from_json(&text, vec![0.0; 18], 2).unwrap();

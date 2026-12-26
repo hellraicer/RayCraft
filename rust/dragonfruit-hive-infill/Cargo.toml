@@ -1,0 +1,26 @@
+[package]
+name = "dragonfruit-hive-infill"
+version = "0.1.0"
+edition = "2021"
+# Contains code ported from Encrust (AGPL-3.0-only), see NOTICE.md. Kept apart from the
+# MIT crate dragonfruit-mesh-repair on purpose; only AGPL parts of the app may depend on it.
+license = "AGPL-3.0-only"
+publish = false
+description = "Hive lattice for hollow cavities (ported from Encrust core-volume infill)."
+
+[lib]
+name = "dragonfruit_hive_infill"
+path = "src/lib.rs"
+
+# RayCraft's hollow with hive without a window (MCP, API); the MIT CLI stays free of hive.
+[[bin]]
+name = "raycraft-hive"
+path = "src/bin/raycraft_hive.rs"
+
+[dependencies]
+dragonfruit-mesh-repair = { path = "../dragonfruit-mesh-repair", features = ["manifold"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Pinned to the pair dragonfruit-mesh-repair locks (see dragonfruit-organic-cut).
+manifold-csg = { version = "=0.1.4", default-features = false }
+manifold-csg-sys = "=3.4.103"

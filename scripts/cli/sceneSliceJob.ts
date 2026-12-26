@@ -12,6 +12,7 @@
  */
 
 import type { AaPreset } from '../../src/features/slicing/autoAaPhysics';
+import type { PngCompressionStrategy } from '../../src/components/settings/performancePreferences';
 import type { SavedCurve } from '../../src/features/slicing/lutCurves';
 import {
   resolveSliceJobAntiAliasing,
@@ -37,6 +38,7 @@ import {
   resolveSliceLayerCount,
   resolveSliceRasterSettings,
   type AssembledSliceJob,
+  type BottomToleranceZone,
   type SliceJobManifestModel,
 } from '../../src/features/slicing/sliceJobAssembly';
 
@@ -241,6 +243,18 @@ export type SceneSliceGeometry = {
    * geometry and the engine treats it as one piece.
    */
   modelTriangleCount?: number;
+  /** Foot calibration zones, as the app's export takes them from the scene (`footCalibrationZones`). */
+  bottomToleranceZones?: readonly BottomToleranceZone[];
+};
+
+/**
+ * What the app takes from its performance settings. Omitted, `scene slice` uses the app's
+ * defaults: `auto` PNG compression and no anti-aliasing on supports.
+ */
+export type SceneSlicePerformance = {
+  pngCompressionMode?: PngCompressionStrategy;
+  /** The app's "AA on supports" setting, used when the anti-aliasing request does not decide it. */
+  aaOnSupports?: boolean;
 };
 
 export type SceneSliceRun = {
@@ -273,6 +287,7 @@ export function buildSceneSliceRun(
   inputPath: string,
   outputPath: string,
   jobPath: string,
+  performance: SceneSlicePerformance = {},
 ): SceneSliceRun {
   if (!job.printer || !job.material) {
     // No printer: raw engine defaults, as `slice run` itself would use.
@@ -290,13 +305,19 @@ export function buildSceneSliceRun(
   }
 
   const { layerHeightMm } = resolveSliceRasterSettings({ printerProfile: job.printer, materialProfile: job.material });
-  const layers = resolveSliceLayerCount({ maxZMm: geometry.maxZMm, printerProfile: job.printer, layerHeightMm });
+  const layers = resolveSliceLayerCount({
+    maxZMm: geometry.maxZMm,
+    printerProfile: job.printer,
+    layerHeightMm,
+    scaleZPct: job.material.scaleCompensationPct?.z,
+  });
   const assembled = assembleSliceJob({
     printerProfile: job.printer,
     materialProfile: job.material,
     scene: { ...layers, models: geometry.models },
     dither: job.dither,
     antiAliasing: job.antiAliasing ?? undefined,
+    ...(geometry.bottomToleranceZones?.length ? { bottomToleranceZones: geometry.bottomToleranceZones } : {}),
   });
   if (assembled.antiAliasing.warnings.length > 0) {
     throw new Error(`scene slice will not fall back silently: ${assembled.antiAliasing.warnings.join(' ')}`);
@@ -306,7 +327,11 @@ export function buildSceneSliceRun(
   // triangle count is the split point for baked supports in `positions.bin`;
   // 0 lets `slice run` treat the whole mesh as model geometry.
   const payload = toNativeMetadataPayload({
-    ...buildNativeSliceJob(assembled, { pngCompressionMode: 'auto', aaOnSupportsFallback: false, modelTriangleCount: geometry.modelTriangleCount ?? 0 }),
+    ...buildNativeSliceJob(assembled, {
+      pngCompressionMode: performance.pngCompressionMode ?? 'auto',
+      aaOnSupportsFallback: performance.aaOnSupports ?? false,
+      modelTriangleCount: geometry.modelTriangleCount ?? 0,
+    }),
     trianglesXYZ: new Float32Array(0),
   });
   return {

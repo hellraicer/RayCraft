@@ -263,6 +263,22 @@ margins — merged over the defaults), the same JSON-fed path `--printer` uses;
 `--raft` then overrides just the bottom mode. Supports and rafts need a printer;
 without `--printer` only the model geometry is sliced.
 
+With a printer and material, `scene slice` also sends the foot calibration zones
+the app sends. `--foot-by slicer|printer|none`, `--foot-taper flat|linear` and
+`--bottom-tolerance-mm <±1>` override the material's foot compensation;
+`--png-compression <mode>` and `--aa-supports on|off` set the performance options;
+`--job-out <path>` keeps the native job JSON. `calibration foot-cubes -o <dir>
+[--values v1,…,v6] [--scene <voxl>]` writes the six calibration cubes as one STL
+and can add them to a scene. The headless front ends built on these commands are
+described in [Headless MCP server and API](headless-mcp-api.md).
+
+Every flag also takes its value in one argument, `--name=value`, which keeps a
+value that starts with `-` (a model named `--scale`) a value. `--mesh-dir-only`
+(on `place-on-platform`, `export-stl`, `arrange` and `slice`) reads a scene's
+external meshes only as plain file names inside `--mesh-dir`; without it a stored
+name is also tried as given and relative to the working directory, as before.
+When `scene slice` or `export-stl` fails, its temporary folder is still removed.
+
 It needs the generated plugin and support registries (`npm run generate:plugin-registry`,
 `generate:builtin-simple-plugins`, `generate:support-registrations` and
 `generate:support-renderers`); the other commands do not.

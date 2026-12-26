@@ -1638,12 +1638,13 @@ dependencies = [
 
 [[package]]
 name = "dragonfruit-desktop"
-version = "0.3.3"
+version = "0.4.0-beta.1"
 dependencies = [
  "base64 0.22.1",
  "block2",
  "bytemuck",
  "dragonfruit-ao-gpu",
+ "dragonfruit-hive-infill",
  "dragonfruit-islands",
  "dragonfruit-mesh-core",
  "dragonfruit-mesh-repair",
@@ -1660,14 +1661,17 @@ dependencies = [
  "mdns-sd",
  "memmap2",
  "meshopt",
+ "minisign-verify",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
  "percent-encoding",
  "rayon",
  "reqwest 0.12.28",
+ "reqwest 0.13.2",
  "rfd",
  "rustls",
+ "semver",
  "serde",
  "serde_json",
  "sha2",
@@ -1684,6 +1688,17 @@ dependencies = [
  "tungstenite",
  "url",
  "zip",
+]
+
+[[package]]
+name = "dragonfruit-hive-infill"
+version = "0.1.0"
+dependencies = [
+ "dragonfruit-mesh-repair",
+ "manifold-csg",
+ "manifold-csg-sys",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -380,10 +380,10 @@ function OptimisticReportBody({ entry }: { entry: MeshRepairReportEntry }) {
   const [showTechnicalDetails, setShowTechnicalDetails] = React.useState(false);
 
   const summaryText = report.rebuilt
-    ? _(msg`DragonFruit rebuilt this mesh into a solid and replaced the model in your current scene.`)
+    ? _(msg`RayCraft rebuilt this mesh into a solid and replaced the model in your current scene.`)
     : report.fully_repaired
-      ? _(msg`DragonFruit repaired this mesh and replaced the model in your current scene.`)
-      : _(msg`DragonFruit could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow.`);
+      ? _(msg`RayCraft repaired this mesh and replaced the model in your current scene.`)
+      : _(msg`RayCraft could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow.`);
 
   const summaryAccent = report.fully_repaired ? '#22c55e' : '#ef4444';
 
@@ -436,7 +436,7 @@ function OptimisticReportBody({ entry }: { entry: MeshRepairReportEntry }) {
         style={{ borderColor: 'var(--border-subtle)', background: 'color-mix(in srgb, var(--surface-1), black 4%)' }}
       >
         <div className="text-[10px] font-semibold uppercase tracking-wide mb-1.5" style={{ color: 'var(--text-muted)' }}>
-          <Trans>What DragonFruit repaired</Trans>
+          <Trans>What RayCraft repaired</Trans>
         </div>
         <ul className="space-y-1.5">
           {wins.map((win) => (

@@ -434,7 +434,7 @@ export function SettingsModal({
   const [copied, setCopied] = useState(false);
   const handleCopyBuildInfo = React.useCallback(async () => {
     // Full build identity in one string — what a bug report needs.
-    const buildInfo = `DragonFruit ${DRAGONFRUIT_VERSION} (${DRAGONFRUIT_BUILD_CHANNEL})${DRAGONFRUIT_GIT_BUILD_LABEL ? ` — ${DRAGONFRUIT_GIT_BUILD_LABEL}` : ''}`;
+    const buildInfo = `RayCraft ${DRAGONFRUIT_VERSION} (${DRAGONFRUIT_BUILD_CHANNEL})${DRAGONFRUIT_GIT_BUILD_LABEL ? ` — ${DRAGONFRUIT_GIT_BUILD_LABEL}` : ''}`;
     try {
       await navigator.clipboard.writeText(buildInfo);
       setCopied(true);
@@ -1391,7 +1391,7 @@ export function SettingsModal({
             <div>
               <h2 className="text-base font-semibold" style={{ color: 'var(--text-strong)' }}>Settings</h2>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Customize DragonFruit behavior, visuals, and controls.
+                Customize RayCraft behavior, visuals, and controls.
               </p>
             </div>
           </div>
@@ -1611,20 +1611,38 @@ export function SettingsModal({
                       >
                         <div className="relative flex items-center justify-center">
                           <img
-                            src="/dragonfruit_assets/branding/text_logo.svg"
-                            alt="DragonFruit"
+                            src="/dragonfruit_assets/branding/raycraft_text_logo.svg"
+                            alt="RayCraft"
                             className="h-9 w-auto object-contain"
                             style={isLightTheme ? { filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.35))' } : undefined}
                           />
-                          <span
-                            className="absolute right-0 top-0 inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold"
+                        </div>
+
+                        {/* RayCraft: attribution to the original project (AGPL-3.0). */}
+                        <div className="mt-2 flex justify-center">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const url = DRAGONFRUIT_REPO_URL;
+                              try {
+                                const { invoke } = await loadCore();
+                                await invoke('open_external_url', { url });
+                              } catch {
+                                window.open(url, '_blank');
+                              }
+                            }}
+                            title={DRAGONFRUIT_REPO_URL}
+                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold hover:underline"
                             style={{
                               color: '#ffffff',
-                              background: 'linear-gradient(135deg, #3b0764 0%, #991b1b 50%, #9a3412 100%)',
+                              background: 'linear-gradient(135deg, #3b0764 0%, #1e3a8a 50%, #0e7490 100%)',
+                              border: 'none',
+                              cursor: 'pointer',
                             }}
                           >
-                            An Open Resin Alliance Project
-                          </span>
+                            {_(msg`RayCraft is based on DragonFruit (AGPL-3.0)`)}
+                            <ExternalLink className="h-3 w-3" />
+                          </button>
                         </div>
 
                         <div className="mt-3 flex flex-col items-center gap-2">
@@ -1902,7 +1920,7 @@ export function SettingsModal({
         )}
       >
         <p className="text-xs leading-snug" style={{ color: 'var(--text-muted)' }}>
-          Reload DragonFruit now to apply your experiment changes? Any unsaved changes to the current scene will be lost.
+          Reload RayCraft now to apply your experiment changes? Any unsaved changes to the current scene will be lost.
         </p>
       </StructuredDialogModal>
 
@@ -1974,7 +1992,7 @@ export function SettingsModal({
         )}
       >
         <p className="text-xs leading-snug" style={{ color: 'var(--text-muted)' }}>
-          Delete <strong>{draftCustomThemeName.trim() || 'this custom theme'}</strong>? DragonFruit will switch back to a built-in preset.
+          Delete <strong>{draftCustomThemeName.trim() || 'this custom theme'}</strong>? RayCraft will switch back to a built-in preset.
         </p>
       </StructuredDialogModal>
 

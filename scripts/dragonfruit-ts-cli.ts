@@ -72,6 +72,9 @@ function makeTempDir(prefix: string): string {
 
 /** The release build of the Rust CLI beside this script, with the platform's extension. */
 function rustCliPath(): string {
+  // A build outside the repo's target (a test build, a shipped binary) can be named instead.
+  const override = process.env.DRAGONFRUIT_CLI_PATH;
+  if (override && override.trim().length > 0) return resolve(override);
   const exe = process.platform === 'win32' ? 'dragonfruit-cli.exe' : 'dragonfruit-cli';
   return resolve(dirname(fileURLToPath(import.meta.url)), '../rust/dragonfruit-cli/target/release', exe);
 }
@@ -253,6 +256,13 @@ function parseArgs(argv: string[]): { command: string; subcommand: string; posit
   let i = 2;
   while (i < argv.length) {
     const arg = argv[i];
+    // `--name=value` keeps a value that starts with `-` (a model named `--scale`) a value.
+    const inline = /^--([^=]+)=([\s\S]*)$/.exec(arg);
+    if (inline) {
+      flags[FLAG_ALIASES[inline[1]] ?? inline[1]] = inline[2];
+      i += 1;
+      continue;
+    }
     if (isFlag(arg)) {
       const name = arg.replace(/^--?/, '');
       const key = FLAG_ALIASES[name] ?? name;
@@ -300,6 +310,35 @@ function readJsonFlag(flags: Record<string, string | boolean>, key: string): unk
 
 function jsonOutput(flags: Record<string, string | boolean>): boolean {
   return flags['json'] === true;
+}
+
+/**
+ * The file a scene's external mesh is read from. By default: `--mesh-dir`, then the stored name
+ * as given, then relative to the working directory. With `--mesh-dir-only` (the headless
+ * server's staged scenes) only a plain file name inside `--mesh-dir` is accepted, so a scene
+ * cannot point the CLI at another folder, an absolute path or a share.
+ */
+function sceneMeshPath(
+  flags: Record<string, string | boolean>,
+  meshDir: string,
+  model: VoxlModelEntry,
+  notFound: (candidates: string[]) => string,
+): string {
+  const meshFileName = model.mesh.fileName ?? model.name + '.stl';
+  if (flags['mesh-dir-only'] !== undefined && flags['mesh-dir-only'] !== false) {
+    const plain = meshFileName.length > 0 && !/[\\/:\0]/.test(meshFileName) && meshFileName !== '.' && meshFileName !== '..';
+    if (!plain) {
+      throw new Error(`Model '${model.name}': mesh reference '${meshFileName}' is not a plain file name in --mesh-dir (--mesh-dir-only)`);
+    }
+    const only = resolve(meshDir, meshFileName);
+    try { statSync(only); } catch { throw new Error(notFound([only])); }
+    return only;
+  }
+  const candidates = [resolve(meshDir, meshFileName), meshFileName, resolve(meshFileName)];
+  for (const c of candidates) {
+    try { statSync(c); return c; } catch { /* next */ }
+  }
+  throw new Error(notFound(candidates));
 }
 
 // ---------------------------------------------------------------------------
@@ -1120,13 +1159,7 @@ async function scenePlace(args: ReturnType<typeof parseArgs>): Promise<void> {
   const model = doc.models.find((m) => m.id === id);
   if (!model) throw new Error(`Model '${id}' not found`);
 
-  const meshFileName = model.mesh.fileName ?? model.name + '.stl';
-  const candidates = [resolve(meshDir, meshFileName), meshFileName, resolve(meshFileName)];
-  let meshPath: string | null = null;
-  for (const c of candidates) {
-    try { statSync(c); meshPath = c; break; } catch { /* next */ }
-  }
-  if (!meshPath) throw new Error(`Mesh not found: ${candidates.join(', ')}`);
+  const meshPath = sceneMeshPath(args.flags, meshDir, model, (candidates) => `Mesh not found: ${candidates.join(', ')}`);
 
   const positions = loadBinaryStl(meshPath);
   let minZ = Infinity;
@@ -1162,13 +1195,7 @@ async function sceneExportStl(args: ReturnType<typeof parseArgs>): Promise<void>
   // Merge all model positions with translations
   const allPositions: Float32Array[] = [];
   for (const model of visibleModels) {
-    const meshFileName = model.mesh.fileName ?? model.name + '.stl';
-    const candidates = [resolve(meshDir, meshFileName), meshFileName, resolve(meshFileName)];
-    let meshPath: string | null = null;
-    for (const c of candidates) {
-      try { statSync(c); meshPath = c; break; } catch { /* next */ }
-    }
-    if (!meshPath) throw new Error(`Mesh not found for '${model.name}': ${candidates.join(', ')}`);
+    const meshPath = sceneMeshPath(args.flags, meshDir, model, (candidates) => `Mesh not found for '${model.name}': ${candidates.join(', ')}`);
 
     const positions = loadBinaryStl(meshPath);
     applyVoxlTransform(positions, model.transform);
@@ -1182,12 +1209,15 @@ async function sceneExportStl(args: ReturnType<typeof parseArgs>): Promise<void>
   for (const p of allPositions) { merged.set(p, off); off += p.length; }
 
   const tmpDir = makeTempDir('df-export-stl-');
-  const posPath = resolve(tmpDir, 'positions.bin');
-  writePositionsBin(posPath, merged);
+  try {
+    const posPath = resolve(tmpDir, 'positions.bin');
+    writePositionsBin(posPath, merged);
 
-  // Shell out to Rust CLI
-  execFileSync(rustCliPath(), ['mesh', 'export-stl', '-i', tmpDir, '-o', resolve(output)], { stdio: 'inherit' });
-  rmSync(tmpDir, { recursive: true, force: true });
+    // Shell out to Rust CLI
+    execFileSync(rustCliPath(), ['mesh', 'export-stl', '-i', tmpDir, '-o', resolve(output)], { stdio: 'inherit' });
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
 
   if (jsonOutput(args.flags)) {
     console.log(JSON.stringify({
@@ -1242,13 +1272,7 @@ async function sceneArrange(args: ReturnType<typeof parseArgs>): Promise<void> {
   const geometryCache = new Map<string, { geom: THREE.BufferGeometry; center: THREE.Vector3 }>();
 
   for (const model of visibleModels) {
-    const meshFileName = model.mesh.fileName ?? model.name + '.stl';
-    const candidates = [resolve(meshDir, meshFileName), meshFileName, resolve(meshFileName)];
-    let meshPath: string | null = null;
-    for (const c of candidates) {
-      try { statSync(c); meshPath = c; break; } catch { /* next */ }
-    }
-    if (!meshPath) throw new Error(`Mesh not found for '${model.name}': ${candidates.join(', ')}`);
+    const meshPath = sceneMeshPath(args.flags, meshDir, model, (candidates) => `Mesh not found for '${model.name}': ${candidates.join(', ')}`);
 
     // Cache geometry per mesh file (duplicates share the same geometry)
     let cached = geometryCache.get(meshPath);
@@ -1534,7 +1558,14 @@ async function sceneSlice(args: ReturnType<typeof parseArgs>): Promise<void> {
       + '  [--dither on|off] [--dither-bit-depth N] [--dither-device-gamma G]\n'
       + '  [--raft off|solid|line]                          bake a raft under rooted supports (default: off)\n'
       + '  [--raft-settings <raft.json>]                    full raft settings, as the app stores them (merged over defaults)\n'
-      + '  [--layer-height N] [--build-width-mm N] [--build-depth-mm N]  override the material / printer',
+      + '  [--layer-height N] [--build-width-mm N] [--build-depth-mm N]  override the material / printer\n'
+      + '  [--foot-by slicer|printer|none]                  who corrects the elephant\'s foot (material\'s footCompensationBy)\n'
+      + '  [--foot-taper flat|linear]                       course of the bottom tolerance (material\'s bottomToleranceTaper)\n'
+      + '  [--bottom-tolerance-mm N]                        the material\'s bottom tolerance, negative shrinks (±1 mm)\n'
+      + '  [--png-compression auto|fastest|balanced|smallest|optimal]  the app\'s performance setting (default: auto)\n'
+      + '  [--aa-supports on|off]                           the app\'s "AA on supports" setting (default: off)\n'
+      + '  [--job-out <job.json>]                           keep a copy of the job handed to the slicer\n'
+      + 'Foot calibration models (name RayCraft-Fusskalibrierung_…) on the plate get their six zones, as in the app.',
     );
   }
 
@@ -1549,6 +1580,9 @@ async function sceneSlice(args: ReturnType<typeof parseArgs>): Promise<void> {
   const printerPath = optionalFlag(args.flags, 'printer');
   const materialPath = printerPath ? optionalFlag(args.flags, 'material') : undefined;
   const sliceJob = loadSceneSliceJob();
+  const footOverrides = parseFootOverrides(args.flags);
+  const performance = parseSlicePerformance(args.flags);
+  const jobOut = optionalFlag(args.flags, 'job-out');
   const job = sliceJob.resolveSceneSliceJob({
     printer: printerPath ? JSON.parse(readFileSync(resolve(printerPath), 'utf-8')) : undefined,
     printerId: optionalFlag(args.flags, 'printer-id'),
@@ -1563,6 +1597,11 @@ async function sceneSlice(args: ReturnType<typeof parseArgs>): Promise<void> {
     ditherBitDepth: optionalFlag(args.flags, 'dither-bit-depth'),
     ditherDeviceGamma: optionalFlag(args.flags, 'dither-device-gamma'),
   });
+  if (Object.keys(footOverrides).length > 0) {
+    if (!job.material) throw new Error('--foot-by, --foot-taper and --bottom-tolerance-mm need --printer');
+    // On the job's own material copy: what the app's material editor would have saved.
+    job.material = { ...job.material, ...footOverrides };
+  }
   const doc = await loadVoxl(voxlPath);
   const plate = resolveSlicePlate(doc, {
     widthMm: job.printer?.buildVolumeMm.width ?? parseFloat(job.buildWidth),
@@ -1586,6 +1625,7 @@ async function sceneSlice(args: ReturnType<typeof parseArgs>): Promise<void> {
   // space. The vertices go to the orchestrator as-is (identity transform), so
   // the model triangles match the CLI's validated world output.
   const modelInputs: SceneSliceModelInput[] = [];
+  const meshShapes = new Map<string, MeshShape>();
 
   for (const model of visibleModels) {
     let positions: Float32Array;
@@ -1618,24 +1658,18 @@ async function sceneSlice(args: ReturnType<typeof parseArgs>): Promise<void> {
       source = embedded === origBytes ? 'orig' : 'mesh';
       console.error(`  loading ${model.name}: <embedded ${source}${modifiersBaked ? ', baked-modifiers' : ''}>`);
     } else if (model.mesh.mode === 'external-file' || model.mesh.fileName) {
-      const meshFileName = model.mesh.fileName ?? model.name + '.stl';
-      // Try mesh-dir, then absolute path, then cwd
-      let meshPath: string | null = null;
-      const candidates = [
-        resolve(meshDir, meshFileName),
-        meshFileName,
-        resolve(meshFileName),
-      ];
-      for (const c of candidates) {
-        try { statSync(c); meshPath = c; break; } catch { /* try next */ }
-      }
-      if (!meshPath) throw new Error(`Mesh file not found for model '${model.name}': tried ${candidates.join(', ')}`);
+      // Try mesh-dir, then absolute path, then cwd (only mesh-dir with --mesh-dir-only)
+      const meshPath = sceneMeshPath(args.flags, meshDir, model, (candidates) => `Mesh file not found for model '${model.name}': tried ${candidates.join(', ')}`);
 
       console.error(`  loading ${model.name}: ${meshPath}`);
       positions = loadBinaryStl(meshPath);
     } else {
       throw new Error(`Model '${model.name}' has mesh.mode='${model.mesh.mode}' but no embedded bytes and no fileName`);
     }
+
+    // What the app's LoadedModel knows of the mesh before it is placed: triangle count and
+    // size. The foot calibration check uses both to recognise a renamed calibration mesh.
+    meshShapes.set(model.id, { polygonCount: positions.length / 9, geometry: { size: meshSize(positions) } });
 
     // Apply full scene transform (position + rotation + scale)
     applyVoxlTransform(positions, model.transform);
@@ -1745,57 +1779,71 @@ async function sceneSlice(args: ReturnType<typeof parseArgs>): Promise<void> {
 
   // Phase 3: Write positions.bin
   const tmpDir = makeTempDir('df-scene-slice-');
-  const mergedPath = resolve(tmpDir, 'positions.bin');
-  const totalTriangles = meshPositions.length / 9;
-  writePositionsBin(mergedPath, meshPositions);
-  console.error(`  mesh: ${totalTriangles} triangles -> ${mergedPath}`);
+  let totalTriangles: number;
+  let result: string;
+  try {
+    const mergedPath = resolve(tmpDir, 'positions.bin');
+    totalTriangles = meshPositions.length / 9;
+    writePositionsBin(mergedPath, meshPositions);
+    console.error(`  mesh: ${totalTriangles} triangles -> ${mergedPath}`);
 
-  // Hand-off complete: positions.bin on disk now owns the geometry, and the
-  // slicing engine (Rust) reads it from there — node holds nothing the engine
-  // needs. Drop the mesh buffer (the last large buffer) before shelling out so
-  // the process sits near-idle in RAM during the blocking slice.
-  meshPositions = EMPTY_F32;
-  releaseHeap();
+    // Hand-off complete: positions.bin on disk now owns the geometry, and the
+    // slicing engine (Rust) reads it from there — node holds nothing the engine
+    // needs. Drop the mesh buffer (the last large buffer) before shelling out so
+    // the process sits near-idle in RAM during the blocking slice.
+    meshPositions = EMPTY_F32;
+    releaseHeap();
 
-  // Phase 4: Shell out to Rust slicer
-  const run = sliceJob.buildSceneSliceRun(job, {
-    maxZMm,
-    modelTriangleCount,
-    models: visibleModels.map((model) => ({
-      id: model.id,
-      name: model.name,
-      polygonCount: model.polygonCount,
-      transform: model.transform,
-    })),
-  }, mergedPath, resolve(output), resolve(tmpDir, 'job.json'));
-  if (run.jobJson) writeFileSync(resolve(tmpDir, 'job.json'), run.jobJson);
-  const { assembled } = run;
-  if (assembled && job.printer) {
-    console.error(
-      `scene slice: printer '${job.printer.name}' -> ${assembled.sourceWidthPx}x${assembled.sourceHeightPx} ${assembled.xPackingMode} `
-      + `build ${assembled.buildWidthMm}x${assembled.buildDepthMm}mm layer ${assembled.layerHeightMm}mm fmt ${assembled.outputFormat}`
-      + `${assembled.formatVersion ? ` ${assembled.formatVersion}` : ''}, material '${job.material?.name}'`,
-    );
-    console.error(
-      `scene slice: dither ${assembled.ditherEnabled ? `on (${assembled.ditherBitDepth}-bit, gamma ${assembled.ditherDeviceGamma})` : 'off'}`,
-    );
+    // Foot calibration zones, from the same function and the same models the app's export uses.
+    const bottomToleranceZones = job.printer && job.material
+      ? loadFootCalibration().footCalibrationZones(visibleModels.map((m) => toFootCalibrationModel(m, meshShapes.get(m.id))), plate.scope.offsetMm)
+      : [];
+    if (bottomToleranceZones.length > 0) {
+      console.error(`scene slice: ${bottomToleranceZones.length} foot calibration zones`);
+    }
+
+    // Phase 4: Shell out to Rust slicer
+    const run = sliceJob.buildSceneSliceRun(job, {
+      maxZMm,
+      modelTriangleCount,
+      models: visibleModels.map((model) => ({
+        id: model.id,
+        name: model.name,
+        polygonCount: model.polygonCount,
+        transform: model.transform,
+      })),
+      bottomToleranceZones,
+    }, mergedPath, resolve(output), resolve(tmpDir, 'job.json'), performance);
+    if (run.jobJson) writeFileSync(resolve(tmpDir, 'job.json'), run.jobJson);
+    if (run.jobJson && jobOut) writeFileSync(resolve(jobOut), run.jobJson);
+    const { assembled } = run;
+    if (assembled && job.printer) {
+      console.error(
+        `scene slice: printer '${job.printer.name}' -> ${assembled.sourceWidthPx}x${assembled.sourceHeightPx} ${assembled.xPackingMode} `
+        + `build ${assembled.buildWidthMm}x${assembled.buildDepthMm}mm layer ${assembled.layerHeightMm}mm fmt ${assembled.outputFormat}`
+        + `${assembled.formatVersion ? ` ${assembled.formatVersion}` : ''}, material '${job.material?.name}'`,
+      );
+      console.error(
+        `scene slice: dither ${assembled.ditherEnabled ? `on (${assembled.ditherBitDepth}-bit, gamma ${assembled.ditherDeviceGamma})` : 'off'}`,
+      );
+    }
+    if (assembled && job.antiAliasing) {
+      const aa = assembled.antiAliasing;
+      console.error(
+        `scene slice: AA '${job.antiAliasing.preset}'${job.antiAliasing.override ? ' + settings' : ''} -> `
+        + `${aa.antiAliasingLevel} ${aa.antiAliasingMode} `
+        + `blur=${aa.blurBrushRadiusPx}px zblur=${aa.zBlurRadiusLayers} lookback=${aa.zBlendLookBack}`,
+      );
+    }
+
+    const shown = run.args.map((arg, i) => (run.args[i - 1] === '--metadata-json' ? `<${arg.length} bytes>` : arg));
+    console.error(`  slicing: ${rustCliPath()} ${shown.join(' ')}`);
+    // No shell: the metadata is JSON, and the paths may contain spaces.
+    result = execFileSync(rustCliPath(), run.args, { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 });
+  } finally {
+    // Cleanup temp, also when the slicer fails
+    rmSync(tmpDir, { recursive: true, force: true });
   }
-  if (assembled && job.antiAliasing) {
-    const aa = assembled.antiAliasing;
-    console.error(
-      `scene slice: AA '${job.antiAliasing.preset}'${job.antiAliasing.override ? ' + settings' : ''} -> `
-      + `${aa.antiAliasingLevel} ${aa.antiAliasingMode} `
-      + `blur=${aa.blurBrushRadiusPx}px zblur=${aa.zBlurRadiusLayers} lookback=${aa.zBlendLookBack}`,
-    );
-  }
-
-  const shown = run.args.map((arg, i) => (run.args[i - 1] === '--metadata-json' ? `<${arg.length} bytes>` : arg));
-  console.error(`  slicing: ${rustCliPath()} ${shown.join(' ')}`);
-  // No shell: the metadata is JSON, and the paths may contain spaces.
-  const result = execFileSync(rustCliPath(), run.args, { encoding: 'utf-8', maxBuffer: 10 * 1024 * 1024 });
-
-  // Cleanup temp
-  rmSync(tmpDir, { recursive: true, force: true });
 
   if (jsonOutput(args.flags)) {
     // Parse and augment the Rust output with scene info
@@ -1814,6 +1862,149 @@ async function sceneSlice(args: ReturnType<typeof parseArgs>): Promise<void> {
   } else {
     // Rust already printed JSON to stdout, just pass it through
     process.stdout.write(result);
+  }
+}
+
+// Foot calibration and the slice options the app keeps outside the material. The
+// calibration module pulls in THREE, so it is loaded only when used.
+function loadFootCalibration(): typeof import('../src/features/calibration/footCalibration') {
+  return requireSceneSliceModule('../src/features/calibration/footCalibration');
+}
+
+/** Triangle count and untransformed size of a loaded mesh, as the app's LoadedModel has them. */
+type MeshShape = { polygonCount: number; geometry: { size: { x: number; y: number; z: number } } };
+
+/** Bounding box size of a triangle soup (x, y, z per vertex). */
+function meshSize(positions: Float32Array): { x: number; y: number; z: number } {
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i += 3) {
+    for (let k = 0; k < 3; k += 1) {
+      const v = positions[i + k];
+      if (v < min[k]) min[k] = v;
+      if (v > max[k]) max[k] = v;
+    }
+  }
+  if (positions.length === 0) return { x: 0, y: 0, z: 0 };
+  return { x: max[0] - min[0], y: max[1] - min[1], z: max[2] - min[2] };
+}
+
+/**
+ * A VOXL model in the shape `footCalibrationZones` reads (THREE vectors, as the app holds them),
+ * with the mesh's triangle count and size from before the scene transform, so a renamed
+ * calibration mesh is refused here as in the app.
+ */
+function toFootCalibrationModel(model: VoxlModelEntry, shape?: MeshShape) {
+  const { position: p, rotation: r, scale: s } = model.transform;
+  return {
+    name: model.name,
+    visible: model.visible,
+    ...(shape ?? {}),
+    transform: {
+      position: new THREE.Vector3(p.x, p.y, p.z),
+      rotation: new THREE.Euler(r.x, r.y, r.z),
+      scale: new THREE.Vector3(s.x, s.y, s.z),
+    },
+  };
+}
+
+const FOOT_BY_VALUES = ['slicer', 'printer', 'none'] as const;
+const FOOT_TAPER_VALUES = ['flat', 'linear'] as const;
+const PNG_COMPRESSION_VALUES = ['auto', 'fastest', 'balanced', 'smallest', 'optimal'] as const;
+
+function pickFlagValue<T extends string>(flags: Record<string, string | boolean>, key: string, allowed: readonly T[]): T | undefined {
+  const value = optionalFlag(flags, key);
+  if (value === undefined) return undefined;
+  if (!(allowed as readonly string[]).includes(value)) {
+    throw new Error(`--${key} must be one of ${allowed.join(', ')} (got '${value}')`);
+  }
+  return value as T;
+}
+
+function parseFootOverrides(flags: Record<string, string | boolean>): {
+  footCompensationBy?: (typeof FOOT_BY_VALUES)[number];
+  bottomToleranceTaper?: (typeof FOOT_TAPER_VALUES)[number];
+  bottomToleranceMm?: number;
+} {
+  const out: ReturnType<typeof parseFootOverrides> = {};
+  const by = pickFlagValue(flags, 'foot-by', FOOT_BY_VALUES);
+  if (by) out.footCompensationBy = by;
+  const taper = pickFlagValue(flags, 'foot-taper', FOOT_TAPER_VALUES);
+  if (taper) out.bottomToleranceTaper = taper;
+  const mm = optionalFlag(flags, 'bottom-tolerance-mm');
+  if (mm !== undefined) {
+    const value = Number(mm);
+    if (!Number.isFinite(value) || Math.abs(value) > 1) {
+      throw new Error(`--bottom-tolerance-mm must be a number within ±1 mm (got '${mm}')`);
+    }
+    out.bottomToleranceMm = value;
+  }
+  return out;
+}
+
+function parseSlicePerformance(flags: Record<string, string | boolean>): {
+  pngCompressionMode?: (typeof PNG_COMPRESSION_VALUES)[number];
+  aaOnSupports?: boolean;
+} {
+  const out: ReturnType<typeof parseSlicePerformance> = {};
+  const png = pickFlagValue(flags, 'png-compression', PNG_COMPRESSION_VALUES);
+  if (png) out.pngCompressionMode = png;
+  const aa = pickFlagValue(flags, 'aa-supports', ['on', 'off'] as const);
+  if (aa) out.aaOnSupports = aa === 'on';
+  return out;
+}
+
+/**
+ * `calibration foot-cubes`: writes the app's foot calibration model (six cubes, values in the
+ * file name) and, with `--scene`, adds it to a scene the way `scene add-model` does.
+ */
+async function calibrationFootCubes(args: ReturnType<typeof parseArgs>): Promise<void> {
+  const outDir = optionalFlag(args.flags, 'output') ?? args.positional[0];
+  if (!outDir) {
+    throw new Error(
+      'Usage: calibration foot-cubes -o <dir> [--values v1,v2,v3,v4,v5,v6] [--scene <scene.voxl>] [--position x,y,z]\n'
+      + '  Values are bottom tolerances in mm per zone (negative shrinks, ±1 mm); default 0,-0.05,-0.1,-0.15,-0.2,-0.25.',
+    );
+  }
+  const calibration = loadFootCalibration();
+  const valuesFlag = optionalFlag(args.flags, 'values');
+  const values = calibration.normalizeFootCalibrationValues(
+    valuesFlag ? valuesFlag.split(',').map((part) => Number(part.trim())) : [...calibration.FOOT_CALIBRATION_DEFAULT_VALUES_MM],
+  );
+  const fileName = calibration.footCalibrationFileName(values);
+  const stlPath = resolve(outDir, fileName);
+  writeFileSync(stlPath, Buffer.from(calibration.buildFootCalibrationStl()));
+  const result: Record<string, unknown> = { stl: stlPath, values, name: basename(fileName, '.stl') };
+
+  const scenePath = optionalFlag(args.flags, 'scene');
+  if (scenePath) {
+    const doc = await loadVoxl(scenePath);
+    const posStr = optionalFlag(args.flags, 'position');
+    const model: VoxlModelEntry = {
+      id: uuidv4(),
+      name: basename(fileName, '.stl'),
+      visible: true,
+      color: '#a3a3a3',
+      polygonCount: 0,
+      fileSizeBytes: statSync(stlPath).size,
+      transform: {
+        position: posStr ? parseVec3(posStr) : { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      mesh: { mode: 'external-file', fileName },
+    };
+    doc.models.push(model);
+    doc.scene.activeModelId = model.id;
+    await saveVoxl(scenePath, doc);
+    result.scene = resolve(scenePath);
+    result.modelId = model.id;
+  }
+
+  if (jsonOutput(args.flags)) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    console.error(`foot-cubes: ${stlPath}${scenePath ? ` (added to ${scenePath})` : ''}`);
   }
 }
 
@@ -1841,6 +2032,8 @@ Commands:
   scene place-on-platform  Place model on platform (min Z = 0)
   scene export-stl      Merge scene → binary STL via Rust
   scene load            Dump full scene
+
+  calibration foot-cubes  Write the foot calibration model (six zones), optionally into a scene
 
   support add-trunk     Add trunk + root support
   support add-branch    Add branch to knot
@@ -1947,12 +2140,21 @@ async function main(): Promise<void> {
         case 'list': await dispatch(supportList); break;
         default: throw new Error(`Unknown support subcommand: ${args.subcommand}`);
       }
+    } else if (args.command === 'calibration') {
+      switch (args.subcommand) {
+        case 'foot-cubes': await dispatch(calibrationFootCubes); break;
+        default: throw new Error(`Unknown calibration subcommand: ${args.subcommand}`);
+      }
     } else {
       throw new Error(`Unknown command: ${args.command}\n\n${USAGE}`);
     }
     await pending;
   } catch (err) {
-    console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    // A foot calibration refusal carries its code, so a caller (the headless server) can show
+    // the app's translated text for it.
+    const code = (err as { code?: unknown } | null)?.code;
+    const tag = typeof code === 'string' && code.startsWith('foot-calibration-') ? ` (${code})` : '';
+    console.error(`Error: ${err instanceof Error ? err.message : String(err)}${tag}`);
     process.exit(1);
   }
 }

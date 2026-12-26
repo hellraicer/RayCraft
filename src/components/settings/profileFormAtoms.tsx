@@ -8,7 +8,11 @@ import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { MouseTooltip } from '@/components/ui/MouseTooltip';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { StructuredDialogModal } from '@/components/ui/StructuredDialogModal';
+import { isTypedTextAccepted, normalizeNumberText } from './numberInputParsing';
 import { Trans } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react';
+import { msg } from '@lingui/core/macro';
+import type { MessageDescriptor } from '@lingui/core';
 import {
     DEFAULT_CUSTOM_CURVE,
     DEFAULT_SAVED_CURVES,
@@ -30,6 +34,19 @@ import {
 } from '@/features/plugins/pluginRegistry';
 import type { LocalMaterialFieldSchema } from '@/features/plugins/complexPluginContracts';
 import { calculateTipOffset } from '@/supports/rendering/calculateTipOffset';
+import {
+    BOTTOM_TOLERANCE_MM_LIMIT,
+    SCALE_COMPENSATION_PCT_LIMIT,
+    materialBottomToleranceMm,
+    materialBottomToleranceTaper,
+    materialFootCompensationBy,
+    type BottomToleranceTaper,
+    type FootCompensationBy,
+} from '@/features/profiles/dimensionalCompensation';
+import {
+    FOOT_CALIBRATION_DEFAULT_VALUES_MM,
+    requestFootCalibrationModel,
+} from '@/features/calibration/footCalibration';
 
 // ─── Shared Types ─────────────────────────────────────────────────────────────
 
@@ -296,10 +313,12 @@ type LabeledNumberInputProps = {
      *  right-hand space, so a field carries one or the other. The stepper's carets
      *  still announce the unit either way. */
     unit?: string;
+    /** Read a single comma as the decimal point (`0,25` = 0.25). Off unless a field asks for it. */
+    acceptDecimalComma?: boolean;
     onChange: (value: number) => void;
 };
 
-export function LabeledNumberInput({ label, helpText, tag, color, disabled = false, value, step: propStep, precision, min: propMin, max: propMax, title, unit, onChange }: LabeledNumberInputProps) {
+export function LabeledNumberInput({ label, helpText, tag, color, disabled = false, value, step: propStep, precision, min: propMin, max: propMax, title, unit, acceptDecimalComma = false, onChange }: LabeledNumberInputProps) {
     const min = propMin ?? 0;
     const max = propMax ?? Number.POSITIVE_INFINITY;
     const clampToRange = React.useCallback((input: number) => Math.min(max, Math.max(min, input)), [min, max]);
@@ -327,7 +346,7 @@ export function LabeledNumberInput({ label, helpText, tag, color, disabled = fal
     }, [formatVal, isFocused, safeValue]);
 
     const commit = React.useCallback(() => {
-        const trimmed = localValue.trim();
+        const trimmed = normalizeNumberText(localValue, acceptDecimalComma);
         if (trimmed === '') {
             setLocalValue(formatVal(value));
             return;
@@ -342,18 +361,18 @@ export function LabeledNumberInput({ label, helpText, tag, color, disabled = fal
         const sanitized = clampToRange(next);
         onChange(sanitized);
         setLocalValue(formatVal(sanitized));
-    }, [clampToRange, formatVal, localValue, onChange, value]);
+    }, [acceptDecimalComma, clampToRange, formatVal, localValue, onChange, value]);
 
     const nudge = React.useCallback((direction: 1 | -1) => {
         const fallback = safeValue;
-        const parsed = Number(localValue.trim());
+        const parsed = Number(normalizeNumberText(localValue, acceptDecimalComma));
         const current = Number.isFinite(parsed) ? parsed : fallback;
         const activeStep = propStep ?? (Math.abs(current) < 1 ? 0.01 : 1);
         const decimals = precision ?? (activeStep < 1 ? 3 : 0);
         const next = clampToRange(Number((current + direction * activeStep).toFixed(decimals)));
         onChange(next);
         setLocalValue(formatVal(next));
-    }, [clampToRange, formatVal, localValue, onChange, precision, propStep, safeValue]);
+    }, [acceptDecimalComma, clampToRange, formatVal, localValue, onChange, precision, propStep, safeValue]);
 
     return (
         <label className="space-y-1 block">
@@ -368,7 +387,7 @@ export function LabeledNumberInput({ label, helpText, tag, color, disabled = fal
                     value={localValue}
                     title={title}
                     onChange={(event) => {
-                        if (event.target.value.includes('-')) return;
+                        if (!isTypedTextAccepted(event.target.value, min)) return;
                         setLocalValue(event.target.value);
                     }}
                     onFocus={() => setIsFocused(true)}
@@ -988,9 +1007,230 @@ type MaterialProfileFormSectionsProps = {
     printerProfiles?: Array<{ id: string; name: string }>;
     shareablePrinterIds?: string[];
     ownerPrinterId?: string;
+    /** Why this printer's format cannot apply a bottom tolerance, or null when it can. */
+    bottomToleranceBlockedReason?: string | null;
+    /** See `DimensionalCompensationSection`. */
+    bottomTolerancePrinterSideNote?: boolean;
 };
 
-export function MaterialProfileFormSections({ draft, onChange, printerProfiles, shareablePrinterIds, ownerPrinterId }: MaterialProfileFormSectionsProps) {
+// ─── DimensionalCompensationSection ───────────────────────────────────────────
+
+type DimensionalCompensationSectionProps = {
+    draft: MaterialDraft;
+    onChange: React.Dispatch<React.SetStateAction<MaterialDraft>>;
+    /**
+     * Set when the printer's output format makes the slice engine refuse a bottom
+     * tolerance (see `bottomToleranceBlockedReason`). The field is then disabled at 0;
+     * a stored value other than 0 stays editable so it can be reset.
+     */
+    bottomToleranceBlockedReason?: string | null;
+    /**
+     * Set for a PNG-layer format the engine can still compensate (NanoDLP): the
+     * printer's resin profile may shrink the burn-in layers as well, and its docs
+     * do not say whether that also happens to pre-sliced plates. Shows a short
+     * note at the field.
+     */
+    bottomTolerancePrinterSideNote?: boolean;
+};
+
+/** The reasons `bottomToleranceBlockedReason` gives, for the user's language; others show as given. */
+const BOTTOM_TOLERANCE_BLOCKED_REASON_MESSAGES: Record<string, MessageDescriptor> = {
+    'multi-tank printers cannot apply it.': msg`multi-tank printers cannot apply it.`,
+    'this output format stores PNG layers.': msg`this output format stores PNG layers.`,
+    'GOO V5 stores column blocks.': msg`GOO V5 stores column blocks.`,
+};
+
+/** The four dimensional compensation fields, shared by the default material form and the plugin editors. */
+export function DimensionalCompensationSection({ draft, onChange, bottomToleranceBlockedReason = null, bottomTolerancePrinterSideNote = false }: DimensionalCompensationSectionProps) {
+    const { _ } = useLingui();
+    const bottomTolerance = materialBottomToleranceMm(draft);
+    const blocked = bottomToleranceBlockedReason !== null;
+    const reasonDescriptor = bottomToleranceBlockedReason !== null
+        ? BOTTOM_TOLERANCE_BLOCKED_REASON_MESSAGES[bottomToleranceBlockedReason]
+        : undefined;
+    const blockedReason = reasonDescriptor ? _(reasonDescriptor) : (bottomToleranceBlockedReason ?? '');
+    const footBy = materialFootCompensationBy(draft);
+    const bySlicer = footBy === 'slicer';
+    const taper = materialBottomToleranceTaper(draft);
+    return (
+        <div className="rounded-xl border p-3" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-2)' }}>
+            <div className="ui-meta font-semibold uppercase tracking-wide mb-2">
+                <Trans>Dimensional Compensation</Trans>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+                {(['x', 'y', 'z'] as const).map((axis) => {
+                    const axisName = axis.toUpperCase();
+                    return (
+                    <LabeledNumberInput
+                        key={axis}
+                        label={_(msg`Shrinkage ${axisName} (+%)`)}
+                        helpText={_(msg`Enlarges ${axisName} by this percentage before slicing: 0.25 prints at 100.25 %. XY scales about the plate centre, Z from the plate.`)}
+                        value={draft.scaleCompensationPct[axis]}
+                        step={0.01}
+                        min={-SCALE_COMPENSATION_PCT_LIMIT}
+                        max={SCALE_COMPENSATION_PCT_LIMIT}
+                        acceptDecimalComma
+                        onChange={(value) => onChange((prev) => ({
+                            ...prev,
+                            scaleCompensationPct: {
+                                ...prev.scaleCompensationPct,
+                                [axis]: value,
+                            },
+                        }))}
+                    />
+                    );
+                })}
+                <LabeledNumberInput
+                    label={_(msg`Bottom tolerance (mm)`)}
+                    helpText={_(msg`Grows (positive) or shrinks (negative) every outline of the bottom and transition layers by this distance, after shrinkage compensation. Structures that would vanish are kept and reported.`)}
+                    value={bottomTolerance}
+                    step={0.01}
+                    min={-BOTTOM_TOLERANCE_MM_LIMIT}
+                    max={BOTTOM_TOLERANCE_MM_LIMIT}
+                    acceptDecimalComma
+                    disabled={(blocked && bottomTolerance === 0) || !bySlicer}
+                    onChange={(value) => onChange((prev) => ({ ...prev, bottomToleranceMm: value }))}
+                />
+            </div>
+            <div className="grid grid-cols-2 gap-2 mt-2">
+                <LabeledSelectInput
+                    label={_(msg`Foot compensation by`)}
+                    value={footBy}
+                    options={[
+                        { value: 'slicer', label: _(msg`Slicer (bottom tolerance)`) },
+                        { value: 'printer', label: _(msg`Printer (firmware, e.g. CFW EFC)`) },
+                        { value: 'none', label: _(msg`Nobody`) },
+                    ]}
+                    onChange={(value) => onChange((prev) => ({ ...prev, footCompensationBy: value as FootCompensationBy }))}
+                />
+                <LabeledSelectInput
+                    label={_(msg`Course over the bottom layers`)}
+                    value={taper}
+                    disabled={!bySlicer}
+                    options={[
+                        { value: 'flat', label: _(msg`Flat (like CHITUBOX)`) },
+                        { value: 'linear', label: _(msg`Linear (like PrusaSlicer)`) },
+                    ]}
+                    onChange={(value) => onChange((prev) => ({ ...prev, bottomToleranceTaper: value as BottomToleranceTaper }))}
+                />
+            </div>
+            <div className="ui-meta mt-2" style={{ color: 'var(--warning, var(--text-muted))' }} data-testid="foot-compensation-note">
+                {footBy === 'slicer' && (
+                    <Trans>The slicer corrects the foot with the bottom tolerance. Switch off the foot compensation on the printer (CFW: EFC off in the web interface), or the foot is corrected twice.</Trans>
+                )}
+                {footBy === 'printer' && (
+                    <Trans>The printer corrects the foot: set it on the printer (CFW: EFC in the web interface). The slicer does not apply the bottom tolerance; shrinkage compensation still applies.</Trans>
+                )}
+                {footBy === 'none' && (
+                    <Trans>Nobody corrects the foot: the slicer does not apply the bottom tolerance, and the printer's foot compensation (CFW EFC) should stay off. Shrinkage compensation still applies.</Trans>
+                )}
+            </div>
+            {bySlicer && (
+                <div className="ui-meta mt-1" style={{ color: 'var(--text-muted)' }} data-testid="bottom-tolerance-taper-note">
+                    {taper === 'flat'
+                        ? <Trans>Flat: the full bottom tolerance on every bottom and transition layer.</Trans>
+                        : <Trans>Linear: the full bottom tolerance on the first layer, falling evenly to 0 on the last bottom or transition layer.</Trans>}
+                </div>
+            )}
+            {blocked && (
+                <div className="ui-meta mt-2" style={{ color: 'var(--warning, var(--text-muted))' }} data-testid="bottom-tolerance-blocked">
+                    <Trans>Bottom tolerance is not available here: {blockedReason}</Trans>
+                    {bottomTolerance !== 0 ? <> <Trans>A value is stored and the slice will be refused; set it to 0.</Trans></> : null}
+                </div>
+            )}
+            {!blocked && bottomTolerancePrinterSideNote && (
+                <div className="ui-meta mt-2" style={{ color: 'var(--warning, var(--text-muted))' }} data-testid="bottom-tolerance-printer-side-note">
+                    <Trans>NanoDLP can also shrink the burn-in layers (Burn-in Erode / Elephant Foot Compensation in the resin profile). Use only one of the two, or the bottom is corrected twice.</Trans>
+                </div>
+            )}
+            <div className="ui-meta mt-2" style={{ color: 'var(--text-muted)' }}>
+                <Trans>Compensate in one place only: if the printer firmware already applies shrinkage or bottom compensation, leave these at 0, or the part is corrected twice.</Trans>
+            </div>
+            <FootCalibrationPanel />
+        </div>
+    );
+}
+
+// ─── FootCalibrationPanel ─────────────────────────────────────────────────────
+
+/**
+ * Six-zone foot calibration: six cubes with their own bottom tolerance in one
+ * print. The cubes go into the scene through the normal mesh import.
+ */
+export function FootCalibrationPanel() {
+    const { _ } = useLingui();
+    const [open, setOpen] = React.useState(false);
+    const [values, setValues] = React.useState<number[]>(() => [...FOOT_CALIBRATION_DEFAULT_VALUES_MM]);
+    const [added, setAdded] = React.useState(false);
+    return (
+        <div className="mt-3 rounded-lg border p-2" style={{ borderColor: 'var(--border-subtle)' }} data-testid="foot-calibration">
+            <button
+                type="button"
+                className="ui-meta font-semibold w-full text-left"
+                onClick={() => setOpen((v) => !v)}
+                aria-expanded={open}
+            >
+                {open ? <ChevronUp className="inline h-3 w-3" /> : <ChevronDown className="inline h-3 w-3" />} <Trans>Foot calibration (6 zones)</Trans>
+            </button>
+            {open && (
+                <div className="mt-2 space-y-2">
+                    <div className="ui-meta" style={{ color: 'var(--text-muted)' }}>
+                        <Trans>Six 10 × 10 × 5 mm cubes in one print, each with its own bottom tolerance. The zone number is raised on top of each cube; seen from the front of the plate the order is 1 2 3 in the back row and 4 5 6 in the front row.</Trans>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                        {values.map((value, i) => {
+                            const zone = i + 1;
+                            return (
+                                <LabeledNumberInput
+                                    key={zone}
+                                    label={_(msg`Zone ${zone} (mm)`)}
+                                    value={value}
+                                    step={0.01}
+                                    min={-BOTTOM_TOLERANCE_MM_LIMIT}
+                                    max={BOTTOM_TOLERANCE_MM_LIMIT}
+                                    acceptDecimalComma
+                                    onChange={(next) => {
+                                        setAdded(false);
+                                        setValues((prev) => prev.map((v, k) => (k === i ? next : v)));
+                                    }}
+                                />
+                            );
+                        })}
+                    </div>
+                    <div className="flex gap-2">
+                        <Button
+                            size="sm"
+                            variant="accent"
+                            onClick={() => {
+                                requestFootCalibrationModel(values);
+                                setAdded(true);
+                            }}
+                            data-testid="foot-calibration-add"
+                        >
+                            <Trans>Add calibration cubes to the scene</Trans>
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => { setAdded(false); setValues([...FOOT_CALIBRATION_DEFAULT_VALUES_MM]); }}>
+                            <Trans>Default values</Trans>
+                        </Button>
+                    </div>
+                    {added && (
+                        <div className="ui-meta" style={{ color: 'var(--text-muted)' }}>
+                            <Trans>The cubes are being added to the scene. Close the settings and slice as usual.</Trans>
+                        </div>
+                    )}
+                    <div className="ui-meta space-y-1" style={{ color: 'var(--text-muted)' }}>
+                        <div className="font-semibold"><Trans>How to use</Trans></div>
+                        <div><Trans>1. Print the cubes straight on the plate, without supports; rotate them only in 90° steps and do not scale them. The zone values replace the material's bottom tolerance on the cubes and use its course. Switch off the printer's own foot compensation (CFW EFC) for this print.</Trans></div>
+                        <div><Trans>2. Measure every cube left to right (as the number reads) with a caliper: once with the jaws flat against the bottom edge on the plate side, where the foot is, and once at half height.</Trans></div>
+                        <div><Trans>3. Pick the zone whose bottom edge is as wide as its half height (no foot, no step) and enter its value as the bottom tolerance.</Trans></div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+export function MaterialProfileFormSections({ draft, onChange, printerProfiles, shareablePrinterIds, ownerPrinterId, bottomToleranceBlockedReason = null, bottomTolerancePrinterSideNote = false }: MaterialProfileFormSectionsProps) {
     return (
         <>
             <MaterialProfileIdentitySection
@@ -1042,46 +1282,12 @@ export function MaterialProfileFormSections({ draft, onChange, printerProfiles, 
                 </div>
             </div>
 
-            <div className="rounded-xl border p-3" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-2)' }}>
-                <div className="ui-meta font-semibold uppercase tracking-wide mb-2">
-                    Scale Compensation (% shrinkage)
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                    <LabeledNumberInput
-                        label="Scale X (%)"
-                        value={draft.scaleCompensationPct.x}
-                        onChange={(value) => onChange((prev) => ({
-                            ...prev,
-                            scaleCompensationPct: {
-                                ...prev.scaleCompensationPct,
-                                x: value,
-                            },
-                        }))}
-                    />
-                    <LabeledNumberInput
-                        label="Scale Y (%)"
-                        value={draft.scaleCompensationPct.y}
-                        onChange={(value) => onChange((prev) => ({
-                            ...prev,
-                            scaleCompensationPct: {
-                                ...prev.scaleCompensationPct,
-                                y: value,
-                            },
-                        }))}
-                    />
-                    <LabeledNumberInput
-                        label="Scale Z (%)"
-                        value={draft.scaleCompensationPct.z}
-                        onChange={(value) => onChange((prev) => ({
-                            ...prev,
-                            scaleCompensationPct: {
-                                ...prev.scaleCompensationPct,
-                                z: value,
-                            },
-                        }))}
-                    />
-                </div>
-            </div>
+            <DimensionalCompensationSection
+                draft={draft}
+                onChange={onChange}
+                bottomToleranceBlockedReason={bottomToleranceBlockedReason}
+                bottomTolerancePrinterSideNote={bottomTolerancePrinterSideNote}
+            />
         </>
     );
 }
@@ -1905,7 +2111,7 @@ function MaterialAntiAliasingSectionDense({ draft, onChange }: MaterialAntiAlias
             >
                 <LabeledToggleInput
                     label="Enable Anti-Aliasing Override"
-                    helpText="When disabled, DragonFruit ignores this material profile's AA settings and uses the slicer's Auto AA configuration."
+                    helpText="When disabled, RayCraft ignores this material profile's AA settings and uses the slicer's Auto AA configuration."
                     checked={overrideEnabled}
                     onChange={(value) => updateAaSettings({ enableOverride: value })}
                 />
@@ -2926,6 +3132,8 @@ type ReplacementMaterialEditorShellProps = {
     printerPanelBitDepth?: number | null;
     isMultiTankPrinter?: boolean;
     activeTabStyle?: React.CSSProperties;
+    /** Why the printer's format cannot apply a bottom tolerance, or null. */
+    bottomToleranceBlockedReason?: string | null;
     outputFormat: string;
     settingsMode?: string;
     adapter: ReturnType<typeof getProfileLocalMaterialSettingsAdapter> | null;
@@ -2945,6 +3153,7 @@ export function ReplacementMaterialEditorShell({
     printerDitherBitDepth = null,
     printerPanelBitDepth = null,
     isMultiTankPrinter = false,
+    bottomToleranceBlockedReason = null,
     outputFormat,
     activeTabStyle,
     settingsMode,
@@ -2993,18 +3202,27 @@ export function ReplacementMaterialEditorShell({
         }
 
         return (
-            <PluginLocalMaterialSettingsSections
-                outputFormat={outputFormat}
-                settingsMode={settingsMode}
-                adapter={adapter}
-                localSettingsByOutput={localSettingsByOutput}
-                onChange={onLocalSettingsByOutputChange}
-                replacementMode
-                activeTabId={tabId}
-                showTabBar={false}
-            />
+            <>
+                <PluginLocalMaterialSettingsSections
+                    outputFormat={outputFormat}
+                    settingsMode={settingsMode}
+                    adapter={adapter}
+                    localSettingsByOutput={localSettingsByOutput}
+                    onChange={onLocalSettingsByOutputChange}
+                    replacementMode
+                    activeTabId={tabId}
+                    showTabBar={false}
+                />
+                {tabId === tabs[0]?.id && (
+                    <DimensionalCompensationSection
+                        draft={draft}
+                        onChange={onDraftChange}
+                        bottomToleranceBlockedReason={bottomToleranceBlockedReason}
+                    />
+                )}
+            </>
         );
-    }, [adapter, draft, isMultiTankPrinter, localSettingsByOutput, onDraftChange, onLocalSettingsByOutputChange, outputFormat, ownerPrinterId, printerDitherBitDepth, printerPanelBitDepth, printerProfiles, settingsMode, shareablePrinterIds]);
+    }, [adapter, bottomToleranceBlockedReason, draft, tabs, isMultiTankPrinter, localSettingsByOutput, onDraftChange, onLocalSettingsByOutputChange, outputFormat, ownerPrinterId, printerDitherBitDepth, printerPanelBitDepth, printerProfiles, settingsMode, shareablePrinterIds]);
 
     React.useLayoutEffect(() => {
         const root = measureRootRef.current;
@@ -3018,8 +3236,13 @@ export function ReplacementMaterialEditorShell({
         setMinBodyHeight((prev) => (prev === nextHeight ? prev : nextHeight));
     });
 
+    // No min-h-0 on the shell and its body: their height must follow the content, so a tab
+    // that grows after it was measured (the foot calibration panel opening) pushes the editor's
+    // scroll area instead of squeezing the shrinkable section wrapper under its own content,
+    // which drew the sections over one another. flex-1 still lets a text-field card fill
+    // the space when the content is short.
     return (
-        <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex flex-1 flex-col gap-3">
             <div className="flex items-center gap-1.5 border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
                 {tabs.map((tab) => {
                     const active = activeTabId === tab.id;
@@ -3041,8 +3264,8 @@ export function ReplacementMaterialEditorShell({
                 })}
             </div>
 
-            <div className="relative flex min-h-0 flex-1 flex-col" style={minBodyHeight ? { minHeight: `${minBodyHeight}px` } : undefined}>
-                <div className="flex min-h-0 flex-1 flex-col gap-2.5" data-measure-tab-body>
+            <div className="relative flex flex-1 flex-col" style={minBodyHeight ? { minHeight: `${minBodyHeight}px` } : undefined}>
+                <div className="flex flex-1 flex-col gap-2.5" data-measure-tab-body>
                     {renderTabBody(activeTabId)}
                 </div>
 

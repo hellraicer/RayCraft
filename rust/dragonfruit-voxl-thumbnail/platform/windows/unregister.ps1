@@ -1,4 +1,4 @@
-# Unregister the DragonFruit thumbnail provider on Windows.
+# Unregister the RayCraft thumbnail provider on Windows.
 #
 # Usage:
 #   .\unregister.ps1 [-DllPath <path>] [-PerUser]
@@ -10,7 +10,7 @@ param(
 
 $ErrorActionPreference = 'Continue'
 
-$CLSID = '{8B4F2E3A-7C1D-4A5E-B9F0-6D2E8C3A1B5F}'
+$CLSID = '{4BD52DE7-67AD-438E-B3FB-E49D244332D0}'  # RayCraft; DragonFruit uses {8B4F2E3A-7C1D-4A5E-B9F0-6D2E8C3A1B5F}
 $ThumbnailHandlerCATID = '{E357FCCD-A995-4576-B01F-234630154E96}'
 
 function Resolve-DllPath {
@@ -46,7 +46,7 @@ if (-not $DllPath) {
 if ($DllPath -and (Test-Path $DllPath)) {
     $DllPath = (Resolve-Path $DllPath).Path
     $RegSvr32 = Join-Path $env:WINDIR 'System32\regsvr32.exe'
-    Write-Host "Unregistering DragonFruit thumbnail handler via regsvr32..."
+    Write-Host "Unregistering RayCraft thumbnail handler via regsvr32..."
     Write-Host "  DLL: $DllPath"
     # See register.ps1: `&` does not wait for GUI-subsystem regsvr32, so -Wait is
     # what makes the exit code mean anything.
@@ -58,15 +58,23 @@ if ($DllPath -and (Test-Path $DllPath)) {
     Write-Warning "DLL path not found; skipping regsvr32 /u and cleaning registry entries directly."
 }
 
-# Cleanup both current and legacy registration paths.
-Remove-Item -Path "HKCU:\Software\Classes\CLSID\$CLSID" -Recurse -Force -ErrorAction SilentlyContinue
-foreach ($Extension in @('.voxl', '.lumen')) {
-    Remove-Item -Path "HKCU:\Software\Classes\$Extension\ShellEx\$ThumbnailHandlerCATID" -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item -Path "HKCU:\Software\Classes\SystemFileAssociations\$Extension\ShellEx\$ThumbnailHandlerCATID" -Recurse -Force -ErrorAction SilentlyContinue
+# Fallback cleanup when regsvr32 could not run. Only keys whose handler is still
+# RayCraft's CLSID are removed, so another provider (e.g. DragonFruit, which uses a
+# different CLSID) keeps its thumbnails.
+function Remove-IfOurs([string]$Key) {
+    $value = (Get-ItemProperty -LiteralPath $Key -ErrorAction SilentlyContinue).'(default)'
+    if ($value -and ($value.Trim() -ieq $CLSID)) {
+        Remove-Item -LiteralPath $Key -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
-Remove-Item -Path "HKCU:\Software\Classes\VoxlFile\shellex\$ThumbnailHandlerCATID" -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item -Path "HKCR:\CLSID\$CLSID" -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item -Path "HKCR:\VoxlFile\shellex\$ThumbnailHandlerCATID" -Recurse -Force -ErrorAction SilentlyContinue
+foreach ($Extension in @('.voxl', '.lumen')) {
+    Remove-IfOurs "HKCU:\Software\Classes\$Extension\ShellEx\$ThumbnailHandlerCATID"
+    Remove-IfOurs "HKCU:\Software\Classes\SystemFileAssociations\$Extension\ShellEx\$ThumbnailHandlerCATID"
+}
+Remove-IfOurs "HKCU:\Software\Classes\VoxlFile\shellex\$ThumbnailHandlerCATID"
+# Our own class key (also holds the saved previous handlers; restoring them is the
+# DLL's job, see DllUnregisterServer).
+Remove-Item -Path "HKCU:\Software\Classes\CLSID\$CLSID" -Recurse -Force -ErrorAction SilentlyContinue
 
 $approvedKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Approved'
 Remove-ItemProperty -Path $approvedKey -Name $CLSID -ErrorAction SilentlyContinue

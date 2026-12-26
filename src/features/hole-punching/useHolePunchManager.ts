@@ -4,8 +4,14 @@ import * as THREE from 'three';
 import {
   holePunchDesktopOnlyMessage,
   holePunchFailedMessage,
+  holePunchOpenShellMessage,
+  hiveOutcomeMessage,
+  hiveUnevenScaleMessage,
+  holePunchRehollowFailedMessage,
   holePunchSourceMissingMessage,
 } from '@/features/hollowing/hollowingMessages';
+import { hiveScaleIsUniform } from '@/features/hollowing/hollowApplyOptions';
+import { resolveModelMeshModifiers } from '@/features/mesh-modifiers/meshModifierStore';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { useSceneCollectionManager } from '@/features/scene/useSceneCollectionManager';
 import type { useTransformManager } from '@/features/transform/useTransformManager';
@@ -34,6 +40,18 @@ import {
 import { buildGeometryVersionKey, disposeHollowPreviewCacheEntry } from '@/features/hollowing/hollowingPreviewCache';
 import type { HollowPreviewCacheEntry, HollowingSourceEntry } from '@/features/hollowing/hollowingPreviewTypes';
 import { openPunchSource, punchStoredSource, type PunchOptions } from '@/utils/meshPunching';
+import {
+  holePunchSourceKey,
+  punchSourceIsHollowed,
+  punchSourceLacksHollowing,
+} from '@/features/hole-punching/holePunchHollowingState';
+import {
+  clearHivePendingForPunch,
+  punchesThroughHive,
+  rehollowAndPunchWithHive,
+  rehollowPrePunchSource,
+  takeHivePendingForPunch,
+} from '@/features/hole-punching/rehollowPunchSource';
 import { registerDeleteHandler } from '@/features/delete/deleteRegistry';
 import { attemptAsync, withCleanupAsync } from '@/utils/compilerControlFlow';
 import {
@@ -514,6 +532,8 @@ export function useHolePunchManager({
           infillBeamRadiusMm: nextHollowingState.infillBeamRadiusMm,
           openFace: nextHollowingState.openFace,
           openFaceSelected: true,
+          // Kept like every other save of the draft (the native side refuses it with an open face).
+          hiveEnabled: nextHollowingState.hiveEnabled ? true : undefined,
         },
       }, { historyDescription: PICK_OPEN_FACE_LABEL });
       return;
@@ -828,6 +848,62 @@ export function useHolePunchManager({
     }
   }, [persistHolePunchPlacementsForModel, sceneActiveModel]);
 
+  /**
+   * The stored hole-punch source restored as the model's body, keeping the applied hollowing.
+   * Returns null when the plain source may be restored: no hollowing, or holes cut into the
+   * hollowed body. Otherwise the source is the solid from before punching, hollowed over the
+   * holes later; it is hollowed again with the same settings, and the body lands with
+   * `modifiersAfter` as one undo step (the hollowing's source becomes that solid). Resolves
+   * whether the model changed; on failure it says why and changes nothing.
+   */
+  const restorePrePunchKeepingHollowing = React.useCallback((
+    activeModel: NonNullable<typeof sceneActiveModel>,
+    modifiersAfter: ModelMeshModifiers,
+    label: Parameters<typeof replaceModelGeometry>[2],
+  ): Promise<boolean> | null => {
+    const modifiers = resolveModelMeshModifiers(activeModel);
+    const hollowing = modifiers?.hollowing;
+    const sourcePositionsBase64 = modifiers?.holePunchSourcePositionsBase64;
+    const sourcePositionCount = modifiers?.holePunchSourcePositionCount;
+    if (!hollowing || !sourcePositionsBase64 || !sourcePositionCount) return null;
+    const restored = geometryFromSnapshot({ sourcePositionsBase64, sourcePositionCount });
+    if (!restored) return null;
+    if (!punchSourceLacksHollowing(modifiers, restored, activeModel.geometry.geometry)) {
+      restored.dispose();
+      return null;
+    }
+    setIsApplyingHolePunch(true);
+    return (async () => {
+      try {
+        const outcome = await rehollowPrePunchSource(restored, hollowing, activeModel.transform);
+        if (outcome.kind !== 'ok') {
+          showOperationError(outcome.kind === 'unavailable'
+            ? holePunchDesktopOnlyMessage(_)
+            : holePunchRehollowFailedMessage(outcome.reason, _));
+          return false;
+        }
+        const replaced = replaceModelGeometry(activeModel.id, outcome.geometry, label, {
+          meshModifiersAfter: {
+            ...modifiersAfter,
+            hollowing: { ...hollowing, sourcePositionsBase64, sourcePositionCount },
+            holePunchSourcePositionsBase64: undefined,
+            holePunchSourcePositionCount: undefined,
+            holePunchesBakedOverHollowing: undefined,
+          },
+        });
+        if (!replaced) outcome.geometry.dispose();
+        hollowingSourceByModelIdRef.current.delete(activeModel.id);
+        return replaced;
+      } catch (error) {
+        showOperationError(holePunchFailedMessage(error instanceof Error ? error.message : String(error), _));
+        return false;
+      } finally {
+        restored.dispose();
+        setIsApplyingHolePunch(false);
+      }
+    })();
+  }, [_, hollowingSourceByModelIdRef, replaceModelGeometry, setIsApplyingHolePunch, showOperationError]);
+
   const handleDeleteSelectedHolePunchPlacement = React.useCallback(() => {
     const activeModel = sceneActiveModel;
     if (!activeModel || selectedHolePunchPlacementIds.length === 0) return;
@@ -856,7 +932,22 @@ export function useHolePunchManager({
         // so there's nothing left to apply.
         holePunchSourcePositionsBase64: undefined,
         holePunchSourcePositionCount: undefined,
+        holePunchesBakedOverHollowing: undefined,
       };
+      // Holes punched before hollowing: the solid is hollowed again instead of restored bare.
+      const keepingHollowing = restorePrePunchKeepingHollowing(activeModel, clearedModifiers, REMOVE_HOLE_PUNCHING_LABEL);
+      if (keepingHollowing) {
+        void keepingHollowing.then((changed) => {
+          if (!changed) setHolePunchPlacements(holePunchPlacements);
+        });
+        for (const [key, entry] of hollowPreviewResultCacheRef.current.entries()) {
+          if (entry.modelId === activeModel.id) {
+            disposeHollowPreviewCacheEntry(entry);
+            hollowPreviewResultCacheRef.current.delete(key);
+          }
+        }
+        return;
+      }
       const restored = geometryFromSnapshot({
         sourcePositionsBase64: activeModel.meshModifiers?.holePunchSourcePositionsBase64,
         sourcePositionCount: activeModel.meshModifiers?.holePunchSourcePositionCount,
@@ -888,7 +979,7 @@ export function useHolePunchManager({
     } else {
       persistHolePunchPlacementsForModel(activeModel, nextPlacements, { historyDescription: DELETE_HOLE_LABEL });
     }
-  }, [holePunchPlacements, persistActiveModelModifiers, persistHolePunchPlacementsForModel, selectedHolePunchPlacementIds, hollowPreviewResultCacheRef, hollowingSourceByModelIdRef, replaceModelGeometry, sceneActiveModel, setHolePunchHoverPlacement, setHoveredHolePunchPlacementId, setSelectedHolePunchPlacementIds]);
+  }, [holePunchPlacements, persistActiveModelModifiers, persistHolePunchPlacementsForModel, restorePrePunchKeepingHollowing, selectedHolePunchPlacementIds, hollowPreviewResultCacheRef, hollowingSourceByModelIdRef, replaceModelGeometry, sceneActiveModel, setHolePunchHoverPlacement, setHoveredHolePunchPlacementId, setSelectedHolePunchPlacementIds]);
 
   React.useEffect(() => {
     const unregister = registerDeleteHandler(
@@ -962,7 +1053,25 @@ export function useHolePunchManager({
       holePunchesBakedIntoGeometry: false,
       holePunchSourcePositionsBase64: activeModel.meshModifiers?.holePunchSourcePositionsBase64,
       holePunchSourcePositionCount: activeModel.meshModifiers?.holePunchSourcePositionCount,
+      holePunchesBakedOverHollowing: undefined,
     };
+    const clearPlacements = () => {
+      const updated = holePunchPlacementsRef.current.filter((placement) => placement.modelId !== activeModelId);
+      holePunchPlacementsRef.current = updated;
+      setHolePunchPlacements(updated);
+      setHolePunchState(defaultHolePunchState);
+      setSelectedHolePunchPlacementIds([]);
+      setHoveredHolePunchPlacementId(null);
+      setHolePunchHoverPlacement(null);
+    };
+    // Holes punched before hollowing: the solid is hollowed again instead of restored bare.
+    const keepingHollowing = restorePrePunchKeepingHollowing(activeModel, resetModifiers, RESET_HOLE_PUNCHING_LABEL);
+    if (keepingHollowing) {
+      void keepingHollowing.then((changed) => {
+        if (changed) clearPlacements();
+      });
+      return;
+    }
     const restored = geometryFromSnapshot({
       sourcePositionsBase64: activeModel.meshModifiers?.holePunchSourcePositionsBase64,
       sourcePositionCount: activeModel.meshModifiers?.holePunchSourcePositionCount,
@@ -986,15 +1095,8 @@ export function useHolePunchManager({
     // Pre-punch geometry was restored — invalidate the hollowing source cache
     // so the next hollowing preview uses the hole-free geometry.
     hollowingSourceByModelIdRef.current.delete(activeModel.id);
-
-    const updated = holePunchPlacementsRef.current.filter((placement) => placement.modelId !== activeModelId);
-    holePunchPlacementsRef.current = updated;
-    setHolePunchPlacements(updated);
-    setHolePunchState(defaultHolePunchState);
-    setSelectedHolePunchPlacementIds([]);
-    setHoveredHolePunchPlacementId(null);
-    setHolePunchHoverPlacement(null);
-  }, [defaultHolePunchState, persistActiveModelModifiers, hollowingSourceByModelIdRef, replaceModelGeometry, sceneActiveModel, setHolePunchHoverPlacement, setHoveredHolePunchPlacementId, setSelectedHolePunchPlacementIds]);
+    clearPlacements();
+  }, [defaultHolePunchState, persistActiveModelModifiers, hollowingSourceByModelIdRef, replaceModelGeometry, restorePrePunchKeepingHollowing, sceneActiveModel, setHolePunchHoverPlacement, setHoveredHolePunchPlacementId, setSelectedHolePunchPlacementIds]);
 
   const requestResetHolePunch = React.useCallback(() => {
     if (!canResetHolePunch || isApplyingHolePunch) return;
@@ -1050,7 +1152,16 @@ export function useHolePunchManager({
         && (activeModel.meshModifiers?.holePunchSourcePositionCount ?? 0) > 0,
       );
 
-      const useAppendOnlyFastPath = Boolean(
+      // A hive model is punched by hollowing its solid again with the hive (see below).
+      // Apply may have left the hive to this punch (holes already in the source).
+      const hivePending = takeHivePendingForPunch(activeModel.id);
+      const hiveRoute = punchesThroughHive(resolveModelMeshModifiers(activeModel)?.hollowing, hivePending);
+      // Re-hollowing an unevenly scaled hive model would drop the hive or thin its walls: refuse.
+      if (hiveRoute && !hiveScaleIsUniform(activeModel.transform.scale)) {
+        showOperationError(hiveUnevenScaleMessage(_));
+        return;
+      }
+      const useAppendOnlyFastPath = !hiveRoute && Boolean(
         activeModel.meshModifiers?.holePunchesBakedIntoGeometry
         && hasStoredPunchSource
         && appendOnlyNewPlacements.length > 0,
@@ -1069,7 +1180,14 @@ export function useHolePunchManager({
           holePunchesBakedIntoGeometry: false,
           holePunchSourcePositionsBase64: activeModel.meshModifiers?.holePunchSourcePositionsBase64,
           holePunchSourcePositionCount: activeModel.meshModifiers?.holePunchSourcePositionCount,
+          holePunchesBakedOverHollowing: undefined,
         };
+        // Holes punched before hollowing: the solid is hollowed again instead of restored bare.
+        const keepingHollowing = restorePrePunchKeepingHollowing(activeModel, removedModifiers, REMOVE_HOLE_PUNCHING_LABEL);
+        if (keepingHollowing) {
+          await keepingHollowing;
+          return;
+        }
         const restored = geometryFromSnapshot({
           sourcePositionsBase64: activeModel.meshModifiers?.holePunchSourcePositionsBase64,
           sourcePositionCount: activeModel.meshModifiers?.holePunchSourcePositionCount,
@@ -1103,12 +1221,51 @@ export function useHolePunchManager({
         const outcome = await attemptAsync(async () => {
           let sourceGeometry: THREE.BufferGeometry;
           let ownsSourceGeometry = false;
+          // Set when the stored source was the solid from before punching and was hollowed
+          // again, so the holes land in a hollowed body and the old ones do not stay.
+          let rehollowedFrom: { sourcePositionsBase64: string; sourcePositionCount: number } | null = null;
           let sourceSnapshot: {
             sourcePositionsBase64: string;
             sourcePositionCount: number;
           };
 
-          if (useAppendOnlyFastPath) {
+          if (hiveRoute) {
+            // The solid without holes: the stored punch source when it is the solid from before
+            // the hollowing, otherwise the hollowing's own source.
+            const modifiersNow = resolveModelMeshModifiers(activeModel);
+            const stored = hasStoredPunchSource
+              ? geometryFromSnapshot({
+                sourcePositionsBase64: activeModel.meshModifiers?.holePunchSourcePositionsBase64,
+                sourcePositionCount: activeModel.meshModifiers?.holePunchSourcePositionCount,
+              })
+              : null;
+            let solidSnapshot: { sourcePositionsBase64: string; sourcePositionCount: number };
+            if (stored && punchSourceLacksHollowing(modifiersNow, stored, activeModel.geometry.geometry)) {
+              sourceGeometry = stored;
+              solidSnapshot = {
+                sourcePositionsBase64: activeModel.meshModifiers?.holePunchSourcePositionsBase64 ?? '',
+                sourcePositionCount: activeModel.meshModifiers?.holePunchSourcePositionCount ?? 0,
+              };
+            } else {
+              stored?.dispose();
+              const hollowingNow = modifiersNow?.hollowing;
+              const fromHollowing = hollowingNow ? geometryFromSnapshot(hollowingNow) : null;
+              if (!fromHollowing || !hollowingNow?.sourcePositionsBase64 || !hollowingNow.sourcePositionCount) {
+                fromHollowing?.dispose();
+                showOperationError(holePunchSourceMissingMessage(_));
+                return;
+              }
+              sourceGeometry = fromHollowing;
+              solidSnapshot = {
+                sourcePositionsBase64: hollowingNow.sourcePositionsBase64,
+                sourcePositionCount: hollowingNow.sourcePositionCount,
+              };
+            }
+            ownsSourceGeometry = true;
+            rehollowedFrom = solidSnapshot;
+            // Replaced by the body before the punch once the hive step has run.
+            sourceSnapshot = solidSnapshot;
+          } else if (useAppendOnlyFastPath) {
             sourceGeometry = activeModel.geometry.geometry.clone();
             ownsSourceGeometry = true;
             sourceSnapshot = {
@@ -1128,6 +1285,22 @@ export function useHolePunchManager({
 
             sourceGeometry = restoredFromSnapshot;
             ownsSourceGeometry = true;
+            const modifiersNow = resolveModelMeshModifiers(activeModel);
+            if (modifiersNow?.hollowing && punchSourceLacksHollowing(modifiersNow, restoredFromSnapshot, activeModel.geometry.geometry)) {
+              const outcome = await rehollowPrePunchSource(restoredFromSnapshot, modifiersNow.hollowing, activeModel.transform);
+              restoredFromSnapshot.dispose();
+              if (outcome.kind !== 'ok') {
+                showOperationError(outcome.kind === 'unavailable'
+                  ? holePunchDesktopOnlyMessage(_)
+                  : holePunchRehollowFailedMessage(outcome.reason, _));
+                return;
+              }
+              sourceGeometry = outcome.geometry;
+              rehollowedFrom = {
+                sourcePositionsBase64: activeModel.meshModifiers?.holePunchSourcePositionsBase64 ?? '',
+                sourcePositionCount: activeModel.meshModifiers?.holePunchSourcePositionCount ?? 0,
+              };
+            }
             sourceSnapshot = snapshotGeometryPositions(sourceGeometry);
           } else {
             sourceGeometry = activeModel.geometry.geometry.clone();
@@ -1214,41 +1387,82 @@ export function useHolePunchManager({
 
           const punchSourceKey = useAppendOnlyFastPath
             ? `${activeModel.id}::append:${buildGeometryVersionKey(activeModel.geometry.geometry)}::${appendOnlyNewPlacements.length}`
+            : rehollowedFrom
+            ? `${activeModel.id}::rehollowed:${buildGeometryVersionKey(sourceGeometry)}`
             : hasStoredPunchSource
-            ? `${activeModel.id}::hole-source:${activeModel.meshModifiers?.holePunchSourcePositionCount ?? 0}:${activeModel.meshModifiers?.holePunchSourcePositionsBase64?.length ?? 0}`
+            ? holePunchSourceKey(
+              activeModel.id,
+              activeModel.meshModifiers?.holePunchSourcePositionCount ?? 0,
+              activeModel.meshModifiers?.holePunchSourcePositionsBase64 ?? '',
+            )
             : `${activeModel.id}::geom:${buildGeometryVersionKey(activeModel.geometry.geometry)}`;
 
-          const sourceId = await openPunchSource(sourceGeometry, punchSourceKey);
-          if (!sourceId) {
-            if (ownsSourceGeometry) {
-              sourceGeometry.dispose();
+          let punchedPositions: Float32Array;
+          if (hiveRoute) {
+            const hollowingNow = resolveModelMeshModifiers(activeModel)?.hollowing;
+            const hived = hollowingNow
+              ? await rehollowAndPunchWithHive(sourceGeometry, { ...hollowingNow, hiveEnabled: true }, activeModel.transform, punchOptions.punches)
+              : { kind: 'failed' as const, reason: 'no hollowing' };
+            sourceGeometry.dispose();
+            if (hived.kind !== 'ok') {
+              showOperationError(hived.kind === 'unavailable'
+                ? holePunchDesktopOnlyMessage(_)
+                : holePunchRehollowFailedMessage(hived.reason, _));
+              return;
             }
-            showOperationError(holePunchDesktopOnlyMessage(_));
-            return;
-          }
+            if (hived.hive?.status === 'punch_refused') {
+              // R8-6: no hole was cut. As on the plain route: nothing is applied, the user is told.
+              hived.prePunch.dispose();
+              hived.geometry.dispose();
+              showOperationError(hiveOutcomeMessage(hived.hive, _) ?? holePunchOpenShellMessage(_));
+              return;
+            }
+            sourceSnapshot = snapshotGeometryPositions(hived.prePunch);
+            hived.prePunch.dispose();
+            sourceGeometry = hived.geometry;
+            punchedPositions = (hived.geometry.getAttribute('position') as THREE.BufferAttribute).array as Float32Array;
+            const hiveText = hiveOutcomeMessage(hived.hive, _);
+            if (hiveText && hived.hive?.status !== 'not_needed') showOperationError(hiveText);
+          } else {
+            const sourceId = await openPunchSource(sourceGeometry, punchSourceKey);
+            if (!sourceId) {
+              if (ownsSourceGeometry) {
+                sourceGeometry.dispose();
+              }
+              showOperationError(holePunchDesktopOnlyMessage(_));
+              return;
+            }
 
-          const result = await punchStoredSource(sourceId, punchOptions);
-          if (!result) {
-            if (ownsSourceGeometry) {
-              sourceGeometry.dispose();
+            const result = await punchStoredSource(sourceId, punchOptions);
+            if (!result) {
+              if (ownsSourceGeometry) {
+                sourceGeometry.dispose();
+              }
+              showOperationError(holePunchDesktopOnlyMessage(_));
+              return;
             }
-            showOperationError(holePunchDesktopOnlyMessage(_));
-            return;
-          }
 
-          // Detect manifold boolean failure: if the output triangle count matches
-          // the source (mesh unchanged) despite valid punches, the mesh is too
-          // damaged for boolean operations. We compare output vs source rather
-          // than removedTriangleCount because manifold re-triangulation can
-          // increase the triangle count (e.g., 136 → 210), making a saturating
-          // subtraction report zero triangles removed even when the boolean
-          // succeeded (non-hollowed meshes are especially prone to this).
-          if (result.report.outputTriangleCount === result.report.sourceTriangleCount && result.report.punchCount > 0) {
-            if (ownsSourceGeometry) {
-              sourceGeometry.dispose();
+            // Detect manifold boolean failure: if the output triangle count matches
+            // the source (mesh unchanged) despite valid punches, the mesh is too
+            // damaged for boolean operations. We compare output vs source rather
+            // than removedTriangleCount because manifold re-triangulation can
+            // increase the triangle count (e.g., 136 → 210), making a saturating
+            // subtraction report zero triangles removed even when the boolean
+            // succeeded (non-hollowed meshes are especially prone to this).
+            if (result.report.outputTriangleCount === result.report.sourceTriangleCount && result.report.punchCount > 0) {
+              if (ownsSourceGeometry) {
+                sourceGeometry.dispose();
+              }
+              // An open-face shell is not damaged: an older hollow left its opening as an open
+              // edge, which the boolean rejects. Re-applying the hollowing closes it up properly.
+              if (resolveModelMeshModifiers(activeModel)?.hollowing?.mode === 'shell_open_face') {
+                showOperationError(holePunchOpenShellMessage(_));
+              } else {
+                setShowDamagedModelDialog(true);
+              }
+              return;
             }
-            setShowDamagedModelDialog(true);
-            return;
+            punchedPositions = result.positions;
           }
 
           // Backend work is done — switch the blocking overlay to the
@@ -1258,7 +1472,7 @@ export function useHolePunchManager({
           await nextPaint();
 
           const nextGeometry = new THREE.BufferGeometry();
-          nextGeometry.setAttribute('position', new THREE.BufferAttribute(result.positions, 3));
+          nextGeometry.setAttribute('position', new THREE.BufferAttribute(punchedPositions, 3));
           nextGeometry.computeVertexNormals();
           nextGeometry.computeBoundingBox();
           nextGeometry.computeBoundingSphere();
@@ -1276,6 +1490,20 @@ export function useHolePunchManager({
                 holePunchesBakedIntoGeometry: true,
                 holePunchSourcePositionsBase64: sourceSnapshot.sourcePositionsBase64,
                 holePunchSourcePositionCount: sourceSnapshot.sourcePositionCount,
+                // Whether these holes sit in the hollowed body, so removing or re-applying the
+                // hollowing knows the source above is the hollowed geometry.
+                holePunchesBakedOverHollowing: rehollowedFrom
+                  ? true
+                  : punchSourceIsHollowed(
+                    resolveModelMeshModifiers(activeModel),
+                    useAppendOnlyFastPath || hasStoredPunchSource,
+                  ),
+                // Re-hollowed: the hollowing now starts from the solid without holes, so
+                // removing it later drops these holes back to drafts (see holePunchHollowingState).
+                // Through the hive: the hive is recorded here, with the body that has it.
+                ...(rehollowedFrom && activeModel.meshModifiers?.hollowing
+                  ? { hollowing: { ...activeModel.meshModifiers.hollowing, ...rehollowedFrom, ...(hiveRoute ? { hiveEnabled: true } : {}) } }
+                  : {}),
               },
             },
           );
@@ -1306,7 +1534,7 @@ export function useHolePunchManager({
         setIsApplyingHolePunch(false);
       });
     })();
-  }, [_, activeHolePunchPlacements, beginFinalizing, clearFinalizing, nextPaint, persistActiveModelModifiers, sleep, hollowingSourceByModelIdRef, replaceModelGeometry, sceneActiveModel, setIsApplyingHolePunch, setShowDamagedModelDialog, showOperationError]);
+  }, [_, activeHolePunchPlacements, beginFinalizing, clearFinalizing, nextPaint, persistActiveModelModifiers, restorePrePunchKeepingHollowing, sleep, hollowingSourceByModelIdRef, replaceModelGeometry, sceneActiveModel, setIsApplyingHolePunch, setShowDamagedModelDialog, showOperationError]);
 
   React.useEffect(() => {
     if (!pendingHolePunchAutoApplyModelId) return;
@@ -1318,6 +1546,7 @@ export function useHolePunchManager({
     }
 
     if ((activeModel.meshModifiers?.holePunches?.length ?? 0) === 0) {
+      clearHivePendingForPunch(activeModel.id);
       setPendingHolePunchAutoApplyModelId(null);
       return;
     }

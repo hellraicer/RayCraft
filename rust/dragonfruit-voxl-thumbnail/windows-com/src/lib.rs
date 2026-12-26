@@ -1,5 +1,5 @@
-//! Windows COM DLL implementing `IThumbnailProvider` for the files DragonFruit
-//! writes: `.voxl` scenes and `.lumen` prints.
+//! Windows COM DLL implementing `IThumbnailProvider` for the files RayCraft
+//! (based on DragonFruit) writes: `.voxl` scenes and `.lumen` prints.
 //!
 //! The class is registered against every extension the provider answers for, but it
 //! decides what a file is from its content — a stream arrives here without a path —
@@ -35,17 +35,24 @@ use windows::Win32::UI::Shell::*;
 use windows_core::{IUnknown, Interface};
 
 // ── COM class identifier ──────────────────────────────────────────────────
-// The GUID is the provider's identity in the registry and must not change: an
-// upgrade re-registers the same class in place, where a new GUID would leave the
-// previous version's registration behind pointing at a file that no longer exists.
-// {8B4F2E3A-7C1D-4A5E-B9F0-6D2E8C3A1B5F}
-const CLSID_THUMBNAIL_PROVIDER: GUID = GUID::from_u128(0x8B4F2E3A_7C1D_4A5E_B9F0_6D2E8C3A1B5F);
+// The GUID is the provider's identity in the registry and must not change between
+// RayCraft versions: an upgrade re-registers the same class in place.
+// RayCraft uses its own GUID, distinct from DragonFruit's
+// {8B4F2E3A-7C1D-4A5E-B9F0-6D2E8C3A1B5F}, so installing or uninstalling RayCraft
+// never rewrites or deletes DragonFruit's provider class.
+// {4BD52DE7-67AD-438E-B3FB-E49D244332D0}
+const CLSID_THUMBNAIL_PROVIDER: GUID = GUID::from_u128(0x4BD52DE7_67AD_438E_B3FB_E49D244332D0);
 
 // Thumbnail handler shell extension category
 // {E357FCCD-A995-4576-B01F-234630154E96}
 const CATID_THUMBNAIL_HANDLER: &str = "{E357FCCD-A995-4576-B01F-234630154E96}";
 
-const CLSID_STR: &str = "{8B4F2E3A-7C1D-4A5E-B9F0-6D2E8C3A1B5F}";
+const CLSID_STR: &str = "{4BD52DE7-67AD-438E-B3FB-E49D244332D0}";
+
+/// Under our own CLSID key: the handler that owned each shell key before RayCraft
+/// registered (value name = key path below HKCU\Software\Classes). Restored on
+/// unregister so a DragonFruit (or other) thumbnail provider keeps working.
+const PREVIOUS_HANDLERS_SUBKEY: &str = "RayCraftPreviousHandlers";
 
 /// The file types this provider registers for, as the declarations spell them.
 ///
@@ -57,7 +64,7 @@ fn supported_extensions() -> Vec<&'static str> {
 }
 
 /// The display name the shell shows for this handler.
-const PROVIDER_NAME: &str = "DragonFruit Thumbnail Provider";
+const PROVIDER_NAME: &str = "RayCraft Thumbnail Provider";
 
 // ── Global DLL module handle ──────────────────────────────────────────────
 static mut G_MODULE: HINSTANCE = HINSTANCE(std::ptr::null_mut());
@@ -268,41 +275,127 @@ unsafe fn get_dll_path() -> windows::core::Result<String> {
     Ok(String::from_utf16_lossy(&buf[..len as usize]))
 }
 
+// ── Registration (backup-aware) ────────────────────────────────────────────
+//
+// All shell keys live below HKCU\Software\Classes. Before a key is pointed at our
+// CLSID, whatever handler owned it (typically DragonFruit's provider) is saved under
+// our own CLSID key. Unregistering only touches keys that still point at our CLSID
+// and puts the saved handler back if that class is still registered, so installing
+// or removing RayCraft never breaks another program's thumbnails.
+
+/// Minimal registry view, relative to HKCU\Software\Classes (in-memory in tests).
+trait ClassesStore {
+    fn get(&self, key: &str, name: Option<&str>) -> Option<String>;
+    fn set(&mut self, key: &str, name: Option<&str>, data: &str) -> Result<(), ()>;
+    fn delete_tree(&mut self, key: &str);
+    /// True when `clsid` has an InProcServer32 registration (HKCU or HKLM).
+    fn clsid_available(&self, clsid: &str) -> bool;
+}
+
+/// Every shell key whose default value names the thumbnail handler.
+fn handler_keys() -> Vec<String> {
+    let mut keys = Vec::new();
+    for ext in supported_extensions() {
+        keys.push(format!("{ext}\\ShellEx\\{CATID_THUMBNAIL_HANDLER}"));
+        keys.push(format!(
+            "SystemFileAssociations\\{ext}\\ShellEx\\{CATID_THUMBNAIL_HANDLER}"
+        ));
+    }
+    // A scene carries a ProgID of its own; a print file has none, and reaches the
+    // provider through the two keys above.
+    keys.push(format!("VoxlFile\\shellex\\{CATID_THUMBNAIL_HANDLER}"));
+    keys
+}
+
+fn clsid_key() -> String {
+    format!("CLSID\\{CLSID_STR}")
+}
+
+fn backup_key() -> String {
+    format!("{}\\{PREVIOUS_HANDLERS_SUBKEY}", clsid_key())
+}
+
+fn is_ours(value: &str) -> bool {
+    value.trim().eq_ignore_ascii_case(CLSID_STR)
+}
+
+fn register_in(store: &mut dyn ClassesStore, dll_path: &str) -> Result<(), ()> {
+    let keys = handler_keys();
+    // Save foreign handlers first. A re-registration (update) finds our own CLSID
+    // and keeps the backup taken by the first install.
+    let mut previous = Vec::new();
+    for key in &keys {
+        if let Some(cur) = store.get(key, None) {
+            if !cur.trim().is_empty() && !is_ours(&cur) {
+                previous.push((key.clone(), cur));
+            }
+        }
+    }
+    store.set(&clsid_key(), None, PROVIDER_NAME)?;
+    let inproc = format!("{}\\InProcServer32", clsid_key());
+    store.set(&inproc, None, dll_path)?;
+    store.set(&inproc, Some("ThreadingModel"), "Apartment")?;
+    for (key, value) in &previous {
+        store.set(&backup_key(), Some(key), value)?;
+    }
+    for key in &keys {
+        store.set(key, None, CLSID_STR)?;
+    }
+    Ok(())
+}
+
+fn unregister_in(store: &mut dyn ClassesStore) {
+    for key in handler_keys() {
+        let Some(cur) = store.get(&key, None) else { continue };
+        if !is_ours(&cur) {
+            // Someone else owns this key now: leave it alone.
+            continue;
+        }
+        match store.get(&backup_key(), Some(&key)) {
+            Some(prev) if !is_ours(&prev) && store.clsid_available(prev.trim()) => {
+                let _ = store.set(&key, None, &prev);
+            }
+            _ => store.delete_tree(&key),
+        }
+    }
+    // Our class key also holds the backups; removing it removes only RayCraft data.
+    store.delete_tree(&clsid_key());
+}
+
+/// The real HKCU\Software\Classes.
+struct HkcuClasses(HKEY);
+
+impl ClassesStore for HkcuClasses {
+    fn get(&self, key: &str, name: Option<&str>) -> Option<String> {
+        unsafe { read_registry_string(self.0, key, name) }
+    }
+    fn set(&mut self, key: &str, name: Option<&str>, data: &str) -> Result<(), ()> {
+        unsafe { set_registry_value_in(self.0, key, name, data).map_err(|_| ()) }
+    }
+    fn delete_tree(&mut self, key: &str) {
+        unsafe {
+            let _ = delete_registry_tree(self.0, key);
+        }
+    }
+    fn clsid_available(&self, clsid: &str) -> bool {
+        let sub = format!("CLSID\\{clsid}\\InProcServer32");
+        unsafe {
+            registry_key_exists(self.0, &sub)
+                || registry_key_exists(HKEY_LOCAL_MACHINE, &format!("SOFTWARE\\Classes\\{sub}"))
+        }
+    }
+}
+
 unsafe fn register() -> windows::core::Result<()> {
     let dll_path = get_dll_path()?;
 
     // Use HKCU\SOFTWARE\Classes — no elevation required, works for per-user
     // Tauri NSIS default installMode is "currentUser", so we must not require admin.
     let hkcu_classes = open_or_create_hkcu_classes()?;
-
-    // HKCU\SOFTWARE\Classes\CLSID\{GUID}
-    let clsid_path = format!("CLSID\\{}", CLSID_STR);
-    set_registry_value_in(hkcu_classes, &clsid_path, None, PROVIDER_NAME)?;
-
-    // HKCU\SOFTWARE\Classes\CLSID\{GUID}\InProcServer32
-    let inproc = format!("{}\\InProcServer32", clsid_path);
-    set_registry_value_in(hkcu_classes, &inproc, None, &dll_path)?;
-    set_registry_value_in(hkcu_classes, &inproc, Some("ThreadingModel"), "Apartment")?;
-
-    // Register the thumbnail handler in multiple standard lookup locations.
-    // Explorer may resolve via extension, ProgID, or SystemFileAssociations
-    // depending on current UserChoice / association state, so every format this
-    // provider answers for is registered in both of the extension-based ones.
-    for ext in supported_extensions() {
-        let shellex_ext = format!("{ext}\\ShellEx\\{}", CATID_THUMBNAIL_HANDLER);
-        set_registry_value_in(hkcu_classes, &shellex_ext, None, CLSID_STR)?;
-
-        let shellex_system = format!(
-            "SystemFileAssociations\\{ext}\\ShellEx\\{}",
-            CATID_THUMBNAIL_HANDLER
-        );
-        set_registry_value_in(hkcu_classes, &shellex_system, None, CLSID_STR)?;
-    }
-
-    // A scene carries a ProgID of its own; a print file has none, and reaches the
-    // provider through the two keys above.
-    let shellex_progid = format!("VoxlFile\\shellex\\{}", CATID_THUMBNAIL_HANDLER);
-    set_registry_value_in(hkcu_classes, &shellex_progid, None, CLSID_STR)?;
+    let mut store = HkcuClasses(hkcu_classes);
+    let result = register_in(&mut store, &dll_path);
+    let _ = RegCloseKey(hkcu_classes);
+    result.map_err(|_| windows::core::Error::from(E_FAIL))?;
 
     // Windows 11 (and hardened Win10) requires the CLSID to appear in the
     // "Approved" extensions list, otherwise Explorer silently ignores it.
@@ -312,33 +405,17 @@ unsafe fn register() -> windows::core::Result<()> {
         Some(CLSID_STR),
         PROVIDER_NAME,
     )?;
-
-    let _ = RegCloseKey(hkcu_classes);
     Ok(())
 }
 
 unsafe fn unregister() -> windows::core::Result<()> {
     if let Ok(hkcu_classes) = open_or_create_hkcu_classes() {
-        let clsid_path = format!("CLSID\\{}", CLSID_STR);
-        let _ = delete_registry_tree(hkcu_classes, &clsid_path);
-
-        for ext in supported_extensions() {
-            let shellex_ext = format!("{ext}\\ShellEx\\{}", CATID_THUMBNAIL_HANDLER);
-            let _ = delete_registry_tree(hkcu_classes, &shellex_ext);
-
-            let shellex_system = format!(
-                "SystemFileAssociations\\{ext}\\ShellEx\\{}",
-                CATID_THUMBNAIL_HANDLER
-            );
-            let _ = delete_registry_tree(hkcu_classes, &shellex_system);
-        }
-
-        let shellex_progid = format!("VoxlFile\\shellex\\{}", CATID_THUMBNAIL_HANDLER);
-        let _ = delete_registry_tree(hkcu_classes, &shellex_progid);
+        let mut store = HkcuClasses(hkcu_classes);
+        unregister_in(&mut store);
         let _ = RegCloseKey(hkcu_classes);
     }
 
-    // Remove from approved list
+    // Remove only our own value from the approved list.
     let approved_w: Vec<u16> =
         "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Approved"
             .encode_utf16()
@@ -358,6 +435,163 @@ unsafe fn unregister() -> windows::core::Result<()> {
     }
 
     Ok(())
+}
+
+unsafe fn read_registry_string(root: HKEY, subkey: &str, name: Option<&str>) -> Option<String> {
+    let subkey_w: Vec<u16> = subkey.encode_utf16().chain(std::iter::once(0)).collect();
+    let name_w: Option<Vec<u16>> =
+        name.map(|n| n.encode_utf16().chain(std::iter::once(0)).collect());
+    let name_ptr = match &name_w {
+        Some(v) => windows::core::PCWSTR(v.as_ptr()),
+        None => windows::core::PCWSTR::null(),
+    };
+    let mut buf = vec![0u16; 1024];
+    let mut size = (buf.len() * 2) as u32;
+    let status = RegGetValueW(
+        root,
+        windows::core::PCWSTR(subkey_w.as_ptr()),
+        name_ptr,
+        RRF_RT_REG_SZ,
+        None,
+        Some(buf.as_mut_ptr() as *mut c_void),
+        Some(&mut size),
+    );
+    if status.is_err() {
+        return None;
+    }
+    let chars = (size as usize / 2).min(buf.len());
+    let end = buf[..chars].iter().position(|&c| c == 0).unwrap_or(chars);
+    Some(String::from_utf16_lossy(&buf[..end]))
+}
+
+unsafe fn registry_key_exists(root: HKEY, subkey: &str) -> bool {
+    let subkey_w: Vec<u16> = subkey.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut hkey = HKEY::default();
+    let ok = RegOpenKeyExW(
+        root,
+        windows::core::PCWSTR(subkey_w.as_ptr()),
+        0,
+        KEY_READ,
+        &mut hkey,
+    )
+    .is_ok();
+    if ok {
+        let _ = RegCloseKey(hkey);
+    }
+    ok
+}
+
+#[cfg(test)]
+mod registration_tests {
+    use super::*;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    const DF_CLSID: &str = "{8B4F2E3A-7C1D-4A5E-B9F0-6D2E8C3A1B5F}";
+
+    #[derive(Default)]
+    struct Mem {
+        values: BTreeMap<(String, String), String>,
+        keys: BTreeSet<String>,
+    }
+
+    impl Mem {
+        fn norm(k: &str) -> String {
+            k.to_ascii_lowercase()
+        }
+    }
+
+    impl ClassesStore for Mem {
+        fn get(&self, key: &str, name: Option<&str>) -> Option<String> {
+            self.values
+                .get(&(Self::norm(key), name.unwrap_or("").to_string()))
+                .cloned()
+        }
+        fn set(&mut self, key: &str, name: Option<&str>, data: &str) -> Result<(), ()> {
+            self.keys.insert(Self::norm(key));
+            self.values
+                .insert((Self::norm(key), name.unwrap_or("").to_string()), data.to_string());
+            Ok(())
+        }
+        fn delete_tree(&mut self, key: &str) {
+            let k = Self::norm(key);
+            let prefix = format!("{k}\\");
+            self.values
+                .retain(|(p, _), _| p != &k && !p.starts_with(&prefix));
+            self.keys.retain(|p| p != &k && !p.starts_with(&prefix));
+        }
+        fn clsid_available(&self, clsid: &str) -> bool {
+            self.keys
+                .contains(&Self::norm(&format!("CLSID\\{clsid}\\InProcServer32")))
+        }
+    }
+
+    fn with_dragonfruit() -> Mem {
+        let mut m = Mem::default();
+        m.set(&format!("CLSID\\{DF_CLSID}"), None, "DragonFruit Thumbnail Provider").unwrap();
+        m.set(&format!("CLSID\\{DF_CLSID}\\InProcServer32"), None, "df.dll").unwrap();
+        for k in handler_keys() {
+            m.set(&k, None, DF_CLSID).unwrap();
+        }
+        m
+    }
+
+    #[test]
+    fn clsid_differs_from_dragonfruit() {
+        assert!(!CLSID_STR.eq_ignore_ascii_case(DF_CLSID));
+        assert_eq!(format!("{{{:?}}}", CLSID_THUMBNAIL_PROVIDER).to_ascii_uppercase(), CLSID_STR.to_ascii_uppercase());
+    }
+
+    #[test]
+    fn install_then_uninstall_restores_dragonfruit() {
+        let mut m = with_dragonfruit();
+        register_in(&mut m, "rc.dll").unwrap();
+        for k in handler_keys() {
+            assert_eq!(m.get(&k, None).as_deref(), Some(CLSID_STR));
+        }
+        // Update: second registration must keep the original backup.
+        register_in(&mut m, "rc.dll").unwrap();
+        unregister_in(&mut m);
+        for k in handler_keys() {
+            assert_eq!(m.get(&k, None).as_deref(), Some(DF_CLSID), "{k}");
+        }
+        assert_eq!(m.get(&format!("CLSID\\{DF_CLSID}\\InProcServer32"), None).as_deref(), Some("df.dll"));
+        assert!(m.get(&clsid_key(), None).is_none());
+    }
+
+    #[test]
+    fn uninstall_without_previous_handler_removes_only_our_keys() {
+        let mut m = Mem::default();
+        register_in(&mut m, "rc.dll").unwrap();
+        unregister_in(&mut m);
+        assert!(m.values.is_empty(), "{:?}", m.values);
+    }
+
+    #[test]
+    fn uninstall_leaves_keys_taken_over_by_someone_else() {
+        let mut m = Mem::default();
+        register_in(&mut m, "rc.dll").unwrap();
+        // DragonFruit installed afterwards and took the keys.
+        m.set(&format!("CLSID\\{DF_CLSID}\\InProcServer32"), None, "df.dll").unwrap();
+        for k in handler_keys() {
+            m.set(&k, None, DF_CLSID).unwrap();
+        }
+        unregister_in(&mut m);
+        for k in handler_keys() {
+            assert_eq!(m.get(&k, None).as_deref(), Some(DF_CLSID));
+        }
+    }
+
+    #[test]
+    fn stale_previous_handler_is_not_restored() {
+        let mut m = with_dragonfruit();
+        register_in(&mut m, "rc.dll").unwrap();
+        // DragonFruit was uninstalled in between (its class is gone).
+        m.delete_tree(&format!("CLSID\\{DF_CLSID}"));
+        unregister_in(&mut m);
+        for k in handler_keys() {
+            assert!(m.get(&k, None).is_none());
+        }
+    }
 }
 
 unsafe fn open_or_create_hkcu_classes() -> windows::core::Result<HKEY> {

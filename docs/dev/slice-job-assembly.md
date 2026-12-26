@@ -23,7 +23,9 @@ files with the wrong exposure or the wrong size.
 | `describeSliceJobModel` | Turns a model (anything with `id`, `name`, `polygonCount` and a position/rotation/scale transform) into the plain `SliceJobManifestModel` the metadata lists. Use it instead of passing THREE objects, which serialize their internals. |
 | `buildSliceJobManifestNodes` | The `slicer`, `printer`, `material`, `effective` and `models` nodes of a manifest. Shared by the native manifest and the JS fallback's. |
 | `resolveSliceRasterSettings` | Raster grid, X-packing (only for formats whose definition declares `bitdepth-packed-x`), mirroring and layer height. |
-| `resolveSliceLayerCount` | Layer count and tallest object height for a scene, clipped to the printer's build height. |
+| `resolveSliceLayerCount` | Layer count and tallest object height for a scene, clipped to the printer's build height. Pass the material's `scaleCompensationPct.z` as `scaleZPct`: the count then covers the Z-scaled height, and a scene the scale pushes above the build height throws. |
+| `resolveDimensionalCompensation` | The job's `scaleCompensationPct`, `bottomToleranceMm` and `bottomToleranceLayers`, or nothing when the material compensates nothing. Throws on values outside the limits. |
+| `resolveBottomToleranceLayerCount` | Bottom layers plus transition layers, read from the merged metadata (format node first, then `material`, then `ctb`). |
 | `mergeMetadataOverridesIntoMetadata` | Writes the settings mode and the material's per-format settings (from the format plugin's local-settings adapter) into the metadata. |
 | `SLICER_IDENTITY` | The `slicer` node: the app's name, and its version when `NEXT_PUBLIC_APP_VERSION` is set. |
 
@@ -62,6 +64,45 @@ orchestrator falls back to the performance setting there, because that one is re
 storage.
 
 `scene slice` resolves the same shrink through `resolveSceneTipShrinkPercent` and passes it to the mesh build. Tip penetration reads the active profiles from the store instead, so `resolveSceneSliceJob` activates the job's printer and material.
+
+## Dimensional compensation
+
+A material can compensate resin shrinkage (`scaleCompensationPct`, percent per axis, factor
+`1 + pct / 100`, so `0.25` prints at 100.25 %) and the elephant's foot (`bottomToleranceMm`,
+negative shrinks). Limits and helpers live in `src/features/profiles/dimensionalCompensation.ts`;
+the engine enforces the same limits (±5 %, ±1 mm).
+
+- The app never scales the mesh. The job carries the values and the engine applies them once, in
+  `slice_with_progress_v3` / `slice_with_progress_v3_to_path`, through
+  `rust/dragonfruit-slicing-engine/src/compensation.rs`: XY about the plate centre, Z from the plate,
+  model and supports together. A part the scale pushes past the plate edge, or a job whose
+  `total_layers` no longer covers the scaled height, fails with a message.
+- The bottom tolerance acts on the final layer image of the first `bottomToleranceLayers` layers, so
+  it covers 2D anti-aliasing, 3DAA, streamed and parallel-encoded runs and raw masks. Its radius is
+  taken per axis from the pixel pitch, and grey edge values are kept. Formats that take PNG layers or
+  column blocks, and multi-tank jobs, refuse a non-zero bottom tolerance.
+- A structure that would vanish completely (narrower than twice the tolerance) is kept at full size,
+  and structures cut apart are counted; both come back as `warnings` on the slice result.
+- Jobs without compensation carry none of the fields, so their payload is unchanged.
+- `footCompensationBy` (`slicer`, default; `printer`; `none`) decides whether the bottom tolerance is
+  sent at all: only `slicer` sends it, so the slicer and the printer firmware (Saturn CFW EFC) do not
+  both correct the foot. Shrinkage is sent in every case.
+- `bottomToleranceTaper` (`flat`, default; `linear`) becomes `bottom_tolerance_taper` only when
+  linear. Linear follows PrusaSlicer's elephant foot fade (`SLAPrint::Steps::apply_printer_corrections`):
+  layer `i` of `n` gets `(n − 1 − i) / (n − 1)` of the value, so the first layer the full value and
+  the last none. The engine rounds the scaled distance to pixels per layer, in f64 from the decimal
+  value, so a value on half a pixel rounds up as written (flat keeps its f32 rounding). Only the
+  print's own layers get a precomputed element, however large the bottom layer count.
+- A foot calibration print (`src/features/calibration/footCalibration.ts`) sends
+  `bottom_tolerance_zones`: plate rectangles in mm, each with its own value, which replaces the
+  material's value inside the rectangle. The values travel in the model name
+  (`RayCraft-Fusskalibrierung_<6 values>`, complete format; copy suffixes such as ` (2)` or
+  ` Copy 2` are accepted); the zones follow the model's position and turns about Z.
+  Refused with a `FootCalibrationError` (code, translated in the slicing modal): zones overlapping,
+  cubes tilted about X/Y or scaled, the calibration mesh renamed (recognised by triangle count and
+  size when the caller passes `polygonCount` and `geometry.size`), and `footCompensationBy` other
+  than `slicer` (the zones calibrate the slicer's value). The engine refuses a zone that holds more
+  than its cube on a bottom layer (another part, supports, raft): `foot-calibration-zone-occupied`.
 
 ## Support mesh preparation scope
 

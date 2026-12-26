@@ -17,7 +17,7 @@ const loadPluginLog = () => import('@tauri-apps/plugin-log');
  * - Rust-side log entries are echoed to the webview's devtools console.
  * - `console.warn` / `console.error`, uncaught errors and unhandled promise
  *   rejections are also written to the platform log file (e.g.
- *   %APPDATA%\org.openresinalliance.dragonfruit\logs\dragonfruit.log), tagged
+ *   %LOCALAPPDATA%\io.github.hellraicer.raycraft\logs\dragonfruit.log), tagged
  *   `[webview]`. Without this a frontend failure on a user's machine leaves
  *   no trace in the log they send us.
  *

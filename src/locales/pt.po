@@ -43,7 +43,7 @@ msgid "{0, plural, one {# printer preset} other {# printer presets}}"
 msgstr ""
 
 #. placeholder {0}: selectedLibraryPresetIds.size
-#: src/components/settings/ProfileSettingsModal.tsx:5482
+#: src/components/settings/ProfileSettingsModal.tsx:5502
 msgid "{0, plural, one {Add # printer} other {Add # printers}}"
 msgstr "{0, plural, one {Adicionar # impressora} other {Adicionar # impressoras}}"
 
@@ -178,7 +178,7 @@ msgctxt "Undo history entry"
 msgid "{count, plural, one {Scale # model} other {Scale # models}}"
 msgstr "{count, plural, one {Redimensionar # modelo} other {Redimensionar # modelos}}"
 
-#: src/features/slicing/components/SlicingPanel.tsx:207
+#: src/features/slicing/components/SlicingPanel.tsx:209
 msgid "{count, plural, one {Sliced # plate.} other {Sliced # plates.}}"
 msgstr "{count, plural, one {# mesa fatiada.} other {# mesas fatiadas.}}"
 
@@ -231,7 +231,7 @@ msgid "{hours} h {paddedMinutes} min"
 msgstr "{hours} h {paddedMinutes} min"
 
 #. Estimated print time: hours and minutes, as in "2h 5m".
-#: src/features/slicing/components/SlicingPanel.tsx:299
+#: src/features/slicing/components/SlicingPanel.tsx:301
 msgid "{hours}h {minutes}m"
 msgstr "{hours}h {minutes}m"
 
@@ -245,11 +245,11 @@ msgstr "{index}/{total}: {fileName}"
 msgid "{islandCount, plural, one {# island detected} other {# islands detected}}"
 msgstr "{islandCount, plural, one {# ilha detectada} other {# ilhas detectadas}}"
 
-#: src/features/slicing/components/SlicingPanel.tsx:186
+#: src/features/slicing/components/SlicingPanel.tsx:187
 msgid "{materialId} (Remote ID)"
 msgstr "{materialId} (ID remoto)"
 
-#: src/features/slicing/components/SlicingPanel.tsx:182
+#: src/features/slicing/components/SlicingPanel.tsx:183
 msgid "{materialName} ({sourceName})"
 msgstr "{materialName} ({sourceName})"
 
@@ -264,7 +264,7 @@ msgid "{minutes} min {seconds} s"
 msgstr "{minutes} min {seconds} s"
 
 #. Estimated print time: minutes and two-digit seconds, as in "8m 05s".
-#: src/features/slicing/components/SlicingPanel.tsx:300
+#: src/features/slicing/components/SlicingPanel.tsx:302
 msgid "{minutes}m {paddedSeconds}s"
 msgstr "{minutes}m {paddedSeconds}s"
 
@@ -299,11 +299,11 @@ msgstr ""
 msgid "{pct}%"
 msgstr "{pct}%"
 
-#: src/features/slicing/components/SlicingPanel.tsx:174
+#: src/features/slicing/components/SlicingPanel.tsx:175
 msgid "{pixels}px Edge Blur"
 msgstr "{pixels}px de desfoque de borda"
 
-#: src/features/slicing/components/SlicingPanel.tsx:170
+#: src/features/slicing/components/SlicingPanel.tsx:171
 msgid "{pixels}px XY · {layers}L Z"
 msgstr "{pixels}px XY · {layers} camadas em Z"
 
@@ -321,7 +321,7 @@ msgstr "{presetName} (cópia)"
 msgid "{printer} is offline"
 msgstr "{printer} está offline"
 
-#: src/features/slicing/components/SlicingPanel.tsx:272
+#: src/features/slicing/components/SlicingPanel.tsx:274
 msgid "{rate} layers/s"
 msgstr "{rate} camadas/s"
 
@@ -342,11 +342,11 @@ msgstr "{seconds} s"
 msgid "{size} · {polygons}"
 msgstr "{size} · {polygons}"
 
-#: src/features/slicing/components/SlicingPanel.tsx:166
+#: src/features/slicing/components/SlicingPanel.tsx:167
 msgid "{steps}x Coverage"
 msgstr "Cobertura {steps}x"
 
-#: src/features/slicing/components/SlicingPanel.tsx:162
+#: src/features/slicing/components/SlicingPanel.tsx:163
 msgid "{steps}x ZAA Samples"
 msgstr "Amostras ZAA {steps}x"
 
@@ -527,7 +527,7 @@ msgid "<0>{currentPrinterName}</0> does not have the materials this scene uses. 
 msgstr ""
 
 #. {excludedVisibleModelCount} is always 2 or more; the singular case is its own message.
-#: src/features/slicing/components/SlicingPanel.tsx:3236
+#: src/features/slicing/components/SlicingPanel.tsx:3273
 msgid "<0>{excludedVisibleModelCount}</0> visible models outside the build volume will be excluded from this slice."
 msgstr "<0>{excludedVisibleModelCount}</0> modelos visíveis fora do volume de impressão serão excluídos deste fatiamento."
 
@@ -541,7 +541,7 @@ msgid "<0>{newPrinterName}</0> shares them, but its tanks are not assigned. Assi
 msgstr ""
 
 #. {overwriteCollisionCount} is always 2 or more; the singular case is its own message.
-#: src/features/slicing/components/SlicingPanel.tsx:3275
+#: src/features/slicing/components/SlicingPanel.tsx:3312
 msgid "<0>{overwriteCollisionCount}</0> files this run writes are already in that folder. Slicing replaces them."
 msgstr "<0>{overwriteCollisionCount}</0> arquivos gravados nesta execução já existem nessa pasta. O fatiamento irá substituí-los."
 
@@ -587,9 +587,21 @@ msgstr "~{mins} min"
 msgid "1-2-3-4 across, then the next row. Adding a bed never moves the ones already placed."
 msgstr "1-2-3-4 na horizontal e depois a próxima linha. Adicionar uma mesa nunca move as que já foram posicionadas."
 
-#: src/features/slicing/components/SlicingPanel.tsx:1513
+#: src/components/settings/profileFormAtoms.tsx:1223
+msgid "1. Print the cubes straight on the plate, without supports; rotate them only in 90° steps and do not scale them. The zone values replace the material's bottom tolerance on the cubes and use its course. Switch off the printer's own foot compensation (CFW EFC) for this print."
+msgstr ""
+
+#: src/components/settings/profileFormAtoms.tsx:1224
+msgid "2. Measure every cube left to right (as the number reads) with a caliper: once with the jaws flat against the bottom edge on the plate side, where the foot is, and once at half height."
+msgstr ""
+
+#: src/features/slicing/components/SlicingPanel.tsx:1517
 msgid "2D Blur"
 msgstr "Desfoque 2D"
+
+#: src/components/settings/profileFormAtoms.tsx:1225
+msgid "3. Pick the zone whose bottom edge is as wide as its half height (no foot, no step) and enter its value as the bottom tolerance."
+msgstr ""
 
 #: src/components/settings/SettingsModal.tsx:1276
 msgid "3D Mouse"
@@ -623,7 +635,7 @@ msgstr "Um candidato dentro desta distância 3D de um suporte existente se fundi
 msgid "A cut needs at least one loop."
 msgstr "Um corte precisa de pelo menos um loop."
 
-#: src/features/slicing/components/SlicingPanel.tsx:3273
+#: src/features/slicing/components/SlicingPanel.tsx:3310
 msgid "A file this run writes is already in that folder. Slicing replaces it."
 msgstr "Um arquivo gravado nesta execução já existe nessa pasta. O fatiamento irá substituí-lo."
 
@@ -648,6 +660,10 @@ msgstr "Uma cópia de recuperação é salva ao lado de cada projeto salvo, como
 msgid "A sideloaded package is a native program, not a profile pack."
 msgstr ""
 
+#: src/components/settings/profileFormAtoms.tsx:1138
+msgid "A value is stored and the slice will be refused; set it to 0."
+msgstr "Há um valor salvo e o fatiamento será recusado; defina-o como 0."
+
 #: src/components/settings/SettingsModal.tsx:1324
 msgid "About"
 msgstr "Sobre"
@@ -655,7 +671,7 @@ msgstr "Sobre"
 #. Badge next to the currently-selected printer in the fleet list (adjective describing the device, e.g. "the active one").
 #: src/components/controls/IslandListCard.tsx:129
 #: src/components/layout/TopBar.tsx:979
-#: src/features/slicing/components/SlicingPanel.tsx:2688
+#: src/features/slicing/components/SlicingPanel.tsx:2710
 msgid "Active"
 msgstr "Ativo"
 
@@ -718,6 +734,10 @@ msgctxt "Undo history entry"
 msgid "Add branch"
 msgstr "Adicionar galho"
 
+#: src/components/settings/profileFormAtoms.tsx:1210
+msgid "Add calibration cubes to the scene"
+msgstr ""
+
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:196
 msgid "Add contacts along the edge or corner a pose bears on, so a leaning part is held against toppling and peel (default on)"
 msgstr "Adiciona contatos ao longo da borda ou quina de apoio, evitando que peças inclinadas tombem ou descolem (ativado por padrão)"
@@ -732,7 +752,7 @@ msgctxt "Undo history entry"
 msgid "Add hole"
 msgstr "Adicionar furo"
 
-#: src/app/page.tsx:2870
+#: src/app/page.tsx:2875
 msgid "Add joint"
 msgstr "Adicionar junção"
 
@@ -770,8 +790,8 @@ msgstr "Adicionar mesa {plateNumber}"
 #: src/components/printers/PrinterVariantPickerModal.tsx:782
 #: src/components/settings/FleetManagement.tsx:269
 #: src/components/settings/PluginStudioModal.tsx:2107
-#: src/components/settings/ProfileSettingsModal.tsx:4055
-#: src/components/settings/ProfileSettingsModal.tsx:4118
+#: src/components/settings/ProfileSettingsModal.tsx:4075
+#: src/components/settings/ProfileSettingsModal.tsx:4138
 msgid "Add printer"
 msgstr "Adicionar impressora"
 
@@ -779,7 +799,7 @@ msgstr "Adicionar impressora"
 msgid "Add printer variant"
 msgstr "Adicionar variante de impressora"
 
-#: src/components/settings/ProfileSettingsModal.tsx:5483
+#: src/components/settings/ProfileSettingsModal.tsx:5503
 msgid "Add printers"
 msgstr "Adicionar impressoras"
 
@@ -856,11 +876,11 @@ msgid "After updating .env, restart the app, then click “I configured it”."
 msgstr "Após atualizar o arquivo .env, reinicie o aplicativo e clique em “Já configurei”."
 
 #: src/features/export/components/ExportPanel.tsx:78
-#: src/features/slicing/components/SlicingPanel.tsx:225
+#: src/features/slicing/components/SlicingPanel.tsx:227
 msgid "All Plates"
 msgstr "Todas as mesas"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1906
+#: src/features/slicing/components/SlicingPanel.tsx:1910
 msgid "All visible models are outside the build volume."
 msgstr "Todos os modelos visíveis estão fora do volume de impressão."
 
@@ -912,7 +932,7 @@ msgstr ""
 msgid "Analysis"
 msgstr "Análise"
 
-#: src/app/page.tsx:11399
+#: src/app/page.tsx:11408
 msgid "Analyzing Model Islands & Minima"
 msgstr "Analisando ilhas e mínimos do modelo"
 
@@ -929,7 +949,7 @@ msgstr "Menu de contexto da pré-visualização de anatomia"
 msgid "Anchor"
 msgstr "Âncora"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2523
+#: src/features/slicing/components/SlicingPanel.tsx:2545
 msgid "Anti-Aliasing"
 msgstr "Anti-aliasing"
 
@@ -948,12 +968,12 @@ msgstr "Aplicado imediatamente em todo o aplicativo."
 
 #: src/components/controls/IslandsPanel.tsx:313
 #: src/features/hole-punching/HolePunchPanel.tsx:253
-#: src/features/hollowing/HollowingPanel.tsx:371
+#: src/features/hollowing/HollowingPanel.tsx:429
 #: src/supports/autoBracing/AutoBracingSettingsCard.tsx:236
 msgid "Apply"
 msgstr "Aplicar"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3024
+#: src/features/slicing/components/SlicingPanel.tsx:3046
 msgid "Apply for Session"
 msgstr "Aplicar à sessão"
 
@@ -962,7 +982,7 @@ msgctxt "Undo history entry"
 msgid "Apply orientation suggestion"
 msgstr "Aplicar sugestão de orientação"
 
-#: src/app/page.tsx:7976
+#: src/app/page.tsx:7981
 msgid "Apply the holes to every visible model, or open the Hollow tool to review and apply them per model."
 msgstr "Aplique os furos a todos os modelos visíveis ou abra a ferramenta Esvaziamento para revisar e aplicá-los por modelo."
 
@@ -970,7 +990,7 @@ msgstr "Aplique os furos a todos os modelos visíveis ou abra a ferramenta Esvaz
 msgid "Apply this preset to the auto-support settings"
 msgstr "Aplicar esta predefinição às configurações de suportes automáticos"
 
-#: src/app/page.tsx:7987
+#: src/app/page.tsx:7992
 msgid "Apply to All bakes the holes into every visible model when applicable. Or open the Hollow tool to review and apply holes individually."
 msgstr "“Aplicar a todos” integra os furos a todos os modelos visíveis quando aplicável. Ou abra a ferramenta Esvaziamento para revisar e aplicar furos individualmente."
 
@@ -978,27 +998,27 @@ msgstr "“Aplicar a todos” integra os furos a todos os modelos visíveis quan
 msgid "Applying Array Arrange…"
 msgstr "Aplicando organização em matriz…"
 
-#: src/app/page.tsx:2161
+#: src/app/page.tsx:2166
 msgid "Applying Hole Punches..."
 msgstr "Aplicando furos..."
 
-#: src/app/page.tsx:2139
+#: src/app/page.tsx:2144
 msgid "Applying Hollowing and Hole Punches..."
 msgstr "Aplicando esvaziamento e furos..."
 
-#: src/app/page.tsx:2151
+#: src/app/page.tsx:2156
 msgid "Applying Hollowing..."
 msgstr "Aplicando esvaziamento..."
 
-#: src/app/page.tsx:2180
+#: src/app/page.tsx:2185
 msgid "Applying Model Changes..."
 msgstr "Aplicando alterações no modelo..."
 
-#: src/features/hollowing/HollowingPanel.tsx:314
+#: src/features/hollowing/HollowingPanel.tsx:372
 msgid "Applying Solid Areas"
 msgstr "Aplicando áreas sólidas"
 
-#: src/app/page.tsx:2171
+#: src/app/page.tsx:2176
 msgid "Applying Solid Areas..."
 msgstr "Aplicando áreas sólidas..."
 
@@ -1007,11 +1027,11 @@ msgid "Applying to model {current} of {total}"
 msgstr "Aplicando ao modelo {current} de {total}"
 
 #: src/features/hole-punching/HolePunchPanel.tsx:253
-#: src/features/hollowing/HollowingPanel.tsx:366
+#: src/features/hollowing/HollowingPanel.tsx:424
 msgid "Applying…"
 msgstr "Aplicando…"
 
-#: src/app/page.tsx:11540
+#: src/app/page.tsx:11549
 msgid "Are you sure you want to remove every model from the plate?"
 msgstr "Tem certeza de que deseja remover todos os modelos da mesa?"
 
@@ -1104,19 +1124,23 @@ msgstr ""
 msgid "Assign to matching tanks"
 msgstr ""
 
+#: src/features/updater/UpdatesSettingsTab.tsx:39
+msgid "At start and every few hours RayCraft reads its update feed on GitHub. It only shows a notice; downloading and installing always need your confirmation."
+msgstr ""
+
 #: src/components/settings/PluginsSettingsTab.tsx:996
 msgid "Author"
 msgstr ""
 
 #: src/components/settings/BackupsSettingsTab.tsx:1018
-msgid "Authorize DragonFruit so backups can be saved into your private repository."
-msgstr "Autorize o DragonFruit para que os backups possam ser salvos no seu repositório privado."
+msgid "Authorize RayCraft so backups can be saved into your private repository."
+msgstr "Autorize o RayCraft para que os backups possam ser salvos no seu repositório privado."
 
 #: src/components/controls/ArrangePanel.tsx:166
 #: src/components/printers/SetupMethodChooser.tsx:28
 #: src/components/settings/PerformanceSettingsTab.tsx:225
 #: src/features/hole-punching/HolePunchPanel.tsx:125
-#: src/features/slicing/components/SlicingPanel.tsx:2529
+#: src/features/slicing/components/SlicingPanel.tsx:2551
 msgid "Auto"
 msgstr "Automático"
 
@@ -1151,7 +1175,7 @@ msgstr "Reforço automático"
 msgid "Auto depth requires a hollowed model or hollow preview."
 msgstr "A profundidade automática requer um modelo esvaziado ou pré-visualização de esvaziamento."
 
-#: src/features/slicing/components/SlicingPanel.tsx:2524
+#: src/features/slicing/components/SlicingPanel.tsx:2546
 msgid "Auto derives slice settings from your printer resolution and material layer height. Expert lets you jump to material AA settings or apply a temporary session override."
 msgstr "O modo Automático obtém as configurações de fatiamento da resolução da sua impressora e da altura de camada do material. O modo Avançado permite acessar as configurações de AA do material ou aplicar uma substituição temporária nesta sessão."
 
@@ -1207,7 +1231,7 @@ msgstr "Auto-Lift DESL."
 msgid "Auto-Lift ON"
 msgstr "Auto-Lift LIG."
 
-#: src/app/page.tsx:2916
+#: src/app/page.tsx:2921
 #: src/components/settings/GeneralSettingsTab.tsx:500
 #: src/components/settings/GeneralSettingsTab.tsx:504
 #: src/components/ui/EditorContextMenu.tsx:129
@@ -1274,6 +1298,10 @@ msgstr "Backups automáticos"
 msgid "Automatic support generation from model analysis. Early access."
 msgstr "Geração automática de suportes a partir da análise do modelo. Acesso antecipado."
 
+#: src/features/updater/UpdateCheckerSection.tsx:464
+#~ msgid "Automatic updates are turned off"
+#~ msgstr "As atualizações automáticas estão desativadas"
+
 #: src/components/settings/UvToolsSettingsTab.tsx:122
 msgid "Automatically open sliced print files in UVTools for further inspection and repair. After slicing, the file is sent directly to UVTools for analysis."
 msgstr "Abre automaticamente arquivos fatiados no UVTools para inspeção adicional e reparo. Após o fatiamento, o arquivo é enviado diretamente ao UVTools para análise."
@@ -1320,14 +1348,14 @@ msgid "Autosave cooldown"
 msgstr "Intervalo entre salvamentos automáticos"
 
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:337
-msgid "Autosave files are available in the DragonFruit desktop build."
-msgstr "Arquivos de salvamento automático estão disponíveis na versão desktop do DragonFruit."
+msgid "Autosave files are available in the RayCraft desktop build."
+msgstr "Arquivos de salvamento automático estão disponíveis na versão desktop do RayCraft."
 
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:207
 msgid "Autosave idle delay"
 msgstr "Tempo de espera para salvamento automático"
 
-#: src/app/page.tsx:1550
+#: src/app/page.tsx:1555
 msgid "Autosave is not working"
 msgstr "O salvamento automático não está funcionando"
 
@@ -1380,7 +1408,7 @@ msgstr "Voltar à etapa de configuração"
 msgid "Background gradient"
 msgstr "Gradiente de fundo"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3060
+#: src/features/slicing/components/SlicingPanel.tsx:3082
 msgid "Background Pipeline"
 msgstr "Pipeline em segundo plano"
 
@@ -1446,10 +1474,10 @@ msgid "Backups are not configured on this build yet. Add GitHub OAuth env values
 msgstr "Os backups ainda não estão configurados nesta compilação. Adicione os valores de ambiente do GitHub OAuth para habilitar esta aba."
 
 #: src/components/settings/BackupsSettingsTab.tsx:988
-msgid "Backups are stored in your own private GitHub repository. DragonFruit does not run a central backup server and does not keep a copy of your backup data outside your repository."
-msgstr "Os backups são armazenados em seu repositório privado no GitHub. O DragonFruit não opera um servidor central de backup e não mantém cópias dos seus dados fora do seu repositório."
+msgid "Backups are stored in your own private GitHub repository. RayCraft does not run a central backup server and does not keep a copy of your backup data outside your repository."
+msgstr "Os backups são armazenados em seu repositório privado no GitHub. O RayCraft não opera um servidor central de backup e não mantém cópias dos seus dados fora do seu repositório."
 
-#: src/features/slicing/components/SlicingPanel.tsx:789
+#: src/features/slicing/components/SlicingPanel.tsx:791
 msgid "Balanced"
 msgstr "Equilibrado"
 
@@ -1491,7 +1519,7 @@ msgstr "Viés (Inferior - Superior)"
 msgid "Binary"
 msgstr "Binário"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1498
+#: src/features/slicing/components/SlicingPanel.tsx:1502
 msgid "Binary Base"
 msgstr "Base binária"
 
@@ -1507,7 +1535,7 @@ msgstr "Modo de pintura de bloqueadores"
 msgid "Blockers"
 msgstr "Bloqueadores"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2624
+#: src/features/slicing/components/SlicingPanel.tsx:2646
 msgid "Blur"
 msgstr "Desfoque"
 
@@ -1529,9 +1557,17 @@ msgstr "A operação booleana requer uma malha manifold"
 msgid "Bottom"
 msgstr "Inferior"
 
-#: src/components/settings/ProfileSettingsModal.tsx:6846
+#: src/components/settings/ProfileSettingsModal.tsx:6872
 msgid "Bottom layer count"
 msgstr ""
+
+#: src/components/settings/profileFormAtoms.tsx:1084
+msgid "Bottom tolerance (mm)"
+msgstr "Tolerância da base (mm)"
+
+#: src/components/settings/profileFormAtoms.tsx:1137
+msgid "Bottom tolerance is not available here: {blockedReason}"
+msgstr "A tolerância da base não está disponível aqui: {blockedReason}"
 
 #: src/components/scene/MeshRepairReportModal.tsx:760
 #: src/components/scene/MeshRepairReportModal.tsx:801
@@ -1654,7 +1690,7 @@ msgstr "Pacote"
 msgid "Busy…"
 msgstr "Ocupado…"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2670
+#: src/features/slicing/components/SlicingPanel.tsx:2692
 msgid "Bypassed"
 msgstr "Ignorado"
 
@@ -1675,8 +1711,8 @@ msgstr "Modo de visualização da câmera: {currentLabel}"
 msgid "Can't open this scene"
 msgstr "Não é possível abrir esta cena"
 
-#: src/app/page.tsx:11454
-#: src/app/page.tsx:11503
+#: src/app/page.tsx:11463
+#: src/app/page.tsx:11512
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:472
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:668
 #: src/components/controls/AutoSupportPanel.tsx:576
@@ -1703,17 +1739,21 @@ msgstr "Não é possível abrir esta cena"
 #: src/features/slicing/components/LutCurveEditor.tsx:1507
 #: src/features/slicing/components/LutCurveEditor.tsx:1650
 #: src/features/slicing/components/LutCurveEditor.tsx:1744
-#: src/features/slicing/components/SlicingPanel.tsx:2914
-#: src/features/slicing/components/SlicingPanel.tsx:3005
-#: src/features/slicing/components/SlicingPanel.tsx:3221
-#: src/features/slicing/components/SlicingPanel.tsx:3260
-#: src/features/updater/UpdateCheckerSection.tsx:265
+#: src/features/slicing/components/SlicingPanel.tsx:2936
+#: src/features/slicing/components/SlicingPanel.tsx:3027
+#: src/features/slicing/components/SlicingPanel.tsx:3258
+#: src/features/slicing/components/SlicingPanel.tsx:3297
+#: src/features/updater/UpdateCheckerSection.tsx:257
 #: src/supports/Settings/components/PresetSelector.tsx:835
 #: src/supports/Settings/components/PresetSelector.tsx:878
 #: src/supports/Settings/components/PresetSelector.tsx:927
 #: src/supports/Settings/components/PresetSelector.tsx:971
 msgid "Cancel"
 msgstr "Cancelar"
+
+#: src/features/updater/UpdateCheckerSection.tsx:282
+msgid "Cancel and save the scene first. If you continue, only the recovery autosave is kept; the changes are not written to your scene file."
+msgstr ""
 
 #: src/features/printing/components/PrintingPanel.tsx:112
 msgid "Cancel current upload"
@@ -1742,12 +1782,12 @@ msgstr "Cancelar trabalho de impressão"
 msgid "Cancel restore"
 msgstr "Cancelar restauração"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3142
+#: src/features/slicing/components/SlicingPanel.tsx:3179
 msgid "Cancel Slicing"
 msgstr "Cancelar fatiamento"
 
-#: src/app/page.tsx:5272
-#: src/app/page.tsx:5273
+#: src/app/page.tsx:5277
+#: src/app/page.tsx:5278
 msgid "Canceling upload…"
 msgstr "Cancelando upload…"
 
@@ -1759,12 +1799,12 @@ msgstr "Cancelar interromperá o trabalho de impressão atual e limpará o progr
 msgid "Canceling…"
 msgstr "Cancelando…"
 
-#: src/features/slicing/components/SlicingPanel.tsx:197
-#: src/features/slicing/components/SlicingPanel.tsx:3092
+#: src/features/slicing/components/SlicingPanel.tsx:198
+#: src/features/slicing/components/SlicingPanel.tsx:3114
 msgid "Cancelled"
 msgstr "Cancelado"
 
-#: src/features/slicing/components/SlicingPanel.tsx:198
+#: src/features/slicing/components/SlicingPanel.tsx:199
 msgid "Cancelling"
 msgstr "Cancelando"
 
@@ -1776,7 +1816,7 @@ msgstr "Candidatos"
 msgid "Cannot Place Support"
 msgstr "Não é possível posicionar o suporte"
 
-#: src/features/hollowing/hollowingMessages.ts:32
+#: src/features/hollowing/hollowingMessages.ts:33
 msgid "Cannot remove hollowing: original geometry is unavailable."
 msgstr "Não é possível remover o esvaziamento: a geometria original não está disponível."
 
@@ -1784,8 +1824,8 @@ msgstr "Não é possível remover o esvaziamento: a geometria original não est�
 msgid "Capabilities"
 msgstr ""
 
-#: src/features/hollowing/HollowingPanel.tsx:120
-#: src/features/hollowing/HollowingPanel.tsx:155
+#: src/features/hollowing/HollowingPanel.tsx:135
+#: src/features/hollowing/HollowingPanel.tsx:170
 msgid "Cavity"
 msgstr "Cavidade"
 
@@ -1841,7 +1881,7 @@ msgstr "Alterar as configurações de impressão invalida o arquivo fatiado atua
 msgid "Changing printer profile requires re-slice"
 msgstr "Alterar o perfil da impressora requer um novo fatiamento"
 
-#: src/features/updater/UpdateCheckerSection.tsx:159
+#: src/features/updater/UpdateCheckerSection.tsx:145
 msgid "Check Again"
 msgstr "Verificar novamente"
 
@@ -1849,16 +1889,21 @@ msgstr "Verificar novamente"
 msgid "Check for new versions and manage channels"
 msgstr "Verificar novas versões e gerenciar canais"
 
-#: src/features/updater/UpdateCheckerSection.tsx:86
-#: src/features/updater/UpdateCheckerSection.tsx:226
+#: src/features/updater/UpdateCheckerSection.tsx:100
+#: src/features/updater/UpdateCheckerSection.tsx:228
 msgid "Check for Updates"
 msgstr "Verificar atualizações"
+
+#: src/features/updater/UpdatesSettingsTab.tsx:36
+#: src/features/updater/UpdatesSettingsTab.tsx:48
+msgid "Check for updates automatically"
+msgstr ""
 
 #: src/components/scene/scanProgressMessages.ts:36
 msgid "Checking coverage"
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:118
+#: src/features/updater/UpdateCheckerSection.tsx:113
 msgid "Checking for Updates…"
 msgstr "Verificando atualizações…"
 
@@ -1898,7 +1943,7 @@ msgstr "Escolha como posicionar os modelos importados."
 msgid "Choose printer"
 msgstr "Escolher impressora"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2805
+#: src/features/slicing/components/SlicingPanel.tsx:2827
 msgid "Choose slice action"
 msgstr "Escolher ação de fatiamento"
 
@@ -1965,13 +2010,13 @@ msgstr "{cleanedNonManifoldEdges, plural, one {Foi limpa # aresta não-manifold}
 
 #: src/components/controls/AutoRotationPanel.tsx:73
 #: src/components/layout/EmptySceneState.tsx:647
-#: src/features/hollowing/HollowingPanel.tsx:301
+#: src/features/hollowing/HollowingPanel.tsx:359
 #: src/volumeAnalysis/IslandVolumes/components/IslandVolumesHierarchyCard.tsx:876
 msgid "Clear"
 msgstr "Limpar"
 
 #: src/features/slicing/components/LutCurveEditor.tsx:1571
-#: src/features/slicing/components/SlicingPanel.tsx:1076
+#: src/features/slicing/components/SlicingPanel.tsx:1080
 msgctxt "Resin type"
 msgid "Clear"
 msgstr "Transparente"
@@ -1987,12 +2032,12 @@ msgstr "Falha ao limpar tudo. Verifique o console para mais detalhes."
 
 #. Tooltip on the bin beside the build plate, which removes every model on it. Undo brings them back.
 #. Tooltip on the bin beside the build plate, which removes every model on it. Undo brings them back.
-#: src/app/page.tsx:10848
+#: src/app/page.tsx:10857
 #: src/components/scene/SceneCanvas/SceneCanvas.tsx:1985
 msgid "Clear build plate"
 msgstr "Limpar mesa de impressão"
 
-#: src/app/page.tsx:11492
+#: src/app/page.tsx:11501
 msgid "Clear Build Plate?"
 msgstr "Limpar mesa de impressão?"
 
@@ -2006,11 +2051,11 @@ msgctxt "Undo history entry"
 msgid "Clear hollowing"
 msgstr "Remover esvaziamento"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2996
+#: src/features/slicing/components/SlicingPanel.tsx:3018
 msgid "Clear Override"
 msgstr "Limpar substituição"
 
-#: src/app/page.tsx:11531
+#: src/app/page.tsx:11540
 msgid "Clear Plate"
 msgstr "Limpar mesa"
 
@@ -2018,7 +2063,7 @@ msgstr "Limpar mesa"
 msgid "Clear Selection"
 msgstr "Limpar seleção"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2708
+#: src/features/slicing/components/SlicingPanel.tsx:2730
 msgid "Clear Session Override"
 msgstr "Limpar substituição da sessão"
 
@@ -2042,7 +2087,7 @@ msgstr "Clique no cartão para voltar às configurações de impressão"
 msgid "Click card to view model details"
 msgstr "Clique no cartão para ver os detalhes do modelo"
 
-#: src/features/hollowing/HollowingPanel.tsx:139
+#: src/features/hollowing/HollowingPanel.tsx:154
 msgid "Click or lasso to keep voxels solid, <0>Alt+Lasso</0> to release.<1/><2>Clear</2> to reset all, <3>Done</3> to apply."
 msgstr "Clique ou use o laço para manter os voxels sólidos, <0>Alt+Laço</0> para soltá-los.<1/><2>Limpar</2> para redefinir tudo, <3>Concluído</3> para aplicar."
 
@@ -2050,7 +2095,7 @@ msgstr "Clique ou use o laço para manter os voxels sólidos, <0>Alt+Laço</0> p
 msgid "Click points around the model to trace a curved seam that splits it in two — the cut follows your loop (3+ points). Turn on a Tenon to add a tenon/mortise so the halves index together."
 msgstr "Clique em pontos ao redor do modelo para traçar uma costura curva que o divida em dois — o corte segue o seu loop (3+ pontos). Ative a Espiga para adicionar encaixes macho e fêmea para que as metades se alinhem."
 
-#: src/features/hollowing/HollowingPanel.tsx:286
+#: src/features/hollowing/HollowingPanel.tsx:334
 msgid "Click the face you want to open in the scene."
 msgstr "Clique na face que deseja abrir na cena."
 
@@ -2080,7 +2125,7 @@ msgstr "Client ID"
 msgid "Close"
 msgstr "Fechar"
 
-#: src/app/page.tsx:11498
+#: src/app/page.tsx:11507
 msgid "Close clear-plate confirmation"
 msgstr "Fechar confirmação de limpeza da mesa"
 
@@ -2100,11 +2145,7 @@ msgstr "Fechar diálogo"
 msgid "Close discard changes confirmation"
 msgstr "Fechar confirmação de descarte de alterações"
 
-#: src/components/organisms/modals/SceneFileModals.tsx:585
-msgid "Close DragonFruit now?"
-msgstr "Fechar o DragonFruit agora?"
-
-#: src/features/slicing/components/SlicingPanel.tsx:2888
+#: src/features/slicing/components/SlicingPanel.tsx:2910
 msgid "Close material anti-aliasing settings"
 msgstr "Fechar configurações de anti-aliasing do material"
 
@@ -2125,9 +2166,9 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:1201
 #: src/components/settings/PluginsSettingsTab.tsx:1324
 #: src/components/settings/PluginsSettingsTab.tsx:1400
-#: src/features/slicing/components/SlicingPanel.tsx:3170
-#: src/features/slicing/components/SlicingPanel.tsx:3211
-#: src/features/slicing/components/SlicingPanel.tsx:3250
+#: src/features/slicing/components/SlicingPanel.tsx:3207
+#: src/features/slicing/components/SlicingPanel.tsx:3248
+#: src/features/slicing/components/SlicingPanel.tsx:3287
 msgid "Close modal"
 msgstr "Fechar janela modal"
 
@@ -2147,7 +2188,7 @@ msgstr "Fechar configurações de rede"
 msgid "Close OAuth setup"
 msgstr "Fechar configuração do OAuth"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3151
+#: src/features/slicing/components/SlicingPanel.tsx:3188
 msgid "Close Plate"
 msgstr "Fechar mesa"
 
@@ -2167,6 +2208,10 @@ msgstr "Fechar monitor da impressora"
 #: src/components/layout/TopBar.tsx:706
 msgid "Close program"
 msgstr "Fechar programa"
+
+#: src/components/organisms/modals/SceneFileModals.tsx:585
+msgid "Close RayCraft now?"
+msgstr "Fechar o RayCraft agora?"
 
 #: src/features/slicing/components/LutCurveEditor.tsx:1640
 msgid "Close rename curve profile dialog"
@@ -2188,7 +2233,7 @@ msgstr "Fechar aviso de esvaziamento na importação de cena"
 msgid "Close scene import placement prompt"
 msgstr "Fechar aviso de posicionamento na importação de cena"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2961
+#: src/features/slicing/components/SlicingPanel.tsx:2983
 msgid "Close session anti-aliasing override"
 msgstr "Fechar substituição de anti-aliasing da sessão"
 
@@ -2205,7 +2250,7 @@ msgstr "Fechar detalhes do snapshot"
 msgid "Close supports modal"
 msgstr "Fechar janela de suportes"
 
-#: src/components/settings/ProfileSettingsModal.tsx:6790
+#: src/components/settings/ProfileSettingsModal.tsx:6816
 msgid "Close tank material comparison"
 msgstr ""
 
@@ -2310,10 +2355,14 @@ msgstr "Cores"
 msgid "Coming Soon!"
 msgstr "Em breve!"
 
-#: src/components/settings/profileFormAtoms.tsx:888
-#: src/components/settings/profileFormAtoms.tsx:924
+#: src/components/settings/profileFormAtoms.tsx:907
+#: src/components/settings/profileFormAtoms.tsx:943
 msgid "Compatible Machines"
 msgstr ""
+
+#: src/components/settings/profileFormAtoms.tsx:1147
+msgid "Compensate in one place only: if the printer firmware already applies shrinkage or bottom compensation, leave these at 0, or the part is corrected twice."
+msgstr "Compense em um só lugar: se o firmware da impressora já aplica compensação de contração ou da base, deixe estes valores em 0, senão a peça é corrigida duas vezes."
 
 #: src/components/scene/scanProgressMessages.ts:38
 msgid "Compiling report"
@@ -2334,6 +2383,22 @@ msgstr "Componentes"
 #: src/components/settings/PerformanceSettingsTab.tsx:223
 msgid "Compression"
 msgstr "Compressão"
+
+#: src/features/hollowing/hollowingMessages.ts:101
+msgid "Computed without hive: Hive is not available with an open face."
+msgstr ""
+
+#: src/features/hollowing/hollowingMessages.ts:104
+msgid "Computed without hive: Hive is only available in the Cavity mode."
+msgstr ""
+
+#: src/features/hollowing/hollowingMessages.ts:109
+msgid "Computed without hive: the hive lattice could not be built."
+msgstr ""
+
+#: src/features/hollowing/hollowingMessages.ts:95
+msgid "Computed without hive: the holes reach too few hive cells, so {percent} % of the cavity would have been filled with resin. Move the holes or add more."
+msgstr "Calculado sem hive: os furos alcançam poucas células, {percent} % da cavidade teria sido preenchida com resina. Mova os furos ou adicione mais."
 
 #: src/features/scene/arrange/useArrangeManager.ts:208
 msgid "Computing placements and resolving collisions."
@@ -2377,7 +2442,7 @@ msgstr "Confirmar cancelamento"
 msgid "Confirm cancel print"
 msgstr "Confirmar cancelamento da impressão"
 
-#: src/app/page.tsx:11491
+#: src/app/page.tsx:11500
 msgid "Confirm clearing the build plate"
 msgstr "Confirmar limpeza da mesa de impressão"
 
@@ -2397,7 +2462,7 @@ msgstr "Confirmar exclusão de arquivo recente"
 msgid "Confirm delete snapshot"
 msgstr "Confirmar exclusão do snapshot"
 
-#: src/app/page.tsx:11490
+#: src/app/page.tsx:11499
 msgid "Confirm deleting the plate"
 msgstr "Confirmar exclusão da mesa"
 
@@ -2425,7 +2490,7 @@ msgstr "Confirmar início"
 msgid "Confirm start recent file"
 msgstr "Confirmar início do arquivo recente"
 
-#: src/features/updater/UpdateCheckerSection.tsx:256
+#: src/features/updater/UpdateCheckerSection.tsx:248
 msgid "Confirm update and restart"
 msgstr "Confirmar atualização e reiniciar"
 
@@ -2448,7 +2513,7 @@ msgstr "Conectar ao GitHub agora"
 msgid "Connect it to slice and print."
 msgstr ""
 
-#: src/components/settings/ProfileSettingsModal.tsx:4829
+#: src/components/settings/ProfileSettingsModal.tsx:4849
 msgid "Connect Now"
 msgstr ""
 
@@ -2523,7 +2588,7 @@ msgid "Contents"
 msgstr ""
 
 #. Confirms proceeding with the profile change despite the re-slice warning above (paired with "Keep current profiles", which cancels).
-#: src/app/page.tsx:11466
+#: src/app/page.tsx:11475
 #: src/components/layout/FirstRunOnboarding.tsx:287
 #: src/components/layout/TopBar.tsx:1223
 #: src/components/organisms/modals/SceneFileModals.tsx:542
@@ -2535,6 +2600,10 @@ msgstr "Continuar"
 #: src/components/organisms/modals/PrintingModals.tsx:827
 msgid "Continue to Slicing"
 msgstr "Continuar para o fatiamento"
+
+#: src/features/updater/UpdateCheckerSection.tsx:286
+msgid "Continue without saving"
+msgstr ""
 
 #: src/features/organicCut/OrganicCutPanel.tsx:457
 msgid "Contour"
@@ -2548,7 +2617,7 @@ msgstr "Regiões com contorno"
 msgid "Contrast"
 msgstr "Contraste"
 
-#: src/app/page.tsx:8282
+#: src/app/page.tsx:8287
 msgid "Converting support data and model metadata"
 msgstr "Convertendo dados de suporte e metadados do modelo"
 
@@ -2620,7 +2689,7 @@ msgstr "Não foi possível reabrir este arquivo do cache."
 msgid "Could not restore the model."
 msgstr "Não foi possível restaurar o modelo."
 
-#: src/app/page.tsx:4507
+#: src/app/page.tsx:4512
 msgid "Could not save the scene"
 msgstr "Não foi possível salvar a cena"
 
@@ -2638,7 +2707,11 @@ msgstr "Não foi possível conectar a {host}."
 msgid "Count"
 msgstr "Quantidade"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1512
+#: src/components/settings/profileFormAtoms.tsx:1107
+msgid "Course over the bottom layers"
+msgstr ""
+
+#: src/features/slicing/components/SlicingPanel.tsx:1516
 msgid "Coverage"
 msgstr "Cobertura"
 
@@ -2703,7 +2776,7 @@ msgstr "Criando e configurando repositório…"
 msgid "Creating new repository: {repoName}"
 msgstr "Criando novo repositório: {repoName}"
 
-#: src/features/slicing/components/SlicingPanel.tsx:788
+#: src/features/slicing/components/SlicingPanel.tsx:790
 msgid "Crisp text and details."
 msgstr "Texto e detalhes nítidos."
 
@@ -2719,12 +2792,12 @@ msgstr "Cubo"
 msgid "Current arrange algorithm"
 msgstr "Algoritmo de organização atual"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2954
+#: src/features/slicing/components/SlicingPanel.tsx:2976
 msgid "Current material"
 msgstr "Material atual"
 
 #: src/features/export/components/ExportPanel.tsx:79
-#: src/features/slicing/components/SlicingPanel.tsx:226
+#: src/features/slicing/components/SlicingPanel.tsx:228
 msgid "Current Plate"
 msgstr "Mesa atual"
 
@@ -2813,7 +2886,7 @@ msgstr "Cores da ferramenta de corte"
 msgid "Cutter poly count — higher is a denser cut mesh. Contour cut only."
 msgstr "Contagem de polígonos do cortador — maior gera uma malha de corte mais densa. Apenas corte por contorno."
 
-#: src/app/page.tsx:2163
+#: src/app/page.tsx:2168
 msgid "Cutting hole punches into the current model geometry."
 msgstr "Perfurando furos na geometria atual do modelo."
 
@@ -2857,7 +2930,7 @@ msgstr "Diminuir alfa máximo"
 msgid "Decrease minimum alpha"
 msgstr "Diminuir alfa mínimo"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2505
+#: src/features/slicing/components/SlicingPanel.tsx:2527
 msgid "Decrease offline layer height"
 msgstr "Diminuir altura da camada offline"
 
@@ -2889,6 +2962,10 @@ msgstr "Base de raft padrão"
 #: src/components/settings/GeneralSettingsTab.tsx:467
 msgid "Default Raft Wall"
 msgstr "Parede de raft padrão"
+
+#: src/components/settings/profileFormAtoms.tsx:1213
+msgid "Default values"
+msgstr ""
 
 #. placeholder {0}: model.geometry.meshDefects.repairedFloats
 #: src/components/controls/ModelStatsCard.tsx:492
@@ -2970,7 +3047,7 @@ msgctxt "Undo history entry"
 msgid "Delete models and plates"
 msgstr "Excluir modelos e placas"
 
-#: src/app/page.tsx:11531
+#: src/app/page.tsx:11540
 #: src/components/controls/ModelManagerPanel.tsx:487
 #: src/components/controls/ModelManagerPanel.tsx:859
 #: src/components/controls/ModelManagerPanel.tsx:880
@@ -2996,7 +3073,7 @@ msgstr "Excluir predefinição"
 msgid "Delete presets"
 msgstr "Excluir predefinições"
 
-#: src/components/settings/ProfileSettingsModal.tsx:4345
+#: src/components/settings/ProfileSettingsModal.tsx:4365
 msgid "Delete printer"
 msgstr ""
 
@@ -3040,11 +3117,11 @@ msgid "Delete this model's existing supports and place the new ones"
 msgstr "Excluir os suportes existentes deste modelo e posicionar os novos"
 
 #. Tooltip on the bin beside the build plate when the plate can go: it removes the bed and the models standing on it. Undo brings them back.
-#: src/app/page.tsx:10847
+#: src/app/page.tsx:10856
 msgid "Delete this plate"
 msgstr "Excluir esta placa"
 
-#: src/app/page.tsx:11492
+#: src/app/page.tsx:11501
 #: src/components/controls/ModelManagerPanel.tsx:860
 msgid "Delete this plate?"
 msgstr "Excluir esta placa?"
@@ -3117,7 +3194,7 @@ msgstr "Detectando modelo…"
 msgid "Detection"
 msgstr "Detecção"
 
-#: src/app/page.tsx:5188
+#: src/app/page.tsx:5193
 msgid "Device still processing"
 msgstr "Dispositivo ainda em processamento"
 
@@ -3135,15 +3212,19 @@ msgstr "Marcas do mostrador atraem em 5° / 10° / 45°"
 msgid "Diameter"
 msgstr "Diâmetro"
 
-#: src/components/settings/profileFormAtoms.tsx:941
+#: src/components/settings/profileFormAtoms.tsx:960
 msgid "Different material settings or output format"
 msgstr ""
+
+#: src/components/settings/profileFormAtoms.tsx:1058
+msgid "Dimensional Compensation"
+msgstr "Compensação dimensional"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1157
 msgid "Disable Sideloading"
 msgstr ""
 
-#: src/features/slicing/components/SlicingPanel.tsx:787
+#: src/features/slicing/components/SlicingPanel.tsx:789
 msgid "Disabled"
 msgstr "Desativado"
 
@@ -3194,11 +3275,10 @@ msgstr "Conta do GitHub desconectada."
 msgid "Discovered Printers"
 msgstr "Impressoras detectadas"
 
-#: src/app/page.tsx:11588
+#: src/app/page.tsx:11597
 #: src/components/modals/ManifoldWarningModal.tsx:38
 #: src/components/organisms/SystemNotificationStack.tsx:285
 #: src/components/scene/MeshRepairReportModal.tsx:349
-#: src/features/updater/GlobalUpdateIndicator.tsx:238
 msgid "Dismiss"
 msgstr "Dispensar"
 
@@ -3254,8 +3334,8 @@ msgid "Don't show again"
 msgstr ""
 
 #: src/components/controls/AutoRotationPanel.tsx:74
-#: src/components/settings/profileFormAtoms.tsx:932
-#: src/features/hollowing/HollowingPanel.tsx:316
+#: src/components/settings/profileFormAtoms.tsx:951
+#: src/features/hollowing/HollowingPanel.tsx:374
 msgid "Done"
 msgstr "Concluído"
 
@@ -3267,12 +3347,19 @@ msgstr "Concluir adição"
 msgid "Double-click to lock this waypoint from snapping."
 msgstr "Clique duas vezes para travar este ponto contra o ajuste magnético."
 
+#: src/features/updater/UpdateCheckerSection.tsx:265
+msgid "Download and install"
+msgstr ""
+
+#: src/features/updater/UpdateCheckerSection.tsx:249
+msgid "Download and install the update?"
+msgstr ""
+
 #: src/features/printing/components/PrintingPanel.tsx:164
 msgid "Download generated print file"
 msgstr "Baixar arquivo de impressão gerado"
 
-#: src/features/updater/GlobalUpdateIndicator.tsx:221
-#: src/features/updater/UpdateCheckerSection.tsx:316
+#: src/features/updater/UpdateCheckerSection.tsx:312
 msgid "Downloading update"
 msgstr "Baixando atualização"
 
@@ -3304,66 +3391,16 @@ msgstr "Arraste para girar"
 msgid "DragonFruit {0} or newer"
 msgstr ""
 
-#. "DragonFruit" is the product name and should stay untranslated/unchanged.
-#: src/components/layout/TopBar.tsx:886
-msgid "DragonFruit app menu"
-msgstr "Menu do aplicativo DragonFruit"
-
-#: src/components/settings/PluginsSettingsTab.tsx:909
-msgid "DragonFruit cannot confirm who published this repository."
-msgstr ""
-
-#: src/components/scene/MeshRepairReportModal.tsx:386
-msgid "DragonFruit could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow."
-msgstr "O DragonFruit não conseguiu reparar totalmente esta malha — ela ainda não é um manifold válido e pode causar problemas no seu fluxo de trabalho."
-
-#: src/components/layout/FirstRunOnboarding.tsx:103
-msgid "DragonFruit first-time setup"
-msgstr "Configuração inicial do DragonFruit"
-
 #: src/features/updater/UpdateCheckerSection.tsx:411
-msgid "DragonFruit for Linux ships as a Flatpak, so updates are installed outside the app."
-msgstr "O DragonFruit para Linux é distribuído como Flatpak, portanto as atualizações são instaladas fora do aplicativo."
-
-#: src/components/settings/BackupsSettingsTab.tsx:1007
-msgid "DragonFruit handles setup automatically and uses only your own private GitHub repository."
-msgstr "O DragonFruit gerencia a configuração automaticamente e usa apenas seu próprio repositório privado do GitHub."
-
-#: src/components/layout/FirstRunOnboarding.tsx:177
-msgid "DragonFruit is a free, open-source slicer for resin 3D printing. Load a model, orient it, add supports, and slice it for your printer."
-msgstr "O DragonFruit é um fatiador gratuito e de código aberto para impressão 3D em resina. Carregue um modelo, oriente-o, adicione suportes e fatie-o para sua impressora."
-
-#: src/components/modals/GpuPerformanceWarningModal.tsx:74
-msgid "DragonFruit may run slowly"
-msgstr ""
-
-#. "DragonFruit" is the product name and should stay untranslated/unchanged; only "menu" needs translating.
-#: src/components/layout/TopBar.tsx:772
-msgid "DragonFruit menu"
-msgstr "Menu do DragonFruit"
-
-#: src/components/scene/MeshRepairReportModal.tsx:383
-msgid "DragonFruit rebuilt this mesh into a solid and replaced the model in your current scene."
-msgstr "O DragonFruit reconstruiu esta malha como um sólido e substituiu o modelo na sua cena atual."
-
-#: src/components/scene/MeshRepairReportModal.tsx:385
-msgid "DragonFruit repaired this mesh and replaced the model in your current scene."
-msgstr "O DragonFruit reparou esta malha e substituiu o modelo na sua cena atual."
-
-#: src/components/settings/BackupsSettingsTab.tsx:997
-msgid "DragonFruit stores backups in your own private GitHub repository. We intentionally avoid ORA-hosted cloud storage and we do not operate a DragonFruit backup server."
-msgstr "O DragonFruit armazena backups no seu próprio repositório privado do GitHub. Evitamos intencionalmente o armazenamento em nuvem hospedado pela ORA e não operamos um servidor de backup do DragonFruit."
-
-#: src/features/updater/UpdateCheckerSection.tsx:273
-msgid "DragonFruit will <0>download, verify and install</0> the update, then restart automatically."
-msgstr "O DragonFruit vai <0>baixar, verificar e instalar</0> a atualização e reiniciar automaticamente."
+#~ msgid "DragonFruit for Linux ships as a Flatpak, so updates are installed outside the app."
+#~ msgstr "O DragonFruit para Linux é distribuído como Flatpak, portanto as atualizações são instaladas fora do aplicativo."
 
 #: src/components/controls/TransformControls.tsx:354
 msgctxt "Drop button"
 msgid "Drop"
 msgstr "Abaixar"
 
-#: src/app/page.tsx:10793
+#: src/app/page.tsx:10802
 msgid "Drop supported files to import"
 msgstr "Solte arquivos compatíveis para importar"
 
@@ -3404,7 +3441,7 @@ msgstr "Recursos de acesso antecipado que ainda estão em fase de testes. Eles p
 msgid "Edge Fillet"
 msgstr "Arredondamento de borda"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2670
+#: src/features/slicing/components/SlicingPanel.tsx:2692
 msgid "Edit"
 msgstr "Editar"
 
@@ -3428,11 +3465,11 @@ msgstr "Editar furo"
 msgid "Edit LUT Curve"
 msgstr "Editar curva LUT"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2441
+#: src/features/slicing/components/SlicingPanel.tsx:2463
 msgid "Edit material profile"
 msgstr "Editar perfil de material"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2423
+#: src/features/slicing/components/SlicingPanel.tsx:2445
 msgid "Edit printer profile"
 msgstr "Editar perfil da impressora"
 
@@ -3458,7 +3495,7 @@ msgctxt "Undo history entry"
 msgid "Edit trunk"
 msgstr "Editar tronco"
 
-#: src/app/page.tsx:2876
+#: src/app/page.tsx:2881
 msgid "Editor"
 msgstr "Editor"
 
@@ -3470,7 +3507,7 @@ msgstr "Menu de contexto do editor"
 msgid "Editor tools"
 msgstr "Ferramentas do editor"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3131
+#: src/features/slicing/components/SlicingPanel.tsx:3168
 msgid "Elapsed {slicingElapsedLabel}"
 msgstr "Decorrido {slicingElapsedLabel}"
 
@@ -3540,7 +3577,7 @@ msgstr "Ativar recursos visuais"
 msgid "Enabled"
 msgstr "Ativado"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1242
+#: src/features/slicing/components/SlicingPanel.tsx:1246
 msgid "Encoded Layers"
 msgstr "Camadas codificadas"
 
@@ -3549,13 +3586,17 @@ msgctxt "plugin capability"
 msgid "Encoder"
 msgstr ""
 
-#: src/features/slicing/components/SlicingPanel.tsx:194
+#: src/features/slicing/components/SlicingPanel.tsx:195
 msgid "Encoding"
 msgstr "Codificando"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2479
+#: src/features/slicing/components/SlicingPanel.tsx:2501
 msgid "Engine"
 msgstr "Motor"
+
+#: src/components/settings/profileFormAtoms.tsx:1067
+msgid "Enlarges {axisName} by this percentage before slicing: 0.25 prints at 100.25 %. XY scales about the plate centre, Z from the plate."
+msgstr "Aumenta {axisName} nesta porcentagem antes do fatiamento: 0,25 imprime a 100,25 %. XY é escalado em torno do centro da plataforma, Z a partir da plataforma."
 
 #: src/components/settings/PluginsSettingsTab.tsx:1077
 msgid "Enter the passphrase"
@@ -3578,7 +3619,7 @@ msgstr "Configuração de ambiente necessária"
 msgid "Est. {estimatedTimeLabel} • {usedMaterialLabel}"
 msgstr "Est. {estimatedTimeLabel} • {usedMaterialLabel}"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2469
+#: src/features/slicing/components/SlicingPanel.tsx:2491
 msgid "Est. Print Time"
 msgstr "Tempo est. de impressão"
 
@@ -3597,7 +3638,7 @@ msgstr "Resina est. (todas):"
 msgid "Est. resin:"
 msgstr "Resina est.:"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2465
+#: src/features/slicing/components/SlicingPanel.tsx:2487
 msgid "Est. Volume"
 msgstr "Volume est."
 
@@ -3650,8 +3691,8 @@ msgid "Expand webcam view"
 msgstr "Expandir visualização da webcam"
 
 #: src/components/settings/ExperimentsSettingsTab.tsx:214
-msgid "Experiment changes apply after you restart DragonFruit or reload the window."
-msgstr "As alterações nos experimentos são aplicadas após você reiniciar o DragonFruit ou recarregar a janela."
+msgid "Experiment changes apply after you restart RayCraft or reload the window."
+msgstr "As alterações nos experimentos são aplicadas após você reiniciar o RayCraft ou recarregar a janela."
 
 #: src/components/settings/ExperimentsSettingsTab.tsx:67
 msgid "Experimental Features"
@@ -3670,7 +3711,7 @@ msgstr "Experimentos são recursos de acesso antecipado ainda em desenvolvimento
 msgid "Experiments disclaimer"
 msgstr "Aviso legal sobre experimentos"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2529
+#: src/features/slicing/components/SlicingPanel.tsx:2551
 msgid "Expert"
 msgstr "Especialista"
 
@@ -3732,7 +3773,7 @@ msgstr "Exportar curva selecionada"
 msgid "Export the selected preset as a JSON file"
 msgstr "Exportar a predefinição selecionada como um arquivo JSON"
 
-#: src/app/page.tsx:11432
+#: src/app/page.tsx:11441
 #: src/features/export/components/ExportPanel.tsx:769
 msgid "Exporting…"
 msgstr "Exportando…"
@@ -3749,7 +3790,8 @@ msgstr "Ferramenta externa"
 msgid "Factory presets will be reset and user presets will be unpinned."
 msgstr "As predefinições de fábrica serão redefinidas e as predefinições do usuário serão desfixadas."
 
-#: src/features/slicing/components/SlicingPanel.tsx:3093
+#: src/features/slicing/components/SlicingPanel.tsx:200
+#: src/features/slicing/components/SlicingPanel.tsx:3115
 msgid "Failed"
 msgstr "Falhou"
 
@@ -3890,7 +3932,7 @@ msgstr ""
 msgid "File-type import"
 msgstr ""
 
-#: src/features/slicing/components/SlicingPanel.tsx:3245
+#: src/features/slicing/components/SlicingPanel.tsx:3282
 msgid "Files will be overwritten"
 msgstr "Os arquivos serão sobrescritos"
 
@@ -3930,7 +3972,7 @@ msgstr ""
 msgid "Fine supports for delicate features"
 msgstr "Suportes finos para detalhes delicados"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3142
+#: src/features/slicing/components/SlicingPanel.tsx:3179
 msgid "Finishing…"
 msgstr "Concluindo…"
 
@@ -3959,6 +4001,10 @@ msgstr "Corrigindo problemas de geometria."
 msgid "Flat"
 msgstr "Plano"
 
+#: src/components/settings/profileFormAtoms.tsx:1111
+msgid "Flat (like CHITUBOX)"
+msgstr ""
+
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:154
 msgid "Flat Boost"
 msgstr "Reforço para áreas planas"
@@ -3966,6 +4012,10 @@ msgstr "Reforço para áreas planas"
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:153
 msgid "Flat regions at/above this area get a full grid; smaller regions get a single support"
 msgstr "Regiões planas a partir desta área recebem uma grade completa; regiões menores recebem um único suporte"
+
+#: src/components/settings/profileFormAtoms.tsx:1131
+msgid "Flat: the full bottom tolerance on every bottom and transition layer."
+msgstr ""
 
 #: src/components/settings/FleetManagement.tsx:106
 msgid "Fleet Management"
@@ -4005,6 +4055,14 @@ msgstr "Seguir a placa onde o modelo estiver posicionado"
 #: src/components/scene/MeshRepairReportModal.tsx:480
 msgid "Follow-up notes"
 msgstr "Observações adicionais"
+
+#: src/components/settings/profileFormAtoms.tsx:1173
+msgid "Foot calibration (6 zones)"
+msgstr ""
+
+#: src/components/settings/profileFormAtoms.tsx:1097
+msgid "Foot compensation by"
+msgstr ""
 
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:260
 msgid "For continuous edits, save at least this often."
@@ -4087,11 +4145,19 @@ msgstr "Gerar suportes"
 msgid "Generate supports automatically on scan"
 msgstr "Gerar suportes automaticamente ao escanear"
 
+#: src/features/slicing/components/SlicingPanel.tsx:2176
+msgid "Generated {outputFormat} via native Rust backend."
+msgstr "{outputFormat} gerado pelo backend nativo em Rust."
+
+#: src/features/slicing/components/SlicingPanel.tsx:2175
+msgid "Generated {outputFormat}. Warning: {sliceWarnings}"
+msgstr "{outputFormat} gerado. Aviso: {sliceWarnings}"
+
 #: src/features/printing/components/PrintingPanel.tsx:146
 msgid "Generated file"
 msgstr "Arquivo gerado"
 
-#: src/app/page.tsx:11411
+#: src/app/page.tsx:11420
 msgid "Generating Supports"
 msgstr "Gerando suportes"
 
@@ -4124,9 +4190,13 @@ msgstr "Dê um nome a esta mesa de impressão"
 msgid "Go back to the settings dialog"
 msgstr "Voltar para a caixa de diálogo de configurações"
 
-#: src/app/page.tsx:11580
+#: src/app/page.tsx:11589
 msgid "Go to Settings → 3D Mouse to configure or block it."
 msgstr "Vá para Configurações → Mouse 3D para configurá-lo ou bloqueá-lo."
+
+#: src/components/settings/profileFormAtoms.tsx:1040
+msgid "GOO V5 stores column blocks."
+msgstr "GOO V5 armazena blocos de colunas."
 
 #: src/components/modals/GpuPerformanceWarningModal.tsx:86
 #: src/components/organisms/modals/MeshRepairModals.tsx:219
@@ -4142,7 +4212,7 @@ msgstr "Posição do gradiente"
 msgid "Graphics performance warning"
 msgstr ""
 
-#: src/features/slicing/components/SlicingPanel.tsx:2625
+#: src/features/slicing/components/SlicingPanel.tsx:2647
 msgid "Grey"
 msgstr "Cinza"
 
@@ -4186,6 +4256,10 @@ msgstr "Agrupar selecionados"
 #: src/components/settings/MultiPlateSettingsTab.tsx:78
 msgid "Growing grid, or a fixed row length."
 msgstr "Grade expansível ou comprimento fixo de linha."
+
+#: src/components/settings/profileFormAtoms.tsx:1085
+msgid "Grows (positive) or shrinks (negative) every outline of the bottom and transition layers by this distance, after shrinkage compensation. Structures that would vanish are kept and reported."
+msgstr "Aumenta (positivo) ou reduz (negativo) cada contorno das camadas de base e de transição nesta distância, após a compensação de contração. Estruturas que desapareceriam são mantidas e informadas."
 
 #: src/features/organicCut/OrganicCutPanel.tsx:604
 msgid "Half-sphere tenon — locates the parts but allows rotation."
@@ -4286,6 +4360,23 @@ msgstr "O modo de alta precisão requer rotação em Z e a mantém ativada"
 msgid "Highlight"
 msgstr "Destaque"
 
+#: src/features/hollowing/HollowingPanel.tsx:75
+msgid "Hive is not available with an open face: the lattice needs a closed cavity."
+msgstr ""
+
+#: src/features/hollowing/HollowingPanel.tsx:77
+msgid "Hive is only available in the Cavity mode."
+msgstr ""
+
+#: src/features/hollowing/hollowingMessages.ts:114
+msgid "Hive needs an evenly scaled model: with uneven scaling its walls would be thinner than set. Scale the model evenly, then apply again."
+msgstr "Hive precisa de um modelo com escala uniforme: com escala desigual as paredes ficariam mais finas do que o definido. Ajuste a escala do modelo de forma uniforme e aplique novamente."
+
+#: src/features/hollowing/HollowingPanel.tsx:231
+#: src/features/hollowing/HollowingPanel.tsx:236
+msgid "Hive under wide ceilings"
+msgstr ""
+
 #: src/features/hole-punching/HolePunchPanel.tsx:159
 msgid "Hole Diameter"
 msgstr "Diâmetro do furo"
@@ -4302,7 +4393,7 @@ msgstr "Diâmetro Y do furo em milímetros"
 msgid "Hole punch depth in millimeters"
 msgstr "Profundidade do furo em milímetros"
 
-#: src/features/hollowing/hollowingMessages.ts:40
+#: src/features/hollowing/hollowingMessages.ts:41
 msgid "Hole punch source snapshot is missing or invalid. Re-apply cannot continue."
 msgstr "O instantâneo de origem da furação está ausente ou é inválido. A reaplicação não pode continuar."
 
@@ -4310,13 +4401,13 @@ msgstr "O instantâneo de origem da furação está ausente ou é inválido. A r
 msgid "Hole Punching"
 msgstr "Furação"
 
-#: src/features/hollowing/hollowingMessages.ts:44
+#: src/features/hollowing/hollowingMessages.ts:45
 msgid "Hole punching failed: {message}"
 msgstr "Falha na furação: {message}"
 
-#: src/features/hollowing/hollowingMessages.ts:36
-msgid "Hole punching is available in DragonFruit Desktop only."
-msgstr "A furação está disponível apenas no DragonFruit Desktop."
+#: src/features/hollowing/hollowingMessages.ts:37
+msgid "Hole punching is available in RayCraft Desktop only."
+msgstr "A furação está disponível apenas no RayCraft Desktop."
 
 #: src/components/scene/MeshRepairReportModal.tsx:128
 msgctxt "Mesh repair summary"
@@ -4333,25 +4424,25 @@ msgstr "Esvaziar"
 msgid "Hollow the model first to look inside it"
 msgstr "Esvazie o modelo primeiro para ver seu interior"
 
-#: src/features/hollowing/HollowingPanel.tsx:111
+#: src/features/hollowing/HollowingPanel.tsx:126
 msgid "Hollowing"
 msgstr "Esvaziamento"
 
-#: src/features/hollowing/hollowingMessages.ts:20
+#: src/features/hollowing/hollowingMessages.ts:21
 msgid "Hollowing failed: {message}"
 msgstr "Falha no esvaziamento: {message}"
 
-#: src/features/hollowing/hollowingMessages.ts:12
-msgid "Hollowing is available in DragonFruit Desktop only."
-msgstr "O esvaziamento está disponível apenas no DragonFruit Desktop."
+#: src/features/hollowing/hollowingMessages.ts:13
+msgid "Hollowing is available in RayCraft Desktop only."
+msgstr "O esvaziamento está disponível apenas no RayCraft Desktop."
 
-#: src/features/hollowing/hollowingMessages.ts:24
+#: src/features/hollowing/hollowingMessages.ts:25
 msgid "Hollowing preview failed: {message}"
 msgstr "Falha na pré-visualização do esvaziamento: {message}"
 
-#: src/features/hollowing/hollowingMessages.ts:16
-msgid "Hollowing preview is available in DragonFruit Desktop only."
-msgstr "A pré-visualização do esvaziamento está disponível apenas no DragonFruit Desktop."
+#: src/features/hollowing/hollowingMessages.ts:17
+msgid "Hollowing preview is available in RayCraft Desktop only."
+msgstr "A pré-visualização do esvaziamento está disponível apenas no RayCraft Desktop."
 
 #: src/features/scene/sceneHistoryLabels.ts:26
 msgctxt "Undo history entry"
@@ -4425,6 +4516,10 @@ msgstr "Como a peça é sustentada contra tombamento e forças de descolamento �
 msgid "How the support forest is drawn"
 msgstr "Como a estrutura de suportes é desenhada"
 
+#: src/components/settings/profileFormAtoms.tsx:1222
+msgid "How to use"
+msgstr ""
+
 #. Accessible name of the help toggle in the Split panel; the tool is called Split in the tool rail.
 #: src/features/organicCut/OrganicCutPanel.tsx:401
 msgid "How to use Split"
@@ -4479,7 +4574,7 @@ msgstr "em repouso"
 
 #: src/components/organisms/modals/PrintingModals.tsx:1437
 #: src/components/organisms/modals/PrintingModals.tsx:1779
-#: src/features/slicing/components/SlicingPanel.tsx:192
+#: src/features/slicing/components/SlicingPanel.tsx:193
 msgid "Idle"
 msgstr "Inativo"
 
@@ -4489,8 +4584,8 @@ msgid "Idle hands do no slicing."
 msgstr "Mãos ociosas não fatiam."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1168
-msgid "If GitHub has a newer backup, DragonFruit pauses sync and asks whether to restore remote or force-push local."
-msgstr "Se o GitHub tiver um backup mais recente, o DragonFruit pausa a sincronização e pergunta se deve restaurar o remoto ou forçar o envio do local."
+msgid "If GitHub has a newer backup, RayCraft pauses sync and asks whether to restore remote or force-push local."
+msgstr "Se o GitHub tiver um backup mais recente, o RayCraft pausa a sincronização e pergunta se deve restaurar o remoto ou forçar o envio do local."
 
 #: src/features/slicing/components/LutCurveEditor.tsx:1721
 msgid "If you quit now, your unsaved LUT curve changes will be lost."
@@ -4610,7 +4705,7 @@ msgstr "Incluir Raft"
 msgid "Include Supports"
 msgstr "Incluir Suportes"
 
-#: src/components/settings/profileFormAtoms.tsx:972
+#: src/components/settings/profileFormAtoms.tsx:991
 msgid "Incompatible"
 msgstr ""
 
@@ -4628,7 +4723,7 @@ msgstr "Aumentar alfa máximo"
 msgid "Increase minimum alpha"
 msgstr "Aumentar alfa mínimo"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2506
+#: src/features/slicing/components/SlicingPanel.tsx:2528
 msgid "Increase offline layer height"
 msgstr "Aumentar altura de camada offline"
 
@@ -4652,24 +4747,24 @@ msgstr "Aumentar valor"
 msgid "Individual lowest-vertex triangles on the mesh surface"
 msgstr "Triângulos individuais com vértice mais baixo na superfície da malha"
 
-#: src/features/hollowing/HollowingPanel.tsx:119
-#: src/features/hollowing/HollowingPanel.tsx:166
+#: src/features/hollowing/HollowingPanel.tsx:134
+#: src/features/hollowing/HollowingPanel.tsx:181
 msgid "Infill"
 msgstr "Preenchimento"
 
-#: src/features/hollowing/HollowingPanel.tsx:235
+#: src/features/hollowing/HollowingPanel.tsx:283
 msgid "Infill Density"
 msgstr "Densidade de Preenchimento"
 
-#: src/features/hollowing/HollowingPanel.tsx:244
+#: src/features/hollowing/HollowingPanel.tsx:292
 msgid "Infill density percent"
 msgstr "Porcentagem da densidade de preenchimento"
 
-#: src/features/hollowing/HollowingPanel.tsx:251
+#: src/features/hollowing/HollowingPanel.tsx:299
 msgid "Infill Diameter"
 msgstr "Diâmetro de Preenchimento"
 
-#: src/features/hollowing/HollowingPanel.tsx:259
+#: src/features/hollowing/HollowingPanel.tsx:307
 msgid "Infill diameter in millimeters"
 msgstr "Diâmetro do preenchimento em milímetros"
 
@@ -4678,7 +4773,7 @@ msgctxt "Undo history entry"
 msgid "Infill hollowing"
 msgstr "Esvaziamento com preenchimento"
 
-#: src/features/hollowing/HollowingPanel.tsx:206
+#: src/features/hollowing/HollowingPanel.tsx:254
 msgid "Infill Type"
 msgstr "Tipo de Preenchimento"
 
@@ -4727,8 +4822,6 @@ msgstr "Inspecionando Malhas…"
 #: src/components/settings/PluginsSettingsTab.tsx:844
 #: src/components/settings/PluginsSettingsTab.tsx:956
 #: src/components/settings/PluginsSettingsTab.tsx:1232
-#: src/features/updater/UpdateCheckerSection.tsx:96
-#: src/features/updater/UpdateCheckerSection.tsx:251
 msgid "Install"
 msgstr "Instalar"
 
@@ -4761,13 +4854,17 @@ msgstr ""
 msgid "Install unverified plugin"
 msgstr ""
 
+#: src/features/updater/UpdateCheckerSection.tsx:242
+msgid "Install…"
+msgstr ""
+
 #: src/components/settings/PluginsSettingsTab.tsx:1357
 msgid "Installed plugins"
 msgstr ""
 
 #: src/features/updater/UpdateCheckerSection.tsx:346
-msgid "Installing Update…"
-msgstr "Instalando Atualização…"
+#~ msgid "Installing Update…"
+#~ msgstr "Instalando Atualização…"
 
 #: src/components/settings/PluginsSettingsTab.tsx:844
 #: src/components/settings/PluginsSettingsTab.tsx:902
@@ -4838,8 +4935,8 @@ msgid "It is not in your printer library, so switching adds <0>{recordedLabel}</
 msgstr "Ela não está na sua biblioteca de impressoras, então alternar adicionará <0>{recordedLabel}</0> desta cena."
 
 #: src/components/scene/SceneAutosaveRecoveryModal.tsx:117
-msgid "It looks like DragonFruit quit before you saved your last session. You can restore the autosaved scene or discard it and start fresh."
-msgstr "Parece que o DragonFruit encerrou antes de você salvar sua última sessão. Você pode restaurar a cena salva automaticamente ou descartá-la e começar do zero."
+msgid "It looks like RayCraft quit before you saved your last session. You can restore the autosaved scene or discard it and start fresh."
+msgstr "Parece que o RayCraft encerrou antes de você salvar sua última sessão. Você pode restaurar a cena salva automaticamente ou descartá-la e começar do zero."
 
 #. Paraphrase of Admiral Ackbar's line from Star Wars: Return of the Jedi (1983): "It's a trap!"
 #: src/components/layout/EmptySceneState.tsx:98
@@ -4850,7 +4947,7 @@ msgstr "É uma armadilha! ...brincadeira, solte seu STL."
 msgid "Iterations"
 msgstr "Iterações"
 
-#: src/app/page.tsx:11473
+#: src/app/page.tsx:11482
 msgid "Its materials are split across several tanks, which the printer selected now cannot print. The assignments stay with the scene and its models are shown in their normal colour while this printer is selected."
 msgstr ""
 
@@ -4858,7 +4955,7 @@ msgstr ""
 msgid "Its materials are split across several tanks, which the printer selected now cannot print. The assignments stay with the scene, hidden while this printer is selected — switch to a multi-material printer to print them."
 msgstr ""
 
-#: src/app/page.tsx:11443
+#: src/app/page.tsx:11452
 msgid "Its materials stay hidden until you switch back"
 msgstr ""
 
@@ -4894,12 +4991,12 @@ msgstr "Curva de junção"
 msgid "JSON loaded. Now select the original STL file."
 msgstr "JSON carregado. Agora selecione o arquivo STL original."
 
-#: src/features/slicing/components/SlicingPanel.tsx:2769
-#: src/features/slicing/components/SlicingPanel.tsx:3190
+#: src/features/slicing/components/SlicingPanel.tsx:2791
+#: src/features/slicing/components/SlicingPanel.tsx:3227
 msgid "Just Slice"
 msgstr "Apenas Fatiar"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3199
+#: src/features/slicing/components/SlicingPanel.tsx:3236
 msgid "Just Slice runs a preview on this computer and does not send anything to the printer."
 msgstr ""
 
@@ -4949,7 +5046,7 @@ msgstr "Manter os suportes existentes e não fazer nada"
 msgid "Keep the existing supports and place the new ones around them"
 msgstr "Manter os suportes existentes e posicionar os novos ao redor deles"
 
-#: src/app/page.tsx:11446
+#: src/app/page.tsx:11455
 msgid "Keep the Multi-Tank printer"
 msgstr ""
 
@@ -5020,7 +5117,7 @@ msgstr "Último backup remoto"
 msgid "Last successful autosave: {timestamp}. Save your project manually."
 msgstr "Último salvamento automático bem-sucedido: {timestamp}. Salve seu projeto manualmente."
 
-#: src/features/hollowing/HollowingPanel.tsx:216
+#: src/features/hollowing/HollowingPanel.tsx:264
 msgid "Lattice"
 msgstr "Treliça"
 
@@ -5075,15 +5172,15 @@ msgstr "Camada #"
 msgid "Layer 0 of 0. Living dangerously."
 msgstr "Camada 0 de 0. Vivendo perigosamente."
 
-#: src/features/slicing/components/SlicingPanel.tsx:2459
+#: src/features/slicing/components/SlicingPanel.tsx:2481
 msgid "Layer Height"
 msgstr "Altura de Camada"
 
-#: src/components/settings/ProfileSettingsModal.tsx:6841
+#: src/components/settings/ProfileSettingsModal.tsx:6867
 msgid "Layer height (mm)"
 msgstr "Altura da camada (mm)"
 
-#: src/components/settings/ProfileSettingsModal.tsx:6824
+#: src/components/settings/ProfileSettingsModal.tsx:6850
 msgid "Layer height, bottom layer count and transition layers must match across tanks. Choose which material supplies all three."
 msgstr ""
 
@@ -5101,7 +5198,7 @@ msgstr "Camada:"
 
 #. Sort order for the island list: by layer span. One of three narrow buttons (ID / Volume / Layers).
 #: src/components/controls/IslandListCard.tsx:177
-#: src/features/slicing/components/SlicingPanel.tsx:2455
+#: src/features/slicing/components/SlicingPanel.tsx:2477
 msgid "Layers"
 msgstr "Camadas"
 
@@ -5113,11 +5210,11 @@ msgstr "Camadas:"
 msgid "Layout Mode"
 msgstr "Modo de Layout"
 
-#: src/app/page.tsx:11598
+#: src/app/page.tsx:11607
 msgid "Leaf Fanning Active: Click model to sprout leaf"
 msgstr "Ramificação de Folhas Ativa: Clique no modelo para gerar uma folha"
 
-#: src/app/page.tsx:11599
+#: src/app/page.tsx:11608
 msgid "Leaf Fanning: Click a support shaft to lock anchor knot"
 msgstr "Ramificação de Folhas: Clique na haste de um suporte para fixar o nó de ancoragem"
 
@@ -5151,9 +5248,9 @@ msgstr "Comprimento"
 msgid "Less"
 msgstr ""
 
-#: src/app/page.tsx:8322
-msgid "Letting DragonFruit finish its startup animation before loading your scene."
-msgstr "Aguardando o DragonFruit concluir a animação de inicialização antes de carregar sua cena."
+#: src/app/page.tsx:8327
+msgid "Letting RayCraft finish its startup animation before loading your scene."
+msgstr "Aguardando o RayCraft concluir a animação de inicialização antes de carregar sua cena."
 
 #: src/components/settings/PluginsSettingsTab.tsx:1451
 msgid "Liability accepted"
@@ -5210,6 +5307,14 @@ msgstr "Largura da Linha"
 msgctxt "Brush falloff"
 msgid "Linear"
 msgstr "Linear"
+
+#: src/components/settings/profileFormAtoms.tsx:1112
+msgid "Linear (like PrusaSlicer)"
+msgstr ""
+
+#: src/components/settings/profileFormAtoms.tsx:1132
+msgid "Linear: the full bottom tolerance on the first layer, falling evenly to 0 on the last bottom or transition layer."
+msgstr ""
 
 #: src/features/organicCut/OrganicCutPanel.tsx:672
 msgid "Link width and depth together so the dome keeps its shape."
@@ -5294,7 +5399,7 @@ msgstr "Carregando materiais da impressora selecionada…"
 msgid "Loading Mesh Files…"
 msgstr "Carregando Arquivos de Malha…"
 
-#: src/app/page.tsx:8272
+#: src/app/page.tsx:8277
 #: src/features/scene/sceneImportMessages.ts:23
 msgid "Loading Mesh…"
 msgstr "Carregando Malha…"
@@ -5303,13 +5408,13 @@ msgstr "Carregando Malha…"
 msgid "Loading recent print files…"
 msgstr "Carregando arquivos de impressão recentes…"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1728
+#: src/features/slicing/components/SlicingPanel.tsx:1732
 msgid "Loading remote material…"
 msgstr "Carregando material remoto…"
 
-#: src/app/page.tsx:4384
-#: src/app/page.tsx:8272
-#: src/app/page.tsx:8281
+#: src/app/page.tsx:4389
+#: src/app/page.tsx:8277
+#: src/app/page.tsx:8286
 msgid "Loading Scene…"
 msgstr "Carregando Cena…"
 
@@ -5363,8 +5468,8 @@ msgid "Local On-Disk Backups"
 msgstr "Backups Locais em Disco"
 
 #: src/components/settings/LocalBackupsSettingsTab.tsx:716
-msgid "Local on-disk backups are currently available in the DragonFruit desktop build only."
-msgstr "Os backups locais em disco estão disponíveis atualmente apenas na versão desktop do DragonFruit."
+msgid "Local on-disk backups are currently available in the RayCraft desktop build only."
+msgstr "Os backups locais em disco estão disponíveis atualmente apenas na versão desktop do RayCraft."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1420
 #: src/components/settings/LocalBackupsSettingsTab.tsx:1139
@@ -5397,7 +5502,7 @@ msgstr "Travar ponto de passagem"
 msgid "Locked"
 msgstr "Travado"
 
-#: src/components/settings/ProfileSettingsModal.tsx:6860
+#: src/components/settings/ProfileSettingsModal.tsx:6886
 msgid "Locked materials cannot be changed. Unlock or make a custom copy before applying settings."
 msgstr ""
 
@@ -5451,7 +5556,7 @@ msgstr "Baixo"
 msgid "Low-glare surfaces for late-night printing."
 msgstr "Superfícies de baixo reflexo para impressões madrugada adentro."
 
-#: src/features/slicing/components/SlicingPanel.tsx:178
+#: src/features/slicing/components/SlicingPanel.tsx:179
 msgid "LUT: {curveName}"
 msgstr "LUT: {curveName}"
 
@@ -5470,8 +5575,8 @@ msgid "Manage Plugins"
 msgstr ""
 
 #: src/features/updater/UpdateCheckerSection.tsx:408
-msgid "Managed by Flatpak"
-msgstr "Gerenciado pelo Flatpak"
+#~ msgid "Managed by Flatpak"
+#~ msgstr "Gerenciado pelo Flatpak"
 
 #: src/components/settings/FleetManagement.tsx:125
 msgid "Managed Printers"
@@ -5528,17 +5633,17 @@ msgstr "Interruptor principal para os fatores de tamanho, carga e altura da exec
 msgid "Matcap Style"
 msgstr "Estilo de Matcap"
 
-#: src/app/page.tsx:2941
-#: src/features/slicing/components/SlicingPanel.tsx:2444
+#: src/app/page.tsx:2946
+#: src/features/slicing/components/SlicingPanel.tsx:2466
 msgid "Material"
 msgstr "Material"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2873
-#: src/features/slicing/components/SlicingPanel.tsx:2878
+#: src/features/slicing/components/SlicingPanel.tsx:2895
+#: src/features/slicing/components/SlicingPanel.tsx:2900
 msgid "Material Anti-Aliasing Settings"
 msgstr "Configurações de Anti-Aliasing do Material"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2668
+#: src/features/slicing/components/SlicingPanel.tsx:2690
 msgid "Material Profile Settings"
 msgstr "Configurações do Perfil de Material"
 
@@ -5757,8 +5862,8 @@ msgctxt "Undo history entry"
 msgid "Mirror in {axes}"
 msgstr "Espelhar em {axes}"
 
-#: src/features/hollowing/HollowingPanel.tsx:145
-#: src/features/slicing/components/SlicingPanel.tsx:2622
+#: src/features/hollowing/HollowingPanel.tsx:160
+#: src/features/slicing/components/SlicingPanel.tsx:2644
 msgid "Mode"
 msgstr "Modo"
 
@@ -5838,7 +5943,7 @@ msgstr "Modelos"
 msgid "Models context menu"
 msgstr "Menu contextual de modelos"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3206
+#: src/features/slicing/components/SlicingPanel.tsx:3243
 msgid "Models Outside Build Volume"
 msgstr "Modelos fora do volume de impressão"
 
@@ -5914,7 +6019,7 @@ msgstr "Mover, girar e dimensionar"
 msgid "Moved off centre"
 msgstr "Deslocada do centro"
 
-#: src/app/page.tsx:11441
+#: src/app/page.tsx:11450
 msgid "Multi-Material scene on a single-material printer"
 msgstr ""
 
@@ -5926,11 +6031,15 @@ msgstr "Multiplaca"
 #. Material value for a printer whose resin is split across tanks.
 #. Material value for a printer whose resin is split across tanks.
 #. Material value for a printer whose resin is split across tanks.
-#: src/app/page.tsx:3786
+#: src/app/page.tsx:3791
 #: src/components/controls/ModelStatsCard.tsx:154
-#: src/features/slicing/components/SlicingPanel.tsx:1720
+#: src/features/slicing/components/SlicingPanel.tsx:1724
 msgid "Multi-Tank"
 msgstr ""
+
+#: src/components/settings/profileFormAtoms.tsx:1038
+msgid "multi-tank printers cannot apply it."
+msgstr "impressoras com vários tanques não podem aplicá-la."
 
 #: src/features/slicing/components/LutCurveEditor.tsx:770
 #: src/features/slicing/components/LutCurveEditor.tsx:813
@@ -5951,6 +6060,10 @@ msgstr "N/D"
 #: src/components/scene/SceneAutosaveRecoveryModal.tsx:144
 msgid "Name"
 msgstr "Nome"
+
+#: src/components/settings/profileFormAtoms.tsx:1143
+msgid "NanoDLP can also shrink the burn-in layers (Burn-in Erode / Elephant Foot Compensation in the resin profile). Use only one of the two, or the bottom is corrected twice."
+msgstr "O NanoDLP também pode reduzir as camadas de burn-in (Burn-in Erode / Elephant Foot Compensation no perfil de resina). Use apenas uma das duas, ou a base será corrigida duas vezes."
 
 #. Button that runs the fast native Rust island scan. Sits next to a "JS" button; keep it very short.
 #: src/components/controls/IslandScanCard.tsx:146
@@ -5980,7 +6093,7 @@ msgstr "A busca na rede falhou."
 msgid "Network Settings"
 msgstr "Configurações de rede"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2511
+#: src/features/slicing/components/SlicingPanel.tsx:2533
 msgid "Network unavailable."
 msgstr "Rede indisponível."
 
@@ -6009,7 +6122,7 @@ msgstr "Nunca"
 msgid "New Curve"
 msgstr "Nova curva"
 
-#: src/app/page.tsx:11579
+#: src/app/page.tsx:11588
 msgid "New input device detected."
 msgstr "Novo dispositivo de entrada detectado."
 
@@ -6061,7 +6174,7 @@ msgstr "Nenhum {groupLabel} para este modelo."
 msgid "No {presetName} printers found on the network."
 msgstr "Nenhuma impressora {presetName} encontrada na rede."
 
-#: src/features/slicing/components/SlicingPanel.tsx:1496
+#: src/features/slicing/components/SlicingPanel.tsx:1500
 msgid "No AA"
 msgstr "Sem anti-aliasing"
 
@@ -6075,7 +6188,7 @@ msgstr "Nenhuma impressão ativa."
 msgid "No active printer"
 msgstr "Nenhuma impressora ativa"
 
-#: src/app/page.tsx:1554
+#: src/app/page.tsx:1559
 msgid "No autosave has succeeded this session. Save your project manually."
 msgstr "Nenhum salvamento automático foi bem-sucedido nesta sessão. Salve o projeto manualmente."
 
@@ -6091,13 +6204,13 @@ msgstr "Sem reforço"
 msgid "No braces to remove on this model."
 msgstr "Nenhum reforço a remover neste modelo."
 
-#: src/app/page.tsx:5237
-#: src/app/page.tsx:5243
+#: src/app/page.tsx:5242
+#: src/app/page.tsx:5248
 msgid "No connected printer is available for upload."
 msgstr "Nenhuma impressora conectada disponível para envio."
 
-#: src/features/slicing/components/SlicingPanel.tsx:1503
-#: src/features/slicing/components/SlicingPanel.tsx:1505
+#: src/features/slicing/components/SlicingPanel.tsx:1507
+#: src/features/slicing/components/SlicingPanel.tsx:1509
 msgid "No Edge Blur"
 msgstr "Sem desfoque de borda"
 
@@ -6118,7 +6231,7 @@ msgstr "Nenhum arquivo encontrado"
 msgid "No generated file yet"
 msgstr "Nenhum arquivo gerado ainda"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1515
+#: src/features/slicing/components/SlicingPanel.tsx:1519
 msgid "No Gray Map"
 msgstr "Sem mapa de cinza"
 
@@ -6129,6 +6242,10 @@ msgstr "Nenhum instantâneo de histórico encontrado nesta pasta."
 #: src/components/settings/BackupsSettingsTab.tsx:1312
 msgid "No history snapshots yet. New syncs will appear here."
 msgstr "Nenhum instantâneo de histórico ainda. Novas sincronizações aparecerão aqui."
+
+#: src/features/hollowing/hollowingMessages.ts:107
+msgid "No hive needed: no unsupported ceiling is wider than one hive cell."
+msgstr ""
 
 #: src/components/layout/TopBar.tsx:974
 #: src/components/organisms/modals/PrintingModals.tsx:1211
@@ -6149,7 +6266,7 @@ msgstr "Nenhuma chave do LocalStorage encontrada."
 msgid "No matching material profile found on this printer."
 msgstr "Nenhum perfil de material compatível encontrado nesta impressora."
 
-#: src/features/slicing/components/SlicingPanel.tsx:1736
+#: src/features/slicing/components/SlicingPanel.tsx:1740
 msgid "No material selected"
 msgstr "Nenhum material selecionado"
 
@@ -6162,7 +6279,7 @@ msgstr "Nenhum material vinculado a esta impressora."
 msgid "No meshes loaded yet. Import a model first, then hop back to Export."
 msgstr "Nenhuma malha carregada ainda. Importe um modelo primeiro e volte para Exportar."
 
-#: src/features/slicing/components/SlicingPanel.tsx:2396
+#: src/features/slicing/components/SlicingPanel.tsx:2418
 msgid "No meshes loaded yet. Import a model first, then return to Slicing."
 msgstr "Nenhuma malha carregada ainda. Importe um modelo primeiro e volte para Fatiamento."
 
@@ -6180,12 +6297,16 @@ msgstr "Nenhum modelo carregado"
 msgid "No networked printers with valid IP addresses were found in this fleet"
 msgstr "Nenhuma impressora em rede com endereço IP válido foi encontrada nesta frota"
 
-#: src/app/page.tsx:3913
-#: src/app/page.tsx:3937
+#: src/app/page.tsx:3918
+#: src/app/page.tsx:3942
 msgid "No online printer is available for upload."
 msgstr "Nenhuma impressora online disponível para envio."
 
-#: src/components/settings/profileFormAtoms.tsx:874
+#: src/features/hollowing/hollowingMessages.ts:66
+msgid "No opening was cut: the cavity starts {depthMm} mm below the chosen face, deeper than an opening may reach ({reachMm} mm). The model was hollowed closed. Choose another face or punch drain holes."
+msgstr "Nenhuma abertura foi cortada: a cavidade começa {depthMm} mm abaixo da face escolhida, mais fundo do que uma abertura pode alcançar ({reachMm} mm). O modelo foi esvaziado fechado. Escolha outra face ou perfure furos de drenagem."
+
+#: src/components/settings/profileFormAtoms.tsx:893
 msgid "No other printer uses the same material settings and file format"
 msgstr ""
 
@@ -6197,11 +6318,11 @@ msgstr "Nenhuma pré-visualização disponível ainda."
 msgid "No printer connected"
 msgstr "Nenhuma impressora conectada"
 
-#: src/app/page.tsx:5298
+#: src/app/page.tsx:5303
 msgid "No printer IP address available for Print Now."
 msgstr "Nenhum endereço IP de impressora disponível para Imprimir Agora."
 
-#: src/app/page.tsx:4970
+#: src/app/page.tsx:4975
 msgid "No printer IP address available for send operation."
 msgstr "Nenhum endereço IP de impressora disponível para a operação de envio."
 
@@ -6210,8 +6331,8 @@ msgstr "Nenhum endereço IP de impressora disponível para a operação de envio
 msgid "No printer profiles."
 msgstr "Nenhum perfil de impressora."
 
-#: src/features/slicing/components/SlicingPanel.tsx:2427
-#: src/features/slicing/components/SlicingPanel.tsx:2428
+#: src/features/slicing/components/SlicingPanel.tsx:2449
+#: src/features/slicing/components/SlicingPanel.tsx:2450
 msgid "No printer selected"
 msgstr "Nenhuma impressora selecionada"
 
@@ -6240,7 +6361,7 @@ msgstr "Nenhum arquivo recente"
 msgid "No registered scene import handler for {extension}."
 msgstr "Nenhum manipulador de importação de cena registrado para {extension}."
 
-#: src/app/page.tsx:3808
+#: src/app/page.tsx:3813
 msgid "No resin selected"
 msgstr "Nenhuma resina selecionada"
 
@@ -6265,12 +6386,20 @@ msgid "No Tenon"
 msgstr "Sem espiga"
 
 #: src/features/updater/UpdateCheckerSection.tsx:93
-msgid "No update available"
-msgstr "Nenhuma atualização disponível"
+#~ msgid "No update available"
+#~ msgstr "Nenhuma atualização disponível"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1907
+#: src/features/slicing/components/SlicingPanel.tsx:1911
 msgid "No visible models available for slicing."
 msgstr "Nenhum modelo visível disponível para fatiar."
+
+#: src/components/settings/profileFormAtoms.tsx:1102
+msgid "Nobody"
+msgstr ""
+
+#: src/components/settings/profileFormAtoms.tsx:1125
+msgid "Nobody corrects the foot: the slicer does not apply the bottom tolerance, and the printer's foot compensation (CFW EFC) should stay off. Shrinkage compensation still applies."
+msgstr ""
 
 #: src/components/scene/MeshRepairConfirmModal.tsx:108
 #: src/components/scene/MeshRepairReportModal.tsx:758
@@ -6387,6 +6516,10 @@ msgstr "Não"
 msgid "OFF"
 msgstr "NÃO"
 
+#: src/features/hollowing/HollowingPanel.tsx:242
+msgid "Off by default. Supports ceilings wider than 12 mm with a hive lattice (0.8 mm walls). Needs more resin, tiny enclosed spots of up to 5 pixels may remain, not yet print-tested."
+msgstr ""
+
 #: src/components/settings/GeneralSettingsTab.tsx:483
 msgid "OFF makes imported root diameter match trunk diameter."
 msgstr "DESATIVADO faz o diâmetro da raiz importada coincidir com o diâmetro do tronco."
@@ -6407,11 +6540,11 @@ msgstr "Verificado oficialmente pela ORA"
 msgid "Offline"
 msgstr "Offline"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2490
+#: src/features/slicing/components/SlicingPanel.tsx:2512
 msgid "Offline Layer Height"
 msgstr "Altura de camada offline"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2504
+#: src/features/slicing/components/SlicingPanel.tsx:2526
 msgid "Offline layer height override in micrometers"
 msgstr "Substituição da altura de camada offline em micrômetros"
 
@@ -6471,6 +6604,10 @@ msgstr "SIM"
 msgid "ON (Required)"
 msgstr "SIM (obrigatório)"
 
+#: src/features/updater/UpdateCheckerSection.tsx:364
+msgid "On Linux, RayCraft is not updated in-app. New versions are on the release page."
+msgstr ""
+
 #. Tool rail label. Short for "lay the model flat on a selected face"; keep it terse so the rail entry stays one line.
 #: src/components/controls/toolRailEntries.ts:53
 msgid "On-Face"
@@ -6509,11 +6646,11 @@ msgstr "Um arquivo por modelo"
 msgid "One file per plate"
 msgstr "Um arquivo por placa"
 
-#: src/app/page.tsx:7986
+#: src/app/page.tsx:7991
 msgid "One or more models have hole punches that haven’t been applied. Hole punches must be baked into the geometry before slicing or they will not appear in the output."
 msgstr "Um ou mais modelos possuem furos que não foram aplicados. Os furos devem ser integrados à geometria antes de fatiar, caso contrário não aparecerão no resultado final."
 
-#: src/features/slicing/components/SlicingPanel.tsx:3234
+#: src/features/slicing/components/SlicingPanel.tsx:3271
 msgid "One visible model outside the build volume will be excluded from this slice."
 msgstr "Um modelo visível fora do volume de impressão será excluído deste fatiamento."
 
@@ -6525,7 +6662,7 @@ msgstr "Um modelo visível fora do volume de impressão será excluído deste fa
 msgid "Online"
 msgstr "Online"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3207
+#: src/features/slicing/components/SlicingPanel.tsx:3244
 msgid "Only printable models will be sliced"
 msgstr "Apenas modelos imprimíveis serão fatiados"
 
@@ -6545,7 +6682,7 @@ msgid "Opacity"
 msgstr "Opacidade"
 
 #: src/features/slicing/components/LutCurveEditor.tsx:1571
-#: src/features/slicing/components/SlicingPanel.tsx:1076
+#: src/features/slicing/components/SlicingPanel.tsx:1080
 msgctxt "Resin type"
 msgid "Opaque"
 msgstr "Opaca"
@@ -6571,12 +6708,8 @@ msgstr "Abrir monitor detalhado de {printer}"
 msgid "Open Directory"
 msgstr "Abrir diretório"
 
-#. "DragonFruit" is the product name and should stay untranslated/unchanged.
-#: src/components/layout/TopBar.tsx:773
-msgid "Open DragonFruit menu"
-msgstr "Abrir menu do DragonFruit"
-
-#: src/features/hollowing/HollowingPanel.tsx:269
+#: src/features/hollowing/HollowingPanel.tsx:192
+#: src/features/hollowing/HollowingPanel.tsx:317
 msgid "Open Face"
 msgstr "Abrir face"
 
@@ -6597,7 +6730,7 @@ msgid "Open in UVTools"
 msgstr "Abrir no UVTools"
 
 #: src/components/controls/ModelStatsCard.tsx:405
-#: src/features/slicing/components/SlicingPanel.tsx:2442
+#: src/features/slicing/components/SlicingPanel.tsx:2464
 msgid "Open material profiles"
 msgstr "Abrir perfis de material"
 
@@ -6619,9 +6752,14 @@ msgid "Open printer monitor"
 msgstr "Abrir monitor da impressora"
 
 #: src/components/controls/ModelStatsCard.tsx:390
-#: src/features/slicing/components/SlicingPanel.tsx:2424
+#: src/features/slicing/components/SlicingPanel.tsx:2446
 msgid "Open printer profiles"
 msgstr "Abrir perfis de impressora"
+
+#. "RayCraft" is the product name and should stay untranslated/unchanged.
+#: src/components/layout/TopBar.tsx:773
+msgid "Open RayCraft menu"
+msgstr "Abrir menu do RayCraft"
 
 #: src/features/printing/components/PrintingPanel.tsx:198
 msgid "Open saved file location"
@@ -6631,15 +6769,15 @@ msgstr "Abrir local do arquivo salvo"
 msgid "Open scene…"
 msgstr "Abrir cena…"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3183
+#: src/features/slicing/components/SlicingPanel.tsx:3220
 msgid "Open Settings..."
 msgstr ""
 
-#: src/app/page.tsx:7977
+#: src/app/page.tsx:7982
 msgid "Open the Hollow tool to apply the hollowing, or continue and supports will follow the current mesh."
 msgstr "Abra a ferramenta Esvaziar para aplicar o esvaziamento, ou continue e os suportes seguirão a malha atual."
 
-#: src/features/slicing/components/SlicingPanel.tsx:196
+#: src/features/slicing/components/SlicingPanel.tsx:197
 msgid "Opening"
 msgstr "Abrindo"
 
@@ -6648,7 +6786,7 @@ msgstr "Abrindo"
 msgid "Opening in UVTools"
 msgstr "Abrindo no UVTools"
 
-#: src/app/page.tsx:8319
+#: src/app/page.tsx:8324
 msgid "Opening scene…"
 msgstr "Abrindo cena…"
 
@@ -6673,7 +6811,7 @@ msgstr "Orientar rente à mesa"
 msgid "Orient Model"
 msgstr "Orientar modelo"
 
-#: src/app/page.tsx:11422
+#: src/app/page.tsx:11431
 msgid "Orienting Model"
 msgstr "Orientando o modelo"
 
@@ -6689,7 +6827,7 @@ msgstr "Cores da origem"
 msgid "Other Printers"
 msgstr "Outras impressoras"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3205
+#: src/features/slicing/components/SlicingPanel.tsx:3242
 msgid "Out-of-bounds models will be excluded"
 msgstr "Modelos fora dos limites serão excluídos"
 
@@ -6698,7 +6836,7 @@ msgstr "Modelos fora dos limites serão excluídos"
 msgid "Outer"
 msgstr "Externo"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2473
+#: src/features/slicing/components/SlicingPanel.tsx:2495
 msgid "Output"
 msgstr "Saída"
 
@@ -6738,7 +6876,7 @@ msgstr "Raio de sobreposição (px)"
 msgid "Overlap Radius: 1"
 msgstr "Raio de sobreposição: 1"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2670
+#: src/features/slicing/components/SlicingPanel.tsx:2692
 msgid "Override On"
 msgstr "Substituição ativada"
 
@@ -6747,11 +6885,11 @@ msgstr "Substituição ativada"
 msgid "Overview"
 msgstr "Visão geral"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3266
+#: src/features/slicing/components/SlicingPanel.tsx:3303
 msgid "Overwrite and Slice"
 msgstr "Sobrescrever e fatiar"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3246
+#: src/features/slicing/components/SlicingPanel.tsx:3283
 msgid "Overwrite Existing Files?"
 msgstr "Sobrescrever arquivos existentes?"
 
@@ -6768,7 +6906,7 @@ msgstr "Sobrescrever predefinição"
 msgid "Overwrite the preset <0>{0}</0> with the current scene settings?"
 msgstr "Sobrescrever a predefinição <0>{0}</0> com as configurações atuais da cena?"
 
-#: src/components/settings/ProfileSettingsModal.tsx:142
+#: src/components/settings/ProfileSettingsModal.tsx:145
 msgid "Owned by {ownerName}"
 msgstr ""
 
@@ -6874,7 +7012,7 @@ msgctxt "Undo history entry"
 msgid "Pick open face"
 msgstr "Escolher face aberta"
 
-#: src/features/hollowing/hollowingMessages.ts:28
+#: src/features/hollowing/hollowingMessages.ts:29
 msgid "Pick the face to open before applying Shell mode."
 msgstr "Escolha a face a abrir antes de aplicar o modo Casca."
 
@@ -6902,15 +7040,15 @@ msgstr "Escolha a máquina de destino agora; em seguida, o fatiamento começará
 msgid "Pick what fits your workspace. You can change it anytime in Settings."
 msgstr "Escolha o que melhor se adapta ao seu espaço de trabalho. Você pode alterar a qualquer momento nas Configurações."
 
-#: src/features/hollowing/HollowingPanel.tsx:227
+#: src/features/hollowing/HollowingPanel.tsx:275
 msgid "Pillar"
 msgstr "Pilar"
 
-#: src/features/hollowing/HollowingPanel.tsx:235
+#: src/features/hollowing/HollowingPanel.tsx:283
 msgid "Pillar Spacing"
 msgstr "Espaçamento dos pilares"
 
-#: src/features/hollowing/HollowingPanel.tsx:244
+#: src/features/hollowing/HollowingPanel.tsx:292
 msgid "Pillar spacing percent"
 msgstr "Percentual de espaçamento dos pilares"
 
@@ -6918,11 +7056,11 @@ msgstr "Percentual de espaçamento dos pilares"
 msgid "Pin to Slot"
 msgstr "Fixar no slot"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3100
+#: src/features/slicing/components/SlicingPanel.tsx:3122
 msgid "Pipeline Stage"
 msgstr "Etapa do pipeline"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1243
+#: src/features/slicing/components/SlicingPanel.tsx:1247
 msgid "Pipeline Units"
 msgstr "Unidades do pipeline"
 
@@ -6943,7 +7081,7 @@ msgstr "Âncora de posicionamento"
 msgid "Placement message."
 msgstr "Mensagem de posicionamento."
 
-#: src/app/page.tsx:11412
+#: src/app/page.tsx:11421
 msgid "Placing and bracing supports…"
 msgstr "Posicionando e reforçando suportes…"
 
@@ -6987,8 +7125,8 @@ msgid "Plates"
 msgstr "Placas"
 
 #: src/features/updater/UpdateCheckerSection.tsx:276
-msgid "Please <0>save your scene and any unsaved progress</0> before continuing."
-msgstr "Por favor, <0>salve sua cena e qualquer progresso não salvo</0> antes de continuar."
+#~ msgid "Please <0>save your scene and any unsaved progress</0> before continuing."
+#~ msgstr "Por favor, <0>salve sua cena e qualquer progresso não salvo</0> antes de continuar."
 
 #: src/features/scene/arrange/useArrangeManager.ts:180
 msgid "Please be patient while we compute the densest valid fill."
@@ -6998,9 +7136,13 @@ msgstr "Por favor, aguarde enquanto calculamos o preenchimento válido mais dens
 msgid "Please be patient while we process your models."
 msgstr "Por favor, aguarde enquanto processamos seus modelos."
 
-#: src/app/page.tsx:2142
+#: src/app/page.tsx:2147
 msgid "Please be patient while we rebuild the model."
 msgstr "Por favor, aguarde enquanto reconstruímos o modelo."
+
+#: src/features/updater/updaterMessages.ts:65
+msgid "Please check for updates again first."
+msgstr ""
 
 #: src/components/organisms/modals/SceneFileModals.tsx:588
 #: src/components/organisms/modals/SceneFileModals.tsx:612
@@ -7023,10 +7165,10 @@ msgstr "Por favor, use: {extensions}"
 msgid "Please verify before continuing:"
 msgstr "Por favor, verifique antes de continuar:"
 
-#: src/app/page.tsx:2154
-#: src/app/page.tsx:2164
-#: src/app/page.tsx:2174
-#: src/app/page.tsx:2183
+#: src/app/page.tsx:2159
+#: src/app/page.tsx:2169
+#: src/app/page.tsx:2179
+#: src/app/page.tsx:2188
 #: src/features/scene/arrange/useArrangeManager.ts:200
 msgid "Please wait a moment."
 msgstr "Por favor, aguarde um momento."
@@ -7099,7 +7241,7 @@ msgstr "Destino pré-fatiamento"
 msgid "Prepare"
 msgstr "Preparar"
 
-#: src/features/slicing/components/SlicingPanel.tsx:193
+#: src/features/slicing/components/SlicingPanel.tsx:194
 msgid "Preparing"
 msgstr "Preparando"
 
@@ -7196,8 +7338,8 @@ msgstr "Confirmação de prontidão para impressão"
 msgid "Print start failed: {reason}"
 msgstr "Falha ao iniciar a impressão: {reason}"
 
-#: src/app/page.tsx:3984
-#: src/app/page.tsx:5319
+#: src/app/page.tsx:3989
+#: src/app/page.tsx:5324
 msgid "Print started"
 msgstr "Impressão iniciada"
 
@@ -7219,9 +7361,13 @@ msgstr "Impressão iniciada. Use o <0>Monitor</0> na barra superior para acompan
 #: src/components/organisms/modals/PrintingModals.tsx:413
 #: src/components/organisms/modals/PrintingModals.tsx:855
 #: src/features/printing/components/PrintingPanel.tsx:132
-#: src/features/slicing/components/SlicingPanel.tsx:2426
+#: src/features/slicing/components/SlicingPanel.tsx:2448
 msgid "Printer"
 msgstr "Impressora"
+
+#: src/components/settings/profileFormAtoms.tsx:1101
+msgid "Printer (firmware, e.g. CFW EFC)"
+msgstr ""
 
 #. Fallback shown only when a network printer has no display name, host name, or IP address yet. {0} is an internal device identifier, not a human-friendly value.
 #. placeholder {0}: device.id
@@ -7250,12 +7396,12 @@ msgstr "Biblioteca de impressoras"
 msgid "Printer monitor"
 msgstr "Monitor da impressora"
 
-#: src/components/settings/ProfileSettingsModal.tsx:4814
-#: src/features/slicing/components/SlicingPanel.tsx:3164
+#: src/components/settings/ProfileSettingsModal.tsx:4834
+#: src/features/slicing/components/SlicingPanel.tsx:3201
 msgid "Printer not connected"
 msgstr ""
 
-#: src/features/slicing/components/SlicingPanel.tsx:3165
+#: src/features/slicing/components/SlicingPanel.tsx:3202
 msgid "Printer Not Connected"
 msgstr ""
 
@@ -7309,7 +7455,7 @@ msgstr "Status de envio para a impressora"
 msgid "Printer webcam preview"
 msgstr "Pré-visualização da webcam da impressora"
 
-#: src/features/slicing/components/SlicingPanel.tsx:789
+#: src/features/slicing/components/SlicingPanel.tsx:791
 msgid "Printer-aware smoothing."
 msgstr "Suavização adaptada à impressora."
 
@@ -7347,7 +7493,7 @@ msgstr "Backups privados no GitHub"
 msgid "Private repo ready"
 msgstr "Repositório privado pronto"
 
-#: src/app/page.tsx:3986
+#: src/app/page.tsx:3991
 msgid "Processing"
 msgstr "Processando"
 
@@ -7355,9 +7501,9 @@ msgstr "Processando"
 msgid "Processing {count, plural, one {# model} other {# models}}"
 msgstr "Processando {count, plural, one {# modelo} other {# modelos}}"
 
-#: src/app/page.tsx:2133
-#: src/app/page.tsx:11402
-#: src/app/page.tsx:11414
+#: src/app/page.tsx:2138
+#: src/app/page.tsx:11411
+#: src/app/page.tsx:11423
 msgid "Processing 1 model"
 msgstr "Processando 1 modelo"
 
@@ -7369,11 +7515,11 @@ msgstr "Processando importação…"
 msgid "Processing on {backend}… elapsed {elapsed}"
 msgstr "Processando em {backend}… decorrido {elapsed}"
 
-#: src/app/page.tsx:3981
+#: src/app/page.tsx:3986
 msgid "Processing on device"
 msgstr "Processando no dispositivo"
 
-#: src/app/page.tsx:5080
+#: src/app/page.tsx:5085
 msgid "Processing on device…"
 msgstr "Processando no dispositivo…"
 
@@ -7390,7 +7536,7 @@ msgstr ""
 msgid "Profiles"
 msgstr "Perfis"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3110
+#: src/features/slicing/components/SlicingPanel.tsx:3132
 msgid "Progress"
 msgstr "Progresso"
 
@@ -7429,8 +7575,8 @@ msgid "Put the tenon back in the middle of the cut."
 msgstr "Coloca a espiga de volta no centro do corte."
 
 #: src/features/updater/UpdateCheckerSection.tsx:121
-msgid "Querying GitHub releases"
-msgstr "Consultando versões no GitHub"
+#~ msgid "Querying GitHub releases"
+#~ msgstr "Consultando versões no GitHub"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1172
 #: src/components/settings/LocalBackupsSettingsTab.tsx:846
@@ -7451,9 +7597,75 @@ msgstr "Raft"
 msgid "Raw JSON"
 msgstr "JSON bruto"
 
-#: src/features/slicing/components/SlicingPanel.tsx:787
+#: src/features/slicing/components/SlicingPanel.tsx:789
 msgid "Raw masks only."
 msgstr "Apenas máscaras brutas."
+
+#. "RayCraft" is the product name and should stay untranslated/unchanged.
+#: src/components/layout/TopBar.tsx:886
+msgid "RayCraft app menu"
+msgstr "Menu do aplicativo RayCraft"
+
+#: src/components/settings/PluginsSettingsTab.tsx:909
+msgid "RayCraft cannot confirm who published this repository."
+msgstr ""
+
+#: src/features/updater/UpdateCheckerSection.tsx:336
+msgid "RayCraft closes now. Follow the steps in the installer window."
+msgstr ""
+
+#: src/components/scene/MeshRepairReportModal.tsx:386
+msgid "RayCraft could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow."
+msgstr "O RayCraft não conseguiu reparar totalmente esta malha — ela ainda não é um manifold válido e pode causar problemas no seu fluxo de trabalho."
+
+#: src/features/updater/UpdateCheckerSection.tsx:272
+msgid "RayCraft downloads the installer from the RayCraft release page and checks its signature. Then RayCraft closes and the installer opens with its normal window, so you see every step."
+msgstr ""
+
+#: src/components/layout/FirstRunOnboarding.tsx:103
+msgid "RayCraft first-time setup"
+msgstr "Configuração inicial do RayCraft"
+
+#: src/components/settings/BackupsSettingsTab.tsx:1007
+msgid "RayCraft handles setup automatically and uses only your own private GitHub repository."
+msgstr "O RayCraft gerencia a configuração automaticamente e usa apenas seu próprio repositório privado do GitHub."
+
+#: src/components/layout/FirstRunOnboarding.tsx:177
+msgid "RayCraft is a free, open-source slicer for resin 3D printing. Load a model, orient it, add supports, and slice it for your printer."
+msgstr "O RayCraft é um fatiador gratuito e de código aberto para impressão 3D em resina. Carregue um modelo, oriente-o, adicione suportes e fatie-o para sua impressora."
+
+#: src/components/settings/SettingsModal.tsx:1643
+msgid "RayCraft is based on DragonFruit (AGPL-3.0)"
+msgstr "RayCraft é baseado no DragonFruit (AGPL-3.0)"
+
+#: src/components/modals/GpuPerformanceWarningModal.tsx:74
+msgid "RayCraft may run slowly"
+msgstr ""
+
+#. "RayCraft" is the product name and should stay untranslated/unchanged; only "menu" needs translating.
+#: src/components/layout/TopBar.tsx:772
+msgid "RayCraft menu"
+msgstr "Menu do RayCraft"
+
+#: src/features/updater/UpdateCheckerSection.tsx:91
+msgid "RayCraft only checks for new versions. Nothing is downloaded or installed without your confirmation."
+msgstr ""
+
+#: src/components/scene/MeshRepairReportModal.tsx:383
+msgid "RayCraft rebuilt this mesh into a solid and replaced the model in your current scene."
+msgstr "O RayCraft reconstruiu esta malha como um sólido e substituiu o modelo na sua cena atual."
+
+#: src/components/scene/MeshRepairReportModal.tsx:385
+msgid "RayCraft repaired this mesh and replaced the model in your current scene."
+msgstr "O RayCraft reparou esta malha e substituiu o modelo na sua cena atual."
+
+#: src/components/settings/BackupsSettingsTab.tsx:997
+msgid "RayCraft stores backups in your own private GitHub repository. We intentionally avoid ORA-hosted cloud storage and we do not operate a RayCraft backup server."
+msgstr "O RayCraft armazena backups no seu próprio repositório privado do GitHub. Evitamos intencionalmente o armazenamento em nuvem hospedado pela ORA e não operamos um servidor de backup do RayCraft."
+
+#: src/features/updater/UpdateCheckerSection.tsx:273
+#~ msgid "RayCraft will <0>download, verify and install</0> the update, then restart automatically."
+#~ msgstr "O RayCraft vai <0>baixar, verificar e instalar</0> a atualização e reiniciar automaticamente."
 
 #: src/volumeAnalysis/IslandScan/workflow/IslandScanWorkflowCard.tsx:49
 msgid "Re-Run Scanline"
@@ -7468,12 +7680,16 @@ msgstr "Fatiar novamente agora"
 msgid "Re-slice required after profile change"
 msgstr "É necessário fatiar novamente após alterar o perfil"
 
-#: src/app/page.tsx:4385
+#: src/app/page.tsx:4390
 msgid "Reading autosaved scene…"
 msgstr "Lendo cena salva automaticamente…"
 
-#: src/features/slicing/components/SlicingPanel.tsx:195
-#: src/features/slicing/components/SlicingPanel.tsx:3090
+#: src/features/updater/UpdateCheckerSection.tsx:116
+msgid "Reading the RayCraft update feed"
+msgstr ""
+
+#: src/features/slicing/components/SlicingPanel.tsx:196
+#: src/features/slicing/components/SlicingPanel.tsx:3112
 msgid "Ready"
 msgstr "Pronto"
 
@@ -7481,8 +7697,8 @@ msgstr "Pronto"
 msgid "Ready for your next adventure?"
 msgstr "Pronto para sua próxima aventura?"
 
-#: src/app/page.tsx:3982
-#: src/app/page.tsx:5180
+#: src/app/page.tsx:3987
+#: src/app/page.tsx:5185
 msgid "Ready to print"
 msgstr "Pronto para imprimir"
 
@@ -7495,7 +7711,7 @@ msgstr ""
 msgid "Reassign scene materials"
 msgstr ""
 
-#: src/app/page.tsx:2153
+#: src/app/page.tsx:2158
 msgid "Rebuilding the model geometry with the latest hollowing settings."
 msgstr "Reconstruindo a geometria do modelo com as configurações mais recentes de esvaziamento."
 
@@ -7531,7 +7747,7 @@ msgstr "Reconecte esta impressora nas Configurações de Rede ou escolha outra i
 msgid "Recover unsaved scene"
 msgstr "Recuperar cena não salva"
 
-#. Subtitle of the autosave recovery dialog: the copy DragonFruit writes next to the saved project.
+#. Subtitle of the autosave recovery dialog: the copy RayCraft writes next to the saved project.
 #: src/components/scene/SceneAutosaveRecoveryModal.tsx:47
 msgid "Recovered from beside your project file"
 msgstr "Recuperada junto ao seu arquivo de projeto"
@@ -7601,16 +7817,16 @@ msgstr "Regiões onde as ilhas de voxels e geométricas se sobrepõem"
 msgid "Release {releaseDate}"
 msgstr "Versão {releaseDate}"
 
-#: src/features/updater/UpdateCheckerSection.tsx:425
+#: src/features/updater/UpdateCheckerSection.tsx:374
 msgid "Releases"
 msgstr "Versões"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1521
-msgid "Reload DragonFruit now"
-msgstr ""
-
 #: src/components/settings/PluginsSettingsTab.tsx:98
 msgid "Reload Now ({seconds}s)"
+msgstr ""
+
+#: src/components/settings/PluginsSettingsTab.tsx:1521
+msgid "Reload RayCraft now"
 msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1514
@@ -7660,11 +7876,11 @@ msgstr "Remalhado: {inputTriangles} → {outputTriangles} triângulos em {elapse
 msgid "Remeshed {inputTriangles} → {outputTriangles} triangles in {elapsed}."
 msgstr "{inputTriangles} → {outputTriangles} triângulos remalhados em {elapsed}."
 
-#: src/features/updater/GlobalUpdateIndicator.tsx:211
+#: src/features/updater/GlobalUpdateIndicator.tsx:108
 msgid "Remind me later"
 msgstr "Lembrar mais tarde"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1729
+#: src/features/slicing/components/SlicingPanel.tsx:1733
 msgid "Remote"
 msgstr "Remoto"
 
@@ -7676,7 +7892,7 @@ msgstr "O backup remoto é mais recente que seu snapshot local. Escolha como res
 msgid "Remote backup is newer. Choose restore or force sync."
 msgstr "O backup remoto é mais recente. Escolha restaurar ou forçar a sincronização."
 
-#: src/features/slicing/components/SlicingPanel.tsx:2493
+#: src/features/slicing/components/SlicingPanel.tsx:2515
 msgid "Remote material unavailable."
 msgstr "Material remoto indisponível."
 
@@ -7714,7 +7930,7 @@ msgctxt "Undo history entry"
 msgid "Remove hole punching"
 msgstr "Remover furação"
 
-#: src/features/hollowing/HollowingPanel.tsx:343
+#: src/features/hollowing/HollowingPanel.tsx:401
 msgid "Remove Hollowing"
 msgstr "Remover esvaziamento"
 
@@ -7884,7 +8100,7 @@ msgctxt "Undo history entry"
 msgid "Repair {modelName}"
 msgstr "Reparar {modelName}"
 
-#: src/app/page.tsx:2916
+#: src/app/page.tsx:2921
 msgid "Repair Again"
 msgstr "Reparar novamente"
 
@@ -8004,7 +8220,7 @@ msgstr "Requer impressora conectada compatível com envio e um arquivo de impres
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:630
 #: src/features/hole-punching/HolePunchPanel.tsx:242
-#: src/features/hollowing/HollowingPanel.tsx:332
+#: src/features/hollowing/HollowingPanel.tsx:390
 #: src/features/organicCut/OrganicCutPanel.tsx:759
 #: src/features/slicing/components/LutCurveEditor.tsx:1469
 #: src/volumeAnalysis/IslandScan/workflow/IslandScanWorkflowCard.tsx:31
@@ -8037,7 +8253,7 @@ msgstr "Redefinir esvaziamento"
 msgid "Reset Layout"
 msgstr "Redefinir layout"
 
-#: src/app/page.tsx:9050
+#: src/app/page.tsx:9055
 #: src/components/controls/TransformControls.tsx:442
 msgid "Reset Rotation"
 msgstr "Redefinir rotação"
@@ -8046,7 +8262,7 @@ msgstr "Redefinir rotação"
 msgid "Reset saved window layout"
 msgstr "Redefinir layout de janela salvo"
 
-#: src/app/page.tsx:9050
+#: src/app/page.tsx:9055
 #: src/components/controls/TransformControls.tsx:592
 msgid "Reset Scale"
 msgstr "Redefinir escala"
@@ -8099,8 +8315,8 @@ msgid "Resolving..."
 msgstr "Resolvendo..."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1660
-msgid "Restart DragonFruit, then click <0>I configured it</0>."
-msgstr "Reinicie o DragonFruit e clique em <0>Eu configurei</0>."
+msgid "Restart RayCraft, then click <0>I configured it</0>."
+msgstr "Reinicie o RayCraft e clique em <0>Eu configurei</0>."
 
 #: src/components/layout/TopBar.tsx:1162
 #: src/components/scene/SceneAutosaveRecoveryModal.tsx:175
@@ -8126,8 +8342,8 @@ msgstr "Restaurar Padrões"
 msgid "Restore Factory Defaults?"
 msgstr "Restaurar padrões de fábrica?"
 
-#: src/app/page.tsx:4417
-#: src/app/page.tsx:4430
+#: src/app/page.tsx:4422
+#: src/app/page.tsx:4435
 msgid "Restore Failed"
 msgstr "Falha na restauração"
 
@@ -8162,7 +8378,7 @@ msgstr "Retomando…"
 
 #: src/components/organisms/modals/PrintingModals.tsx:2006
 #: src/components/organisms/modals/PrintingModals.tsx:2190
-#: src/features/updater/UpdateCheckerSection.tsx:486
+#: src/features/updater/UpdateCheckerSection.tsx:410
 msgid "Retry"
 msgstr "Tentar novamente"
 
@@ -8282,7 +8498,7 @@ msgstr "Execute o fatiamento em Exportar para desbloquear a pré-visualização 
 msgid "Run TypeScript scanline scan"
 msgstr "Executar escaneamento scanline em TypeScript"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3088
+#: src/features/slicing/components/SlicingPanel.tsx:3110
 msgid "Running"
 msgstr "Executando"
 
@@ -8298,7 +8514,7 @@ msgstr "Verificação de segurança"
 msgid "Sample per-vertex color data when available."
 msgstr "Amostra dados de cor por vértice quando disponíveis."
 
-#: src/features/slicing/components/SlicingPanel.tsx:2623
+#: src/features/slicing/components/SlicingPanel.tsx:2645
 msgid "Samples"
 msgstr "Amostras"
 
@@ -8336,7 +8552,7 @@ msgstr "Falha ao salvar"
 msgid "Save Loaded Scene"
 msgstr "Salvar cena carregada"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2927
+#: src/features/slicing/components/SlicingPanel.tsx:2949
 msgid "Save Material"
 msgstr "Salvar material"
 
@@ -8469,7 +8685,7 @@ msgstr "{modelName} escaneado."
 msgid "Scanning for Supports…"
 msgstr "Buscando suportes…"
 
-#: src/app/page.tsx:11412
+#: src/app/page.tsx:11421
 msgid "Scanning islands & minima…"
 msgstr "Escaneando ilhas e pontos mínimos…"
 
@@ -8534,7 +8750,7 @@ msgstr "Decisão de esvaziamento ao importar a cena"
 msgid "Scene import placement decision"
 msgstr "Decisão de posicionamento ao importar a cena"
 
-#: src/app/page.tsx:4499
+#: src/app/page.tsx:4504
 msgid "Scene is too large to save"
 msgstr "A cena é grande demais para salvar"
 
@@ -8632,15 +8848,15 @@ msgstr "Selecione uma chave"
 msgid "Select a LocalStorage key from the left to view its value."
 msgstr "Selecione uma chave de LocalStorage à esquerda para visualizar seu valor."
 
-#: src/features/slicing/components/SlicingPanel.tsx:2512
+#: src/features/slicing/components/SlicingPanel.tsx:2534
 msgid "Select a matching material during import instead."
 msgstr "Selecione um material correspondente durante a importação."
 
-#: src/app/page.tsx:4974
+#: src/app/page.tsx:4979
 msgid "Select a matching material profile before upload."
 msgstr "Selecione um perfil de material compatível antes de enviar."
 
-#: src/features/slicing/components/SlicingPanel.tsx:1900
+#: src/features/slicing/components/SlicingPanel.tsx:1904
 msgid "Select a material profile first."
 msgstr "Selecione um perfil de material primeiro."
 
@@ -8652,7 +8868,7 @@ msgstr "Selecione um modelo"
 msgid "Select a model to arrange selected"
 msgstr "Selecione um modelo para organizar a seleção"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1895
+#: src/features/slicing/components/SlicingPanel.tsx:1899
 msgid "Select a printer profile first."
 msgstr "Selecione um perfil de impressora primeiro."
 
@@ -8813,13 +9029,13 @@ msgstr "Enviar arquivo de impressão gerado para a impressora selecionada"
 msgid "Send sliced files to UVTools for analysis"
 msgstr "Enviar arquivos fatiados para o UVTools para análise"
 
-#: src/app/page.tsx:3821
+#: src/app/page.tsx:3826
 #: src/features/printing/components/PrintingPanel.tsx:76
 msgid "Send to Printer"
 msgstr "Enviar para a impressora"
 
 #: src/features/printing/components/PrintingPanel.tsx:303
-#: src/features/slicing/components/SlicingPanel.tsx:2767
+#: src/features/slicing/components/SlicingPanel.tsx:2789
 msgid "Send to UVTools"
 msgstr "Enviar para o UVTools"
 
@@ -8847,16 +9063,16 @@ msgstr "Separando superfícies que se sobrepõem"
 msgid "Separating surfaces that share an edge"
 msgstr "Separando superfícies que compartilham uma aresta"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2946
-#: src/features/slicing/components/SlicingPanel.tsx:2951
+#: src/features/slicing/components/SlicingPanel.tsx:2968
+#: src/features/slicing/components/SlicingPanel.tsx:2973
 msgid "Session Anti-Aliasing Override"
 msgstr "Substituição de anti-aliasing da sessão"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1081
+#: src/features/slicing/components/SlicingPanel.tsx:1085
 msgid "Session Override active"
 msgstr "Substituição de sessão ativa"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2686
+#: src/features/slicing/components/SlicingPanel.tsx:2708
 msgid "Session Overrides"
 msgstr "Substituições de sessão"
 
@@ -8869,7 +9085,7 @@ msgid "Set <0>Homepage URL</0> to <1>{oauthHomepageUrl}</1>."
 msgstr "Defina a <0>Homepage URL</0> como <1>{oauthHomepageUrl}</1>."
 
 #: src/components/modals/GpuPerformanceWarningModal.tsx:124
-msgid "Set it to <0>High performance</0>, then restart DragonFruit."
+msgid "Set it to <0>High performance</0>, then restart RayCraft."
 msgstr ""
 
 #: src/components/settings/BackupsSettingsTab.tsx:1014
@@ -8885,7 +9101,7 @@ msgstr "Configurar OAuth"
 msgid "Set up private backups"
 msgstr "Configurar backups privados"
 
-#: src/components/settings/ProfileSettingsModal.tsx:6830
+#: src/components/settings/ProfileSettingsModal.tsx:6856
 msgid "Setting"
 msgstr ""
 
@@ -8922,15 +9138,15 @@ msgstr "Faixa de Ø da haste"
 msgid "Shallow surfaces detected by the mesh-normal classifier (the surfaces auto-supports grid)"
 msgstr "Superfícies de pouca inclinação detectadas pelo classificador de normais da malha (as superfícies cobertas com grade de suportes automáticos)"
 
-#: src/components/settings/profileFormAtoms.tsx:925
+#: src/components/settings/profileFormAtoms.tsx:944
 msgid "Share this material profile with other printers"
 msgstr ""
 
-#: src/components/settings/ProfileSettingsModal.tsx:143
+#: src/components/settings/ProfileSettingsModal.tsx:146
 msgid "Shared with {machineNames}"
 msgstr ""
 
-#: src/features/slicing/components/SlicingPanel.tsx:788
+#: src/features/slicing/components/SlicingPanel.tsx:790
 msgid "Sharp"
 msgstr "Nítido"
 
@@ -8945,11 +9161,11 @@ msgctxt "Undo history entry"
 msgid "Shell hollowing"
 msgstr "Esvaziamento com casca"
 
-#: src/features/hollowing/HollowingPanel.tsx:189
+#: src/features/hollowing/HollowingPanel.tsx:215
 msgid "Shell Thickness"
 msgstr "Espessura da casca"
 
-#: src/features/hollowing/HollowingPanel.tsx:197
+#: src/features/hollowing/HollowingPanel.tsx:223
 msgid "Shell thickness in millimeters"
 msgstr "Espessura da casca em milímetros"
 
@@ -9035,7 +9251,7 @@ msgstr "Mostrar arquivos de impressão do armazenamento local"
 msgid "Show print files from USB storage"
 msgstr "Mostrar arquivos de impressão do armazenamento USB"
 
-#: src/app/page.tsx:2921
+#: src/app/page.tsx:2926
 msgid "Show Report"
 msgstr "Mostrar relatório"
 
@@ -9085,6 +9301,10 @@ msgstr "O recurso Envolver requer o aplicativo para desktop."
 msgid "Shrink-Wrapped {inputTriangles} → {outputTriangles} triangles in {elapsed}."
 msgstr "Envoltório concluído: {inputTriangles} → {outputTriangles} triângulos em {elapsed}."
 
+#: src/components/settings/profileFormAtoms.tsx:1066
+msgid "Shrinkage {axisName} (+%)"
+msgstr "Contração {axisName} (+%)"
+
 #: src/components/settings/PluginsSettingsTab.tsx:1417
 msgid "Sideloaded"
 msgstr ""
@@ -9098,6 +9318,10 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1133
 msgid "Sideloading is on"
+msgstr ""
+
+#: src/features/updater/UpdateCheckerSection.tsx:333
+msgid "Signature OK – starting the installer…"
 msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1186
@@ -9123,6 +9347,10 @@ msgstr "Simplificado"
 msgid "Single Diagonal"
 msgstr "Diagonal única"
 
+#: src/components/settings/profileFormAtoms.tsx:1178
+msgid "Six 10 × 10 × 5 mm cubes in one print, each with its own bottom tolerance. The zone number is raised on top of each cube; seen from the front of the plate the order is 1 2 3 in the back row and 4 5 6 in the front row."
+msgstr ""
+
 #: src/components/controls/autoSupport/AutoSupportRunDiagnostics.tsx:52
 msgid "Sizing Debug"
 msgstr "Depuração de dimensionamento"
@@ -9143,15 +9371,15 @@ msgstr "Ignorar áreas detectadas menores que esta — pontos minúsculos rarame
 msgid "Slack between tenon and mortise, on every face. 0 = press fit (needs force). 0.1mm is a slide fit on a well-calibrated printer; raise it if the halves won't go together."
 msgstr "Folga entre a espiga e o encaixe, em cada face. 0 = ajuste por pressão (exige força). 0,1 mm é um ajuste deslizante em uma impressora bem calibrada; aumente se as metades não se encaixarem."
 
-#: src/features/slicing/components/SlicingPanel.tsx:2765
+#: src/features/slicing/components/SlicingPanel.tsx:2787
 msgid "Slice & Print"
 msgstr "Fatiar e imprimir"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2764
+#: src/features/slicing/components/SlicingPanel.tsx:2786
 msgid "Slice & Upload"
 msgstr "Fatiar e enviar"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2793
+#: src/features/slicing/components/SlicingPanel.tsx:2815
 msgid "Slice All"
 msgstr "Fatiar tudo"
 
@@ -9163,21 +9391,25 @@ msgstr "Corte ao longo de um único plano reto derivado dos seus pontos."
 msgid "Slice first to generate a print file"
 msgstr "Fatie primeiro para gerar um arquivo de impressão"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2737
+#: src/features/slicing/components/SlicingPanel.tsx:2759
 msgid "Slice plates"
 msgstr "Mesas a fatiar"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3227
+#: src/features/slicing/components/SlicingPanel.tsx:3264
 msgid "Slice Printable Models"
 msgstr "Fatiar modelos imprimíveis"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2762
+#: src/features/slicing/components/SlicingPanel.tsx:2784
 msgid "Slice to File"
 msgstr "Fatiar para arquivo"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1240
+#: src/features/slicing/components/SlicingPanel.tsx:1244
 msgid "Sliced Layers"
 msgstr "Camadas fatiadas"
+
+#: src/components/settings/profileFormAtoms.tsx:1100
+msgid "Slicer (bottom tolerance)"
+msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:114
 msgid "Slicer encoder"
@@ -9185,12 +9417,12 @@ msgstr ""
 
 #: src/components/scene/scanProgressMessages.ts:20
 #: src/components/settings/SettingsModal.tsx:1246
-#: src/features/slicing/components/SlicingPanel.tsx:2390
-#: src/features/slicing/components/SlicingPanel.tsx:2409
+#: src/features/slicing/components/SlicingPanel.tsx:2412
+#: src/features/slicing/components/SlicingPanel.tsx:2431
 msgid "Slicing"
 msgstr "Fatiamento"
 
-#: src/app/page.tsx:11400
+#: src/app/page.tsx:11409
 msgid "Slicing and analysis in progress..."
 msgstr "Fatiamento e análise em andamento..."
 
@@ -9210,11 +9442,11 @@ msgstr "Fatiamento em andamento. As ações da barra superior estão temporariam
 msgid "Slicing islands and suspended areas detected from layer contours"
 msgstr "Ilhas de fatiamento e áreas suspensas detectadas a partir dos contornos das camadas"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3063
+#: src/features/slicing/components/SlicingPanel.tsx:3085
 msgid "Slicing Plate"
 msgstr "Fatiando mesa"
 
-#: src/features/slicing/components/SlicingPanel.tsx:3044
+#: src/features/slicing/components/SlicingPanel.tsx:3066
 msgid "Slicing progress"
 msgstr "Progresso do fatiamento"
 
@@ -9222,7 +9454,7 @@ msgstr "Progresso do fatiamento"
 msgid "Slicing Time"
 msgstr "Tempo de fatiamento"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2792
+#: src/features/slicing/components/SlicingPanel.tsx:2814
 msgid "Slicing…"
 msgstr "Fatiando…"
 
@@ -9239,7 +9471,7 @@ msgstr "Slot {slot}"
 msgid "Smooth"
 msgstr "Suavizar"
 
-#: src/features/slicing/components/SlicingPanel.tsx:790
+#: src/features/slicing/components/SlicingPanel.tsx:792
 msgctxt "Anti-aliasing preset"
 msgid "Smooth"
 msgstr "Suave"
@@ -9279,7 +9511,7 @@ msgstr "ID do snapshot"
 msgid "Snapshot restored to current local backup state."
 msgstr "Snapshot restaurado para o estado atual do backup local."
 
-#: src/features/slicing/components/SlicingPanel.tsx:790
+#: src/features/slicing/components/SlicingPanel.tsx:792
 msgid "Soft organic curves."
 msgstr "Curvas orgânicas suaves."
 
@@ -9289,23 +9521,27 @@ msgstr "Curvas orgânicas suaves."
 msgid "Solid"
 msgstr "Sólido"
 
-#: src/features/hollowing/HollowingPanel.tsx:136
-#: src/features/hollowing/HollowingPanel.tsx:356
+#: src/features/hollowing/HollowingPanel.tsx:151
+#: src/features/hollowing/HollowingPanel.tsx:414
 msgid "Solid Areas"
 msgstr "Áreas sólidas"
 
-#: src/app/page.tsx:7964
-#: src/app/page.tsx:7984
+#: src/app/page.tsx:7969
+#: src/app/page.tsx:7989
 msgid "Some models have unapplied hole punches"
 msgstr "Alguns modelos têm furos não aplicados"
 
-#: src/app/page.tsx:7963
+#: src/app/page.tsx:7968
 msgid "Some models have unapplied hole punches and hollowing"
 msgstr "Alguns modelos têm furos e esvaziamento não aplicados"
 
-#: src/app/page.tsx:7964
+#: src/app/page.tsx:7969
 msgid "Some models have unapplied hollowing"
 msgstr "Alguns modelos têm esvaziamento não aplicado"
+
+#: src/features/slicing/sliceFailure.ts:14
+msgid "Something other than its calibration cube lies within 2 mm of a foot calibration cube on the first layers (another part, supports or a raft). Move other parts away and print the calibration cubes without supports or raft."
+msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1414
 msgid "Source"
@@ -9316,7 +9552,7 @@ msgid "Sparse supports — the detail sizing band"
 msgstr "Suportes esparsos — a faixa de dimensionamento de detalhes"
 
 #: src/components/organisms/modals/PrintingModals.tsx:901
-#: src/features/slicing/components/SlicingPanel.tsx:3115
+#: src/features/slicing/components/SlicingPanel.tsx:3137
 msgid "Speed"
 msgstr "Velocidade"
 
@@ -9422,8 +9658,8 @@ msgstr "Iniciar mesa #{plateId}"
 msgid "Start Print"
 msgstr "Iniciar impressão"
 
-#: src/app/page.tsx:5326
-#: src/app/page.tsx:5334
+#: src/app/page.tsx:5331
+#: src/app/page.tsx:5339
 msgid "Start print failed"
 msgstr "Falha ao iniciar impressão"
 
@@ -9436,8 +9672,8 @@ msgid "Start this recent file on the selected printer now?"
 msgstr "Iniciar este arquivo recente na impressora selecionada agora?"
 
 #: src/components/layout/FirstRunOnboarding.tsx:328
-msgid "Start using DragonFruit"
-msgstr "Começar a usar o DragonFruit"
+msgid "Start using RayCraft"
+msgstr "Começar a usar o RayCraft"
 
 #. Island scan progress before the first phase reports in.
 #. Mesh repair progress before the first stage reports in.
@@ -9446,11 +9682,11 @@ msgstr "Começar a usar o DragonFruit"
 msgid "Starting"
 msgstr "Iniciando"
 
-#: src/app/page.tsx:3983
+#: src/app/page.tsx:3988
 msgid "Starting print"
 msgstr "Iniciando impressão"
 
-#: src/app/page.tsx:5303
+#: src/app/page.tsx:5308
 #: src/components/organisms/modals/PrintingModals.tsx:1004
 msgid "Starting print…"
 msgstr "Iniciando impressão…"
@@ -9579,20 +9815,20 @@ msgstr "O suporte colidiria com a geometria do modelo."
 msgid "Supported: {extensions}"
 msgstr "Compatíveis: {extensions}"
 
-#: src/app/page.tsx:2876
+#: src/app/page.tsx:2881
 #: src/components/ui/EditorContextMenu.tsx:138
 msgid "Supports"
 msgstr "Suportes"
 
-#: src/app/page.tsx:7966
+#: src/app/page.tsx:7971
 msgid "Supports are generated against the mesh as it stands. Hole punches are only baked in later, so a support generated now can land inside a hole that does not exist yet."
 msgstr "Os suportes são gerados com base na malha atual. Os furos só são aplicados mais tarde, então um suporte gerado agora pode cair dentro de um furo que ainda não existe."
 
-#: src/app/page.tsx:7969
+#: src/app/page.tsx:7974
 msgid "Supports are generated against the mesh as it stands. Holes and hollowing are only baked in later, so a support generated now can land inside a hole or a cavity that does not exist yet."
 msgstr "Os suportes são gerados com base na malha atual. Furos e esvaziamento só são aplicados mais tarde, então um suporte gerado agora pode cair dentro de um furo ou cavidade que ainda não existe."
 
-#: src/app/page.tsx:7968
+#: src/app/page.tsx:7973
 msgid "Supports are generated against the mesh as it stands. Hollowing is only baked in later, so a support generated now can land inside a cavity that does not exist yet."
 msgstr "Os suportes são gerados com base na malha atual. O esvaziamento só é aplicado mais tarde, então um suporte gerado agora pode cair dentro de uma cavidade que ainda não existe."
 
@@ -9624,7 +9860,7 @@ msgstr "Suspeitosamente vazio por aqui."
 msgid "Swap which cut half receives the tenon and which receives the mortise."
 msgstr "Inverter qual metade do corte recebe a espiga e qual recebe o encaixe."
 
-#: src/app/page.tsx:11423
+#: src/app/page.tsx:11432
 msgid "Sweeping orientations…"
 msgstr "Testando orientações…"
 
@@ -9648,7 +9884,7 @@ msgstr "Mudar para {recordedLabel}"
 msgid "Switch to <0>{recordedLabel}</0> before importing?"
 msgstr "Mudar para <0>{recordedLabel}</0> antes de importar?"
 
-#: src/app/page.tsx:11480
+#: src/app/page.tsx:11489
 msgid "Switch to a multi-material printer later and the assignments come back."
 msgstr ""
 
@@ -9674,18 +9910,18 @@ msgstr "Leve-me de volta!"
 msgid "Tank {0}"
 msgstr ""
 
-#: src/components/settings/ProfileSettingsModal.tsx:6781
-#: src/components/settings/ProfileSettingsModal.tsx:6782
+#: src/components/settings/ProfileSettingsModal.tsx:6807
+#: src/components/settings/ProfileSettingsModal.tsx:6808
 msgid "Tank material settings do not match"
 msgstr ""
 
 #. Tooltip on the green link between two Multi-Tank tank labels whose materials agree.
-#: src/components/settings/ProfileSettingsModal.tsx:129
+#: src/components/settings/ProfileSettingsModal.tsx:132
 msgid "Tank materials have compatible settings."
 msgstr ""
 
 #. Tooltip on the warning between two Multi-Tank tank labels whose materials would print different layer stacks.
-#: src/components/settings/ProfileSettingsModal.tsx:144
+#: src/components/settings/ProfileSettingsModal.tsx:147
 msgid "Tank materials have incompatible settings. Please click to resolve mismatches."
 msgstr ""
 
@@ -9719,7 +9955,7 @@ msgstr "Impressora de destino"
 msgid "Technical details"
 msgstr "Detalhes técnicos"
 
-#: src/features/slicing/components/SlicingPanel.tsx:2688
+#: src/features/slicing/components/SlicingPanel.tsx:2710
 msgid "Temporary"
 msgstr "Temporário"
 
@@ -9771,20 +10007,20 @@ msgstr "Tensão"
 msgid "Territory Voxels"
 msgstr "Voxels de território"
 
-#: src/components/settings/ProfileSettingsModal.tsx:354
+#: src/components/settings/ProfileSettingsModal.tsx:357
 msgid "The \"{pluginName}\" plugin is missing."
 msgstr ""
 
-#: src/app/page.tsx:4432
+#: src/app/page.tsx:4437
 msgid "The autosave recovery file could not be found."
 msgstr "O arquivo de recuperação do salvamento automático não pôde ser encontrado."
 
-#: src/app/page.tsx:4418
-#: src/app/page.tsx:4433
+#: src/app/page.tsx:4423
+#: src/app/page.tsx:4438
 msgid "The autosaved recovery file is corrupted or unreadable."
 msgstr "O arquivo de recuperação salvo automaticamente está corrompido ou ilegível."
 
-#: src/app/page.tsx:1551
+#: src/app/page.tsx:1556
 msgid "The background recovery save failed repeatedly."
 msgstr "O salvamento de recuperação em segundo plano falhou repetidamente."
 
@@ -9800,6 +10036,10 @@ msgstr "O volume de impressão sente sua falta."
 msgid "The contour membrane and the flat cut plane."
 msgstr "A membrana de contorno e o plano de corte reto."
 
+#: src/components/settings/profileFormAtoms.tsx:1218
+msgid "The cubes are being added to the scene. Close the settings and slice as usual."
+msgstr ""
+
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:458
 msgid "The current settings are saved under this name, and it becomes the selected preset."
 msgstr "As configurações atuais são salvas com este nome e tornam-se a predefinição selecionada."
@@ -9812,19 +10052,59 @@ msgstr "A linha de corte que você desenha."
 msgid "The dot you drag to slide the tenon."
 msgstr "O ponto que você arrasta para deslizar a espiga."
 
+#: src/features/updater/updaterMessages.ts:61
+msgid "The download failed. Nothing was installed."
+msgstr ""
+
+#: src/features/updater/updaterMessages.ts:59
+msgid "The downloaded update failed the signature check and was rejected. Nothing was installed."
+msgstr ""
+
 #: src/components/controls/AutoSupportPanel.tsx:521
 msgid "The edits made in this dialog have not been saved."
 msgstr "As edições feitas nesta caixa de diálogo não foram salvas."
+
+#: src/features/slicing/sliceFailure.ts:9
+msgid "The foot calibration cubes are too close together: their zones overlap. Rotate the calibration cubes only in 90° steps (0°, 90°, 180°, 270°), do not scale them, and keep other parts at least 2 mm away from them. Then slice again."
+msgstr ""
+
+#: src/features/slicing/sliceFailure.ts:12
+msgid "The foot calibration cubes must not be scaled: the test is made for 10 mm cubes. Set the scale back to 100 %, then slice again."
+msgstr ""
+
+#: src/features/slicing/sliceFailure.ts:11
+msgid "The foot calibration cubes must stand flat on the plate. Undo the tilt about X or Y (only turning about Z is allowed), then slice again."
+msgstr ""
+
+#: src/features/slicing/sliceFailure.ts:10
+msgid "The foot calibration model was renamed, so its zone values are lost: they are part of the name \"RayCraft-Fusskalibrierung_…\". Give it back its original name or add the calibration model again from the material editor."
+msgstr ""
+
+#: src/features/slicing/sliceFailure.ts:13
+msgid "The foot calibration print is on the plate, but the material leaves the foot compensation to the printer or to nobody. To calibrate, set \"Foot compensation by\" to Slicer and switch the foot compensation off on the printer, or remove the calibration model."
+msgstr ""
 
 #: src/features/organicCut/OrganicCutColorsSection.tsx:24
 msgid "The hole carved in the other half."
 msgstr "O orifício esculpido na outra metade."
 
+#: src/features/hollowing/hollowingMessages.ts:98
+msgid "The holes could not be punched into the hive body. Nothing was changed."
+msgstr "Não foi possível perfurar os furos no corpo hive. Nada foi alterado."
+
+#: src/features/hollowing/hollowingMessages.ts:80
+msgid "The holes could not be punched into this open shell. Apply the hollowing again, then punch the holes."
+msgstr "Não foi possível perfurar os furos nesta casca aberta. Aplique o esvaziamento novamente e depois perfure os furos."
+
+#: src/features/hollowing/hollowingMessages.ts:76
+msgid "The holes were not changed: the model could not be hollowed again before punching ({reason}). Without that, the hollowing would be lost. Remove the hollowing, change the holes, then apply the hollowing again."
+msgstr "Os furos não foram alterados: não foi possível esvaziar o modelo de novo antes de furar ({reason}). Sem isso, o esvaziamento seria perdido. Remova o esvaziamento, altere os furos e aplique o esvaziamento de novo."
+
 #: src/components/controls/autoSupport/AutoSupportRunDiagnostics.tsx:48
 msgid "The inputs and factors the last run sized the supports with"
 msgstr "Os dados de entrada e fatores com os quais a última execução dimensionou os suportes"
 
-#: src/app/page.tsx:11539
+#: src/app/page.tsx:11548
 msgid "The models on this plate are deleted with it."
 msgstr "Os modelos nesta mesa são excluídos com ela."
 
@@ -9853,9 +10133,29 @@ msgstr ""
 msgid "The new printer shares these materials but its tanks are not assigned"
 msgstr ""
 
+#: src/features/updater/updaterMessages.ts:55
+msgid "The newest release has no installer for this system yet."
+msgstr ""
+
 #: src/components/settings/ExperimentsSettingsTab.tsx:82
 msgid "The Open Resin Alliance and its contributors accept no responsibility or liability for any loss, damage, or data loss arising from the use of experimental features."
 msgstr "A Open Resin Alliance e seus colaboradores não assumem nenhuma responsabilidade por perdas, danos ou perda de dados decorrentes do uso de recursos experimentais."
+
+#: src/features/updater/UpdateCheckerSection.tsx:291
+msgid "The open scene has no unsaved changes."
+msgstr ""
+
+#: src/features/updater/UpdateCheckerSection.tsx:279
+msgid "The open scene has unsaved changes."
+msgstr ""
+
+#: src/features/hollowing/hollowingMessages.ts:68
+msgid "The opening could not be cut. The model was hollowed closed. Choose another face or punch drain holes."
+msgstr "Não foi possível cortar a abertura. O modelo foi esvaziado fechado. Escolha outra face ou perfure furos de drenagem."
+
+#: src/features/hollowing/hollowingMessages.ts:61
+msgid "The opening was cut flat: the model is {cutMm} mm shorter on the open face. An opening through the cavity ceiling alone would have left the rim thinner than the shell."
+msgstr "A abertura foi cortada plana: o modelo fica {cutMm} mm mais curto na face aberta. Uma abertura apenas pelo teto da cavidade teria deixado a borda mais fina que a casca."
 
 #: src/components/settings/PluginsSettingsTab.tsx:1105
 msgid "The package is sealed. Enter the key your vendor gave you; it is kept locally so the plugin can load later."
@@ -9870,7 +10170,7 @@ msgid "The passes after placement"
 msgstr "As etapas após o posicionamento"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1516
-msgid "The plugin list has changed, DragonFruit has to reload."
+msgid "The plugin list has changed, RayCraft has to reload."
 msgstr ""
 
 #: src/features/organicCut/OrganicCutColorsSection.tsx:31
@@ -9888,6 +10188,14 @@ msgstr "O ponto onde você clicou."
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:689
 msgid "The preset is removed from the list. The current settings are left as they are."
 msgstr "A predefinição é removida da lista. As configurações atuais permanecem inalteradas."
+
+#: src/features/hollowing/HollowingPanel.tsx:339
+msgid "The preview shows the cavity only. The opening at the chosen face is cut when you apply."
+msgstr "A pré-visualização mostra apenas a cavidade. A abertura na face escolhida é cortada ao aplicar."
+
+#: src/components/settings/profileFormAtoms.tsx:1122
+msgid "The printer corrects the foot: set it on the printer (CFW: EFC in the web interface). The slicer does not apply the bottom tolerance; shrinkage compensation still applies."
+msgstr ""
 
 #: src/components/printers/PrinterVariantPickerModal.tsx:530
 #: src/components/printers/PrinterVariantPickerModal.tsx:668
@@ -9935,7 +10243,7 @@ msgstr "A resina está pronta. E você?"
 msgid "The saved run policy the settings below are. Selecting one applies it immediately; the rest of the dialog stays staged until you save."
 msgstr "A política de execução salva à qual pertencem as configurações abaixo. Selecionar uma a aplica imediatamente; o restante da caixa de diálogo permanece pendente até você salvar."
 
-#: src/app/page.tsx:4419
+#: src/app/page.tsx:4424
 msgid "The scene importer rejected or could not parse the autosave data."
 msgstr "O importador de cena rejeitou ou não conseguiu analisar os dados de salvamento automático."
 
@@ -9943,7 +10251,7 @@ msgstr "O importador de cena rejeitou ou não conseguiu analisar os dados de sal
 msgid "The seam while the cursor is over it."
 msgstr "A costura enquanto o cursor estiver sobre ela."
 
-#: src/features/slicing/components/SlicingPanel.tsx:2722
+#: src/features/slicing/components/SlicingPanel.tsx:2744
 msgid "The selected Machine does not support AA at this time."
 msgstr "A máquina selecionada não suporta anti-aliasing no momento."
 
@@ -9967,6 +10275,10 @@ msgstr "As configurações não correspondem mais a esta predefinição. Salvar 
 msgid "The sizing constants the engine ships with. They are stored per preset."
 msgstr "As constantes de dimensionamento fornecidas com o mecanismo. Elas são salvas por predefinição."
 
+#: src/components/settings/profileFormAtoms.tsx:1119
+msgid "The slicer corrects the foot with the bottom tolerance. Switch off the foot compensation on the printer (CFW: EFC off in the web interface), or the foot is corrected twice."
+msgstr ""
+
 #. Paraphrase of "The spice must flow" from Dune (novel by Frank Herbert, 1965; films 1984 and 2021).
 #: src/components/layout/EmptySceneState.tsx:99
 msgid "The spice must flow. The resin must cure."
@@ -9984,9 +10296,29 @@ msgstr "As faces da espiga voltadas para você."
 msgid "The tenon's silhouette lines."
 msgstr "As linhas de silhueta da espiga."
 
+#: src/features/updater/updaterMessages.ts:57
+msgid "The update address is not secure (https). Nothing was downloaded."
+msgstr ""
+
+#: src/features/updater/updaterMessages.ts:67
+msgid "The update did not work."
+msgstr ""
+
+#: src/features/updater/updaterMessages.ts:53
+msgid "The update information is damaged or incomplete. Nothing was downloaded."
+msgstr ""
+
 #: src/features/updater/UpdateCheckerSection.tsx:349
-msgid "The update is being installed. DragonFruit will restart automatically."
-msgstr "A atualização está sendo instalada. O DragonFruit será reiniciado automaticamente."
+#~ msgid "The update is being installed. RayCraft will restart automatically."
+#~ msgstr "A atualização está sendo instalada. O RayCraft será reiniciado automaticamente."
+
+#: src/features/updater/updaterMessages.ts:51
+msgid "The update server could not be reached. Check your internet connection and try again later."
+msgstr ""
+
+#: src/features/updater/UpdateCheckerSection.tsx:467
+#~ msgid "The update service belongs to the DragonFruit project. Installing an update from it would replace RayCraft with DragonFruit, so RayCraft neither checks for nor installs updates."
+#~ msgstr "O serviço de atualização pertence ao projeto DragonFruit. Instalar uma atualização dele substituiria o RayCraft pelo DragonFruit, por isso o RayCraft não procura nem instala atualizações."
 
 #: src/components/organisms/modals/PrintingModals.tsx:2117
 msgid "The webcam image could not be loaded."
@@ -10019,6 +10351,10 @@ msgstr "Este snapshot de backup será removido permanentemente do disco."
 msgid "This cannot be undone."
 msgstr "Isto não pode ser desfeito."
 
+#: src/features/updater/updaterMessages.ts:63
+msgid "This copy cannot update itself. Download the new version from the release page."
+msgstr ""
+
 #: src/components/organisms/modals/SceneFileModals.tsx:501
 msgid "This feature is still under development."
 msgstr "Este recurso ainda está em desenvolvimento."
@@ -10043,12 +10379,16 @@ msgstr "Este é um perfil integrado, portanto seus campos são fixos. Duplique-o
 msgid "This is a computationally expensive operation for dense packing."
 msgstr "Esta é uma operação computacionalmente pesada para empacotamento denso."
 
+#: src/features/updater/UpdateCheckerSection.tsx:221
+msgid "This is a portable copy. It does not update itself: download the new version from the release page and replace the folder."
+msgstr ""
+
 #: src/components/organisms/modals/PrintingModals.tsx:1539
 msgid "This machine is currently offline"
 msgstr "Esta máquina está offline no momento"
 
-#: src/components/settings/ProfileSettingsModal.tsx:6800
-#: src/components/settings/ProfileSettingsModal.tsx:6812
+#: src/components/settings/ProfileSettingsModal.tsx:6826
+#: src/components/settings/ProfileSettingsModal.tsx:6838
 msgid "This material is locked. Unlock it or make a custom copy before applying settings."
 msgstr ""
 
@@ -10076,6 +10416,10 @@ msgstr "Este modelo possui problemas graves de malha e provavelmente precisará 
 msgid "This model is already added."
 msgstr "Este modelo já foi adicionado."
 
+#: src/components/settings/profileFormAtoms.tsx:1039
+msgid "this output format stores PNG layers."
+msgstr "este formato de saída armazena camadas PNG."
+
 #: src/components/settings/PluginsSettingsTab.tsx:1312
 msgid "This package runs native code with your user account. It can read your files and open network connections. Only install packages from a vendor you trust."
 msgstr ""
@@ -10096,8 +10440,8 @@ msgstr "Esta impressora não possui opções de configuração."
 msgid "This printer works over the network only"
 msgstr ""
 
-#: src/components/settings/ProfileSettingsModal.tsx:4817
-#: src/features/slicing/components/SlicingPanel.tsx:3196
+#: src/components/settings/ProfileSettingsModal.tsx:4837
+#: src/features/slicing/components/SlicingPanel.tsx:3233
 msgid "This printer works over the network only. Connect it to upload or print."
 msgstr ""
 
@@ -10114,7 +10458,7 @@ msgstr "Esta cena está agressivamente desocupada."
 msgid "This scene is already saved."
 msgstr "Esta cena já está salva."
 
-#: src/app/page.tsx:11442
+#: src/app/page.tsx:11451
 #: src/components/modals/ScenePrinterMismatchModal.tsx:93
 msgid "This scene is made for a multi-material printer"
 msgstr ""
@@ -10203,7 +10547,7 @@ msgstr "Faixa de Ø da ponta"
 msgid "To recover it, open the scene in an older version of DragonFruit and save it again — the re-saved scene will open here."
 msgstr "Para recuperá-la, abra a cena em uma versão anterior do DragonFruit e salve-a novamente — a cena salva de novo abrirá aqui."
 
-#: src/app/page.tsx:2865
+#: src/app/page.tsx:2870
 msgid "Toggle curve"
 msgstr "Alternar curva"
 
@@ -10285,7 +10629,7 @@ msgctxt "Undo history entry"
 msgid "Transform {modelName}"
 msgstr "Transformar {modelName}"
 
-#: src/components/settings/ProfileSettingsModal.tsx:6851
+#: src/components/settings/ProfileSettingsModal.tsx:6877
 msgid "Transition layers"
 msgstr ""
 
@@ -10313,18 +10657,18 @@ msgid "Trusted sources"
 msgstr ""
 
 #: src/features/updater/GlobalUpdateIndicator.tsx:239
-msgid "Try again"
-msgstr "Tentar novamente"
+#~ msgid "Try again"
+#~ msgstr "Tentar novamente"
 
 #: src/components/settings/SettingsModal.tsx:1264
 msgid "UI & Theme"
 msgstr "Interface e tema"
 
-#: src/app/page.tsx:7971
+#: src/app/page.tsx:7976
 msgid "Unapplied Changes"
 msgstr "Alterações não aplicadas"
 
-#: src/app/page.tsx:7983
+#: src/app/page.tsx:7988
 msgid "Unapplied Holes"
 msgstr "Furos não aplicados"
 
@@ -10333,11 +10677,11 @@ msgstr "Furos não aplicados"
 msgid "Unavailable"
 msgstr "Indisponível"
 
-#: src/app/page.tsx:11495
+#: src/app/page.tsx:11504
 msgid "Undo brings the models back"
 msgstr "Desfazer traz os modelos de volta"
 
-#: src/app/page.tsx:2920
+#: src/app/page.tsx:2925
 msgid "Undo Repairs"
 msgstr "Desfazer reparos"
 
@@ -10373,14 +10717,14 @@ msgstr "Desconhecido"
 msgid "Unknown brand"
 msgstr "Marca desconhecida"
 
-#: src/app/page.tsx:5201
-#: src/app/page.tsx:5333
+#: src/app/page.tsx:5206
+#: src/app/page.tsx:5338
 msgid "Unknown error"
 msgstr "Erro desconhecido"
 
 #: src/features/updater/GlobalUpdateIndicator.tsx:162
-msgid "Unknown error installing the update."
-msgstr "Erro desconhecido ao instalar a atualização."
+#~ msgid "Unknown error installing the update."
+#~ msgstr "Erro desconhecido ao instalar a atualização."
 
 #: src/features/slicing/components/LutCurveEditor.tsx:1130
 msgid "Unknown export error"
@@ -10397,6 +10741,10 @@ msgstr "Fabricante desconhecido"
 msgid "Unknown Model"
 msgstr "Modelo desconhecido"
 
+#: src/features/slicing/sliceFailure.ts:47
+msgid "Unknown slicing error."
+msgstr ""
+
 #: src/features/organicCut/OrganicCutPanel.tsx:671
 msgid "Unlink width and depth — resize them independently."
 msgstr "Desvincule largura e profundidade — redimensione-as de forma independente."
@@ -10410,7 +10758,7 @@ msgstr "Desvincular X e Y"
 msgid "Unlock build plate"
 msgstr "Desbloquear mesa de impressão"
 
-#: src/app/page.tsx:11562
+#: src/app/page.tsx:11571
 msgid "Unlock it to add or move models."
 msgstr "Desbloqueie-a para adicionar ou mover modelos."
 
@@ -10433,8 +10781,8 @@ msgid "Unsaved changes"
 msgstr "Alterações não salvas"
 
 #: src/features/updater/UpdateCheckerSection.tsx:282
-msgid "Unsaved changes may be lost."
-msgstr "As alterações não salvas podem ser perdidas."
+#~ msgid "Unsaved changes may be lost."
+#~ msgstr "As alterações não salvas podem ser perdidas."
 
 #: src/components/organisms/modals/SceneFileModals.tsx:112
 msgid "Unsaved Scene Changes"
@@ -10448,7 +10796,7 @@ msgstr "Cena não salva encontrada"
 msgid "Unseal and install"
 msgstr ""
 
-#: src/app/page.tsx:10793
+#: src/app/page.tsx:10802
 msgid "Unsupported file format"
 msgstr "Formato de arquivo não suportado"
 
@@ -10481,34 +10829,34 @@ msgstr "Curva sem título"
 msgid "Unverified source"
 msgstr ""
 
-#: src/features/updater/UpdateCheckerSection.tsx:145
+#: src/features/updater/UpdateCheckerSection.tsx:131
 msgid "Up to date"
 msgstr "Atualizado"
 
 #: src/features/updater/UpdateCheckerSection.tsx:267
-msgid "Update & Restart"
-msgstr "Atualizar e reiniciar"
+#~ msgid "Update & Restart"
+#~ msgstr "Atualizar e reiniciar"
 
 #: src/features/updater/UpdateCheckerSection.tsx:257
-msgid "Update & Restart?"
-msgstr "Atualizar e reiniciar?"
+#~ msgid "Update & Restart?"
+#~ msgstr "Atualizar e reiniciar?"
 
-#: src/features/updater/UpdateCheckerSection.tsx:193
+#: src/features/updater/UpdateCheckerSection.tsx:198
 msgid "Update Available"
 msgstr "Atualização disponível"
 
-#: src/features/updater/GlobalUpdateIndicator.tsx:203
+#: src/features/updater/GlobalUpdateIndicator.tsx:100
 msgid "Update Available!"
 msgstr "Atualização disponível!"
 
 #: src/features/updater/GlobalUpdateIndicator.tsx:233
-#: src/features/updater/UpdateCheckerSection.tsx:469
-msgid "Update failed"
-msgstr "Falha na atualização"
+#: src/features/updater/UpdateCheckerSection.tsx:502
+#~ msgid "Update failed"
+#~ msgstr "Falha na atualização"
 
-#: src/features/updater/UpdateCheckerSection.tsx:379
-msgid "Update installed. DragonFruit will restart."
-msgstr "Atualização instalada. O DragonFruit será reiniciado."
+#: src/features/updater/UpdateCheckerSection.tsx:348
+msgid "Update installed. RayCraft will restart."
+msgstr "Atualização instalada. O RayCraft será reiniciado."
 
 #: src/features/slicing/components/LutCurveEditor.tsx:1635
 msgid "Update the display name for this LUT curve profile."
@@ -10518,27 +10866,31 @@ msgstr "Atualize o nome de exibição para este perfil de curva LUT."
 msgid "Updates"
 msgstr "Atualizações"
 
-#: src/features/hollowing/HollowingPanel.tsx:369
+#: src/features/updater/UpdateCheckerSection.tsx:361
+msgid "Updates outside the app"
+msgstr ""
+
+#: src/features/hollowing/HollowingPanel.tsx:427
 msgid "Updating"
 msgstr "Atualizando"
 
-#: src/app/page.tsx:2182
+#: src/app/page.tsx:2187
 msgid "Updating model geometry."
 msgstr "Atualizando a geometria do modelo."
 
-#: src/app/page.tsx:2141
+#: src/app/page.tsx:2146
 msgid "Updating the hollowed mesh and preserving your hole punches afterward."
 msgstr "Atualizando a malha esvaziada e preservando seus furos depois."
 
-#: src/app/page.tsx:2173
+#: src/app/page.tsx:2178
 msgid "Updating the hollowing preview with your solid areas."
 msgstr "Atualizando a pré-visualização de esvaziamento com suas áreas sólidas."
 
-#: src/app/page.tsx:5205
+#: src/app/page.tsx:5210
 msgid "Upload canceled"
 msgstr "Envio cancelado"
 
-#: src/app/page.tsx:5204
+#: src/app/page.tsx:5209
 msgid "Upload canceled. You can retry when ready."
 msgstr "Envio cancelado. Você pode tentar novamente quando estiver pronto."
 
@@ -10555,9 +10907,9 @@ msgstr "Envio concluído. {printer} está processando os metadados do arquivo…
 msgid "Upload complete. Device is still processing metadata after waiting."
 msgstr "Envio concluído. O dispositivo ainda está processando os metadados após aguardar."
 
-#: src/app/page.tsx:3985
-#: src/app/page.tsx:5091
-#: src/app/page.tsx:5208
+#: src/app/page.tsx:3990
+#: src/app/page.tsx:5096
+#: src/app/page.tsx:5213
 msgid "Upload failed"
 msgstr "Falha no envio"
 
@@ -10575,19 +10927,19 @@ msgstr "Enviar para {printer}"
 msgid "Upload to Selected Printer"
 msgstr "Enviar para a impressora selecionada"
 
-#: src/app/page.tsx:5013
+#: src/app/page.tsx:5018
 msgid "Uploading Print Job to Printer…"
 msgstr "Enviando trabalho de impressão para a impressora…"
 
-#: src/app/page.tsx:5012
+#: src/app/page.tsx:5017
 msgid "Uploading Print Job…"
 msgstr "Enviando trabalho de impressão…"
 
-#: src/app/page.tsx:3980
+#: src/app/page.tsx:3985
 msgid "Uploading to printer"
 msgstr "Enviando para a impressora"
 
-#: src/components/settings/ProfileSettingsModal.tsx:149
+#: src/components/settings/ProfileSettingsModal.tsx:152
 msgid "Use {materialName}"
 msgstr ""
 
@@ -10640,7 +10992,7 @@ msgstr "Usando o diretório de backup local padrão."
 msgid "Using existing repository: {repoName}"
 msgstr "Usando o repositório existente: {repoName}"
 
-#: src/features/slicing/components/SlicingPanel.tsx:1083
+#: src/features/slicing/components/SlicingPanel.tsx:1087
 msgid "Using Material Settings"
 msgstr "Usando configurações de material"
 
@@ -10690,7 +11042,7 @@ msgstr "Versão {version} — Beta"
 msgid "Version {version} • update ready"
 msgstr "Versão {version} • atualização pronta"
 
-#: src/features/updater/updaterMessages.ts:49
+#: src/features/updater/updaterMessages.ts:73
 msgid "Version {version} is ready to install"
 msgstr "A versão {version} está pronta para instalar"
 
@@ -10717,7 +11069,7 @@ msgstr "Vértices"
 msgid "via Open Collective"
 msgstr "via Open Collective"
 
-#: src/features/updater/GlobalUpdateIndicator.tsx:212
+#: src/features/updater/GlobalUpdateIndicator.tsx:109
 msgid "View in Settings"
 msgstr "Ver nas configurações"
 
@@ -10734,7 +11086,7 @@ msgstr "Modo de visualização"
 msgid "View Mode"
 msgstr "Modo de visualização"
 
-#: src/features/updater/UpdateCheckerSection.tsx:242
+#: src/features/updater/UpdateCheckerSection.tsx:237
 msgid "View on GitHub"
 msgstr "Ver no GitHub"
 
@@ -10780,8 +11132,8 @@ msgstr "Volume"
 msgid "Voxel"
 msgstr "Voxel"
 
-#: src/features/hollowing/HollowingPanel.tsx:174
-#: src/features/hollowing/HollowingPanel.tsx:182
+#: src/features/hollowing/HollowingPanel.tsx:200
+#: src/features/hollowing/HollowingPanel.tsx:208
 msgid "Voxel Size"
 msgstr "Tamanho do voxel"
 
@@ -10888,8 +11240,8 @@ msgid "We found <0>{defaultRepoName}</0>. Choose whether to keep using it or cre
 msgstr "Encontramos <0>{defaultRepoName}</0>. Escolha se deseja continuar usando-o ou criar um novo repositório."
 
 #: src/components/organisms/modals/MeshRepairModals.tsx:233
-msgid "We recommend repairing the mesh in a dedicated 3D modeling program such as <0>Blender</0> or <1>Netfabb</1> before importing it into DragonFruit."
-msgstr "Recomendamos reparar a malha em um programa dedicado de modelagem 3D, como <0>Blender</0> ou <1>Netfabb</1>, antes de importá-la para o DragonFruit."
+msgid "We recommend repairing the mesh in a dedicated 3D modeling program such as <0>Blender</0> or <1>Netfabb</1> before importing it into RayCraft."
+msgstr "Recomendamos reparar a malha em um programa dedicado de modelagem 3D, como <0>Blender</0> ou <1>Netfabb</1>, antes de importá-la para o RayCraft."
 
 #: src/components/organisms/modals/PrintingModals.tsx:109
 msgid "We will keep trying to reconnect for another {seconds}s. If reconnection fails, please verify the network configuration and confirm the printer is online."
@@ -10924,13 +11276,13 @@ msgstr "O que vamos imprimir hoje?"
 msgid "What counts as a support-needing surface, and how tightly neighbouring detections merge"
 msgstr "O que conta como superfície que precisa de suporte e quão próximas as detecções vizinhas se mesclam"
 
-#: src/components/scene/MeshRepairReportModal.tsx:439
-msgid "What DragonFruit repaired"
-msgstr "O que o DragonFruit reparou"
-
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:56
 msgid "What needs support, and how close is too close"
 msgstr "O que precisa de suporte e qual distância é próxima demais"
+
+#: src/components/scene/MeshRepairReportModal.tsx:439
+msgid "What RayCraft repaired"
+msgstr "O que o RayCraft reparou"
 
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:62
 msgid "Where contacts land, and how far members fan"
@@ -10961,7 +11313,7 @@ msgid "Window controls"
 msgstr "Controles da janela"
 
 #: src/components/modals/GpuPerformanceWarningModal.tsx:92
-msgid "Windows is rendering DragonFruit on an integrated or software GPU. If this computer also has a discrete graphics card, Windows may not be using it — the viewport can feel much slower than it should."
+msgid "Windows is rendering RayCraft on an integrated or software GPU. If this computer also has a discrete graphics card, Windows may not be using it — the viewport can feel much slower than it should."
 msgstr ""
 
 #. View mode: only the mesh edges are drawn, so the surface between them shows through.
@@ -10990,15 +11342,15 @@ msgstr "Gravar estas configurações nas configurações de autosuporte"
 msgid "Write these settings, and overwrite the selected preset with them"
 msgstr "Gravar estas configurações e sobrescrever a predefinição selecionada com elas"
 
-#: src/app/page.tsx:11433
+#: src/app/page.tsx:11442
 msgid "Writing mesh geometry and support data to file…"
 msgstr "Gravando geometria da malha e dados de suporte no arquivo…"
 
-#: src/features/hollowing/HollowingPanel.tsx:277
+#: src/features/hollowing/HollowingPanel.tsx:325
 msgid "X Max"
 msgstr "X Máx"
 
-#: src/features/hollowing/HollowingPanel.tsx:276
+#: src/features/hollowing/HollowingPanel.tsx:324
 msgid "X Min"
 msgstr "X Mín"
 
@@ -11011,11 +11363,11 @@ msgstr "Raio-X"
 msgid "X-Ray Opacity"
 msgstr "Opacidade do raio-X"
 
-#: src/features/hollowing/HollowingPanel.tsx:279
+#: src/features/hollowing/HollowingPanel.tsx:327
 msgid "Y Max"
 msgstr "Y Máx"
 
-#: src/features/hollowing/HollowingPanel.tsx:278
+#: src/features/hollowing/HollowingPanel.tsx:326
 msgid "Y Min"
 msgstr "Y Mín"
 
@@ -11067,8 +11419,8 @@ msgid "You shall not pass... until you load a model."
 msgstr "Você não passará... até carregar um modelo."
 
 #: src/components/organisms/modals/SceneFileModals.tsx:584
-msgid "You’re about to close DragonFruit with unsaved scene changes."
-msgstr "Você está prestes a fechar o DragonFruit com alterações de cena não salvas."
+msgid "You’re about to close RayCraft with unsaved scene changes."
+msgstr "Você está prestes a fechar o RayCraft com alterações de cena não salvas."
 
 #: src/components/organisms/modals/SceneFileModals.tsx:608
 msgid "You’re about to start a new scene with unsaved edits in this one."
@@ -11078,7 +11430,7 @@ msgstr "Você está prestes a iniciar uma nova cena com alterações não salvas
 msgid "You're all set!"
 msgstr "Tudo pronto!"
 
-#: src/features/updater/UpdateCheckerSection.tsx:148
+#: src/features/updater/UpdateCheckerSection.tsx:134
 msgid "You’re on the latest version"
 msgstr "Você está na versão mais recente"
 
@@ -11102,11 +11454,11 @@ msgstr "Seu nome gira aqui quando você nos apoia."
 msgid "Your printer is ready. Drag a model in to start preparing your first print."
 msgstr "Sua impressora está pronta. Arraste um modelo para começar a preparar sua primeira impressão."
 
-#: src/features/hollowing/HollowingPanel.tsx:281
+#: src/features/hollowing/HollowingPanel.tsx:329
 msgid "Z Max"
 msgstr "Z Máx"
 
-#: src/features/hollowing/HollowingPanel.tsx:280
+#: src/features/hollowing/HollowingPanel.tsx:328
 msgid "Z Min"
 msgstr "Z Mín"
 
@@ -11121,3 +11473,7 @@ msgstr "Zigue-zague"
 #: src/supports/autoBracing/AutoBracingSettingsCard.tsx:163
 msgid "Zigzag chains step by their own rise — interval has no effect"
 msgstr "Cadeias em zigue-zague avançam pelo próprio passo — o intervalo não tem efeito"
+
+#: src/components/settings/profileFormAtoms.tsx:1186
+msgid "Zone {zone} (mm)"
+msgstr ""
