@@ -25,10 +25,19 @@ Einstellungen von RayCraft (z. B. Fußausgleich, Hive) kennt DragonFruit nicht; 
 übernimmt die `.voxl`-Zuordnung und gibt sie beim Deinstallieren an das vorherige Programm zurück.
 
 ## Installation (Windows)
-Installer `RayCraft_<version>_x64-setup.exe` von den [Releases](https://github.com/hellraicer/RayCraft/releases).
+Installer `RayCraft_<version>_x64-setup.exe` von den [Releases](https://github.com/hellraicer/RayCraft/releases)
+(RayCraft-Versionen sind derzeit Vorabversionen; bitte den neuesten Eintrag der Liste nehmen).
 Der Installer ist **nicht signiert** (kein Code-Signing-Zertifikat). Windows SmartScreen zeigt deshalb
 „Der Computer wurde durch Windows geschützt“. Prüfe die SHA-256-Prüfsumme aus dem Release-Text
 (`Get-FileHash .\RayCraft_<version>_x64-setup.exe`) und wähle dann „Weitere Informationen → Trotzdem ausführen“.
+
+Der Installer ist auf deutschem Windows deutsch, sonst englisch. Ist RayCraft schon installiert, empfiehlt er das
+Darüberinstallieren (Einstellungen und Daten bleiben). Updates kommen aus RayCraft heraus, nur nach Zustimmung.
+Ab `0.4.0-beta.3` zeigt ein solches Update nur den Fortschritt und startet RayCraft danach neu; ein Update von
+einer älteren Version zeigt noch alle Installer-Seiten (einfach mit „Weiter“ durchgehen).
+
+Bekannte Probleme: Bei der Installation von Hand reagiert „Weiter“ vereinzelt nicht auf den ersten Klick (dann
+noch einmal klicken). Nach der Deinstallation bleibt ein leerer Registry-Schlüssel der Dateizuordnung zurück.
 
 ## MCP und API (ohne Fenster)
 Der Windows-Installer bringt einen **MCP-Server** (stdio, z. B. für Claude Desktop) und eine **lokale HTTP-API** mit

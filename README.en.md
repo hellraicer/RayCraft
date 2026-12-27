@@ -27,10 +27,19 @@ ignored there (not tested). The installer takes over the `.voxl` association and
 previous program on uninstall.
 
 ## Installing (Windows)
-Download `RayCraft_<version>_x64-setup.exe` from the [releases](https://github.com/hellraicer/RayCraft/releases).
+Download `RayCraft_<version>_x64-setup.exe` from the [releases](https://github.com/hellraicer/RayCraft/releases)
+(RayCraft versions are currently pre-releases; please take the newest entry in the list).
 The installer is **not code-signed** (no certificate), so Windows SmartScreen shows "Windows protected your
 PC". Compare the SHA-256 checksum from the release notes (`Get-FileHash .\RayCraft_<version>_x64-setup.exe`),
 then choose "More info → Run anyway".
+
+The installer is German on German Windows, otherwise English. If RayCraft is already installed, it recommends
+installing over it (settings and data are kept). Updates come from within RayCraft, only after you confirm.
+From `0.4.0-beta.3` on, such an update only shows its progress and restarts RayCraft afterwards; an update from
+an older version still shows all installer pages (just click "Next").
+
+Known issues: during a manual installation "Next" occasionally does not react to the first click (click again).
+After uninstalling, an empty registry key of the file association is left behind.
 
 ## MCP and API (no window)
 The Windows installer includes an **MCP server** (stdio, e.g. for Claude Desktop) and a **local HTTP API**
