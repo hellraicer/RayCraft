@@ -1868,6 +1868,13 @@ mod tests {
         assert_eq!(parse_timing_model_from_metadata(both).transition_layer_count, 2);
     }
 
+    /// Header bytes 12..44 (field [2]): "RayCraft" then zero padding, nothing else.
+    fn assert_raycraft_slicer_name(bytes: &[u8]) {
+        let field = &bytes[12..44];
+        assert_eq!(&field[..8], b"RayCraft");
+        assert!(field[8..].iter().all(|&b| b == 0), "slicer name must be zero padded");
+    }
+
     #[test]
     fn goo_v30_header_matches_chitubox_conventions() {
         let mut job = make_test_job();
@@ -1878,6 +1885,7 @@ mod tests {
 
         assert_eq!(&bytes[0..4], b"V3.0");
         assert_eq!(bytes.len() > GOO_HEADER_SIZE as usize, true);
+        assert_raycraft_slicer_name(&bytes);
         assert_eq!(fixed_str(&bytes, 92, 32), "ELEGOO Saturn 4 Ultra 16K");
         assert_eq!(fixed_str(&bytes, 124, 32), "ELEGOO Saturn 4 Ultra 16K");
         // Header mirror flags default to 0 and are independent of job.mirror_y.
@@ -1971,6 +1979,7 @@ mod tests {
         assert_eq!(&bytes[0..4], GOO_FILE_VERSION);
         assert_eq!(&bytes[0..4], b"V1.2");
         assert_eq!(fixed_str(&bytes, 92, 32), "Saturn 4");
+        assert_raycraft_slicer_name(&bytes);
         assert_eq!(fixed_str(&bytes, 124, 32), "DLP");
         assert_eq!(bytes[HDR + 135], 1, "PerLayerSettings");
         assert_eq!(be_f32(&bytes, GOO_HEADER_SIZE as usize + 2), 0.0, "PausePositionZ");

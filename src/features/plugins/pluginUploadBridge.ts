@@ -33,6 +33,8 @@ export type PluginUploadHandler = (args: {
   zipBlob?: Blob | null;
   zipFilePath?: string | null;
   path: string;
+  /** Name of the file on the printer, extension included. */
+  fileName?: string | null;
   profileId: string;
   callbacks: PluginUploadCallbacks;
 }) => Promise<{ ok: boolean; plateId: number | null }>;
@@ -43,10 +45,11 @@ export async function uploadPrintJobWithProgress(args: {
   zipBlob?: Blob | null;
   zipFilePath?: string | null;
   path: string;
+  fileName?: string | null;
   profileId: string;
   callbacks: PluginUploadCallbacks;
 }): Promise<{ ok: boolean; plateId: number | null }> {
-  const { networkMode, hostUrl, zipBlob, zipFilePath, path, profileId, callbacks } = args;
+  const { networkMode, hostUrl, zipBlob, zipFilePath, path, fileName, profileId, callbacks } = args;
   const adapter = getProfileNetworkUiAdapter(networkMode);
 
   const hasBlob = Boolean(zipBlob && zipBlob.size > 0);
@@ -71,6 +74,7 @@ export async function uploadPrintJobWithProgress(args: {
       zipBlob,
       zipFilePath: hasFilePath ? normalizedPath : null,
       path,
+      fileName,
       profileId,
       callbacks,
     });

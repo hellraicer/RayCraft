@@ -7,7 +7,7 @@ import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
 import type { MessageDescriptor } from '@lingui/core';
 import { detectIsIOS } from '@/hooks/usePlatform';
-import { useUiScale } from '@/hooks/useUiScale';
+import { useUiScale, waitForInitialUiZoom } from '@/hooks/useUiScale';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
 import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Download, Gamepad2, LayoutGrid, Loader2, Lock, Maximize2, Minimize2, Palette, Play, Plus, Printer, Redo2, RefreshCw, Trash2, Undo2, Wrench, X } from 'lucide-react';
@@ -348,6 +348,7 @@ import {
 import { matchSceneMaterialsToTanks, resolveTankMaterialProfiles } from '@/features/profiles/tankMaterials';
 import type { SliceExportArtifact, SliceExportResult } from '@/features/slicing/sliceExportOrchestrator';
 import { sliceProfileFingerprint } from '@/features/printing/slicedPlates';
+import { readyPlateIdAfterUpload, requiresUploadConfirmation, resolveUploadFileName } from '@/features/printing/printerUpload';
 import { useSlicedPlatePreviewLoading, useSlicedPlates } from '@/features/printing/useSlicedPlates';
 import {
   outputFormatIsFileExportable,
@@ -546,6 +547,16 @@ function formatUploadCompleteProcessing(translate: Translate, printer: string): 
   return translate(msg`Upload complete. ${printer} is processing file metadata…`);
 }
 
+function formatUploadStillProcessing(translate: Translate, plateId: string | number | null | undefined): string {
+  return plateId
+    ? translate(msg({ message: `Upload complete • Plate #${plateId}. Device is still processing metadata after waiting.`, comment: 'Plate here is the file slot on the printer.' }))
+    : translate(msg`Upload complete. Device is still processing metadata after waiting.`);
+}
+
+function formatUploadCheckingOnPrinter(translate: Translate, printer: string): string {
+  return translate(msg`Data sent. ${printer} is checking the file…`);
+}
+
 function formatSendFailed(translate: Translate, reason: string): string {
   return translate(msg`Send failed: ${reason}`);
 }
@@ -556,10 +567,8 @@ function formatImportComplete(translate: Translate, plateId: string | number | n
     : translate(msg`Import complete. Click Print Now when ready.`);
 }
 
-function formatUploadStillProcessing(translate: Translate, plateId: string | number | null | undefined): string {
-  return plateId
-    ? translate(msg({ message: `Upload complete • Plate #${plateId}. Device is still processing metadata after waiting.`, comment: 'Plate here is the file slot on the printer.' }))
-    : translate(msg`Upload complete. Device is still processing metadata after waiting.`);
+function formatUploadNotConfirmed(translate: Translate, fileName: string): string {
+  return translate(msg({ message: `The printer did not confirm ${fileName} while waiting. The upload is not confirmed.`, comment: 'fileName is the print file name including its extension.' }));
 }
 
 function formatPrintStarted(translate: Translate, plateId: string | number | null | undefined): string {
@@ -4920,6 +4929,9 @@ export default function Home() {
 
     const revealWindow = async () => {
       try {
+        // Show the window at its final UI zoom instead of letting it jump.
+        // Bounded wait: the reveal happens even if the zoom never settles.
+        await waitForInitialUiZoom(800).catch(() => {});
         const core = await importTauriCore();
         // Use reveal_main_window_command (show only, no set_focus) to avoid
         // triggering Windows' focus-stealing prevention error sound.
@@ -5036,7 +5048,13 @@ export default function Home() {
         throwIfCanceled();
 
         const pathBase = printingArtifact.outputName.replace(/\.[^.]+$/i, '');
+        const outputFormat = activePrinterProfile.display.outputFormat;
+        const uploadFileName = resolveUploadFileName(
+          printingArtifact.outputName,
+          outputFormat ? resolveOutputFileExtension(outputFormat, activePrinterProfile.display.formatVersion) : null,
+        );
         const networkMode = (activeNetworkUiAdapter.mode || '').trim();
+        const confirmUpload = requiresUploadConfirmation(networkMode);
         if (!networkMode) {
           raise(new Error('No network mode available for printer upload.'));
         }
@@ -5053,6 +5071,7 @@ export default function Home() {
           zipBlob,
           zipFilePath,
           path: pathBase,
+          fileName: uploadFileName,
           profileId: selectedMaterialId,
           callbacks: {
             onProgress: (event: PluginUploadProgressEvent) => {
@@ -5082,8 +5101,13 @@ export default function Home() {
                 printingUploadProcessingHandoffTimeoutRef.current = window.setTimeout(() => {
                   printingUploadProcessingHandoffTimeoutRef.current = null;
                   setPrintingUploadDialogStage('processing');
-                  setPrintingSendStageText(_(msg`Processing on device…`));
-                  setPrintingSendStatusText(formatUploadCompleteProcessing(_, activeNetworkUiAdapter.displayName));
+                  if (confirmUpload) {
+                    setPrintingSendStageText(_(msg`Checking the file on the printer…`));
+                    setPrintingSendStatusText(formatUploadCheckingOnPrinter(_, activeNetworkUiAdapter.displayName));
+                  } else {
+                    setPrintingSendStageText(_(msg`Processing on device…`));
+                    setPrintingSendStatusText(formatUploadCompleteProcessing(_, activeNetworkUiAdapter.displayName));
+                  }
                   setPrintingUploadTelemetry(null);
                   setPrintingDeviceProcessingStartedAtMs(Date.now());
                 }, 220);
@@ -5131,6 +5155,7 @@ export default function Home() {
               port,
               plateId: resolvedPlateId,
               jobName: pathBase,
+              fileName: uploadFileName,
             });
 
             const readyPayload = await readJsonObject(responseReady);
@@ -5170,8 +5195,9 @@ export default function Home() {
           throwIfCanceled();
         }
 
-        if (resolvedPlateId) {
-          setPrintingReadyPlateId(resolvedPlateId);
+        const readyPlateId = readyPlateIdAfterUpload(metadataReady, resolvedPlateId, confirmUpload);
+        if (readyPlateId) {
+          setPrintingReadyPlateId(readyPlateId);
         }
 
         if (printingUploadProcessingHandoffTimeoutRef.current !== null) {
@@ -5190,11 +5216,13 @@ export default function Home() {
         } else {
           setPrintingSendProgress(1);
           setPrintingUploadDisplayProgress(1);
-          setPrintingSendStageText(_(msg`Device still processing`));
+          setPrintingSendStageText(confirmUpload ? _(msg`Upload not confirmed`) : _(msg`Device still processing`));
           setPrintingUploadDialogStage('failed');
           setPrintingDeviceProcessingStartedAtMs(null);
           setPrintingUploadTelemetry(null);
-          setPrintingSendStatusText(formatUploadStillProcessing(_, resolvedPlateId));
+          setPrintingSendStatusText(confirmUpload
+            ? formatUploadNotConfirmed(_, uploadFileName)
+            : formatUploadStillProcessing(_, resolvedPlateId));
         }
       });
       if (!outcome.ok) {

@@ -38,7 +38,7 @@ import { ArgumentError, S, validateArguments, type JsonSchema } from './schema';
 
 export const SERVER_NAME = 'raycraft-headless';
 /** Same as the app version (package.json). */
-export const SERVER_VERSION = '0.4.0-beta.6';
+export const SERVER_VERSION = '0.4.0-beta.7';
 
 /** Largest GOO file `ebene_pruefen` reads into memory. */
 const MAX_GOO_BYTES = 2 * 1024 * 1024 * 1024 - 1;

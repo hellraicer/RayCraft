@@ -8515,7 +8515,7 @@ export function SceneCanvas({
 
       {showCrossSectionCapDebugPanel && (
         <div
-          className="absolute right-3 top-3 z-[70] w-[360px] rounded-lg border p-3 shadow-xl"
+          className="absolute right-3 top-3 z-[70] w-[360px] max-h-[calc(100%-1.5rem)] overflow-auto rounded-lg border p-3 shadow-xl"
           style={{
             pointerEvents: 'auto',
             borderColor: 'color-mix(in srgb, var(--accent), var(--border-subtle) 45%)',

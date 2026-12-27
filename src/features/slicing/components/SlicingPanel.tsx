@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLingui } from '@lingui/react';
 import { msg, plural } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
@@ -70,6 +70,7 @@ import { useKeyPressed } from '@/hotkeys/hotkeyStore';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import type { LocaleFormat } from '@/utils/localeNumber';
 import { attemptAsync, withCleanupAsync } from '@/utils/compilerControlFlow';
+import { placeMenuVertically, type VerticalMenuPlacement } from '@/utils/verticalMenuPlacement';
 
 export type SliceIntent = 'file' | 'upload' | 'print' | 'preview' | 'uvtools';
 
@@ -831,6 +832,7 @@ export function SlicingPanel({
   const [sliceIntentMenuOpen, setSliceIntentMenuOpen] = useState(false);
   const [sliceIntentMenuRect, setSliceIntentMenuRect] = useState<DOMRect | null>(null);
   const sliceIntentMenuRef = useRef<HTMLDivElement | null>(null);
+  const [sliceIntentMenuPlacement, setSliceIntentMenuPlacement] = useState<VerticalMenuPlacement | null>(null);
   const sliceIntentAnchorRef = useRef<HTMLDivElement | null>(null);
   const [isSlicingZip, setIsSlicingZip] = useState(false);
   const { _ } = useLingui();
@@ -2348,6 +2350,35 @@ export function SlicingPanel({
     return () => document.removeEventListener('mousedown', handler);
   }, [sliceIntentMenuOpen]);
 
+  // Re-measure on open, resize and zoom changes; the menu flips up or scrolls when the viewport is short.
+  useLayoutEffect(() => {
+    if (!sliceIntentMenuOpen) {
+      setSliceIntentMenuPlacement(null);
+      return;
+    }
+    const place = () => {
+      const anchor = sliceIntentAnchorRef.current?.getBoundingClientRect();
+      const menu = sliceIntentMenuRef.current;
+      if (!anchor || !menu) return;
+      setSliceIntentMenuRect(anchor);
+      menu.style.maxHeight = '';
+      setSliceIntentMenuPlacement(placeMenuVertically({
+        triggerTop: anchor.top,
+        triggerBottom: anchor.bottom,
+        menuHeight: menu.scrollHeight,
+        viewportHeight: window.innerHeight,
+      }));
+    };
+    place();
+    window.addEventListener('resize', place);
+    // The panel scrolls inside itself when the window is short; the menu follows the button.
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [sliceIntentMenuOpen]);
+
   // If menu is open and menu options disappear, close the menu.
   useEffect(() => {
     if ((canUpload || canPrint || canUvTools) || !sliceIntentMenuOpen) return;
@@ -2423,7 +2454,7 @@ export function SlicingPanel({
   }
 
     return (
-    <Card className="w-72">
+    <Card className="flex w-72 max-h-[calc(100vh-var(--topbar-height)-24px)] flex-col">
       <CardHeader
         left={(
           <>
@@ -2434,7 +2465,7 @@ export function SlicingPanel({
       />
 
       {isExpanded && (
-        <div className="px-3 pt-2 pb-3 space-y-2.5">
+        <div className="min-h-0 overflow-y-auto custom-scrollbar px-3 pt-2 pb-3 space-y-2.5">
           <div className="space-y-1.5">
             <div className="grid grid-cols-2 gap-1.5">
               <button
@@ -2837,10 +2868,12 @@ export function SlicingPanel({
                 {sliceIntentMenuOpen && sliceIntentMenuRect && typeof document !== 'undefined' && createPortal(
                   <div
                     ref={sliceIntentMenuRef}
-                    className="rounded-md border overflow-hidden"
+                    className="rounded-md border overflow-y-auto"
                     style={{
                       position: 'fixed',
-                      top: `${sliceIntentMenuRect.bottom + 6}px`,
+                      top: `${sliceIntentMenuPlacement?.top ?? sliceIntentMenuRect.bottom + 6}px`,
+                      maxHeight: sliceIntentMenuPlacement?.maxHeight,
+                      visibility: sliceIntentMenuPlacement ? 'visible' : 'hidden',
                       left: sliceIntentMenuRect.left,
                       width: sliceIntentMenuRect.width,
                       zIndex: 9999,

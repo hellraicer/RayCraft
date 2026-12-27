@@ -136,7 +136,7 @@ fn write_goo_header(
     // ── Pre-preview fields (194 bytes) ────────────────────────────────────
     out.extend_from_slice(&build.file_version);        // [0]  4 bytes "V1.2" / "V3.0"
     out.extend_from_slice(&GOO_FILE_MAGIC);            // [1]  8 bytes
-    push_str_fixed(out, "DragonFruit", 32);            // [2] 32 bytes
+    push_str_fixed(out, "RayCraft", 32);               // [2] 32 bytes
     push_str_fixed(out, software_version, 24);         // [3] 24 bytes
     push_str_fixed(out, &build.created_datetime, 24);  // [4] 24 bytes
     push_str_fixed(out, &build.machine_name, 32);      // [5] 32 bytes

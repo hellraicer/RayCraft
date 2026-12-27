@@ -24,7 +24,8 @@ RayCraft ist eine geänderte Fassung von **DragonFruit** (Open Resin Alliance), 
   history from commit `52ad0a1c` on). Main changes: program name RayCraft, own app identifier
   `io.github.hellraicer.raycraft`, own updater (feed, key), installer/uninstaller separation from
   DragonFruit, GOO/CTB export fixes, dimensional/elephant-foot compensation, Hive infill, headless
-  MCP/API tools, plug-in folders `plugins/ctb` and `plugins/elegoo` modified (see their `ORIGIN.md`).
+  MCP/API tools, plug-in folders `plugins/ctb`, `plugins/elegoo` and `plugins/sdcp-v3` modified (see their
+  `ORIGIN.md`).
 - Files changed by RayCraft are listed by `git diff 968a73d9 HEAD --stat`.
 
 ## Third-party code in this repository / Fremder Code
@@ -32,7 +33,7 @@ RayCraft ist eine geänderte Fassung von **DragonFruit** (Open Resin Alliance), 
 |---|---|---|---|---|
 | Encrust (Hive infill parts) | `rust/dragonfruit-hive-infill/` | AGPL-3.0-only | <https://github.com/vvvlladimir/Encrust>, commit `d50c72f4` (v0.11.0) | yes, 2026-12-24 … 2026-12-26, details in `rust/dragonfruit-hive-infill/NOTICE.md` |
 | TetGen (Hang Si, WIAS Berlin) | `rust/dragonfruit-tetgen/vendor/` | AGPL-3.0 | <https://codeberg.org/TetGen/TetGen>, vendored by DragonFruit | no |
-| Printer plug-ins (Open Resin Alliance) | `plugins/*` | MIT, own `LICENSE` each | `github.com/Open-Resin-Alliance/df-plugin-*` | `ctb`, `elegoo` (2026-12, see their `ORIGIN.md`); `athena` (part of DragonFruit itself) NanoDLP format definition, 2026-12 |
+| Printer plug-ins (Open Resin Alliance) | `plugins/*` | MIT, own `LICENSE` each | `github.com/Open-Resin-Alliance/df-plugin-*` | `ctb`, `elegoo`, `sdcp-v3` (2026-12, see their `ORIGIN.md`; `sdcp-v3` from `df-plugin-sdcp-v3` commit `671a9219`); `athena` (part of DragonFruit itself) NanoDLP format definition, 2026-12 |
 | PrusaSlicer (method only) | elephant-foot fade, `rust/dragonfruit-slicing-engine/src/compensation.rs` | AGPL-3.0 | <https://github.com/prusa3d/PrusaSlicer> | method re-implemented by RayCraft (2026-12), no file copied |
 | Selawik font (installer) | `src-tauri/nsis/assets/fonts/selawik/` | OFL-1.1 | Microsoft | no |
 | NSIS InetC plug-in | installer | zlib | see `licenses/InetC.txt` | no |

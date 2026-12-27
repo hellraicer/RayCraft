@@ -571,7 +571,7 @@ export function PrintingModals({
       {printingTargetPickerOpen && (
         <div className="absolute inset-0 z-[120] flex items-center justify-center bg-black/55 backdrop-blur-sm px-4">
           <div
-            className="w-full max-w-3xl overflow-hidden rounded-xl border shadow-2xl"
+            className="flex max-h-[94%] w-full max-w-3xl flex-col overflow-hidden rounded-xl border shadow-2xl"
             style={{
               background: 'var(--surface-0)',
               borderColor: 'var(--border-subtle)',
@@ -592,7 +592,7 @@ export function PrintingModals({
               </div>
             </div>
 
-            <div className="p-4 space-y-3.5">
+            <div className="min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-3.5">
               <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
                 {requiresRemoteMaterialSelectionForUpload
                   ? (isPreSliceTargetPicker
@@ -785,7 +785,7 @@ export function PrintingModals({
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-1">
+              <div className="sticky bottom-0 -mb-4 flex items-center justify-end gap-2 pb-4 pt-1" style={{ background: 'var(--surface-0)' }}>
                 <Button
                   variant="secondary"
                   onClick={cancelPrintingTargetPicker}
@@ -835,7 +835,7 @@ export function PrintingModals({
       {printingUploadDialogOpen && (
         <div className="absolute inset-0 z-[121] flex items-center justify-center bg-black/55 backdrop-blur-sm px-4">
           <div
-            className="w-full max-w-xl overflow-hidden rounded-xl border shadow-2xl"
+            className="max-h-[94%] w-full max-w-xl overflow-y-auto rounded-xl border shadow-2xl"
             style={{
               background: 'var(--surface-0)',
               borderColor: 'var(--border-subtle)',
@@ -1040,7 +1040,13 @@ export function PrintingModals({
             aria-modal="true"
             aria-label={_(msg`Printer monitor`)}
           >
-            <div className="flex items-center justify-between border-b px-4 py-3" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div
+              className="sticky top-0 z-10 flex items-center justify-between border-b px-4 py-3"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                background: 'color-mix(in srgb, var(--surface-0), #000 10%)',
+              }}
+            >
               {printingMonitorViewMode === 'dashboard' ? (
                 <div className="inline-flex items-center gap-2 px-1.5 py-1">
                   <div className="inline-flex h-7 w-7 items-center justify-center rounded-sm shrink-0" style={{

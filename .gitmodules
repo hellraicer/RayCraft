@@ -1,6 +1,3 @@
-[submodule "plugins/sdcp-v3"]
-	path = plugins/sdcp-v3
-	url = https://github.com/Open-Resin-Alliance/df-plugin-sdcp-v3.git
 [submodule "plugins/anycubic"]
 	path = plugins/anycubic
 	url = https://github.com/Open-Resin-Alliance/df-plugin-anycubic.git

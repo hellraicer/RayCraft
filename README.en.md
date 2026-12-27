@@ -7,7 +7,7 @@ RayCraft is a modified version of [DragonFruit](https://github.com/Open-Resin-Al
 and is neither published nor supported by the Open Resin Alliance. Please report RayCraft questions and bugs
 only here: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** version `0.4.0-beta.6`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
+> **Beta:** version `0.4.0-beta.7`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
 > Hive infill) are covered by tests and file comparisons but have **not yet been tried in real prints**.
 > Please start with a test part.
 
@@ -17,6 +17,9 @@ only here: <https://github.com/hellraicer/RayCraft/issues>.
 - Own signed updates from `github.com/hellraicer/RayCraft`, installed only after you confirm a dialog.
 - GOO/CTB export fixes, dimensional compensation, elephant-foot/erosion compensation, Hive infill (from
   Encrust, off by default).
+- New in `0.4.0-beta.7`: interface size 80–200 % (*Settings → General*), network upload to SDCP printers with
+  MD5 check and confirmation via the printer's file list before printing starts; GOO files name RayCraft as
+  the creating program.
 - Log with bug report (*Settings → Logging*): the report is only saved as a local file, nothing is sent; paths,
   addresses and names are masked automatically, but the masking is not complete – look at the file before you share it.
 - All changes: `git log 968a73d9..HEAD`; origin and licences: [NOTICE.md](NOTICE.md).
@@ -44,8 +47,9 @@ itself was not recorded.
 
 Known issues: during a manual installation "Next" occasionally does not react to the first click (click again).
 Up to `0.4.0-beta.3`, uninstalling left an empty registry key of the file association (`VoxlFile`) behind; from
-`0.4.0-beta.4` the installer removes it as well (checked on a real Windows system). The automatic removal of private
-data in the log and in the bug report is not complete.
+`0.4.0-beta.4` the installer removes it as well (checked on a real Windows system). The new SDCP network upload has been tested on the Saturn 4 Ultra 16K, other SDCP printers are untested;
+an older file of the same name on the printer counts as
+confirmation. The automatic removal of private data in the log and in the bug report is not complete.
 
 ## MCP and API (no window)
 The Windows installer includes an **MCP server** (stdio, e.g. for Claude Desktop) and a **local HTTP API**

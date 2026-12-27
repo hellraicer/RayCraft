@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { getPrimaryModifierKey, hotkeyStore, isActionActiveSync } from './hotkeyStore';
 import { useHotkeyConfig } from './HotkeyContext';
 import { openSettingsModal } from '@/components/settings/settingsModalEvents';
+import { applyUiScaleShortcut } from '@/components/settings/uiScalePreference';
 
 // Monkey-patch EventTarget.prototype.addEventListener to block/warn keydown/keyup listeners from forbidden paths
 let selfChunkName = '';
@@ -145,9 +146,49 @@ export function resumeHotkeyDispatch() {
     hotkeyStore.getState().clearKeys();
 }
 
+export type UiZoomShortcut = 'in' | 'out' | 'reset';
+
+type ZoomKeyEvent = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey'>
+    & { getModifierState?: (key: string) => boolean };
+
+/**
+ * Ctrl + / Ctrl − / Ctrl 0 (Cmd on macOS) for the UI scale. Shift is allowed
+ * because `+` needs it on some layouts. Alt is not: AltGr arrives as Ctrl+Alt
+ * on Windows and types characters such as `~` or `}` on the `+`/`0` keys.
+ */
+export function getUiZoomShortcut(e: ZoomKeyEvent, primary: 'ctrl' | 'meta'): UiZoomShortcut | null {
+    const primaryDown = primary === 'meta' ? e.metaKey : e.ctrlKey;
+    if (!primaryDown || e.altKey) return null;
+    if (typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')) return null;
+    if (primary === 'meta' && e.ctrlKey) return null;
+    if (e.code === 'NumpadAdd') return 'in';
+    if (e.code === 'NumpadSubtract') return 'out';
+    if (e.code === 'Numpad0') return 'reset';
+    switch (e.key) {
+        case '+':
+        case '=':
+            return 'in';
+        case '-':
+        case '_':
+            return 'out';
+        case '0':
+            return 'reset';
+        default:
+            return null;
+    }
+}
+
 export function setupHotkeyListeners() {
     const handleKeyDown = (e: KeyboardEvent) => {
         if (dispatchSuspended) return;
+
+        // UI zoom works in text fields too, and must beat the webview's own zoom.
+        const zoomShortcut = getUiZoomShortcut(e, getPrimaryModifierKey());
+        if (zoomShortcut) {
+            e.preventDefault();
+            applyUiScaleShortcut(zoomShortcut);
+            return;
+        }
 
         const key = e.key.toLowerCase();
         const isMacSettingsShortcut = e.metaKey

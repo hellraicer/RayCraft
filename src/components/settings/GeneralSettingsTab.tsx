@@ -22,8 +22,11 @@ import {
   MIN_UI_SCALE,
   MAX_UI_SCALE,
   getSavedUiScale,
+  getUiScaleLimit,
   normalizeUiScale,
   saveUiScale,
+  subscribeToUiScale,
+  subscribeToUiScaleLimit,
   type UiScaleValue,
 } from '@/components/settings/uiScalePreference';
 import {
@@ -65,6 +68,12 @@ export function GeneralSettingsTab({
   const [uiScale, setUiScale] = React.useState<UiScaleValue>(() => getSavedUiScale());
   const [customScaleArmed, setCustomScaleArmed] = React.useState(false);
   const isCustomScale = customScaleArmed || !UI_SCALE_PRESETS.includes(uiScale);
+  const [uiScaleLimit, setUiScaleLimitState] = React.useState<UiScaleValue | null>(() => getUiScaleLimit());
+  // Ctrl +/−/0 change the scale while this tab is open; follow them.
+  React.useEffect(() => subscribeToUiScale(() => setUiScale(getSavedUiScale())), []);
+  React.useEffect(() => subscribeToUiScaleLimit(() => setUiScaleLimitState(getUiScaleLimit())), []);
+  const isUiScaleLimited = uiScaleLimit != null && uiScale > uiScaleLimit + 0.0005;
+  const uiScaleLimitLabel = uiScaleLimit != null ? fmt.quantity(uiScaleLimit * 100, 0, 'percent') : null;
   const [supportHelpEnabled, setSupportHelpEnabled] = React.useState(() => getSupportPlacementHelpEnabled());
   React.useEffect(() => subscribeSupportPlacementHelp(() => setSupportHelpEnabled(getSupportPlacementHelpEnabled())), []);
 
@@ -193,10 +202,10 @@ export function GeneralSettingsTab({
           </span>
           <div className="flex-1">
             <h3 className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}>
-              UI Scale
+              {_(msg`UI Scale`)}
             </h3>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Adjusts the size of the entire interface. 100% adapts to your screen automatically.
+              {_(msg`Adjusts the size of the entire interface. 100% adapts to your screen automatically.`)}
             </p>
           </div>
         </div>
@@ -204,17 +213,17 @@ export function GeneralSettingsTab({
         <div className="mt-3 rounded-md border p-2.5" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-0)' }}>
           <SettingRow
             label={_(msg`Interface scale`)}
-            description={_(msg`Larger percentages magnify the whole UI.`)}
+            description={_(msg`Larger percentages magnify the whole UI. Ctrl + and Ctrl − change it in 10 % steps, Ctrl 0 resets to 100 %.`)}
           >
             <SelectDropdown<string>
               value={isCustomScale ? 'custom' : String(uiScale)}
               options={[
                 ...UI_SCALE_PRESETS.map((preset) => ({ value: String(preset), label: fmt.quantity(preset * 100, 0, 'percent') })),
-                { value: 'custom', label: 'Custom' },
+                { value: 'custom', label: _(msg`Custom`) },
               ]}
               onChange={handleUiScaleChange}
-              ariaLabel="Interface scale"
-              title="Interface scale"
+              ariaLabel={_(msg`Interface scale`)}
+              title={_(msg`Interface scale`)}
               className="w-36"
               menuAlign="right"
               leadingDisplay={<ZoomIn className="w-4 h-4" />}
@@ -224,7 +233,7 @@ export function GeneralSettingsTab({
           {isCustomScale && (
             <div className="mt-2.5 flex items-center justify-between gap-3">
               <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Custom scale
+                {_(msg`Custom scale`)}
               </div>
               <ScrollableNumberField
                 className="w-36"
@@ -233,11 +242,16 @@ export function GeneralSettingsTab({
                 max={MAX_UI_SCALE * 100}
                 step={1}
                 unit="%"
-                ariaLabel="Custom interface scale"
+                ariaLabel={_(msg`Custom interface scale`)}
                 commitOnBlur
                 onChange={handleCustomUiScaleChange}
               />
             </div>
+          )}
+          {isUiScaleLimited && uiScaleLimitLabel != null && (
+            <p className="mt-2.5 text-xs" role="status" style={{ color: 'var(--text-muted)' }}>
+              {_(msg`The window is too small for this scale. Currently limited to ${uiScaleLimitLabel}; your setting applies again in a larger window.`)}
+            </p>
           )}
         </div>
       </section>

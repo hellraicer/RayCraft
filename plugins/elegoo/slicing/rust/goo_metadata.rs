@@ -689,7 +689,7 @@ pub(super) fn parse_threshold_from_job(job: &SliceJobV3) -> u8 {
     parse_threshold_from_metadata(&job.metadata_json)
 }
 
-/// The version the classic header writes beside its hardcoded "DragonFruit": the
+/// The version the classic header writes beside its hardcoded "RayCraft": the
 /// app's, as the job reports it under `slicer.version`, unless `goo.softwareVersion`
 /// overrides it. This file is compiled into the slicing engine, so
 /// `crate::ENGINE_VERSION` here is the engine's version, not the app's; with neither
@@ -707,7 +707,7 @@ pub(super) fn parse_software_info_from_metadata(metadata_json: &str) -> String {
 /// The version the V5.1 header writes beside its slicer name. That name is
 /// SatelLite's by default (`GOO_V5_DEFAULT_SLICER_NAME`), which the Jupiter 2 needs
 /// to accept the file, so the version belongs to the same borrowed identity and says
-/// nothing about DragonFruit. It stays what the printer is known to accept: the
+/// nothing about RayCraft. It stays what the printer is known to accept: the
 /// engine's version, unless `goo.softwareVersion` overrides it.
 pub(super) fn parse_v5_software_version_from_metadata(metadata_json: &str) -> String {
     parse_json(metadata_json)
@@ -725,7 +725,7 @@ mod tests {
     fn the_header_carries_the_app_version_the_job_reports() {
         assert_eq!(
             parse_software_info_from_metadata(
-                r#"{"slicer":{"name":"DragonFruit","version":"0.1.15"}}"#
+                r#"{"slicer":{"name":"RayCraft","version":"0.1.15"}}"#
             ),
             "0.1.15"
         );

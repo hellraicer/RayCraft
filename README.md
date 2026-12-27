@@ -7,7 +7,7 @@ RayCraft ist eine geänderte Fassung von [DragonFruit](https://github.com/Open-R
 und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Fragen und Fehler zu RayCraft
 bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** Version `0.4.0-beta.6`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
+> **Beta:** Version `0.4.0-beta.7`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
 > sind mit Tests und Dateivergleichen geprüft, aber **noch nicht im echten Druck erprobt**. Bitte zuerst mit
 > einem Testteil drucken.
 
@@ -16,6 +16,9 @@ bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
   Eintrag „Programme und Features“; eine vorhandene Installation des Originals bleibt unberührt.
 - Eigene Updates aus `github.com/hellraicer/RayCraft` (signiert), nur nach Zustimmung im Dialog.
 - GOO-/CTB-Export-Korrekturen, Maßausgleich, Fuß-/Erosionsausgleich, Hive-Infill (aus Encrust, Standard aus).
+- Neu in `0.4.0-beta.7`: Oberflächengröße 80–200 % (*Einstellungen → Allgemein*), Netzwerk-Upload an
+  SDCP-Drucker mit MD5-Prüfung und Bestätigung über die Dateiliste, bevor der Druck startet; GOO-Dateien nennen
+  RayCraft als erzeugendes Programm.
 - Protokoll mit Fehlerbericht (*Einstellungen → Protokoll*): Der Bericht wird nur lokal als Datei gespeichert,
   nichts wird gesendet; Pfade, Adressen und Namen werden dabei automatisch unkenntlich gemacht, die Ersetzung ist aber
   nicht vollständig – die Datei vor dem Weitergeben ansehen.
@@ -44,7 +47,8 @@ RayCraft selbst neu startete, wurde nicht festgehalten.
 Bekannte Probleme: Bei der Installation von Hand reagiert „Weiter“ vereinzelt nicht auf den ersten Klick (dann
 noch einmal klicken). Bis `0.4.0-beta.3` blieb nach der Deinstallation ein leerer Registry-Schlüssel der
 Dateizuordnung (`VoxlFile`) zurück; ab `0.4.0-beta.4` räumt der Installer ihn mit auf (auf einem echten Windows-System
-geprüft). Das automatische Entfernen privater Daten im Protokoll und im Fehlerbericht ist nicht vollständig.
+geprüft). Der neue SDCP-Netzwerk-Upload ist am Saturn 4 Ultra 16K getestet, andere SDCP-Drucker sind ungetestet;
+eine gleichnamige ältere Datei auf dem Drucker gilt als Bestätigung. Das automatische Entfernen privater Daten im Protokoll und im Fehlerbericht ist nicht vollständig.
 
 ## MCP und API (ohne Fenster)
 Der Windows-Installer bringt einen **MCP-Server** (stdio, z. B. für Claude Desktop) und eine **lokale HTTP-API** mit
