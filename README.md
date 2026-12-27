@@ -7,7 +7,7 @@ RayCraft ist eine geänderte Fassung von [DragonFruit](https://github.com/Open-R
 und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Fragen und Fehler zu RayCraft
 bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** Version `0.4.0-beta.4`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
+> **Beta:** Version `0.4.0-beta.5`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
 > sind mit Tests und Dateivergleichen geprüft, aber **noch nicht im echten Druck erprobt**. Bitte zuerst mit
 > einem Testteil drucken.
 
@@ -37,7 +37,9 @@ Der Installer ist **nicht signiert** (kein Code-Signing-Zertifikat). Windows Sma
 Der Installer ist auf deutschem Windows deutsch, sonst englisch. Ist RayCraft schon installiert, empfiehlt er das
 Darüberinstallieren (Einstellungen und Daten bleiben). Updates kommen aus RayCraft heraus, nur nach Zustimmung.
 Ab `0.4.0-beta.3` zeigt ein solches Update nur den Fortschritt und startet RayCraft danach neu; ein Update von
-einer älteren Version zeigt noch alle Installer-Seiten (einfach mit „Weiter“ durchgehen).
+einer älteren Version zeigt noch alle Installer-Seiten (einfach mit „Weiter“ durchgehen). Das Update von beta.3 auf
+beta.4 aus der App heraus wurde einmal ausprobiert und lief durch (27.12.2026); welche Seiten erschienen und ob
+RayCraft selbst neu startete, wurde nicht festgehalten.
 
 Bekannte Probleme: Bei der Installation von Hand reagiert „Weiter“ vereinzelt nicht auf den ersten Klick (dann
 noch einmal klicken). Bis `0.4.0-beta.3` blieb nach der Deinstallation ein leerer Registry-Schlüssel der

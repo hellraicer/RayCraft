@@ -7,7 +7,7 @@ RayCraft is a modified version of [DragonFruit](https://github.com/Open-Resin-Al
 and is neither published nor supported by the Open Resin Alliance. Please report RayCraft questions and bugs
 only here: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** version `0.4.0-beta.4`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
+> **Beta:** version `0.4.0-beta.5`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
 > Hive infill) are covered by tests and file comparisons but have **not yet been tried in real prints**.
 > Please start with a test part.
 
@@ -38,7 +38,9 @@ then choose "More info → Run anyway".
 The installer is German on German Windows, otherwise English. If RayCraft is already installed, it recommends
 installing over it (settings and data are kept). Updates come from within RayCraft, only after you confirm.
 From `0.4.0-beta.3` on, such an update only shows its progress and restarts RayCraft afterwards; an update from
-an older version still shows all installer pages (just click "Next").
+an older version still shows all installer pages (just click "Next"). The update from beta.3 to beta.4 from within
+the app was tried once and went through (27 Dec 2026); which pages appeared and whether RayCraft restarted by
+itself was not recorded.
 
 Known issues: during a manual installation "Next" occasionally does not react to the first click (click again).
 Up to `0.4.0-beta.3`, uninstalling left an empty registry key of the file association (`VoxlFile`) behind; from

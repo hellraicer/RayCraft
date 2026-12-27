@@ -1000,10 +1000,20 @@ msgid "Applied immediately across the app."
 msgstr ""
 
 #: src/components/controls/IslandsPanel.tsx:313
+#: src/components/settings/SettingsModal.tsx:1859
+#: src/components/settings/SettingsModal.tsx:1898
 #: src/features/hole-punching/HolePunchPanel.tsx:253
 #: src/features/hollowing/HollowingPanel.tsx:429
 #: src/supports/autoBracing/AutoBracingSettingsCard.tsx:236
 msgid "Apply"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1904
+msgid "Apply experiments"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1905
+msgid "Apply Experiments"
 msgstr ""
 
 #: src/features/slicing/components/SlicingPanel.tsx:3046
@@ -1522,6 +1532,10 @@ msgstr ""
 msgid "Base Flare"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:2059
+msgid "Base preset"
+msgstr ""
+
 #: src/components/settings/RayCraftLicenseSection.tsx:74
 msgid "Based on DragonFruit {DRAGONFRUIT_BASE_VERSION} by the Open Resin Alliance, modified by Hellraicer. RayCraft is not the original DragonFruit and is not supported by the Open Resin Alliance."
 msgstr ""
@@ -1542,6 +1556,10 @@ msgstr ""
 
 #: src/components/settings/MultiPlateSettingsTab.tsx:52
 msgid "Behaviour across the beds of a scene."
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1349
+msgid "BETA VERSION"
 msgstr ""
 
 #: src/supports/Curves/CurveSettingsCard.tsx:193
@@ -1776,6 +1794,9 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:1145
 #: src/components/settings/PluginsSettingsTab.tsx:1209
 #: src/components/settings/PluginsSettingsTab.tsx:1330
+#: src/components/settings/SettingsModal.tsx:1846
+#: src/components/settings/SettingsModal.tsx:1956
+#: src/components/settings/SettingsModal.tsx:2028
 #: src/features/printing/components/PrintingPanel.tsx:113
 #: src/features/slicing/components/LutCurveEditor.tsx:1507
 #: src/features/slicing/components/LutCurveEditor.tsx:1650
@@ -1967,6 +1988,10 @@ msgstr ""
 
 #: src/components/settings/LocalBackupsSettingsTab.tsx:423
 msgid "Choose a local backup directory before syncing."
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:2015
+msgid "Choose a name for your new custom theme profile."
 msgstr ""
 
 #: src/components/layout/OnboardingPrinterLibrary.tsx:394
@@ -2180,6 +2205,7 @@ msgstr ""
 #: src/components/printers/PrinterVariantPickerModal.tsx:471
 #: src/components/scene/MeshRepairReportModal.tsx:306
 #: src/components/settings/PluginsSettingsTab.tsx:1405
+#: src/components/settings/SettingsModal.tsx:1409
 #: src/features/slicing/components/LutCurveEditor.tsx:1276
 msgid "Close"
 msgstr "Chiudi"
@@ -2192,8 +2218,16 @@ msgstr ""
 msgid "Close create curve profile dialog"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:2019
+msgid "Close create custom theme dialog"
+msgstr ""
+
 #: src/features/slicing/components/LutCurveEditor.tsx:1734
 msgid "Close delete confirmation"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1983
+msgid "Close delete theme confirmation"
 msgstr ""
 
 #: src/components/controls/AutoSupportPanel.tsx:485
@@ -2280,12 +2314,28 @@ msgstr ""
 msgid "Close rename curve profile dialog"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:2019
+msgid "Close rename custom theme dialog"
+msgstr ""
+
 #: src/components/organisms/modals/MeshRepairModals.tsx:304
 msgid "Close repair mesh dialog"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:1911
+msgid "Close restart prompt"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1874
+msgid "Close restore defaults confirmation"
+msgstr ""
+
 #: src/components/organisms/modals/SceneFileModals.tsx:665
 msgid "Close save scene options"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1947
+msgid "Close save theme confirmation"
 msgstr ""
 
 #: src/components/organisms/modals/SceneFileModals.tsx:424
@@ -2513,6 +2563,10 @@ msgstr ""
 msgid "Confirm Delete"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:1977
+msgid "Confirm delete custom theme"
+msgstr ""
+
 #: src/features/slicing/components/LutCurveEditor.tsx:1727
 msgid "Confirm delete LUT curve"
 msgstr ""
@@ -2541,8 +2595,16 @@ msgstr ""
 msgid "Confirm printer is ready to print"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:1867
+msgid "Confirm restore defaults"
+msgstr ""
+
 #: src/components/settings/LocalBackupsSettingsTab.tsx:1038
 msgid "Confirm restore snapshot"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1941
+msgid "Confirm save custom theme"
 msgstr ""
 
 #: src/components/organisms/modals/PrintingModals.tsx:488
@@ -2799,6 +2861,7 @@ msgid "Crash Recovery"
 msgstr ""
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:485
+#: src/components/settings/SettingsModal.tsx:2038
 #: src/features/slicing/components/LutCurveEditor.tsx:1516
 msgid "Create"
 msgstr ""
@@ -2822,6 +2885,14 @@ msgstr ""
 #: src/components/controls/toolRailEntries.ts:214
 msgid "Create cavity or open-face shell"
 msgstr "Crea cavità o guscio aperto"
+
+#: src/components/settings/SettingsModal.tsx:2013
+msgid "Create custom theme"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:2014
+msgid "Create Custom Theme"
+msgstr ""
 
 #: src/features/slicing/components/LutCurveEditor.tsx:1491
 msgid "Create New Curve"
@@ -2924,6 +2995,14 @@ msgstr ""
 msgid "Custom minimum alpha"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:2052
+msgid "Custom Theme"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1402
+msgid "Customize RayCraft behavior, visuals, and controls."
+msgstr ""
+
 #: src/components/ui/EditorContextMenu.tsx:117
 #: src/features/organicCut/OrganicCutPanel.tsx:901
 msgid "Cut"
@@ -2974,6 +3053,7 @@ msgid "Cutting..."
 msgstr ""
 
 #: src/components/layout/FirstRunOnboarding.tsx:228
+#: src/components/settings/SettingsModal.tsx:2086
 msgid "Dark"
 msgstr ""
 
@@ -3111,6 +3191,10 @@ msgstr ""
 msgid "Delete Curve Preset"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:1978
+msgid "Delete Custom Theme?"
+msgstr ""
+
 #: src/features/organicCut/history/organicCutHistoryLabels.ts:19
 msgctxt "Undo history entry"
 msgid "Delete cut point"
@@ -3187,6 +3271,10 @@ msgstr ""
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:611
 msgid "Delete the selected preset"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:2001
+msgid "Delete Theme"
 msgstr ""
 
 #: src/components/settings/BackupsSettingsTab.tsx:690
@@ -3796,6 +3884,10 @@ msgstr ""
 msgid "Experiment changes apply after you restart RayCraft or reload the window."
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:1906
+msgid "Experiment changes take effect after a restart."
+msgstr ""
+
 #: src/components/settings/ExperimentsSettingsTab.tsx:67
 msgid "Experimental Features"
 msgstr ""
@@ -3924,8 +4016,16 @@ msgstr ""
 msgid "Failed to export LUT curve profile. {reason}"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:721
+msgid "Failed to export theme profile. {message}"
+msgstr ""
+
 #: src/features/slicing/components/LutCurveEditor.tsx:1154
 msgid "Failed to import LUT profile."
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:753
+msgid "Failed to import theme profile. {message}"
 msgstr ""
 
 #: src/components/settings/LocalBackupsSettingsTab.tsx:626
@@ -5135,6 +5235,10 @@ msgstr ""
 msgid "Keep {previousPrinterName}"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:1883
+msgid "Keep Current"
+msgstr ""
+
 #. Cancels the pending profile change and closes this warning dialog, leaving the previous profile selection untouched. Paired with the "Continue" button below.
 #: src/components/layout/TopBar.tsx:1212
 msgid "Keep current profiles"
@@ -5179,6 +5283,10 @@ msgstr ""
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:666
 msgid "Keep the preset"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1992
+msgid "Keep Theme"
 msgstr ""
 
 #: src/components/scene/repairProgressMessages.ts:33
@@ -5407,6 +5515,7 @@ msgid "Lift the selected models to this distance so a support can stand under th
 msgstr ""
 
 #: src/components/layout/FirstRunOnboarding.tsx:259
+#: src/components/settings/SettingsModal.tsx:2086
 msgid "Light"
 msgstr ""
 
@@ -5714,6 +5823,10 @@ msgstr ""
 
 #: src/components/scene/MeshRepairReportModal.tsx:175
 msgid "Made the mesh watertight."
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1351
+msgid "Mainline Build"
 msgstr ""
 
 #: src/components/settings/BackupsSettingsTab.tsx:1295
@@ -6614,6 +6727,10 @@ msgstr ""
 msgid "Not created yet"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:1920
+msgid "Not Now"
+msgstr ""
+
 #: src/components/settings/LocalBackupsSettingsTab.tsx:766
 msgid "Not selected"
 msgstr ""
@@ -6918,7 +7035,7 @@ msgstr ""
 msgid "Open in UVTools"
 msgstr ""
 
-#: src/features/diagnostics/UncleanExitNotice.tsx:37
+#: src/features/diagnostics/UncleanExitNotice.tsx:36
 msgid "Open log settings"
 msgstr ""
 
@@ -7516,6 +7633,10 @@ msgstr ""
 msgid "Previous (B)"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:2096
+msgid "Primary branding"
+msgstr ""
+
 #: src/components/settings/FleetManagement.tsx:134
 msgid "Primary printer assigned to this profile."
 msgstr ""
@@ -8045,12 +8166,20 @@ msgstr ""
 msgid "Releases"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:1929
+msgid "Reload Now"
+msgstr ""
+
 #: src/components/settings/PluginsSettingsTab.tsx:98
 msgid "Reload Now ({seconds}s)"
 msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1521
 msgid "Reload RayCraft now"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1935
+msgid "Reload RayCraft now to apply your experiment changes? Any unsaved changes to the current scene will be lost."
 msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1514
@@ -8258,6 +8387,14 @@ msgstr ""
 
 #: src/features/slicing/components/LutCurveEditor.tsx:1634
 msgid "Rename Curve Profile"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:2013
+msgid "Rename custom theme"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:2014
+msgid "Rename Custom Theme"
 msgstr ""
 
 #: src/components/controls/ModelManagerPanel.tsx:497
@@ -8561,8 +8698,14 @@ msgstr ""
 msgid "Restore defaults"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:1833
+#: src/components/settings/SettingsModal.tsx:1892
 #: src/supports/Settings/components/PresetSelector.tsx:652
 msgid "Restore Defaults"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1868
+msgid "Restore Defaults?"
 msgstr ""
 
 #: src/supports/Settings/components/PresetSelector.tsx:906
@@ -8799,6 +8942,7 @@ msgid "Save Material"
 msgstr ""
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:485
+#: src/components/settings/SettingsModal.tsx:2038
 #: src/features/slicing/components/LutCurveEditor.tsx:1660
 msgid "Save Name"
 msgstr ""
@@ -8825,6 +8969,14 @@ msgstr ""
 
 #: src/components/settings/LocalBackupsSettingsTab.tsx:840
 msgid "Save snapshots to your local backup folder, then review and restore any point-in-time snapshot in-app."
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1965
+msgid "Save Theme"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1942
+msgid "Save Theme Changes?"
 msgstr ""
 
 #: src/components/organisms/modals/PrintingModals.tsx:1950
@@ -9069,6 +9221,10 @@ msgstr ""
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:227
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:253
 msgid "sec"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:2116
+msgid "Secondary branding"
 msgstr ""
 
 #: src/supports/Curves/CurveSettingsCard.tsx:161
@@ -9352,6 +9508,7 @@ msgstr ""
 
 #: src/components/layout/TopBar.tsx:1122
 #: src/components/layout/TopBar.tsx:1123
+#: src/components/settings/SettingsModal.tsx:1400
 msgid "Settings"
 msgstr "Impostazioni"
 
@@ -10615,6 +10772,10 @@ msgstr ""
 msgid "Theme and custom UI token customization"
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:2045
+msgid "Theme name"
+msgstr ""
+
 #: src/features/headless/McpApiSettingsTab.tsx:104
 msgid "These are the folders without extra settings. Variables such as RAYCRAFT_HEADLESS_DATA, RAYCRAFT_HEADLESS_ROOTS or RAYCRAFT_API_TOKEN_FILE in the \"env\" part of the client's entry replace them; RayCraft cannot see those."
 msgstr ""
@@ -10625,6 +10786,7 @@ msgstr ""
 
 #: src/components/organisms/modals/PrintingModals.tsx:387
 #: src/components/settings/LocalBackupsSettingsTab.tsx:996
+#: src/components/settings/SettingsModal.tsx:1979
 #: src/supports/Settings/components/PresetSelector.tsx:864
 #: src/supports/Settings/components/PresetSelector.tsx:957
 msgid "This action cannot be undone."
@@ -10744,6 +10906,10 @@ msgstr ""
 msgid "This removes the plugin from your profile library."
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:1869
+msgid "This resets settings in this dialog to their default values."
+msgstr ""
+
 #: src/components/layout/EmptySceneState.tsx:81
 msgid "This scene is aggressively unoccupied."
 msgstr ""
@@ -10787,6 +10953,10 @@ msgstr ""
 
 #: src/components/modals/DestructiveTransformModal.tsx:75
 msgid "This transform invalidates existing supports. If you continue, all supports for this model will be deleted."
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1943
+msgid "This updates the selected custom theme profile."
 msgstr ""
 
 #: src/components/organisms/modals/PrintingModals.tsx:388
@@ -11137,6 +11307,10 @@ msgstr ""
 msgid "Update installed. RayCraft will restart."
 msgstr ""
 
+#: src/components/settings/SettingsModal.tsx:2015
+msgid "Update the display name for this custom theme profile."
+msgstr ""
+
 #: src/features/slicing/components/LutCurveEditor.tsx:1635
 msgid "Update the display name for this LUT curve profile."
 msgstr ""
@@ -11314,6 +11488,10 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1419
 msgid "Version"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1680
+msgid "Version {DRAGONFRUIT_VERSION}"
 msgstr ""
 
 #: src/components/layout/EmptySceneState.tsx:117

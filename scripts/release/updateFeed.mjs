@@ -5,8 +5,8 @@
  *
  * Build:
  *   node scripts/release/updateFeed.mjs build \
- *     --installer src-tauri/target/.../RayCraft_0.4.0-beta.4_x64-setup.exe \
- *     --sig       src-tauri/target/.../RayCraft_0.4.0-beta.4_x64-setup.exe.sig \
+ *     --installer src-tauri/target/.../RayCraft_0.4.0-beta.5_x64-setup.exe \
+ *     --sig       src-tauri/target/.../RayCraft_0.4.0-beta.5_x64-setup.exe.sig \
  *     [--notes-file notes.md] [--pub-date 2026-12-26T12:00:00Z] \
  *     [--previous-feed old-latest.json] [--out latest.json]
  *
@@ -171,7 +171,10 @@ export function validateFeed(feed, { installerBytes, installerName, version, pub
   if (installerName && installerName !== expectedInstallerName(feed.version)) {
     problems.push(`installer name ${installerName} does not match version (${expectedInstallerName(feed.version)})`);
   }
-  if (feed.pub_date && Number.isNaN(Date.parse(feed.pub_date))) problems.push(`pub_date is not a date: ${feed.pub_date}`);
+  const pd = feed.pub_date;
+  if (typeof pd !== 'string' || !RFC3339.test(pd) || Number.isNaN(Date.parse(pd))) {
+    problems.push(`pub_date is missing or not an RFC 3339 date: ${JSON.stringify(pd)}`);
+  }
   const platforms = feed.platforms ?? {};
   const keys = PLATFORM_KEYS.filter((k) => platforms[k]);
   if (!keys.length) problems.push(`no Windows entry (${PLATFORM_KEYS.join(' / ')})`);
@@ -198,6 +201,8 @@ export function validateFeed(feed, { installerBytes, installerName, version, pub
   }
   return problems;
 }
+
+const RFC3339 = /^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/;
 
 export function buildFeed({ version, notes, pubDate, installerName, signature, testBaseUrl }) {
   const url = testBaseUrl ? new URL(encodeURIComponent(installerName), testBaseUrl).href : downloadUrl(version, installerName);

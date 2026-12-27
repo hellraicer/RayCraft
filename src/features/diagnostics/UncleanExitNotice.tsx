@@ -30,7 +30,6 @@ export function UncleanExitNotice() {
             title: _(msg`RayCraft was not closed properly last time`),
             subtitle: _(msg`If something went wrong, you can create a bug report under Settings → Logging.`),
             tone: 'info',
-            expiryMs: 20_000,
             dismissible: true,
             actions: [
               {

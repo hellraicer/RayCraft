@@ -718,7 +718,7 @@ export function SettingsModal({
       if (attempted.ok) return attempted.value;
       const error = attempted.error;
       const message = error instanceof Error ? error.message : 'Unknown export error';
-      window.alert(`Failed to export theme profile. ${message}`);
+      window.alert(_(msg`Failed to export theme profile. ${message}`));
     })();
   }, [draftThemeColors, draftThemePreference, draftThemePreset, getThemeExportName]);
 
@@ -750,7 +750,7 @@ export function SettingsModal({
     const message = error instanceof Error ? error.message : 'Unknown import error';
     if (message.toLowerCase().includes('cancel')) return;
     if (typeof window !== 'undefined') {
-      window.alert(`Failed to import theme profile. ${message}`);
+      window.alert(_(msg`Failed to import theme profile. ${message}`));
     }
   }, [draftThemeProfiles, setThemeDraftFromProfile]);
 
@@ -1346,9 +1346,9 @@ export function SettingsModal({
   const usesInternalTabScrollLayout = isAboutTab || activeTab === 'hotkeys' || activeTab === 'updates';
   const isBetaBuildChannel = DRAGONFRUIT_BUILD_CHANNEL.includes('beta');
   const buildStatusLabel = isBetaBuildChannel
-    ? 'BETA VERSION'
+    ? _(msg`BETA VERSION`)
     : DRAGONFRUIT_BUILD_CHANNEL === 'mainline'
-      ? 'Mainline Build'
+      ? _(msg`Mainline Build`)
       : `${DRAGONFRUIT_BUILD_CHANNEL.toUpperCase()} Build`;
   const buildStatusStyle: React.CSSProperties = isBetaBuildChannel
     ? isLightTheme
@@ -1397,16 +1397,16 @@ export function SettingsModal({
               <Settings2 className="h-4.5 w-4.5" style={{ color: 'var(--accent)' }} />
             </span>
             <div>
-              <h2 className="text-base font-semibold" style={{ color: 'var(--text-strong)' }}>Settings</h2>
+              <h2 className="text-base font-semibold" style={{ color: 'var(--text-strong)' }}>{_(msg`Settings`)}</h2>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Customize RayCraft behavior, visuals, and controls.
+                {_(msg`Customize RayCraft behavior, visuals, and controls.`)}
               </p>
             </div>
           </div>
           <IconButton
             variant="solid"
             size="sm"
-            aria-label="Close"
+            aria-label={_(msg`Close`)}
             onClick={handleCancel}
           >
             <X className="h-4 w-4" />
@@ -1621,7 +1621,7 @@ export function SettingsModal({
                         <div className="relative flex items-center justify-center">
                           <img
                             src="/dragonfruit_assets/branding/raycraft_text_logo.svg"
-                            alt="RayCraft"
+                            alt="RayCraft" /* i18n-ignore: brand */
                             className="h-9 w-auto object-contain"
                             style={isLightTheme ? { filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.35))' } : undefined}
                           />
@@ -1677,7 +1677,7 @@ export function SettingsModal({
                                     : 'color-mix(in srgb, var(--surface-1), transparent 8%)',
                                 }}
                               >
-                                {copied ? '✓ Copied!' : `Version ${DRAGONFRUIT_VERSION}`}
+                                {copied ? '✓ Copied!' : _(msg`Version ${DRAGONFRUIT_VERSION}`)}
                               </span>
                             </Tooltip>
                             <span
@@ -1775,7 +1775,7 @@ export function SettingsModal({
                   <div className="flex items-center gap-4 rounded-xl border px-4 py-3" style={{ borderColor: 'color-mix(in srgb, var(--accent-secondary), var(--border-subtle) 52%)', background: 'color-mix(in srgb, var(--accent-secondary), var(--surface-0) 94%)' }}>
                       <img
                         src={ORA_LOGO_DARK_URL}
-                        alt="Open Resin Alliance"
+                        alt="Open Resin Alliance" /* i18n-ignore: brand */
                         className="h-14 w-auto object-contain shrink-0"
                         style={isLightTheme ? { filter: 'drop-shadow(0 1px 4px rgba(0,0,0,0.3))' } : undefined}
                       />
@@ -1804,7 +1804,7 @@ export function SettingsModal({
 
                         <div className="flex items-center justify-center gap-2 text-[12px]" style={{ color: 'var(--text-strong)' }}>
                           <ScrollText className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
-                          <span className="font-mono tracking-tighter">AGPL-3.0-or-later</span>
+                          <span className="font-mono tracking-tighter">{/* i18n-ignore: license id */}AGPL-3.0-or-later</span>
                         </div>
                       </div>
 
@@ -1830,7 +1830,7 @@ export function SettingsModal({
             onClick={handleRestoreDefaults}
           >
             <RotateCcw className="h-4 w-4 shrink-0" />
-            Restore Defaults
+            {_(msg`Restore Defaults`)}
           </Button>
 
           <div className="flex items-center gap-2">
@@ -1843,7 +1843,7 @@ export function SettingsModal({
               }}
               onClick={handleCancel}
             >
-              Cancel
+              {_(msg`Cancel`)}
             </Button>
             <Button
               variant="primary"
@@ -1856,7 +1856,7 @@ export function SettingsModal({
               onClick={handleApply}
             >
               <Check className="h-4 w-4 shrink-0" />
-              Apply
+              {_(msg`Apply`)}
             </Button>
           </div>
         </div>
@@ -1864,14 +1864,14 @@ export function SettingsModal({
 
       <StructuredDialogModal
         open={showRestoreDefaultsConfirm}
-        ariaLabel="Confirm restore defaults"
-        title="Restore Defaults?"
-        subtitle="This resets settings in this dialog to their default values."
+        ariaLabel={_(msg`Confirm restore defaults`)}
+        title={_(msg`Restore Defaults?`)}
+        subtitle={_(msg`This resets settings in this dialog to their default values.`)}
         icon={<RotateCcw className="h-4 w-4" />}
         iconTone="warning"
         zIndexClassName="z-[70]"
         maxWidthClassName="max-w-md"
-        closeAriaLabel="Close restore defaults confirmation"
+        closeAriaLabel={_(msg`Close restore defaults confirmation`)}
         onClose={handleCancelRestoreDefaults}
         actions={(
           <>
@@ -1880,7 +1880,7 @@ export function SettingsModal({
               size="md"
               onClick={handleCancelRestoreDefaults}
             >
-              Keep Current
+              {_(msg`Keep Current`)}
             </Button>
             <Button
               variant="tinted-accent"
@@ -1889,26 +1889,26 @@ export function SettingsModal({
               onClick={handleConfirmRestoreDefaults}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Restore Defaults
+              {_(msg`Restore Defaults`)}
             </Button>
           </>
         )}
       >
         <p className="text-xs leading-snug" style={{ color: 'var(--text-muted)' }}>
-          You can still review the changes before saving. Nothing is written until you click <strong>Apply</strong>.
+          You can still review the changes before saving. Nothing is written until you click <strong>{_(msg`Apply`)}</strong>.
         </p>
       </StructuredDialogModal>
 
       <StructuredDialogModal
         open={showReloadPrompt}
-        ariaLabel="Apply experiments"
-        title="Apply Experiments"
-        subtitle="Experiment changes take effect after a restart."
+        ariaLabel={_(msg`Apply experiments`)}
+        title={_(msg`Apply Experiments`)}
+        subtitle={_(msg`Experiment changes take effect after a restart.`)}
         icon={<RotateCcw className="h-4 w-4" />}
         iconTone="warning"
         zIndexClassName="z-[80]"
         maxWidthClassName="max-w-md"
-        closeAriaLabel="Close restart prompt"
+        closeAriaLabel={_(msg`Close restart prompt`)}
         onClose={() => setShowReloadPrompt(false)}
         actions={(
           <>
@@ -1917,7 +1917,7 @@ export function SettingsModal({
               size="md"
               onClick={() => { setShowReloadPrompt(false); onClose(); }}
             >
-              Not Now
+              {_(msg`Not Now`)}
             </Button>
             <Button
               variant="tinted-accent"
@@ -1926,25 +1926,25 @@ export function SettingsModal({
               onClick={reloadToApplyExperiments}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reload Now
+              {_(msg`Reload Now`)}
             </Button>
           </>
         )}
       >
         <p className="text-xs leading-snug" style={{ color: 'var(--text-muted)' }}>
-          Reload RayCraft now to apply your experiment changes? Any unsaved changes to the current scene will be lost.
+          {_(msg`Reload RayCraft now to apply your experiment changes? Any unsaved changes to the current scene will be lost.`)}
         </p>
       </StructuredDialogModal>
 
       <StructuredDialogModal
         open={showThemeSaveConfirm && !isBuiltInThemePreset(draftThemePreset)}
-        ariaLabel="Confirm save custom theme"
-        title="Save Theme Changes?"
-        subtitle="This updates the selected custom theme profile."
+        ariaLabel={_(msg`Confirm save custom theme`)}
+        title={_(msg`Save Theme Changes?`)}
+        subtitle={_(msg`This updates the selected custom theme profile.`)}
         icon={<Save className="h-4 w-4" />}
         iconTone="accent"
         zIndexClassName="z-[72]"
-        closeAriaLabel="Close save theme confirmation"
+        closeAriaLabel={_(msg`Close save theme confirmation`)}
         onClose={handleCancelThemeSaveConfirm}
         actions={(
           <>
@@ -1953,7 +1953,7 @@ export function SettingsModal({
               size="md"
               onClick={handleCancelThemeSaveConfirm}
             >
-              Cancel
+              {_(msg`Cancel`)}
             </Button>
             <Button
               variant="tinted-accent"
@@ -1962,7 +1962,7 @@ export function SettingsModal({
               onClick={handleConfirmSaveCurrentCustomTheme}
             >
               <Save className="h-3.5 w-3.5" />
-              Save Theme
+              {_(msg`Save Theme`)}
             </Button>
           </>
         )}
@@ -1974,13 +1974,13 @@ export function SettingsModal({
 
       <StructuredDialogModal
         open={showThemeDeleteConfirm && !isBuiltInThemePreset(draftThemePreset)}
-        ariaLabel="Confirm delete custom theme"
-        title="Delete Custom Theme?"
-        subtitle="This action cannot be undone."
+        ariaLabel={_(msg`Confirm delete custom theme`)}
+        title={_(msg`Delete Custom Theme?`)}
+        subtitle={_(msg`This action cannot be undone.`)}
         icon={<AlertTriangle className="h-4 w-4" />}
         iconTone="danger"
         zIndexClassName="z-[73]"
-        closeAriaLabel="Close delete theme confirmation"
+        closeAriaLabel={_(msg`Close delete theme confirmation`)}
         onClose={handleCancelThemeDeleteConfirm}
         actions={(
           <>
@@ -1989,7 +1989,7 @@ export function SettingsModal({
               size="md"
               onClick={handleCancelThemeDeleteConfirm}
             >
-              Keep Theme
+              {_(msg`Keep Theme`)}
             </Button>
             <Button
               variant="tinted-danger"
@@ -1998,7 +1998,7 @@ export function SettingsModal({
               onClick={handleConfirmDeleteCurrentCustomTheme}
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Delete Theme
+              {_(msg`Delete Theme`)}
             </Button>
           </>
         )}
@@ -2010,13 +2010,13 @@ export function SettingsModal({
 
       <StructuredDialogModal
         open={showThemeRenameDialog && !isBuiltInThemePreset(draftThemePreset)}
-        ariaLabel={isCreatingCustomThemeName ? 'Create custom theme' : 'Rename custom theme'}
-        title={isCreatingCustomThemeName ? 'Create Custom Theme' : 'Rename Custom Theme'}
-        subtitle={isCreatingCustomThemeName ? 'Choose a name for your new custom theme profile.' : 'Update the display name for this custom theme profile.'}
+        ariaLabel={isCreatingCustomThemeName ? _(msg`Create custom theme`) : _(msg`Rename custom theme`)}
+        title={isCreatingCustomThemeName ? _(msg`Create Custom Theme`) : _(msg`Rename Custom Theme`)}
+        subtitle={isCreatingCustomThemeName ? _(msg`Choose a name for your new custom theme profile.`) : _(msg`Update the display name for this custom theme profile.`)}
         icon={<Edit3 className="h-4 w-4" />}
         iconTone="accent"
         zIndexClassName="z-[74]"
-        closeAriaLabel={isCreatingCustomThemeName ? 'Close create custom theme dialog' : 'Close rename custom theme dialog'}
+        closeAriaLabel={isCreatingCustomThemeName ? _(msg`Close create custom theme dialog`) : _(msg`Close rename custom theme dialog`)}
         onClose={handleCancelThemeRenameDialog}
         actions={(
           <>
@@ -2025,7 +2025,7 @@ export function SettingsModal({
               size="md"
               onClick={handleCancelThemeRenameDialog}
             >
-              Cancel
+              {_(msg`Cancel`)}
             </Button>
             <Button
               variant="tinted-accent"
@@ -2035,28 +2035,28 @@ export function SettingsModal({
               onClick={handleConfirmRenameCurrentCustomTheme}
             >
               <Check className="h-3.5 w-3.5" />
-              {isCreatingCustomThemeName ? 'Create' : 'Save Name'}
+              {isCreatingCustomThemeName ? _(msg`Create`) : _(msg`Save Name`)}
             </Button>
           </>
         )}
       >
         <div className="space-y-2">
           <label className="block text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-            Theme name
+            {_(msg`Theme name`)}
           </label>
           <input
             type="text"
             value={draftThemeRenameName}
             onChange={(event) => setDraftThemeRenameName(event.target.value)}
             className="ui-input h-9 w-full text-xs"
-            placeholder="Custom Theme"
+            placeholder={_(msg`Custom Theme`)}
           />
 
           {isCreatingCustomThemeName ? (
             <div className="space-y-2">
               <div className="rounded-md border p-2" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
                 <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                  Base preset
+                  {_(msg`Base preset`)}
                 </label>
                 <div
                   className="inline-flex w-full rounded-md border p-1"
@@ -2083,7 +2083,7 @@ export function SettingsModal({
                             background: 'transparent',
                           }}
                       >
-                        {preset === 'dark' ? 'Dark' : 'Light'}
+                        {preset === 'dark' ? _(msg`Dark`) : _(msg`Light`)}
                       </button>
                     );
                   })}
@@ -2093,7 +2093,7 @@ export function SettingsModal({
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="rounded-md border p-2" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
                 <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                  Primary branding
+                  {_(msg`Primary branding`)}
                 </label>
                 <div className="flex items-center gap-1.5">
                   <ColorSwatchInput
@@ -2113,7 +2113,7 @@ export function SettingsModal({
 
               <div className="rounded-md border p-2" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
                 <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                  Secondary branding
+                  {_(msg`Secondary branding`)}
                 </label>
                 <div className="flex items-center gap-1.5">
                   <ColorSwatchInput

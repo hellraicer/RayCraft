@@ -70,7 +70,8 @@ paste_logo(header, dragon, LOGO_SIZE // 2 + 8, H_H // 2 - 1, LOGO_SIZE)
 # "DragonFruit" + "Installer" text block, truly vertically centered
 tx = LOGO_SIZE + 13  # Start of text block, with some padding after logo
 title_text = "RayCraft"
-subtitle_text = f"Installer {APP_VERSION}" if APP_VERSION else "Installer"
+# Short on purpose: the header is 150 px wide and the text starts at x=51 ("Installer 0.4.0-beta.4" is cut off).
+subtitle_text = f"v{APP_VERSION}" if APP_VERSION else "Installer"
 
 title_bbox = draw.textbbox((0, 0), title_text, font=font_bold)
 subtitle_bbox = draw.textbbox((0, 0), subtitle_text, font=font_regular)

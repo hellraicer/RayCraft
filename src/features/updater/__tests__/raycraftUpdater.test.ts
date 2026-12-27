@@ -226,6 +226,16 @@ test('feed: correct feed passes; http, foreign url, downgrade, wrong name, broke
   const renamed = buildFeed({ version, installerName: name, signature: key.sign(bytes, 'other.exe') });
   assert.match(validateFeed(renamed, ctx).join('\n'), /signature was made for other\.exe/);
 
+  for (const bad of ['', '   ', null, undefined, 123, 'gestern', '2026-12-27', '2026-12-27 12:00:00', '2026-13-40T99:00:00Z']) {
+    const f = structuredClone(feed) as Record<string, unknown>;
+    if (bad === undefined) delete f.pub_date;
+    else f.pub_date = bad;
+    assert.match(validateFeed(f as typeof feed, ctx).join('\n'), /pub_date/, `pub_date ${JSON.stringify(bad)}`);
+  }
+  for (const good of ['2026-12-27T12:00:00Z', '2026-12-27T12:00:00.123+01:00', '2099-01-01T00:00:00Z']) {
+    assert.deepEqual(validateFeed({ ...feed, pub_date: good }, ctx), [], good);
+  }
+
   assert.match(validateFeed({ version: 'latest', platforms: {} }, ctx).join('\n'), /semver/);
   assert.match(validateFeed({ version, platforms: {} }, ctx).join('\n'), /no Windows entry/);
   assert.throws(() => JSON.parse('<html>404</html>'));

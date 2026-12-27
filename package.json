@@ -1,6 +1,6 @@
 {
   "name": "dragonfruit",
-  "version": "0.4.0-beta.4",
+  "version": "0.4.0-beta.5",
   "buildChannel": "beta",
   "private": true,
   "browserslist": [
@@ -56,7 +56,7 @@
     "pretauri:bundle:macos": "npm run sync:version",
     "pretauri:bundle:macos:arm64": "npm run sync:version",
     "pretauri:bundle:macos:universal": "npm run sync:version",
-    "pretauri:bundle:windows": "npm run sync:version",
+    "pretauri:bundle:windows": "npm run sync:version && python scripts/gen_nsis_images.py",
     "pretauri:dev": "node scripts/check-node-modules.mjs && npm run sync:version",
     "precheck:scene-slice": "npm run generate:plugin-registry && npm run generate:builtin-simple-plugins && npm run generate:support-registrations && npm run generate:support-renderers",
     "pretest": "npm run generate:plugin-registry && npm run generate:builtin-simple-plugins && npm run generate:support-registrations && npm run generate:support-renderers",
