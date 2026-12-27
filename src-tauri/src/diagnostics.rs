@@ -54,7 +54,8 @@ impl RedactContext {
             let mut out: Vec<String> = v
                 .into_iter()
                 .map(|s| s.trim().to_string())
-                .filter(|s| s.chars().count() >= 2)
+                // One- and two-letter names ("al") would hit ordinary words.
+                .filter(|s| s.chars().count() >= 3)
                 .collect();
             out.sort_by_key(|s| std::cmp::Reverse(s.len()));
             out.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
@@ -85,6 +86,7 @@ pub fn redact_with(input: &str, ctx: &RedactContext) -> String {
     s = redact_urls(&s);
     s = redact_paths(&s);
     s = redact_ips(&s);
+    s = redact_bare_private_hosts(&s);
     s = redact_secrets(&s);
     s = redact_long_tokens(&s);
     s = redact_model_files(&s);
@@ -408,12 +410,29 @@ fn path_start(s: &[char], i: usize) -> Option<usize> {
     None
 }
 
+/// A path that opens right after a quote ends at the closing quote on the same
+/// line, so file names with several spaces stay inside it: `"D:\a\Mein Teil (2).ctb"`.
+fn quoted_path_end(s: &[char], start: usize, body: usize) -> Option<usize> {
+    let quote = *s.get(start.checked_sub(1)?)?;
+    if quote != '"' && quote != '\'' {
+        return None;
+    }
+    let limit = (body + 400).min(s.len());
+    let close = (body..limit).take_while(|&k| s[k] != '\n' && s[k] != '\r').find(|&k| s[k] == quote)?;
+    // `\"` in an escaped string: the backslash belongs to the quote.
+    let mut end = close;
+    while end > body && s[end - 1] == '\\' {
+        end -= 1;
+    }
+    (end > body).then_some(end)
+}
+
 fn redact_paths(s: &[char]) -> Vec<char> {
     let mut out = Vec::with_capacity(s.len());
     let mut i = 0;
     while i < s.len() {
         if let Some(body) = path_start(s, i) {
-            let end = consume_path(s, body);
+            let end = quoted_path_end(s, i, body).unwrap_or_else(|| consume_path(s, body));
             if end > body {
                 push_str(&mut out, "<path>");
                 if let Some(ext) = extension_of(&s[body..end]) {
@@ -494,6 +513,47 @@ fn ip_replacement(text: &str) -> Option<&'static str> {
         }
     }
     None
+}
+
+// Host names outside URLs ──
+
+/// `drucker.fritz.box` or `athena.local` in plain text. Only suffixes that are
+/// clearly local networks; a bare word without a dot is left alone here.
+fn redact_bare_private_hosts(s: &[char]) -> Vec<char> {
+    const SUFFIXES: &[&str] = &[
+        ".local", ".lan", ".fritz.box", ".home.arpa", ".localdomain", ".internal", ".intranet",
+    ];
+    let host_char = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '.';
+    let mut out = Vec::with_capacity(s.len());
+    let mut i = 0;
+    while i < s.len() {
+        let boundary = i == 0 || !(host_char(s[i - 1]) || is_word(s[i - 1]) || matches!(s[i - 1], '<' | '>' | '@'));
+        if s[i].is_ascii_alphanumeric() && boundary {
+            let mut j = i;
+            while j < s.len() && host_char(s[j]) {
+                j += 1;
+            }
+            let mut end = j;
+            while end > i && s[end - 1] == '.' {
+                end -= 1;
+            }
+            let word: String = s[i..end].iter().collect::<String>().to_ascii_lowercase();
+            let followed_by_word = s.get(j).is_some_and(|&c| is_word(c));
+            let is_host = !followed_by_word
+                && SUFFIXES.iter().any(|suf| word.len() > suf.len() && word.ends_with(suf));
+            if is_host {
+                push_str(&mut out, "<host>");
+                out.extend_from_slice(&s[end..j]);
+            } else {
+                out.extend_from_slice(&s[i..j]);
+            }
+            i = j;
+            continue;
+        }
+        out.push(s[i]);
+        i += 1;
+    }
+    out
 }
 
 // Secrets ──
@@ -700,8 +760,16 @@ fn replace_ci(s: &[char], needle: &str, replacement: &str, whole_word: bool) -> 
     let mut i = 0;
     while i < s.len() {
         if i + n.len() <= s.len() && starts_with_ci(s, i, needle) {
-            let before_ok = i == 0 || !s[i - 1].is_alphanumeric();
-            let after_ok = s.get(i + n.len()).is_none_or(|c| !c.is_alphanumeric());
+            // Identifiers (`max_file_size`, `max-height`, `cfg.max`) and placeholders
+            // (`<user>`) are not names.
+            let before_ok = i == 0 || !(is_word(s[i - 1]) || matches!(s[i - 1], '-' | '.' | '<'));
+            let after = i + n.len();
+            let after_ok = match s.get(after) {
+                None => true,
+                Some(&c) if is_word(c) || matches!(c, '-' | '>') => false,
+                Some('.') => !s.get(after + 1).is_some_and(|&c| is_word(c)),
+                Some(_) => true,
+            };
             if !whole_word || (before_ok && after_ok) {
                 push_str(&mut out, replacement);
                 i += n.len();
@@ -1323,6 +1391,77 @@ mod tests {
             "",
         ] {
             assert_eq!(r(keep), keep);
+        }
+    }
+
+    #[test]
+    fn quoted_paths_keep_every_word_of_the_file_name() {
+        assert_eq!(r(r#"{"p":"D:\\Daten\\Mein Teil (2).ctb","x":1}"#), r#"{"p":"<path>.ctb","x":1}"#);
+        assert_eq!(r(r#"Datei "D:\Druck\Mein schönes neues Modell.stl" fehlt"#), r#"Datei "<path>.stl" fehlt"#);
+        assert_eq!(r("open '/home/anna/a b c/d e f.goo' failed"), "open '<path>.goo' failed");
+        assert_eq!(r(r#"msg "open \"C:\\x y\\a b c.stl\" failed""#), r#"msg "open \"<path>.stl\" failed""#);
+        // Unquoted paths in a sentence still end at the sentence.
+        assert_eq!(r(r"von D:\Druck\Mein Modell.stl weil Zugriff verweigert"), "von <path>.stl weil Zugriff verweigert");
+        assert_eq!(r(r"von D:\Druck\Modell.stl, weil"), "von <path>.stl, weil");
+    }
+
+    #[test]
+    fn short_user_names_leave_ordinary_text_alone() {
+        let c = RedactContext::new(None, vec!["al".to_string(), "max".to_string()], vec![]);
+        let r = |s: &str| redact_with(s, &c);
+        assert_eq!(r("also alles al, Al Gore, metal"), "also alles al, Al Gore, metal");
+        assert_eq!(r("max_file_size=5000000 max-height cfg.max"), "max_file_size=5000000 max-height cfg.max");
+        assert_eq!(r("user max logged in."), "user <user> logged in.");
+        // A name that equals a placeholder word does not break placeholders.
+        let c = RedactContext::new(None, vec!["path".to_string(), "user".to_string()], vec!["host".to_string()]);
+        let once = redact_with(r"open C:\a\b.stl at http://drucker/x", &c);
+        assert_eq!(once, "open <path>.stl at http://<host>/x");
+        assert_eq!(redact_with(&once, &c), once);
+    }
+
+    #[test]
+    fn private_host_names_outside_urls() {
+        assert_eq!(r("printer drucker-keller.fritz.box answered"), "printer <host> answered");
+        assert_eq!(r("found athena.local:8080."), "found <host>:8080.");
+        assert_eq!(r("nas.home.arpa, ok"), "<host>, ok");
+        for keep in ["github.com", "window.localStorage", "tauri.localhost", "x.localhost", "AppData Local"] {
+            assert_eq!(r(keep), keep);
+        }
+    }
+
+    #[test]
+    fn other_counterexamples() {
+        assert_eq!(r(r"\\?\UNC\nas\share\Mein Modell.stl"), "<path>.stl");
+        assert_eq!(r("file:///C:/Users/J%C3%B6rg/Mein%20Modell.stl"), "<path>.stl");
+        assert_eq!(r("v6 2001:db8:85a3::8a2e:370:7334 and [fe80::1]:8080"), "v6 <ip> and [<ip>]:8080");
+        assert_eq!(r("X-Api-Key: 12345"), "X-Api-Key: <redacted>");
+        assert_eq!(r("user MMUELLER and max müller"), "user <user> and <user>");
+    }
+
+    #[test]
+    fn never_panics_and_stays_fast_on_large_input() {
+        let alphabet: Vec<char> =
+            r#"ab:/\.?"' ()[]<>=@&%~-_0123456789ÄöüßC🎉{},;|*eyJ"#.chars().chain(['\u{301}', '\u{0}', '\n']).collect();
+        let mut rng: u64 = 0x9E37_79B9_7F4A_7C15;
+        for _ in 0..20_000 {
+            let mut t = String::new();
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            for _ in 0..(rng % 60) {
+                rng ^= rng << 13;
+                rng ^= rng >> 7;
+                rng ^= rng << 17;
+                t.push(alphabet[(rng % alphabet.len() as u64) as usize]);
+            }
+            let _ = r(&t);
+        }
+        // About 5 MB in one line; quadratic behaviour would take minutes.
+        for unit in ["a/", r"C:\a ", "a.", "x.local ", "\"C:\\"] {
+            let big = unit.repeat(5_000_000 / unit.len());
+            let started = Instant::now();
+            let _ = r(&big);
+            assert!(started.elapsed() < Duration::from_secs(30), "{unit:?}: {:?}", started.elapsed());
         }
     }
 

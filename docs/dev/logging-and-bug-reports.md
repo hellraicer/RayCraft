@@ -44,10 +44,14 @@ log::warn!("[export] save failed format={format} error={}", diagnostics::redact(
 `diagnostics::redact` replaces, in this order: the home folder, URLs (`file://`
 becomes `<path>`, private hosts and IP literals become `<host>`/`<ip>`, user
 info is dropped), Windows, UNC and Unix paths (`<path>.ext`, spaces inside a
-path included), IPv4/IPv6 addresses, secrets in `key=value` and
-`Authorization: Bearer …` form, long opaque tokens, file names with a 3D or
-print extension (`<file>.stl`) and finally the user and computer names. Version
-numbers, times and loopback addresses stay. It is a heuristic: over-redacting
+path included; a path after a quote runs to the closing quote), IPv4/IPv6
+addresses, host names with a local-network suffix such as `.local` or
+`.fritz.box` (`<host>`), secrets in `key=value` and `Authorization: Bearer …`
+form, long opaque tokens, file names with a 3D or print extension
+(`<file>.stl`) and finally the user and computer names (whole words of three or
+more letters, not inside identifiers such as `max_file_size`). Version numbers,
+times and loopback addresses stay. An unquoted file name with spaces in plain
+text keeps the words before the last one. It is a heuristic: over-redacting
 is accepted, leaking is a bug — add the case to the tests in `diagnostics.rs`.
 
 ## IPC commands
