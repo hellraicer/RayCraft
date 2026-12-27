@@ -5,8 +5,8 @@
  *
  * Build:
  *   node scripts/release/updateFeed.mjs build \
- *     --installer src-tauri/target/.../RayCraft_0.4.0-beta.3_x64-setup.exe \
- *     --sig       src-tauri/target/.../RayCraft_0.4.0-beta.3_x64-setup.exe.sig \
+ *     --installer src-tauri/target/.../RayCraft_0.4.0-beta.4_x64-setup.exe \
+ *     --sig       src-tauri/target/.../RayCraft_0.4.0-beta.4_x64-setup.exe.sig \
  *     [--notes-file notes.md] [--pub-date 2026-12-26T12:00:00Z] \
  *     [--previous-feed old-latest.json] [--out latest.json]
  *

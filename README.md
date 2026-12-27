@@ -7,7 +7,7 @@ RayCraft ist eine geänderte Fassung von [DragonFruit](https://github.com/Open-R
 und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Fragen und Fehler zu RayCraft
 bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** Version `0.4.0-beta.3`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
+> **Beta:** Version `0.4.0-beta.4`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
 > sind mit Tests und Dateivergleichen geprüft, aber **noch nicht im echten Druck erprobt**. Bitte zuerst mit
 > einem Testteil drucken.
 
@@ -16,6 +16,9 @@ bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
   Eintrag „Programme und Features“; eine vorhandene DragonFruit-Installation bleibt unberührt.
 - Eigene Updates aus `github.com/hellraicer/RayCraft` (signiert), nur nach Zustimmung im Dialog.
 - GOO-/CTB-Export-Korrekturen, Maßausgleich, Fuß-/Erosionsausgleich, Hive-Infill (aus Encrust, Standard aus).
+- Protokoll mit Fehlerbericht (*Einstellungen → Protokoll*): Der Bericht wird nur lokal als Datei gespeichert,
+  nichts wird gesendet; Pfade, Adressen und Namen werden dabei automatisch unkenntlich gemacht, die Ersetzung ist aber
+  nicht vollständig – die Datei vor dem Weitergeben ansehen.
 - Liste aller Änderungen: `git log 968a73d9..HEAD`, Herkunft und Lizenzen: [NOTICE.md](NOTICE.md).
 
 ## VOXL-Kompatibilität
@@ -37,7 +40,9 @@ Ab `0.4.0-beta.3` zeigt ein solches Update nur den Fortschritt und startet RayCr
 einer älteren Version zeigt noch alle Installer-Seiten (einfach mit „Weiter“ durchgehen).
 
 Bekannte Probleme: Bei der Installation von Hand reagiert „Weiter“ vereinzelt nicht auf den ersten Klick (dann
-noch einmal klicken). Nach der Deinstallation bleibt ein leerer Registry-Schlüssel der Dateizuordnung zurück.
+noch einmal klicken). Bis `0.4.0-beta.3` blieb nach der Deinstallation ein leerer Registry-Schlüssel der
+Dateizuordnung (`VoxlFile`) zurück; ab `0.4.0-beta.4` räumt der Installer ihn mit auf (auf einem echten System noch
+nicht geprüft). Das automatische Entfernen privater Daten im Protokoll und im Fehlerbericht ist nicht vollständig.
 
 ## MCP und API (ohne Fenster)
 Der Windows-Installer bringt einen **MCP-Server** (stdio, z. B. für Claude Desktop) und eine **lokale HTTP-API** mit
