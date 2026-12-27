@@ -244,6 +244,10 @@ FunctionEnd
   !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "Software\Classes\SystemFileAssociations\.voxl"
   !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "Software\Classes\SystemFileAssociations\.lumen\ShellEx"
   !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "Software\Classes\SystemFileAssociations\.lumen"
+  ; The DLL also registers the handler under the ProgID "VoxlFile" (shellex); its
+  ; unregister removes only the leaf. Innermost first, empty keys only.
+  !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "Software\Classes\VoxlFile\shellex"
+  !insertmacro RC_DELETE_KEY_IF_EMPTY HKCU "Software\Classes\VoxlFile"
   ; Install folder and language: the template removes them only with "delete app data".
   ; Not during an update and not while RayCraft is still there (the next install reads
   ; the folder; it rewrites both). Only RayCraft's two values, then the keys if empty.

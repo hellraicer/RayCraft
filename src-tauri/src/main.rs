@@ -4741,6 +4741,15 @@ mod raycraft_identity_tests {
         // existing DragonFruit folder never overwrites DragonFruit's DLL.
         assert_eq!(target, "raycraft_voxl_thumbnail_com.dll");
         assert!(!HOOKS.contains("regsvr32.exe\" /s \"$INSTDIR\\dragonfruit_voxl_thumbnail_com.dll"));
+        // The DLL registers HKCU\Software\Classes\VoxlFile\shellex\{CATID}; uninstall
+        // removes the empty parents, innermost first, via the empty-only macro.
+        let inner = HOOKS
+            .find("RC_DELETE_KEY_IF_EMPTY HKCU \"Software\\Classes\\VoxlFile\\shellex\"")
+            .expect("hooks must clean VoxlFile\\shellex");
+        let outer = HOOKS
+            .find("RC_DELETE_KEY_IF_EMPTY HKCU \"Software\\Classes\\VoxlFile\"")
+            .expect("hooks must clean VoxlFile");
+        assert!(inner < outer, "VoxlFile\\shellex must go before VoxlFile");
     }
 }
 
