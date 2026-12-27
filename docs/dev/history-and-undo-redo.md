@@ -243,7 +243,7 @@ and the pair never triggers a spill.
 A scene snapshot keeps its model objects, transforms and support state in RAM,
 but the geometry arrays can be moved to a **scratch store**
 (`src/features/scene/sceneSnapshotSpill.ts`): one file per history key in
-`dragonfruit-undo/`. The desktop app writes it from Rust (`src-tauri/src/undo_spill.rs`,
+`raycraft-undo/`. The desktop app writes it from Rust (`src-tauri/src/undo_spill.rs`,
 under the system temp dir); a browser uses the origin private file system.
 The desktop app does not use the origin private file system because WebKit has no
 `FileSystemFileHandle.createWritable()` before Safari 26: in the WKWebView of

@@ -397,7 +397,7 @@ Every run logs where its time went, one line plus a detail line:
 [AutoSupport] Timing detail: trunk:v3-placement 38ms/100x · branch:cone-search 17ms/28x
 ```
 
-- Grep `[AutoSupport] Timing:` in `dragonfruit.log`. The phases are the pipeline's
+- Grep `[AutoSupport] Timing:` in `raycraft.log`. The phases are the pipeline's
   own boundaries, in order, so a surprising number is read the same way a
   profile is: `placement` is the per-candidate loop, `consolidation` is the
   chunk-tree pass, `bracing` is `buildAutoBracedSnapshot`, and so on.

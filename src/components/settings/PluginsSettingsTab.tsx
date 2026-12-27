@@ -1270,7 +1270,7 @@ export function PluginsSettingsTab() {
             {pendingSideload?.info.manifest.id}
           </ReviewFact>
           <ReviewFact label={<Trans>Requires</Trans>}>
-            <Trans>DragonFruit {pendingSideload?.info.manifest.minAppVersion} or newer</Trans>
+            <Trans>RayCraft {pendingSideload?.info.manifest.minAppVersion} or newer</Trans>
           </ReviewFact>
           <ReviewFact label={<Trans>Sealed</Trans>}>
             {pendingSideload?.info.sealed ? <Trans>Yes</Trans> : <Trans>No</Trans>}

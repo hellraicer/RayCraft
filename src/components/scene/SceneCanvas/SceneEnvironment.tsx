@@ -1026,7 +1026,7 @@ export function Helpers({
   // Rasterize SVG to canvas and use as texture for robust WebGL support
   const plateLogoTexture = React.useMemo(() => {
     const texture = new THREE.Texture();
-    fetch('/dragonfruit_assets/branding/raycraft_text_logo.svg')
+    fetch('/raycraft_assets/branding/raycraft_text_logo.svg')
       .then(res => res.text())
       .then(svgText => {
         // Create an image from SVG text

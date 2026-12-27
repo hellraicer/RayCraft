@@ -101,7 +101,8 @@ export function isDragonfruitTempArtifactPath(path: string | null | undefined): 
   const trimmed = path.trim();
   if (!trimmed) return false;
   const name = getFileNameFromPath(trimmed).toLowerCase();
-  return name.startsWith('dragonfruit-slice-');
+  // `raycraft-slice-` is written now; `dragonfruit-slice-` files from before the rename still count.
+  return name.startsWith('raycraft-slice-') || name.startsWith('dragonfruit-slice-');
 }
 
 export function isSupportedPrepareDropName(name: string): boolean {

@@ -7,13 +7,13 @@ RayCraft ist eine geänderte Fassung von [DragonFruit](https://github.com/Open-R
 und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Fragen und Fehler zu RayCraft
 bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** Version `0.4.0-beta.5`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
+> **Beta:** Version `0.4.0-beta.6`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
 > sind mit Tests und Dateivergleichen geprüft, aber **noch nicht im echten Druck erprobt**. Bitte zuerst mit
 > einem Testteil drucken.
 
-## Was ist anders als bei DragonFruit?
+## Was RayCraft bietet
 - Eigener Name, eigene Kennung `io.github.hellraicer.raycraft`: eigener Daten-/Einstellungsordner, eigener
-  Eintrag „Programme und Features“; eine vorhandene DragonFruit-Installation bleibt unberührt.
+  Eintrag „Programme und Features“; eine vorhandene Installation des Originals bleibt unberührt.
 - Eigene Updates aus `github.com/hellraicer/RayCraft` (signiert), nur nach Zustimmung im Dialog.
 - GOO-/CTB-Export-Korrekturen, Maßausgleich, Fuß-/Erosionsausgleich, Hive-Infill (aus Encrust, Standard aus).
 - Protokoll mit Fehlerbericht (*Einstellungen → Protokoll*): Der Bericht wird nur lokal als Datei gespeichert,
@@ -22,9 +22,9 @@ bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
 - Liste aller Änderungen: `git log 968a73d9..HEAD`, Herkunft und Lizenzen: [NOTICE.md](NOTICE.md).
 
 ## VOXL-Kompatibilität
-RayCraft liest und schreibt `.voxl`-Szenen im **gleichen Format** wie DragonFruit (MIME
+RayCraft liest und schreibt `.voxl`-Szenen im **gleichen Format** wie das Original (MIME
 `application/vnd.dragonfruit.voxl+json` unverändert). Szenen lassen sich in beide Richtungen öffnen; neue
-Einstellungen von RayCraft (z. B. Fußausgleich, Hive) kennt DragonFruit nicht; sie werden dort voraussichtlich übergangen (nicht geprüft). Der Installer
+Einstellungen von RayCraft (z. B. Fußausgleich, Hive) kennt das Original nicht; sie werden dort voraussichtlich übergangen (nicht geprüft). Der Installer
 übernimmt die `.voxl`-Zuordnung und gibt sie beim Deinstallieren an das vorherige Programm zurück.
 
 ## Installation (Windows)
@@ -96,7 +96,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 ## Mitmachen
 Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Die Projektregeln des Originals stehen weiter in `AGENTS.md`,
 `docs/` und `CODE_OF_CONDUCT.md`; Adressen darin (Discord, Übersetzung, Spenden, Website) gehören zum
-**Original-Projekt DragonFruit**, nicht zu RayCraft.
+Original-Projekt, nicht zu RayCraft.
 
 ## Lizenz
 GNU Affero General Public License v3 – [LICENSE](LICENSE). Herkunft, fremder Code, Änderungen:

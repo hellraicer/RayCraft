@@ -523,11 +523,11 @@ export function RenderProfilerOverlay() {
             variant={snapshot.recording.active ? 'tinted-accent' : 'secondary'}
             size="sm"
             onClick={() => (snapshot.recording.active ? stopRenderProfileRecording() : startRenderProfileRecording())}
-            title="Capture frames; the summary is written to dragonfruit.log when it fills"
+            title="Capture frames; the summary is written to raycraft.log when it fills"
           >
             {snapshot.recording.active ? 'Stop' : 'Record'}
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => { void logRenderProfileSummary(); }} title="Write the current summary to dragonfruit.log">
+          <Button variant="secondary" size="sm" onClick={() => { void logRenderProfileSummary(); }} title="Write the current summary to raycraft.log">
             Write log
           </Button>
           <Button

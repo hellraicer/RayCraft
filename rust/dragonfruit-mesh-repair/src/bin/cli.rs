@@ -12,7 +12,7 @@ use dragonfruit_mesh_repair::{
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "dragonfruit-mesh-repair",
+    name = "raycraft-mesh-repair",
     about = "DragonFruit mesh repair engine"
 )]
 struct Cli {

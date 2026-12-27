@@ -467,6 +467,11 @@ codegen_runnable() { # <name> -> non-zero (and a reason on stdout) if unrunnable
   return 0
 }
 
+# Binary of the CLI in a release dir: `raycraft-cli`, or `dragonfruit-cli` in older checkouts.
+cli_bin() { # <release-dir>
+  if [[ -e "$1/raycraft-cli" || -e "$1/raycraft-cli.exe" ]]; then echo "$1/raycraft-cli"; else echo "$1/dragonfruit-cli"; fi
+}
+
 build_rust() { # <checkout-dir> [rustflags] [target-dir]
   # An empty CARGO_TARGET_DIR is not the same as an unset one, so the variables
   # are only exported when a codegen variant actually asked for them.
@@ -479,10 +484,10 @@ build_rust() { # <checkout-dir> [rustflags] [target-dir]
 if [[ -z "$REFS" && -z "$PRS" ]]; then
   # ---- single target: the current working tree (original behavior) ----
   if [[ "$DO_BUILD" == 1 ]]; then
-    echo "==> building dragonfruit-cli (release)" >&2
+    echo "==> building the CLI (release)" >&2
     build_rust "$REPO_ROOT"
   fi
-  rbin="$REPO_ROOT/rust/dragonfruit-cli/target/release/dragonfruit-cli"
+  rbin="$(cli_bin "$REPO_ROOT/rust/dragonfruit-cli/target/release")"
   [[ -x "$rbin" ]] || { echo "CLI binary not found: $rbin (drop --no-build or build it)" >&2; exit 1; }
   TARGET_LABEL+=("working-tree")
   TARGET_SHA+=("$(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)")
@@ -561,10 +566,10 @@ else
     fi
 
     if [[ "$DO_BUILD" == 1 ]]; then
-      echo "  building dragonfruit-cli for $label" >&2
+      echo "  building the CLI for $label" >&2
       if ! build_rust "$wt"; then echo "  SKIP $label: cargo build failed" >&2; continue; fi
     fi
-    rbin="$wt/rust/dragonfruit-cli/target/release/dragonfruit-cli"
+    rbin="$(cli_bin "$wt/rust/dragonfruit-cli/target/release")"
     [[ -x "$rbin" ]] || { echo "  SKIP $label: CLI binary not found (drop --no-build or build it)" >&2; continue; }
 
     TARGET_LABEL+=("$label")
@@ -611,7 +616,7 @@ if [[ -n "$CODEGEN" ]]; then
           echo "  SKIP codegen '$cg' on ${TARGET_LABEL[$ti]}: cargo build failed" >&2; continue
         fi
       fi
-      rbin="$tdir/release/dragonfruit-cli"
+      rbin="$(cli_bin "$tdir/release")"
       [[ -x "$rbin" ]] || { echo "  SKIP codegen '$cg' on ${TARGET_LABEL[$ti]}: binary not found (drop --no-build)" >&2; continue; }
       CG_LABEL+=("${TARGET_LABEL[$ti]}");   CG_SHA+=("${TARGET_SHA[$ti]}")
       CG_TS+=("${TARGET_TS[$ti]}");         CG_RUST+=("$rbin")

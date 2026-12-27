@@ -19,7 +19,7 @@ installed Node.js and no `npm install` are needed:
 |---|---|
 | `raycraft-headless.mjs` | MCP server, HTTP API and the TypeScript CLI in one bundled file |
 | `node\node.exe` | unmodified Node.js runtime (`node\LICENSE.txt`, `node\SOURCE.txt`) |
-| `bin\` | `dragonfruit-cli.exe`, `dragonfruit-mesh-repair.exe`, `raycraft-hive.exe` |
+| `bin\` | `raycraft-cli.exe`, `raycraft-mesh-repair.exe`, `raycraft-hive.exe` |
 | `printers\` | the printer presets |
 | `RayCraft-API.cmd` | starts the HTTP API by hand |
 
@@ -197,15 +197,15 @@ up to 5 pixels may remain, not yet print-tested).
 - Failures of `raycraft-hive` come back in German with its code
   (`invalid_options`, `input_unreadable`, `output_failed`, …).
 
-The MIT program `dragonfruit-mesh-repair` stays free of hive: its `hollow`
+The MIT program `raycraft-mesh-repair` stays free of hive: its `hollow`
 refuses a `hive` field and points to the app and `raycraft-hive`.
 
 ## Command-line equivalents
 
 The tools call the same commands you can run directly:
 
-- `dragonfruit-mesh-repair hollow <mesh> --options <json|file> [--path staged|session]`
-  and `dragonfruit-mesh-repair punch <mesh> --options <json|file>`, which use the same
+- `raycraft-mesh-repair hollow <mesh> --options <json|file> [--path staged|session]`
+  and `raycraft-mesh-repair punch <mesh> --options <json|file>`, which use the same
   Rust functions as the app (`rust/dragonfruit-mesh-repair/src/staged_ops.rs`).
 - `scene slice` with `--foot-by`, `--foot-taper`, `--bottom-tolerance-mm`,
   `--png-compression`, `--aa-supports`, `--job-out` and

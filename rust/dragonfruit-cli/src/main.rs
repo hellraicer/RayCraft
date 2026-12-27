@@ -28,7 +28,7 @@ use dragonfruit_slicing_engine::geometry::parse_triangles;
 
 #[derive(Parser)]
 #[command(
-    name = "dragonfruit-cli",
+    name = "raycraft-cli",
     about = "DragonFruit pipeline CLI — every stage observable"
 )]
 struct Cli {
@@ -2275,7 +2275,7 @@ fn cmd_info() {
     let formats = supported_output_formats();
 
     let info = serde_json::json!({
-        "name": "dragonfruit-cli",
+        "name": "raycraft-cli",
         "version": env!("CARGO_PKG_VERSION"),
         "commands": ["mesh", "island", "slice", "print", "info"],
         "supported_formats": formats,

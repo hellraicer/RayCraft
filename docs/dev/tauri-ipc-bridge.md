@@ -265,7 +265,7 @@ on short edges, and smoothing does not help either: on a fan the mesh-graph
 neighbours are ten millimetres away in space.
 
 **The fix is a second mesh, not a change to the model's.** `refine_coarse_faces`
-(`dragonfruit-mesh-repair::io`) splits faces longer than 2% of the model's
+(`raycraft-mesh-repair::io`) splits faces longer than 2% of the model's
 diagonal, a quarter of the occlusion reach. It used to run inside the loaders, on
 the model itself, so that the triangle ids the overhang scan, support placement,
 masks and caches index would never move under them. That made the model the file

@@ -43,11 +43,15 @@ pub const OVERRIDE_VARS: [&str; 5] = [
 
 /// Programs of the headless folder that run while the MCP server / API (or one of its jobs)
 /// is active; the installer checks exactly these (src-tauri/nsis/thumbnail-hooks.nsh).
-pub const RUNNING_PROGRAMS: [&str; 4] = [
+/// Both the current names and the ones before the rename (`dragonfruit-*`) are listed: an
+/// installation that is being updated may still run the old programs.
+pub const RUNNING_PROGRAMS: [&str; 6] = [
     "node\\node.exe",
+    "bin\\raycraft-cli.exe",
+    "bin\\raycraft-mesh-repair.exe",
+    "bin\\raycraft-hive.exe",
     "bin\\dragonfruit-cli.exe",
     "bin\\dragonfruit-mesh-repair.exe",
-    "bin\\raycraft-hive.exe",
 ];
 
 fn exe_name(base: &str) -> String {
@@ -156,6 +160,37 @@ mod tests {
         std::fs::write(install.join("headless").join(BUNDLE_FILE), b"x").unwrap();
         assert!(headless_info_for(&install, &data, &none).available);
         assert!(!headless_running_in(&install), "a file that is not running is not reported");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn running_check_knows_old_and_new_program_names() {
+        for name in [
+            "bin\\raycraft-cli.exe",
+            "bin\\raycraft-mesh-repair.exe",
+            "bin\\dragonfruit-cli.exe",
+            "bin\\dragonfruit-mesh-repair.exe",
+        ] {
+            assert!(RUNNING_PROGRAMS.contains(&name), "{name}");
+        }
+    }
+
+    #[test]
+    fn running_check_sees_a_locked_old_named_program() {
+        let base = std::env::temp_dir().join(format!("raycraft headless old {}", std::process::id()));
+        let bin = base.join("headless").join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let old = bin.join("dragonfruit-cli.exe");
+        std::fs::write(&old, b"x").unwrap();
+        assert!(!headless_running_in(&base));
+        // A read-only file cannot be opened for appending, like a running program.
+        let mut perms = std::fs::metadata(&old).unwrap().permissions();
+        perms.set_readonly(true);
+        std::fs::set_permissions(&old, perms.clone()).unwrap();
+        assert!(headless_running_in(&base), "old name counts as running");
+        #[allow(clippy::permissions_set_readonly_false)]
+        perms.set_readonly(false);
+        std::fs::set_permissions(&old, perms).unwrap();
         let _ = std::fs::remove_dir_all(&base);
     }
 

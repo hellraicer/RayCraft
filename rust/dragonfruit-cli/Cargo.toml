@@ -2,10 +2,10 @@
 name = "dragonfruit-cli"
 version = "2.1.4"
 edition = "2021"
-default-run = "dragonfruit-cli"
+default-run = "raycraft-cli"
 
 [[bin]]
-name = "dragonfruit-cli"
+name = "raycraft-cli"
 path = "src/main.rs"
 
 [lib]

@@ -7,13 +7,13 @@ RayCraft is a modified version of [DragonFruit](https://github.com/Open-Resin-Al
 and is neither published nor supported by the Open Resin Alliance. Please report RayCraft questions and bugs
 only here: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** version `0.4.0-beta.5`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
+> **Beta:** version `0.4.0-beta.6`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
 > Hive infill) are covered by tests and file comparisons but have **not yet been tried in real prints**.
 > Please start with a test part.
 
-## What is different from DragonFruit?
+## What RayCraft offers
 - Own name and app identifier `io.github.hellraicer.raycraft`: own data/settings folder and own entry in
-  "Apps & features"; an existing DragonFruit installation is left alone.
+  "Apps & features"; an existing installation of the original is left alone.
 - Own signed updates from `github.com/hellraicer/RayCraft`, installed only after you confirm a dialog.
 - GOO/CTB export fixes, dimensional compensation, elephant-foot/erosion compensation, Hive infill (from
   Encrust, off by default).
@@ -22,9 +22,9 @@ only here: <https://github.com/hellraicer/RayCraft/issues>.
 - All changes: `git log 968a73d9..HEAD`; origin and licences: [NOTICE.md](NOTICE.md).
 
 ## VOXL compatibility
-RayCraft reads and writes `.voxl` scenes in the **same format** as DragonFruit (MIME
+RayCraft reads and writes `.voxl` scenes in the **same format** as the original (MIME
 `application/vnd.dragonfruit.voxl+json` unchanged). Scenes open in both directions; settings that only
-RayCraft has (e.g. elephant-foot compensation, Hive) are unknown to DragonFruit and are expected to be
+RayCraft has (e.g. elephant-foot compensation, Hive) are unknown to the original and are expected to be
 ignored there (not tested). The installer takes over the `.voxl` association and hands it back to the
 previous program on uninstall.
 
@@ -96,7 +96,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md). The original project's rules remain in `AGENTS.md`, `docs/` and
 `CODE_OF_CONDUCT.md`; addresses in them (Discord, translation, donations, website) belong to the
-**original DragonFruit project**, not to RayCraft.
+original project, not to RayCraft.
 
 ## Licence
 GNU Affero General Public License v3 – [LICENSE](LICENSE). Origin, third-party code, modifications:

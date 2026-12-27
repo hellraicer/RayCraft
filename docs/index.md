@@ -5,8 +5,7 @@
 DragonFruit is an open-source resin slicer and support-authoring environment. These pages
 cover what it does, how each workflow is meant to be used, and how it is built.
 
-The site root is the [landing page](https://dragonfruit-slicer.com/); everything below is
-the manual.
+Everything below is the manual.
 
 ## Start here
 
@@ -59,8 +58,3 @@ Building, extending and debugging DragonFruit:
   [architecture](dev/architecture-overview.md) and
   [integration and operations](dev/releases.md) — releases, Flatpak, the RTSP relay and the
   OS thumbnailers. The decision records live under **Decision Records** in the sidebar.
-
-## Maintenance
-
-- [Where this site is built](dev/site-and-landing.md) — the landing page, the
-  documentation viewer, and the single Pages artifact they are published as.

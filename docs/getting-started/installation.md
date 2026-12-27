@@ -4,7 +4,7 @@
 
 For most users, the easiest way to get started is installing a prebuilt release.
 
-**Need help getting set up? [Join our Discord](https://discord.com/invite/beFeTaPH6v).**
+**Need help getting set up? [Open an issue](https://github.com/hellraicer/RayCraft/issues).**
 
 ## Install prebuilt releases (recommended)
 

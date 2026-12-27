@@ -230,7 +230,7 @@ fn inspect_file(path: &Path, root: &Path) -> Result<(Vec<u8>, package::Inspected
 
     if !version_at_least(env!("CARGO_PKG_VERSION"), &inspected.manifest.min_app_version) {
         return Err(format!(
-            "This package needs DragonFruit {} or newer; this build is {}.",
+            "This package needs RayCraft {} or newer; this build is {}.",
             inspected.manifest.min_app_version,
             env!("CARGO_PKG_VERSION")
         ));

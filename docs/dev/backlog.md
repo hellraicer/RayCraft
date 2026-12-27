@@ -995,7 +995,7 @@ the mesh it re-derives is not the size the caller claims.
 ### Third run: where a scene load goes now (19.4 s)
 
 The app logs one line per scene — `[voxl] load: parse …, build …, place …, commit …,
-total …` — beside the per-model lines, all of it in `dragonfruit.log`. With the parse
+total …` — beside the per-model lines, all of it in `raycraft.log`. With the parse
 parallel and four builds in flight, on the same 15-model scene:
 
 | phase | measure |

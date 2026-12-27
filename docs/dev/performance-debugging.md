@@ -19,7 +19,7 @@ actually woke up. The main thread is single-threaded, so a timer that is 12
 seconds late means the thread was held for 12 seconds and the window was frozen
 for exactly that long.
 
-Reports land in `dragonfruit.log` at `WARN`:
+Reports land in `raycraft.log` at `WARN`:
 
 ```
 [stall] Main thread blocked for 12340 ms (threshold 500 ms) — pointer: canvas (12358 ms ago), hotkey: s (4.2 s ago)
@@ -197,7 +197,7 @@ log lines with personal data replaced. See
 
 Every one of these cost a wasted test cycle before it was understood.
 
-**`console.log` from the webview never reaches `dragonfruit.log`.** Only
+**`console.log` from the webview never reaches `raycraft.log`.** Only
 `console.warn`, `console.error`, uncaught errors and unhandled promise
 rejections are forwarded, tagged `[webview]`, by `src/components/AppLogger.tsx`.
 Measurements meant for a log file must go through `@tauri-apps/plugin-log`
@@ -321,7 +321,7 @@ code.
 
 ### Scene loads: three runs, then a median
 
-A scene load reports itself in `dragonfruit.log` as one line — `[voxl] load: parse …,
+A scene load reports itself in `raycraft.log` as one line — `[voxl] load: parse …,
 build …, place …, commit …, total …` — with per-model halves beside it (`native
 payload … round trip …`, `parsed, refined and encoded in …`, and the prep/BVH/planes
 phases). Read the *split* before the total: the per-model lines are mechanism

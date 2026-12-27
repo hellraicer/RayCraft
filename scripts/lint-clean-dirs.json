@@ -6,7 +6,6 @@
             "src/app/api/backups",
             "src/app/api/plugins",
             "src/app/api/profile-assets",
-            "src/app/api/sponsor-avatar",
             "src/components/analysis",
             "src/components/atoms",
             "src/components/controls/autoSupport",

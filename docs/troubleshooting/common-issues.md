@@ -51,5 +51,5 @@ If the problem blocks printing, also include your printer profile, material prof
 
 ## Getting help
 
-- Project issues: https://github.com/Open-Resin-Alliance/DragonFruit/issues
-- Community Discord: https://discord.gg/beFeTaPH6v
+- RayCraft issues: https://github.com/hellraicer/RayCraft/issues
+- Original project (if the problem also occurs there): https://github.com/Open-Resin-Alliance/DragonFruit/issues

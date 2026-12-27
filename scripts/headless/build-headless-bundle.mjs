@@ -5,8 +5,8 @@
  * `tauri.windows.conf.json`):
  *
  *   raycraft-headless.mjs        MCP server, HTTP API and TypeScript CLI in ONE file (esbuild)
- *   bin\dragonfruit-cli.exe      rust/dragonfruit-cli           (release)
- *   bin\dragonfruit-mesh-repair.exe  rust/dragonfruit-mesh-repair (release, --features manifold)
+ *   bin\raycraft-cli.exe         rust/dragonfruit-cli           (release)
+ *   bin\raycraft-mesh-repair.exe  rust/dragonfruit-mesh-repair (release, --features manifold)
  *   bin\raycraft-hive.exe        rust/dragonfruit-hive-infill  (release, AGPL-3.0)
  *   node\node.exe                unmodified Node.js runtime + node\LICENSE.txt + node\SOURCE.txt
  *   printers\<plugin>\printers\*.json  the printer presets of plugins/
@@ -78,8 +78,8 @@ if (sha(nodeLicense) !== NODE_LICENSE_SHA256) fail(`node-LICENSE.txt ist nicht d
 // ── Rust programs ────────────────────────────────────────────────────────────
 const exe = process.platform === 'win32' ? '.exe' : '';
 const rust = [
-  { crate: 'dragonfruit-cli', bin: `dragonfruit-cli${exe}`, features: [] },
-  { crate: 'dragonfruit-mesh-repair', bin: `dragonfruit-mesh-repair${exe}`, features: ['--features', 'manifold'] },
+  { crate: 'dragonfruit-cli', bin: `raycraft-cli${exe}`, features: [] },
+  { crate: 'dragonfruit-mesh-repair', bin: `raycraft-mesh-repair${exe}`, features: ['--features', 'manifold'] },
   { crate: 'dragonfruit-hive-infill', bin: `raycraft-hive${exe}`, features: [] },
 ];
 // Panic messages carry source paths; the shipped programs name them relative to neutral

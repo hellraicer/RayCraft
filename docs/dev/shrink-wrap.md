@@ -31,7 +31,7 @@ The CLI exposes it as its own subcommand rather than a flag on `repair`, so that
 deliberate act:
 
 ```
-dragonfruit-mesh-repair shrinkwrap model.stl --voxel-mm 0.1 --gap-fill-mm 0.1 \
+raycraft-mesh-repair shrinkwrap model.stl --voxel-mm 0.1 --gap-fill-mm 0.1 \
     --max-triangles 2000000 --out-stl wrapped.stl
 ```
 
@@ -143,7 +143,7 @@ The CLI exposes it as its own subcommand, `tetwrap`, for the same reason `shrink
 on `repair`:
 
 ```
-dragonfruit-mesh-repair tetwrap model.stl --switches pQ --tolerance 0 --out-stl surfaced.stl
+raycraft-mesh-repair tetwrap model.stl --switches pQ --tolerance 0 --out-stl surfaced.stl
 ```
 
 ### The phases
@@ -194,8 +194,8 @@ between a hollow model and a solid one is the caller's.
 | `drop_zero_depth_sheets(triangles)` | delete pairs of triangles sharing three vertices and winding opposite ways |
 
 ```
-dragonfruit-mesh-repair cavities model.stl --pretty
-dragonfruit-mesh-repair solidify model.stl --include-broken --out-stl solid.stl
+raycraft-mesh-repair cavities model.stl --pretty
+raycraft-mesh-repair solidify model.stl --include-broken --out-stl solid.stl
 ```
 
 Two kinds are reported. A **cavity** is a closed component whose faces are almost all interior to
@@ -284,7 +284,7 @@ drop the shells small enough to be scrap
 | `solidRemeshModelInPlace(modelId, options, sink)` | the scene action. Swaps the rebuilt geometry in, records one undo step and reports the triangle counts. `options` defaults to `SOLID_REMESH_DEFAULT_OPTIONS`, in `src/utils/meshShrinkwrap.ts` |
 
 ```
-dragonfruit-mesh-repair solid-remesh model.stl --out-stl solid.stl
+raycraft-mesh-repair solid-remesh model.stl --out-stl solid.stl
 ```
 
 Like Remesh, it has no entry in the app any more, for the same reason; the scene action remains.

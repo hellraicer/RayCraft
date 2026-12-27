@@ -626,11 +626,11 @@ function buildReadmeTemplate(meta: PluginMeta): string {
   return [
     `# ${repoName}`,
     '',
-    meta.description || `${meta.name || 'Plugin'} presets for DragonFruit.`,
+    meta.description || `${meta.name || 'Plugin'} presets for RayCraft.`,
     '',
     '## Installation',
     '',
-    '### Via DragonFruit Plugin Manager',
+    '### Via RayCraft Plugin Manager',
     '',
     'Open **Settings → Plugins → Install from GitHub URL** and paste:',
     '',
@@ -1505,7 +1505,7 @@ function StepRepo({ meta }: StepRepoProps) {
           </div>
           <div className="rounded-lg border p-2.5 space-y-1" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
             <div className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}>Git Submodule</div>
-            <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>From your DragonFruit directory:</div>
+            <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>From your RayCraft directory:</div>
             <code className="block font-mono text-[11px] mt-1 break-all" style={{ color: 'var(--accent-secondary)' }}>{submoduleCmd}</code>
             <div className="mt-2 rounded-md border px-2 py-1.5 text-[11px]" style={{ borderColor: 'color-mix(in srgb, #d97706, var(--border-subtle) 50%)', background: 'color-mix(in srgb, #d97706, var(--surface-2) 92%)', color: 'var(--text-muted)' }}>
               If you use the submodule route, also register the plugin in{' '}
@@ -3701,7 +3701,7 @@ export function PluginStudioModal({ isOpen, onClose }: PluginStudioModalProps) {
               style={{ background: 'transparent' }}
             >
               <img
-                src="/dragonfruit_assets/branding/raycraft_icon.png"
+                src="/raycraft_assets/branding/raycraft_icon.png"
                 alt="RayCraft"
                 className="h-6 w-6 object-contain"
                 draggable={false}

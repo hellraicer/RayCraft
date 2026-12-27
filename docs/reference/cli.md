@@ -7,7 +7,7 @@ Every command produces JSON output (`--json`) and reports timing metrics.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  dragonfruit-cli (Rust)                                     │
+│  raycraft-cli (Rust)                                     │
 │  Wraps existing Rust backend — same code as Tauri IPC       │
 │                                                             │
 │  mesh ──── read-stl, info, export-stl                       │
@@ -36,9 +36,9 @@ Every command produces JSON output (`--json`) and reports timing metrics.
 
 ---
 
-## Rust CLI — `dragonfruit-cli`
+## Rust CLI — `raycraft-cli`
 
-Binary: `rust/dragonfruit-cli/target/release/dragonfruit-cli`
+Binary: `rust/dragonfruit-cli/target/release/raycraft-cli`
 
 Build (from `rust/dragonfruit-cli/`):
 
@@ -77,11 +77,11 @@ Every command prints `[command] Xms` timing to stderr.
 
 **Example:**
 ```bash
-dragonfruit-cli mesh read-stl model.stl -o /tmp/mesh
+raycraft-cli mesh read-stl model.stl -o /tmp/mesh
 # read-stl: 957808 triangles, bbox (-23.77,-11.94,0.00)-(23.77,11.94,67.21)
 #   [mesh read-stl] 165.7ms
 
-dragonfruit-cli mesh info /tmp/mesh --json
+raycraft-cli mesh info /tmp/mesh --json
 # { "triangles": 957808, "volume_mm3": 6838.85, ... }
 #   [mesh info] 100.5ms
 ```
@@ -108,7 +108,7 @@ dragonfruit-cli mesh info /tmp/mesh --json
 
 **Example:**
 ```bash
-dragonfruit-cli island full model.stl -o /tmp/islands --json
+raycraft-cli island full model.stl -o /tmp/islands --json
 # { "triangles": 957808, "islands_total": 42, "islands_filtered": 15,
 #   "raster_ms": 890, "scan_ms": 450, "total_ms": 1340, ... }
 #   [island full] 1892.3ms
@@ -143,12 +143,12 @@ count. It cannot be combined with the job flags. `scene slice` uses it.
 
 **Example:**
 ```bash
-dragonfruit-cli slice run model.stl -o /tmp/out.nanodlp --json
+raycraft-cli slice run model.stl -o /tmp/out.nanodlp --json
 # { "layers": 1345, "total_s": 39.7, "layers_per_second": 33.9,
 #   "perf": { "index_build_ns": 43894216, "render_wall_ns": 39055515810, ... } }
 #   [slice run] 39751.5ms
 
-dragonfruit-cli slice preview-layer /tmp/out.nanodlp --layer 500 -o /tmp/layer500.png
+raycraft-cli slice preview-layer /tmp/out.nanodlp --layer 500 -o /tmp/layer500.png
 #   [slice preview-layer] 24.4ms
 ```
 
@@ -166,8 +166,8 @@ dragonfruit-cli slice preview-layer /tmp/out.nanodlp --layer 500 -o /tmp/layer50
 ### `info`
 
 ```bash
-dragonfruit-cli info
-# { "name": "dragonfruit-cli", "supported_formats": [".nanodlp"],
+raycraft-cli info
+# { "name": "raycraft-cli", "supported_formats": [".nanodlp"],
 #   "commands": ["mesh","island","slice","print","info"], ... }
 ```
 
@@ -192,7 +192,7 @@ and prints `[command] Xms` to stderr.
 | `scene transform-model <voxl> --id <id> [--position x,y,z] [--rotate x,y,z] [--scale x,y,z]` | Set transform | VOXL mutation |
 | `scene duplicate <voxl> --id <id> [--count N] [--offset x,y,z]` | Duplicate model | VOXL mutation |
 | `scene arrange <voxl> --mesh-dir <dir> [--spacing 2] [--build-width-mm 218] [--build-depth-mm 122] [--anchor center]` | Auto-arrange on plate | `highPrecisionArrange` (SAT nesting) |
-| `scene slice <voxl> -o <out> --mesh-dir <dir> [--plate <id or n>] [--printer <profile.json>] [--material <material.json>] [--aa-preset P] [--aa-settings <aa.json>] [--lut-curves <curves.json>]` | Merge + slice via Rust, with the job the app would build | Loads STLs → applies transforms → `assembleSliceJob` → `dragonfruit-cli slice run` |
+| `scene slice <voxl> -o <out> --mesh-dir <dir> [--plate <id or n>] [--printer <profile.json>] [--material <material.json>] [--aa-preset P] [--aa-settings <aa.json>] [--lut-curves <curves.json>]` | Merge + slice via Rust, with the job the app would build | Loads STLs → applies transforms → `assembleSliceJob` → `raycraft-cli slice run` |
 | `scene load <voxl> [--json]` | Dump full scene | `voxl/codec::parseVoxlAuto` |
 
 **`scene slice` builds the same job as the app.** With `--printer` (an official
@@ -297,7 +297,7 @@ request, in two cases:
   changes every layer.
 
 It generates the registries itself but needs the release build of
-`dragonfruit-cli`.
+`raycraft-cli`.
 
 Not covered: plugin metadata payloads such as the
 VOXL scene in `.lumen`, and thumbnails.
@@ -352,13 +352,13 @@ npx tsx scripts/dragonfruit-ts-cli.ts scene slice scene.voxl \
   -o sliced.nanodlp --mesh-dir . --json
 
 # 6. Extract layer preview
-dragonfruit-cli slice preview-layer sliced.nanodlp --layer 500 -o preview.png
+raycraft-cli slice preview-layer sliced.nanodlp --layer 500 -o preview.png
 
 # 7. Island scan (independent of scene — operates on STL directly)
-dragonfruit-cli island full model.stl -o /tmp/islands --json
+raycraft-cli island full model.stl -o /tmp/islands --json
 
 # 8. Save to final print file
-dragonfruit-cli print save sliced.nanodlp -o final.nanodlp
+raycraft-cli print save sliced.nanodlp -o final.nanodlp
 ```
 
 ### Pipeline Timing (957K triangle model × 3 copies, 218×122mm plate)

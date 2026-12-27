@@ -11,8 +11,12 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-/// File stem of the log written by `tauri-plugin-log` (`dragonfruit.log`).
-pub const LOG_FILE_STEM: &str = "dragonfruit";
+/// File stem of the log written by `tauri-plugin-log` (`raycraft.log`).
+pub const LOG_FILE_STEM: &str = "raycraft";
+/// File stem used before the rename (`dragonfruit.log`). Still shown, cleaned
+/// and attached to bug reports, but never written any more.
+pub const LEGACY_LOG_FILE_STEM: &str = "dragonfruit";
+const LOG_FILE_STEMS: [&str; 2] = [LOG_FILE_STEM, LEGACY_LOG_FILE_STEM];
 const SESSION_PREFIX: &str = "raycraft-session-";
 const SESSION_SUFFIX: &str = ".lock";
 const UNCLEAN_NOTICE_FILE: &str = "raycraft-unclean-exit.txt";
@@ -813,37 +817,66 @@ fn redact_names(s: &[char], ctx: &RedactContext) -> Vec<char> {
 
 // ── Log files ────────────────────────────────────────────────────────────────
 
-/// `dragonfruit.log` or a file the plugin rotated (`dragonfruit_<date>.log`,
-/// `…log.bak`).
+/// A file the plugin rotated (`raycraft_<date>.log`, `…log.bak`), also with the
+/// old `dragonfruit_` prefix.
 pub fn is_rotated_log_name(name: &str) -> bool {
-    let Some(rest) = name.strip_prefix(LOG_FILE_STEM).and_then(|r| r.strip_prefix('_')) else {
-        return false;
-    };
-    let date = rest
-        .strip_suffix(".log.bak")
-        .or_else(|| rest.strip_suffix(".log"));
-    date.is_some_and(|d| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit() || c == '-' || c == '_'))
+    LOG_FILE_STEMS.iter().any(|stem| {
+        let Some(rest) = name.strip_prefix(stem).and_then(|r| r.strip_prefix('_')) else {
+            return false;
+        };
+        let date = rest
+            .strip_suffix(".log.bak")
+            .or_else(|| rest.strip_suffix(".log"));
+        date.is_some_and(|d| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit() || c == '-' || c == '_'))
+    })
 }
 
 pub fn active_log_path(dir: &Path) -> PathBuf {
     dir.join(format!("{LOG_FILE_STEM}.log"))
 }
 
-/// Rotated log files, oldest first.
-pub fn rotated_log_files(dir: &Path) -> Vec<PathBuf> {
+/// The log from before the rename (`dragonfruit.log`).
+pub fn legacy_active_log_path(dir: &Path) -> PathBuf {
+    dir.join(format!("{LEGACY_LOG_FILE_STEM}.log"))
+}
+
+/// The log to show: `raycraft.log`, or the old `dragonfruit.log` while no new
+/// one exists yet.
+pub fn viewable_log_path(dir: &Path) -> PathBuf {
+    let active = active_log_path(dir);
+    let legacy = legacy_active_log_path(dir);
+    if !active.exists() && legacy.exists() {
+        legacy
+    } else {
+        active
+    }
+}
+
+fn rotated_with_stem(dir: &Path, stem: &str) -> Vec<PathBuf> {
+    let prefix = format!("{stem}_");
     let mut files: Vec<PathBuf> = fs::read_dir(dir)
         .into_iter()
         .flatten()
         .filter_map(|e| e.ok())
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
-        .filter(|e| is_rotated_log_name(&e.file_name().to_string_lossy()))
+        .filter(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            name.starts_with(&prefix) && is_rotated_log_name(&name)
+        })
         .map(|e| e.path())
         .collect();
     files.sort();
     files
 }
 
-/// Empties the active log file and deletes the rotated ones.
+/// Rotated log files of both names, oldest first (old names before new ones).
+pub fn rotated_log_files(dir: &Path) -> Vec<PathBuf> {
+    let mut files = rotated_with_stem(dir, LEGACY_LOG_FILE_STEM);
+    files.extend(rotated_with_stem(dir, LOG_FILE_STEM));
+    files
+}
+
+/// Empties the active log files and deletes the rotated ones (new and old names).
 ///
 /// The log plugin keeps the active file open for appending. Deleting it would
 /// leave that handle writing to a file without a name, so it is truncated:
@@ -857,13 +890,14 @@ pub fn clear_log_files(dir: &Path) -> Result<usize, String> {
             Err(e) => return Err(format!("Failed to delete an old log file: {}", redact(&e.to_string()))),
         }
     }
-    let active = active_log_path(dir);
-    match fs::OpenOptions::new().write(true).open(&active) {
-        Ok(file) => file
-            .set_len(0)
-            .map_err(|e| format!("Failed to empty the log file: {}", redact(&e.to_string())))?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(format!("Failed to open the log file: {}", redact(&e.to_string()))),
+    for active in [active_log_path(dir), legacy_active_log_path(dir)] {
+        match fs::OpenOptions::new().write(true).open(&active) {
+            Ok(file) => file
+                .set_len(0)
+                .map_err(|e| format!("Failed to empty the log file: {}", redact(&e.to_string())))?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(format!("Failed to open the log file: {}", redact(&e.to_string()))),
+        }
     }
     Ok(removed)
 }
@@ -879,9 +913,13 @@ pub fn read_log_lines(dir: &Path, max: usize) -> Vec<String> {
         .map(|t| t.lines().map(str::to_string).collect())
         .unwrap_or_default();
     if lines.len() < max {
-        if let Some(previous) = rotated_log_files(dir)
+        // Order in time: old rotated < old active < new rotated.
+        let mut earlier = rotated_with_stem(dir, LEGACY_LOG_FILE_STEM);
+        earlier.push(legacy_active_log_path(dir));
+        earlier.extend(rotated_with_stem(dir, LOG_FILE_STEM));
+        if let Some(previous) = earlier
             .into_iter()
-            .filter(|p| p.extension().is_some_and(|e| e == "log"))
+            .filter(|p| p.extension().is_some_and(|e| e == "log") && p.is_file())
             .next_back()
             .and_then(|p| read_lossy(&p))
         {
@@ -1474,8 +1512,12 @@ mod tests {
 
     #[test]
     fn rotated_names() {
+        assert!(is_rotated_log_name("raycraft_2026-12-27_10-23-45.log"));
+        assert!(is_rotated_log_name("raycraft_2026-12-27_10-23-45.log.bak"));
         assert!(is_rotated_log_name("dragonfruit_2026-12-27_10-23-45.log"));
         assert!(is_rotated_log_name("dragonfruit_2026-12-27_10-23-45.log.bak"));
+        assert!(!is_rotated_log_name("raycraft.log"));
+        assert!(!is_rotated_log_name("raycraft_notes.log"));
         assert!(!is_rotated_log_name("dragonfruit.log"));
         assert!(!is_rotated_log_name("dragonfruit_notes.log"));
         assert!(!is_rotated_log_name("dragonfruit_2026.txt"));
@@ -1491,10 +1533,13 @@ mod tests {
         writer.flush().unwrap();
         fs::write(dir.join("dragonfruit_2026-12-26_09-00-00.log"), "older\n").unwrap();
         fs::write(dir.join("dragonfruit_2026-12-25_09-00-00.log.bak"), "bak\n").unwrap();
+        fs::write(dir.join("raycraft_2026-12-24_09-00-00.log"), "new name\n").unwrap();
+        fs::write(legacy_active_log_path(&dir), "legacy active\n").unwrap();
         fs::write(dir.join("other.log"), "keep\n").unwrap();
         fs::write(dir.join("dragonfruit-notes.txt"), "keep\n").unwrap();
 
-        assert_eq!(clear_log_files(&dir).unwrap(), 2);
+        assert_eq!(clear_log_files(&dir).unwrap(), 3);
+        assert_eq!(fs::read_to_string(legacy_active_log_path(&dir)).unwrap(), "");
         writer.write_all(b"new line\n").unwrap();
         writer.flush().unwrap();
         drop(writer);
@@ -1503,6 +1548,27 @@ mod tests {
         assert!(dir.join("other.log").exists());
         assert!(dir.join("dragonfruit-notes.txt").exists());
         assert!(rotated_log_files(&dir).is_empty());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn viewable_log_prefers_new_and_falls_back_to_old() {
+        let dir = temp_dir("viewable");
+        assert_eq!(viewable_log_path(&dir), active_log_path(&dir));
+        fs::write(legacy_active_log_path(&dir), "old\n").unwrap();
+        assert_eq!(viewable_log_path(&dir), legacy_active_log_path(&dir));
+        fs::write(active_log_path(&dir), "new\n").unwrap();
+        assert_eq!(viewable_log_path(&dir), active_log_path(&dir));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tail_reaches_back_into_the_old_named_log() {
+        let dir = temp_dir("tail-legacy");
+        fs::write(dir.join("dragonfruit_2026-12-25_09-00-00.log"), "a1\n").unwrap();
+        fs::write(legacy_active_log_path(&dir), "o1\no2\n").unwrap();
+        fs::write(active_log_path(&dir), "n1\n").unwrap();
+        assert_eq!(read_log_lines(&dir, 10), vec!["o1", "o2", "n1"]);
         let _ = fs::remove_dir_all(&dir);
     }
 

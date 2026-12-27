@@ -33,7 +33,7 @@ const root = resolve(__dirname, '..');
 // Through node: the `.bin` entry is a shell script, which Windows cannot execute.
 const tsx = join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
 const cliScript = join(root, 'scripts', 'dragonfruit-ts-cli.ts');
-const rustCli = join(root, 'rust', 'dragonfruit-cli', 'target', 'release', process.platform === 'win32' ? 'dragonfruit-cli.exe' : 'dragonfruit-cli');
+const rustCli = join(root, 'rust', 'dragonfruit-cli', 'target', 'release', process.platform === 'win32' ? 'raycraft-cli.exe' : 'raycraft-cli');
 const printer = join(root, 'scripts', 'bench', 'printers', 'saturn_2-bundle.json');
 
 const CUBE_MM = 20;

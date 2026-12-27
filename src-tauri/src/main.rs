@@ -115,6 +115,11 @@ type DragonFruitWindow = tauri::Window<tauri::Wry>;
 /// Scene file extensions contributed by built-in fileType plugins — auto-generated, do not edit.
 use plugin_registry::GENERATED_BUILTIN_PLUGIN_SCENE_FILE_EXTENSIONS as BUILTIN_PLUGIN_SCENE_EXTENSIONS;
 
+/// Prefix of the temp files RayCraft writes for slice output.
+const TEMP_ARTIFACT_PREFIX: &str = "raycraft-slice-";
+/// Prefix used before the rename. Still recognised by the cleanup, never written.
+const LEGACY_TEMP_ARTIFACT_PREFIX: &str = "dragonfruit-slice-";
+
 fn temp_artifact_path(extension: &str) -> std::path::PathBuf {
     let mut path = std::env::temp_dir();
     let stamp = std::time::SystemTime::now()
@@ -122,7 +127,7 @@ fn temp_artifact_path(extension: &str) -> std::path::PathBuf {
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let clean_ext = extension.trim_start_matches('.');
-    path.push(format!("dragonfruit-slice-{stamp}.{clean_ext}"));
+    path.push(format!("{TEMP_ARTIFACT_PREFIX}{stamp}.{clean_ext}"));
     path
 }
 
@@ -362,11 +367,15 @@ async fn scene_file_discard_atomic_temp(temp_path: String) -> Result<(), String>
     .map_err(|err| format!("scene_file_discard_atomic_temp task failed: {err}"))?
 }
 
+fn is_temp_artifact_name(name: &str) -> bool {
+    name.starts_with(TEMP_ARTIFACT_PREFIX) || name.starts_with(LEGACY_TEMP_ARTIFACT_PREFIX)
+}
+
 fn is_dragonfruit_temp_artifact(path: &std::path::Path) -> bool {
     let file_name_ok = path
         .file_name()
         .and_then(|n| n.to_str())
-        .map(|n| n.starts_with("dragonfruit-slice-"))
+        .map(is_temp_artifact_name)
         .unwrap_or(false);
     let in_temp_dir = path.starts_with(std::env::temp_dir());
     file_name_ok && in_temp_dir
@@ -3592,7 +3601,7 @@ async fn delete_print_temp_file(source_path: String) -> Result<bool, String> {
             return Ok(false);
         }
         if !is_dragonfruit_temp_artifact(&source) {
-            return Err("Refusing to delete non-DragonFruit temp artifact path".to_string());
+            return Err("Refusing to delete non-RayCraft temp artifact path".to_string());
         }
         std::fs::remove_file(&source)
             .map_err(|err| format!("Failed deleting temp artifact: {err}"))?;
@@ -3777,50 +3786,6 @@ async fn launch_external_process(exe_path: String, file_arg: String) -> Result<(
 
     Ok(())
 }
-/// Fetch a sponsor avatar via Rust (bypasses WebView CORS).
-/// Only `https` URLs from the Open Collective avatar hosts are allowed,
-/// mirroring the allowlist in `src/app/api/sponsor-avatar/route.ts`.
-/// Returns a `data:` URL so the frontend can render it without further network.
-#[tauri::command]
-async fn fetch_sponsor_avatar(url: String) -> Result<String, String> {
-    let trimmed = url.trim().to_string();
-    if trimmed.is_empty() {
-        return Err("URL is empty".to_string());
-    }
-    let parsed = url::Url::parse(&trimmed).map_err(|e| format!("Invalid url: {e}"))?;
-    if parsed.scheme() != "https" {
-        return Err("Only https URLs are allowed".to_string());
-    }
-    let host = parsed.host_str().ok_or("Missing host")?.to_ascii_lowercase();
-    const ALLOWED_HOSTS: &[&str] = &[
-        "opencollective-production.s3.us-west-1.amazonaws.com",
-        "opencollective-production.s3-us-west-1.amazonaws.com",
-        "images.opencollective.com",
-        "avatars.githubusercontent.com",
-    ];
-    if !ALLOWED_HOSTS.contains(&host.as_str()) {
-        return Err(format!("Host not allowed: {host}"));
-    }
-    let client = reqwest::Client::new();
-    let resp = client
-        .get(trimmed)
-        .header("Accept", "image/*,*/*")
-        .send()
-        .await
-        .map_err(|e| format!("Fetch failed: {e}"))?;
-    if !resp.status().is_success() {
-        return Err(format!("Upstream {}", resp.status()));
-    }
-    let content_type = resp
-        .headers()
-        .get("content-type")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("image/png")
-        .to_string();
-    let bytes = resp.bytes().await.map_err(|e| format!("Read failed: {e}"))?;
-    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-    Ok(format!("data:{content_type};base64,{b64}"))
-}
 /// Payload returned by `fetch_github_plugin_resource`.
 #[derive(serde::Serialize)]
 struct GithubPluginResource {
@@ -3863,7 +3828,7 @@ async fn fetch_github_plugin_resource(url: String) -> Result<GithubPluginResourc
     let resp = client
         .get(trimmed)
         .header("Accept", "application/json, */*")
-        .header("User-Agent", "DragonFruit")
+        .header("User-Agent", "RayCraft")
         .send()
         .await
         .map_err(|e| format!("Fetch failed: {e}"))?;
@@ -3882,37 +3847,6 @@ async fn fetch_github_plugin_resource(url: String) -> Result<GithubPluginResourc
         content_type,
         body_base64: base64::engine::general_purpose::STANDARD.encode(&bytes),
     })
-}
-
-/// Fetch external JSON/text via Rust (bypasses WebView CORS) for sponsors list.
-/// Only `https` URLs from `opencollective.com` are allowed.
-#[tauri::command]
-async fn fetch_external_text(url: String) -> Result<String, String> {
-    let trimmed = url.trim().to_string();
-    if trimmed.is_empty() {
-        return Err("URL is empty".to_string());
-    }
-    let parsed = url::Url::parse(&trimmed).map_err(|e| format!("Invalid url: {e}"))?;
-    if parsed.scheme() != "https" {
-        return Err("Only https URLs are allowed".to_string());
-    }
-    let host = parsed.host_str().ok_or("Missing host")?.to_ascii_lowercase();
-    const ALLOWED_HOSTS: &[&str] = &["opencollective.com", "www.opencollective.com", "api.opencollective.com"];
-    if !ALLOWED_HOSTS.contains(&host.as_str()) {
-        return Err(format!("Host not allowed: {host}"));
-    }
-    let client = reqwest::Client::new();
-    let resp = client
-        .get(trimmed)
-        .header("Accept", "application/json,*/*")
-        .send()
-        .await
-        .map_err(|e| format!("Fetch failed: {e}"))?;
-    if !resp.status().is_success() {
-        return Err(format!("Upstream {}", resp.status()));
-    }
-    let text = resp.text().await.map_err(|e| format!("Read failed: {e}"))?;
-    Ok(text)
 }
 
 /// Bundle identifier from `tauri.conf.json`. RayCraft uses its own identifier so
@@ -3975,7 +3909,7 @@ fn log_startup_header() {
     let platform = String::new();
 
     log::info!(
-        "[header] DragonFruit {} (debug={}) os={} arch={} cores={} log_level={} started={}{}",
+        "[header] RayCraft {} (debug={}) os={} arch={} cores={} log_level={} started={}{}",
         env!("CARGO_PKG_VERSION"),
         cfg!(debug_assertions),
         std::env::consts::OS,
@@ -4059,7 +3993,7 @@ async fn set_log_level_pref(level: String) -> Result<(), String> {
 async fn read_log_tail(app: DragonFruitAppHandle, lines: usize) -> Result<String, String> {
     let log_dir = portable::app_log_dir(&app)
         .map_err(|e| format!("Failed to resolve log dir: {e}"))?;
-    let log_file = log_dir.join("dragonfruit.log");
+    let log_file = diagnostics::viewable_log_path(&log_dir);
     match std::fs::read_to_string(&log_file) {
         Ok(content) => {
             let max = lines.clamp(10, 10_000);
@@ -4082,7 +4016,7 @@ async fn read_log_tail(app: DragonFruitAppHandle, lines: usize) -> Result<String
 async fn open_log_file(app: DragonFruitAppHandle) -> Result<(), String> {
     let log_dir = portable::app_log_dir(&app)
         .map_err(|e| format!("Failed to resolve log dir: {e}"))?;
-    let log_file = log_dir.join("dragonfruit.log");
+    let log_file = diagnostics::viewable_log_path(&log_dir);
     if !log_file.exists() {
         return Err("Log file does not exist yet.".to_string());
     }
@@ -4303,10 +4237,10 @@ fn main() {
                 Target::new(match portable::log_dir() {
                     Some(path) => TargetKind::Folder {
                         path,
-                        file_name: Some("dragonfruit".to_string()),
+                        file_name: Some("raycraft".to_string()),
                     },
                     None => TargetKind::LogDir {
-                        file_name: Some("dragonfruit".to_string()),
+                        file_name: Some("raycraft".to_string()),
                     },
                 }),
                 Target::new(TargetKind::Webview),
@@ -4539,8 +4473,6 @@ fn main() {
             pick_open_files,
             get_launch_scene_files,
             experiments::set_experiment_overrides,
-            fetch_sponsor_avatar,
-            fetch_external_text,
             fetch_github_plugin_resource,
             get_slicer_engine_version,
             notify_launch_scene_handoff,
@@ -4576,7 +4508,6 @@ fn main() {
             reveal_in_file_manager,
             open_external_url,
             launch_external_process,
-            fetch_sponsor_avatar,
             discover_uvtools_path,
             set_log_level_pref,
             read_log_tail,
@@ -4697,7 +4628,7 @@ mod raycraft_identity_tests {
     #[test]
     fn version_is_consistent_everywhere() {
         let v = conf()["version"].as_str().unwrap().to_string();
-        assert_eq!(v, "0.4.0-beta.5");
+        assert_eq!(v, "0.4.0-beta.6");
         assert_eq!(env!("CARGO_PKG_VERSION"), v);
         assert!(CARGO_TOML.contains(&format!("version = \"{v}\"")));
         let pkg: serde_json::Value = serde_json::from_str(PACKAGE_JSON).unwrap();
@@ -4755,6 +4686,17 @@ mod raycraft_identity_tests {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn temp_cleanup_knows_old_and_new_prefixes() {
+        let tmp = std::env::temp_dir();
+        assert!(super::is_dragonfruit_temp_artifact(&tmp.join("raycraft-slice-123.goo")));
+        assert!(super::is_dragonfruit_temp_artifact(&tmp.join("dragonfruit-slice-123.goo")));
+        assert!(!super::is_dragonfruit_temp_artifact(&tmp.join("other-slice-123.goo")));
+        let fresh = super::temp_artifact_path("ctb");
+        let name = fresh.file_name().unwrap().to_str().unwrap();
+        assert!(name.starts_with("raycraft-slice-") && name.ends_with(".ctb"), "{name}");
+    }
+
     // -----------------------------------------------------------------------
     // Shared writer-test scaffolding (Ph0.1 sub-phase A)
     // -----------------------------------------------------------------------

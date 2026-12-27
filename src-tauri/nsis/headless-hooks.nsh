@@ -13,8 +13,8 @@
 ;     empty parts, and no part of it below "headless" is a link (junction/symlink: reparse
 ;     point). A linked "headless", "bin", "node" or "printers" folder stops the installer or
 ;     uninstaller before anything is changed.
-;   - Nothing old is deleted before the new files are in place. The four programs that can
-;     run (node.exe, three tools in bin\) are renamed to "<name>.rc-old<N>" right before the
+;   - Nothing old is deleted before the new files are in place. The programs that can
+;     run (node.exe, the tools in bin\, under current and old names) are renamed to "<name>.rc-old<N>" right before the
 ;     copy, which Windows allows also while they run; so a client that restarts node.exe
 ;     during the update cannot block the copy. If the installation fails or is cancelled,
 ;     .onInstFailed renames them back. The aside copies are deleted after the update, or by
@@ -31,6 +31,8 @@ Var RC_AsideNode
 Var RC_AsideCli
 Var RC_AsideMesh
 Var RC_AsideHive
+Var RC_AsideOldCli
+Var RC_AsideOldMesh
 
 !macro RC_HL_SAVE
   Push $0
@@ -66,11 +68,16 @@ Var RC_AsideHive
 !macro RC_HL_EACH_PROGRAM FUNC
   StrCpy $R1 "node\node.exe"
   Call ${FUNC}
+  StrCpy $R1 "bin\raycraft-cli.exe"
+  Call ${FUNC}
+  StrCpy $R1 "bin\raycraft-mesh-repair.exe"
+  Call ${FUNC}
+  StrCpy $R1 "bin\raycraft-hive.exe"
+  Call ${FUNC}
+  ; Names before the rename: an installation that is updated or removed may still hold them.
   StrCpy $R1 "bin\dragonfruit-cli.exe"
   Call ${FUNC}
   StrCpy $R1 "bin\dragonfruit-mesh-repair.exe"
-  Call ${FUNC}
-  StrCpy $R1 "bin\raycraft-hive.exe"
   Call ${FUNC}
 !macroend
 
@@ -126,12 +133,12 @@ Function ${UN}RC_HeadlessInUse
   !insertmacro RC_HL_EACH_PROGRAM ${UN}RC_ProbeProg
 FunctionEnd
 
-; Ends exactly the four programs of this installation (and their aside copies). The folder
+; Ends exactly the programs of this installation (and their aside copies). The folder
 ; goes through an environment variable, so spaces, quotes and umlauts need no escaping.
 Function ${UN}RC_HeadlessStop
   StrCpy $R0 "${RC_HL}"
   System::Call 'kernel32::SetEnvironmentVariable(t "RC_HEADLESS_DIR", t r10)'
-  nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$d = [IO.Path]::GetFullPath($$env:RC_HEADLESS_DIR).TrimEnd([char]92) + [char]92; $$r = [string][char]94 + [regex]::Escape($$d) + '(node\\node|bin\\dragonfruit-cli|bin\\dragonfruit-mesh-repair|bin\\raycraft-hive)\.exe(\.rc-old[1-5])?' + [char]36; Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -and $$_.ExecutablePath -match $$r } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }"`
+  nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$d = [IO.Path]::GetFullPath($$env:RC_HEADLESS_DIR).TrimEnd([char]92) + [char]92; $$r = [string][char]94 + [regex]::Escape($$d) + '(node\\node|bin\\raycraft-cli|bin\\raycraft-mesh-repair|bin\\raycraft-hive|bin\\dragonfruit-cli|bin\\dragonfruit-mesh-repair)\.exe(\.rc-old[1-5])?' + [char]36; Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -and $$_.ExecutablePath -match $$r } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }"`
   Pop $0
   Sleep 1500
 FunctionEnd
@@ -495,20 +502,31 @@ Function RC_HeadlessSetAside
   StrCpy $RC_AsideCli ""
   StrCpy $RC_AsideMesh ""
   StrCpy $RC_AsideHive ""
+  StrCpy $RC_AsideOldCli ""
+  StrCpy $RC_AsideOldMesh ""
   InitPluginsDir
   ${If} ${FileExists} "${RC_HL}\*.*"
     StrCpy $R1 "node\node.exe"
     Call RC_AsideProg
     StrCpy $RC_AsideNode $R5
-    StrCpy $R1 "bin\dragonfruit-cli.exe"
+    StrCpy $R1 "bin\raycraft-cli.exe"
     Call RC_AsideProg
     StrCpy $RC_AsideCli $R5
-    StrCpy $R1 "bin\dragonfruit-mesh-repair.exe"
+    StrCpy $R1 "bin\raycraft-mesh-repair.exe"
     Call RC_AsideProg
     StrCpy $RC_AsideMesh $R5
     StrCpy $R1 "bin\raycraft-hive.exe"
     Call RC_AsideProg
     StrCpy $RC_AsideHive $R5
+    ; Programs under the names before the rename go aside too. The new version does not
+    ; ship them, so the cleanup after a successful copy deletes the aside copies; a failed
+    ; installation puts them back (RC_HeadlessUndoAside).
+    StrCpy $R1 "bin\dragonfruit-cli.exe"
+    Call RC_AsideProg
+    StrCpy $RC_AsideOldCli $R5
+    StrCpy $R1 "bin\dragonfruit-mesh-repair.exe"
+    Call RC_AsideProg
+    StrCpy $RC_AsideOldMesh $R5
     ${If} ${FileExists} "${RC_HL}\MANIFEST.txt"
       CreateDirectory "$PLUGINSDIR\rcold"
       CopyFiles /SILENT /FILESONLY "${RC_HL}\MANIFEST.txt" "$PLUGINSDIR\rcold"
@@ -533,9 +551,11 @@ FunctionEnd
 
 Function RC_HeadlessUndoAside
   !insertmacro RC_HL_UNDO_ASIDE $RC_AsideNode "node\node.exe"
-  !insertmacro RC_HL_UNDO_ASIDE $RC_AsideCli "bin\dragonfruit-cli.exe"
-  !insertmacro RC_HL_UNDO_ASIDE $RC_AsideMesh "bin\dragonfruit-mesh-repair.exe"
+  !insertmacro RC_HL_UNDO_ASIDE $RC_AsideCli "bin\raycraft-cli.exe"
+  !insertmacro RC_HL_UNDO_ASIDE $RC_AsideMesh "bin\raycraft-mesh-repair.exe"
   !insertmacro RC_HL_UNDO_ASIDE $RC_AsideHive "bin\raycraft-hive.exe"
+  !insertmacro RC_HL_UNDO_ASIDE $RC_AsideOldCli "bin\dragonfruit-cli.exe"
+  !insertmacro RC_HL_UNDO_ASIDE $RC_AsideOldMesh "bin\dragonfruit-mesh-repair.exe"
 FunctionEnd
 
 ; Failed or cancelled installation: the old programs come back to their names.

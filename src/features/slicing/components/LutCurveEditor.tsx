@@ -235,7 +235,7 @@ function resolveLutCurveExportTargetFromPath(path: string): 'dragonfruit-json' |
 /** Thrown outside React, so the dialog that catches it is the one that words it. */
 export class UnsupportedLutProfileFormatError extends Error {
   constructor() {
-    super('Unsupported LUT profile format. Use a DragonFruit .lutcurve.json file or a UVTools 256-value .lut/.json LUT array.');
+    super('Unsupported LUT profile format. Use a RayCraft .lutcurve.json file or a UVTools 256-value .lut/.json LUT array.');
     this.name = 'UnsupportedLutProfileFormatError';
   }
 }
@@ -697,7 +697,7 @@ async function exportLutCurve(exportName: string, points: CurvePoint[]): Promise
   try {
     const selectedPath = await pickSavePathWithNativeDialogOptions(defaultFilename, {
       filters: [
-        { name: 'DragonFruit LUT Curve', extensions: ['lutcurve.json', 'json'] },
+        { name: 'RayCraft LUT Curve', extensions: ['lutcurve.json', 'json'] },
         { name: 'UVTools LUT', extensions: ['lut'] },
       ],
     });
@@ -1150,7 +1150,7 @@ export function LutCurveEditorModal({
     if (!file) return;
     void handleImportCurveFile(file).catch((error) => {
       const message = error instanceof UnsupportedLutProfileFormatError
-        ? _(msg`Unsupported LUT profile format. Use a DragonFruit .lutcurve.json file or a UVTools 256-value .lut/.json LUT array.`)
+        ? _(msg`Unsupported LUT profile format. Use a RayCraft .lutcurve.json file or a UVTools 256-value .lut/.json LUT array.`)
         : (error instanceof Error ? error.message : _(msg`Failed to import LUT profile.`));
       if (typeof window !== 'undefined') window.alert(message);
     });

@@ -153,7 +153,8 @@
             ".github/workflows/release.yml",
             ".github/uploads/uploads.mjs",
             ".github/workflows/uploads.yml",
-            "src-tauri/target/x86_64-pc-windows-msvc/release/RayCraft.exe"
+            "src-tauri/target/x86_64-pc-windows-msvc/release/RayCraft.exe",
+            "website/src/data/docs-nav.json"
       ],
       "_reasons": {
             "sideloaded plugin contract": "minAppVersion and protoVersion are field names of the .dfplugin manifest and the plugin protocol defined by docs/dev/plugins-sideloaded.md (ADR-0047). They are named before the implementation lands because the document IS the contract a partner builds against; when the loader exists these entries come out.",
@@ -185,7 +186,8 @@
             "UnknownError": "Get-AuthenticodeSignature's SignatureStatus value for a signature whose chain terminates in a root the local store does not trust. docs/dev/releases.md names it because that is exactly what a clean CI runner reports for a good Artifact Signing signature, and the release gate deliberately does not treat it as a failure. It is a .NET enum member, not a symbol in this tree.",
             "set_current_dir": "Rust's std::env::set_current_dir, called by the Tauri CLI's bundle command to chdir into src-tauri before bundling. docs/dev/releases.md names it to explain why the signing overlay uses a path relative to src-tauri rather than the repository root. It is a standard-library function in a dependency, not a symbol in this tree.",
             "RayCraft: original CI removed": "RayCraft removed the original DragonFruit CI (.github/workflows, actions, guts, uploads) before publishing, so these workflow files and the names defined only in them no longer exist. The docs describe the original project and stay unchanged. Entries: .github/workflows/docs-pages.yml, .github/workflows/plugin-registry-guardrails.yml, .github/workflows/test.yml, .github/guts/areas.json, .github/guts/labelled.json, .github/guts/forms.json, .github/guts/classify.mjs, .github/workflows/issue-guts.yml, .github/guts/evaluate.mjs, .github/guts/corrections.mjs, .github/workflows/build-preview.yml, .github/workflows/release.yml, .github/uploads/uploads.mjs, .github/workflows/uploads.yml, TAURI_SIGNING_PRIVATE_KEY, TYPESAFE_API_KEY, DEFAULT_THRESHOLD, parseForm, pickAreas, dry_run, fetchIssue, is_prerelease, release_body, GITHUB_ENV, AZURE_SUBSCRIPTION_ID, STABLE_ENDPOINT, UPLOADS_URL, UPLOADS_TOKEN, issue_comment, should_release",
-            "src-tauri/target/x86_64-pc-windows-msvc/release/RayCraft.exe": "build output named in README.md / README.en.md; it exists only after building."
+            "src-tauri/target/x86_64-pc-windows-msvc/release/RayCraft.exe": "build output named in README.md / README.en.md; it exists only after building.",
+            "website/src/data/docs-nav.json": "deleted with the website; docs/internal/README.md names it as the navigation file of the removed docs site, so the record of what existed is kept."
       },
       "_comment_webkit_symbols": "The eight WebKit/JavaScriptCore internals above (javascript_gc_object_count through operationMapHash) are cited by docs/dev/performance-debugging.md as they appear in `sample` output and WebKit's own logs. They belong to the platform, not to this codebase, and will never be found here.",
       "_comment_anchor_constants": "ANCHOR_MIN_* / ANCHOR_SHAFT_MULTIPLIER: removed constants, cited by name in support-registry-findings.md because the finding IS their removal. The values live on the anchor descriptor's autoPlacement and are pinned by __tests__/autoPlacementPolicy.test.ts.",

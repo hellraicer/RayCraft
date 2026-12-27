@@ -75,7 +75,7 @@ dropouts.
 - **Record** captures the next 600 frames into a separate buffer. While it runs
   the panel stops refreshing, so its own four-renders-a-second cost cannot show
   up as the p95 the recording is meant to explain. When the buffer fills, one
-  `[render]` line is written to `dragonfruit.log`: frame, CPU, React and GPU
+  `[render]` line is written to `raycraft.log`: frame, CPU, React and GPU
   percentiles, draw-call and triangle percentiles, a line per pass, the scene
   inventory, the hottest frame with its stall time and events, and the worst
   browser-reported long frame with its top scripts. That is the line to ask a

@@ -88,7 +88,6 @@
             "src/components/settings/MultiPlateSettingsTab.tsx",
             "src/components/settings/SceneAutosaveSettingsTab.tsx",
             "src/components/settings/SettingsModal.tsx",
-            "src/components/settings/SponsorsCarousel.tsx",
             "src/components/settings/UvToolsSettingsTab.tsx",
             "src/components/settings/meshSettings",
             "src/components/templates",

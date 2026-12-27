@@ -337,6 +337,18 @@ test('subscribers fire per change and the snapshot reference is stable between t
     assert.equal(notifications, 2);
 });
 
+test('preset files are named .raycraft-auto-support.json; both endings are recognised', () => {
+    const { store } = loadStoreWith();
+    assert.equal(store.AUTO_SUPPORT_PRESET_FILE_SUFFIX, '.raycraft-auto-support.json');
+    assert.ok(store.isAutoSupportPresetFileName('x.raycraft-auto-support.json'));
+    assert.ok(store.isAutoSupportPresetFileName('x.dragonfruit-auto-support.json'));
+    assert.ok(!store.isAutoSupportPresetFileName('x.json'));
+    // The document kind did not change, so a file saved under either name imports.
+    const exported = store.exportAutoSupportPresetToJson('heavy');
+    assert.equal(JSON.parse(exported).kind, 'dragonfruit-auto-support-preset');
+    assert.equal(store.importAutoSupportPresetFromJson(exported).isBuiltIn, false);
+});
+
 test('export and import round-trip a preset document', () => {
     const { store } = loadStoreWith();
 

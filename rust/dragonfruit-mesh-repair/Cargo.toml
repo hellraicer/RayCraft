@@ -2,7 +2,7 @@
 name = "dragonfruit-mesh-repair"
 version = "0.6.2"
 edition = "2021"
-default-run = "dragonfruit-mesh-repair"
+default-run = "raycraft-mesh-repair"
 license = "MIT"
 
 [lib]
@@ -10,7 +10,7 @@ name = "dragonfruit_mesh_repair"
 path = "src/lib.rs"
 
 [[bin]]
-name = "dragonfruit-mesh-repair"
+name = "raycraft-mesh-repair"
 path = "src/bin/cli.rs"
 
 [features]

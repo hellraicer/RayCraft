@@ -70,6 +70,17 @@ export function installedDataDir(env: Env, installDir: string): string {
   return join(appData, APP_IDENTIFIER, 'headless');
 }
 
+/**
+ * The program at `<dir>/<new name>`, or at the pre-rename `<dir>/<old name>` when only that
+ * exists (an installation or build from before the rename). The new name wins when both do.
+ */
+function programPath(dir: string[], newName: string, oldName: string): string {
+  const next = join(...dir, newName);
+  if (existsSync(next)) return next;
+  const old = join(...dir, oldName);
+  return existsSync(old) ? old : next;
+}
+
 export function headlessLayout(env: Env, moduleUrl: string = import.meta.url): HeadlessLayout {
   const exe = process.platform === 'win32' ? '.exe' : '';
   if (isBundled()) {
@@ -85,9 +96,9 @@ export function headlessLayout(env: Env, moduleUrl: string = import.meta.url): H
     return {
       kind: 'installed',
       home,
-      meshRepairExe: nonEmpty(env.RAYCRAFT_MESH_REPAIR_EXE) ? resolve(env.RAYCRAFT_MESH_REPAIR_EXE!) : join(home, 'bin', `dragonfruit-mesh-repair${exe}`),
+      meshRepairExe: nonEmpty(env.RAYCRAFT_MESH_REPAIR_EXE) ? resolve(env.RAYCRAFT_MESH_REPAIR_EXE!) : programPath([home, 'bin'], `raycraft-mesh-repair${exe}`, `dragonfruit-mesh-repair${exe}`),
       hiveExe: nonEmpty(env.RAYCRAFT_HIVE_EXE) ? resolve(env.RAYCRAFT_HIVE_EXE!) : join(home, 'bin', `raycraft-hive${exe}`),
-      dragonfruitCliExe: nonEmpty(env.DRAGONFRUIT_CLI_PATH) ? resolve(env.DRAGONFRUIT_CLI_PATH!) : join(home, 'bin', `dragonfruit-cli${exe}`),
+      dragonfruitCliExe: nonEmpty(env.DRAGONFRUIT_CLI_PATH) ? resolve(env.DRAGONFRUIT_CLI_PATH!) : programPath([home, 'bin'], `raycraft-cli${exe}`, `dragonfruit-cli${exe}`),
       printersDir: join(home, 'printers'),
       tsCli: { args: [join(home, BUNDLE_FILE), 'cli'], cwd: home },
       dataDir,
@@ -102,13 +113,13 @@ export function headlessLayout(env: Env, moduleUrl: string = import.meta.url): H
     home,
     meshRepairExe: nonEmpty(env.RAYCRAFT_MESH_REPAIR_EXE)
       ? resolve(env.RAYCRAFT_MESH_REPAIR_EXE!)
-      : join(home, 'rust', 'dragonfruit-mesh-repair', 'target', 'release', `dragonfruit-mesh-repair${exe}`),
+      : programPath([home, 'rust', 'dragonfruit-mesh-repair', 'target', 'release'], `raycraft-mesh-repair${exe}`, `dragonfruit-mesh-repair${exe}`),
     hiveExe: nonEmpty(env.RAYCRAFT_HIVE_EXE)
       ? resolve(env.RAYCRAFT_HIVE_EXE!)
       : join(home, 'rust', 'dragonfruit-hive-infill', 'target', 'release', `raycraft-hive${exe}`),
     dragonfruitCliExe: nonEmpty(env.DRAGONFRUIT_CLI_PATH)
       ? resolve(env.DRAGONFRUIT_CLI_PATH!)
-      : join(home, 'rust', 'dragonfruit-cli', 'target', 'release', `dragonfruit-cli${exe}`),
+      : programPath([home, 'rust', 'dragonfruit-cli', 'target', 'release'], `raycraft-cli${exe}`, `dragonfruit-cli${exe}`),
     printersDir: join(home, 'plugins'),
     tsCli: { args: ['--import', 'tsx', join(home, 'scripts', 'dragonfruit-ts-cli.ts')], cwd: home },
     dataDir: null,

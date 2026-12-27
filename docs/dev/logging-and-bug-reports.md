@@ -8,9 +8,9 @@ marker and the rate limit for network entries. Settings → Logging
 
 ## Files
 
-- `dragonfruit.log` in the app's log folder (`portable::app_log_dir`, so a
+- `raycraft.log` in the app's log folder (`portable::app_log_dir`, so a
   portable copy uses its own `logs` folder). At 5 MB the plugin renames it to
-  `dragonfruit_<date>_<time>.log` and keeps three of those
+  `raycraft_<date>_<time>.log` and keeps three of those
   (`RotationStrategy::KeepSome(3)`).
 - Lines read `[YYYY-MM-DD][HH:MM:SS][LEVEL][target] message` in local time; the
   `[header]` line at start-up carries the UTC offset.

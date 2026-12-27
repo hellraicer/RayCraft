@@ -22,7 +22,7 @@ export const ELEGOO_PLUGIN_MANIFEST = {
   id: 'elegoo-builtin',
   name: 'ELEGOO Plugin',
   version: '0.3.0',
-  description: 'ELEGOO printer profiles and Goo format support for DragonFruit.',
+  description: 'ELEGOO printer profiles and Goo format support for RayCraft.',
   author: 'Open Resin Alliance',
   homepage: 'https://github.com/Open-Resin-Alliance/df-plugin-elegoo',
   printerPresets: [

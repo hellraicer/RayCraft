@@ -57,8 +57,7 @@ earlier, or the block uses `break` or `continue`, compute the result inside
 A long `try` that touches no state, such as a fetch with fallbacks or image
 processing, reads better as a module-level function: the compiler only
 compiles components and hooks, so plain `try` works there, and the effect keeps
-just the state updates. `fetchSponsorAvatarDataUrl` in `SponsorsCarousel.tsx`
-and `trimImageBackground` in `ProfileSettingsModal.tsx` are examples.
+just the state updates. `trimImageBackground` in `ProfileSettingsModal.tsx` are examples.
 
 ### Dynamic `import()`
 

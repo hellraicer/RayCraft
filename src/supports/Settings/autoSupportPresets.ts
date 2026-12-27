@@ -71,6 +71,17 @@ export const AUTO_SUPPORT_ACTIVE_PRESET_ID_STORAGE_KEY = 'auto-support-active-pr
 export const AUTO_SUPPORT_PRESET_DOCUMENT_KIND = 'dragonfruit-auto-support-preset';
 export const AUTO_SUPPORT_PRESET_FORMAT_VERSION = 1;
 
+/** Ending of the files RayCraft writes. */
+export const AUTO_SUPPORT_PRESET_FILE_SUFFIX = '.raycraft-auto-support.json';
+/** Ending of files written before the rename. Still imported; never written. */
+export const LEGACY_AUTO_SUPPORT_PRESET_FILE_SUFFIX = '.dragonfruit-auto-support.json';
+
+/** True for a preset file with either ending (the content, not the name, is what is validated on import). */
+export function isAutoSupportPresetFileName(name: string): boolean {
+    const lower = name.toLowerCase();
+    return lower.endsWith(AUTO_SUPPORT_PRESET_FILE_SUFFIX) || lower.endsWith(LEGACY_AUTO_SUPPORT_PRESET_FILE_SUFFIX);
+}
+
 // --- Built-ins ---
 
 const DEFAULT_AUTO_SUPPORT_PRESET_NAME = 'Auto-Support Preset';

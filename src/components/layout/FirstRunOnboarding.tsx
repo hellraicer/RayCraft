@@ -104,7 +104,7 @@ export function FirstRunOnboarding({ onExit }: FirstRunOnboardingProps) {
     >
       {/* Faded, blurred brand icon as a backdrop watermark. */}
       <img
-        src="/dragonfruit_assets/branding/raycraft_icon.png"
+        src="/raycraft_assets/branding/raycraft_icon.png"
         alt=""
         aria-hidden="true"
         draggable={false}
@@ -164,7 +164,7 @@ export function FirstRunOnboarding({ onExit }: FirstRunOnboardingProps) {
                 <div className="flex flex-1 flex-col items-center justify-start text-center">
                   <div className="mt-2 max-w-[340px] text-base leading-relaxed text-pretty" />
                   <img
-                    src="/dragonfruit_assets/branding/raycraft_text_logo.svg"
+                    src="/raycraft_assets/branding/raycraft_text_logo.svg"
                     // i18n-ignore: product name
                     alt="RayCraft"
                     className="h-11 w-auto object-contain"

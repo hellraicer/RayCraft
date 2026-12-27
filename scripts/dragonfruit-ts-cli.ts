@@ -20,7 +20,7 @@
 // stubs `npm test` loads for the same reason. The CLI runs as CommonJS under tsx,
 // so the imports below are resolved one after another, after this has run.
 import './test-unit/register.mjs';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, statSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, statSync, existsSync } from 'fs';
 import { tmpdir } from 'os';
 import { fileURLToPath } from 'url';
 import { basename, resolve, dirname } from 'path';
@@ -75,8 +75,12 @@ function rustCliPath(): string {
   // A build outside the repo's target (a test build, a shipped binary) can be named instead.
   const override = process.env.DRAGONFRUIT_CLI_PATH;
   if (override && override.trim().length > 0) return resolve(override);
-  const exe = process.platform === 'win32' ? 'dragonfruit-cli.exe' : 'dragonfruit-cli';
-  return resolve(dirname(fileURLToPath(import.meta.url)), '../rust/dragonfruit-cli/target/release', exe);
+  const ext = process.platform === 'win32' ? '.exe' : '';
+  const dir = resolve(dirname(fileURLToPath(import.meta.url)), '../rust/dragonfruit-cli/target/release');
+  // The program is `raycraft-cli`; a build from before the rename is still found.
+  const next = resolve(dir, `raycraft-cli${ext}`);
+  const old = resolve(dir, `dragonfruit-cli${ext}`);
+  return !existsSync(next) && existsSync(old) ? old : next;
 }
 
 // ---------------------------------------------------------------------------

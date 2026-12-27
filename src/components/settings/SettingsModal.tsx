@@ -6,7 +6,6 @@ import { msg } from '@lingui/core/macro';
 import { GeneralSettingsTab } from '@/components/settings/GeneralSettingsTab';
 import { useLocale } from '@/components/I18nClientProvider';
 import contributors from '@/components/settings/contributors.json';
-import { SponsorsCarousel } from '@/components/settings/SponsorsCarousel';
 import { RayCraftLicenseSection } from '@/components/settings/RayCraftLicenseSection';
 import { CameraSettingsTab } from '@/components/settings/CameraSettingsTab';
 import {
@@ -174,7 +173,6 @@ const DRAGONFRUIT_BUILD_PLATFORM = DRAGONFRUIT_BUILD_OS
 const DRAGONFRUIT_GIT_BUILD_LABEL = DRAGONFRUIT_GIT_COMMIT
   ? `${DRAGONFRUIT_GIT_REF ? `${DRAGONFRUIT_GIT_REF} @ ` : ''}${DRAGONFRUIT_GIT_COMMIT}${DRAGONFRUIT_BUILD_PLATFORM ? ` · ${DRAGONFRUIT_BUILD_PLATFORM}` : ''}`
   : '';
-const ORA_LOGO_DARK_URL = '/dragonfruit_assets/branding/open_resin_alliance_logo_darkmode.png';
 const DRAGONFRUIT_REPO_URL = 'https://github.com/Open-Resin-Alliance/DragonFruit';
 const DEFAULT_SLICING_THUMBNAIL_RENDER_SETTINGS: SlicingThumbnailRenderSettings = {
   includeGradient: false,
@@ -1620,7 +1618,7 @@ export function SettingsModal({
                       >
                         <div className="relative flex items-center justify-center">
                           <img
-                            src="/dragonfruit_assets/branding/raycraft_text_logo.svg"
+                            src="/raycraft_assets/branding/raycraft_text_logo.svg"
                             alt="RayCraft" /* i18n-ignore: brand */
                             className="h-9 w-auto object-contain"
                             style={isLightTheme ? { filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.35))' } : undefined}
@@ -1769,52 +1767,26 @@ export function SettingsModal({
                     </div>
                   </div>
 
-                  <SponsorsCarousel />
-
-
-                  <div className="flex items-center gap-4 rounded-xl border px-4 py-3" style={{ borderColor: 'color-mix(in srgb, var(--accent-secondary), var(--border-subtle) 52%)', background: 'color-mix(in srgb, var(--accent-secondary), var(--surface-0) 94%)' }}>
-                      <img
-                        src={ORA_LOGO_DARK_URL}
-                        alt="Open Resin Alliance" /* i18n-ignore: brand */
-                        className="h-14 w-auto object-contain shrink-0"
-                        style={isLightTheme ? { filter: 'drop-shadow(0 1px 4px rgba(0,0,0,0.3))' } : undefined}
-                      />
-
-                      <div className="min-w-0 flex-1 space-y-2 text-center">
-                        <div className="flex items-center justify-center gap-2 text-[12px]">
-                          <Github className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
-                          <button
-                            onClick={async () => {
-                              const url = DRAGONFRUIT_REPO_URL;
-                              try {
-                                const { invoke } = await loadCore();
-                                await invoke('open_external_url', { url });
-                              } catch {
-                                window.open(url, '_blank');
-                              }
-                            }}
-                            className="inline-flex items-center gap-1 underline underline-offset-2 font-mono tracking-tighter"
-                            style={{ color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                          >
-                            Open-Resin-Alliance/DragonFruit
-                            <ExternalLink className="h-3 w-3" />
-                          </button>
-                          <span style={{ color: 'var(--text-muted)' }}>{_(msg`(original project)`)}</span>
-                        </div>
-
-                        <div className="flex items-center justify-center gap-2 text-[12px]" style={{ color: 'var(--text-strong)' }}>
-                          <ScrollText className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
-                          <span className="font-mono tracking-tighter">{/* i18n-ignore: license id */}AGPL-3.0-or-later</span>
-                        </div>
-                      </div>
-
-                      <img
-                        src="/dragonfruit_assets/branding/simple_icon.svg"
-                        alt=""
-                        aria-hidden="true"
-                        className="h-10 w-auto object-contain shrink-0"
-                      />
-                    </div>
+                  <div className="flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-[12px]" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
+                    <Github className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const url = DRAGONFRUIT_REPO_URL;
+                        try {
+                          const { invoke } = await loadCore();
+                          await invoke('open_external_url', { url });
+                        } catch {
+                          window.open(url, '_blank');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 underline underline-offset-2"
+                      style={{ color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                    >
+                      {_(msg`Credits: original project`)}
+                      <ExternalLink className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

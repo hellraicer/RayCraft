@@ -17,7 +17,9 @@ use std::path::PathBuf;
 
 use tauri::ipc::{InvokeBody, Request, Response};
 
-const DIRECTORY: &str = "dragonfruit-undo";
+const DIRECTORY: &str = "raycraft-undo";
+/// Name used before the rename; pruned (and removed once empty) but never written.
+const LEGACY_DIRECTORY: &str = "dragonfruit-undo";
 
 fn directory() -> PathBuf {
     std::env::temp_dir().join(DIRECTORY)
@@ -100,10 +102,9 @@ pub async fn undo_spill_remove(key: String) -> Result<(), String> {
     }
 }
 
-/// Deletes every file whose key is not in `active_keys`. Returns how many went.
-#[tauri::command]
-pub async fn undo_spill_prune(active_keys: Vec<String>) -> Result<u32, String> {
-    let entries = match fs::read_dir(directory()) {
+/// Deletes every file in `dir` whose key is not in `active_keys`.
+fn prune_directory(dir: &std::path::Path, active_keys: &[String]) -> Result<u32, String> {
+    let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
         Err(e) => return Err(format!("undo spill: list: {e}")),
@@ -125,9 +126,20 @@ pub async fn undo_spill_prune(active_keys: Vec<String>) -> Result<u32, String> {
     Ok(removed)
 }
 
+/// Deletes every file whose key is not in `active_keys`, in the current and in
+/// the pre-rename directory. Returns how many went.
+#[tauri::command]
+pub async fn undo_spill_prune(active_keys: Vec<String>) -> Result<u32, String> {
+    let legacy = std::env::temp_dir().join(LEGACY_DIRECTORY);
+    // Nothing is written to the old directory any more, so no key is live there.
+    let removed_legacy = prune_directory(&legacy, &[]).unwrap_or(0);
+    let _ = fs::remove_dir(&legacy); // only succeeds when empty
+    Ok(prune_directory(&directory(), &active_keys)? + removed_legacy)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::path_for;
+    use super::{path_for, prune_directory};
 
     #[test]
     fn keys_cannot_leave_the_directory() {
@@ -135,5 +147,18 @@ mod tests {
         for bad in ["", "../x", "a/b", "a\\b", "a.b", &"k".repeat(65)] {
             assert!(path_for(bad).is_err(), "{bad:?}");
         }
+    }
+
+    #[test]
+    fn prune_keeps_active_keys_only() {
+        let dir = std::env::temp_dir().join(format!("raycraft-undo-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("scene-keep.bin"), b"a").unwrap();
+        std::fs::write(dir.join("scene-drop.bin"), b"b").unwrap();
+        assert_eq!(prune_directory(&dir, &["keep".to_string()]).unwrap(), 1);
+        assert!(dir.join("scene-keep.bin").exists());
+        assert_eq!(prune_directory(&dir, &[]).unwrap(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

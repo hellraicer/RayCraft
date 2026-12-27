@@ -74,6 +74,7 @@ import {
   setActiveAutoSupportPreset,
   subscribeToAutoSupportPresets,
   type AutoSupportPreset,
+  AUTO_SUPPORT_PRESET_FILE_SUFFIX,
 } from '@/supports/Settings/autoSupportPresets';
 import { formatAutoSupportPresetCopyName, translateAutoSupportPresetName } from '@/supports/Settings/autoSupportPresetMessages';
 import {
@@ -175,7 +176,7 @@ async function exportPresetToFile(id: string): Promise<void> {
 
   const json = exportAutoSupportPresetToJson(id);
   const safeName = preset.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  const fileName = `${safeName || 'auto-support-preset'}.dragonfruit-auto-support.json`;
+  const fileName = `${safeName || 'auto-support-preset'}${AUTO_SUPPORT_PRESET_FILE_SUFFIX}`;
 
   if (isTauriRuntime()) {
     const bytes = new TextEncoder().encode(json);

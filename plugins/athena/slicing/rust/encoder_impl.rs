@@ -169,8 +169,8 @@ fn build_profile_json(job: &SliceJobV3, metadata: &Value) -> Value {
     json!({
       "ResinID": 0,
       "ProfileID": 0,
-      "Title": format!("DragonFruit — {}", printer_name),
-      "Desc": format!("Imported from {} via DragonFruit", source_name),
+      "Title": format!("RayCraft — {}", printer_name),
+      "Desc": format!("Imported from {} via RayCraft", source_name),
       "Depth": depth_um,
       "SupportDepth": depth_um,
       "CureTime": normal_exposure,

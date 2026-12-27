@@ -4,7 +4,7 @@ The repair engine is a fixed-order set of passes over an `IndexedMesh`. Each one
 the mesh in place and appends a `RepairStepReport`, and the report is the only thing
 callers see. `repair()` is the entry point; `RepairOptions` is the input.
 
-The crate is `dragonfruit-mesh-repair`, consumed by the shell at
+The crate is `raycraft-mesh-repair`, consumed by the shell at
 `src-tauri/src/mesh_repair.rs` and by the CLI at `rust/dragonfruit-mesh-repair/src/bin/cli.rs`.
 Reach for this page when you are changing the order, adding a pass, or changing what
 counts as repaired.
@@ -526,7 +526,7 @@ So there is a flow that separates the parts first:
   per part, each with the part's own `RepairOutcome` (its `mesh`, its `report`, its verdict).
   `PartsRepair::repaired()` counts the parts that came out `fully_repaired`. `None` means the mesh is
   one object and the caller's own pipeline is the right one.
-- `dragonfruit-mesh-repair parts <input> <out_dir>` — the same flow from the CLI, writing
+- `raycraft-mesh-repair parts <input> <out_dir>` — the same flow from the CLI, writing
   `<stem>.partNN.stl` and `<stem>.partNN.json` per part and a `parts.json`-shaped summary to stdout.
 
 Measured on that plate: **39 parts, 26 `fully_repaired`, 13 not** — and the 13 name their own defect

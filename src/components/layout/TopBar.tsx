@@ -774,7 +774,7 @@ export function TopBar({
           data-no-window-drag="true"
         >
           <img
-            src="/dragonfruit_assets/branding/raycraft_icon.png"
+            src="/raycraft_assets/branding/raycraft_icon.png"
             // i18n-ignore: product name
             alt="RayCraft"
             className="h-7 w-7 object-contain"
