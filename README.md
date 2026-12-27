@@ -41,8 +41,8 @@ einer älteren Version zeigt noch alle Installer-Seiten (einfach mit „Weiter�
 
 Bekannte Probleme: Bei der Installation von Hand reagiert „Weiter“ vereinzelt nicht auf den ersten Klick (dann
 noch einmal klicken). Bis `0.4.0-beta.3` blieb nach der Deinstallation ein leerer Registry-Schlüssel der
-Dateizuordnung (`VoxlFile`) zurück; ab `0.4.0-beta.4` räumt der Installer ihn mit auf (auf einem echten System noch
-nicht geprüft). Das automatische Entfernen privater Daten im Protokoll und im Fehlerbericht ist nicht vollständig.
+Dateizuordnung (`VoxlFile`) zurück; ab `0.4.0-beta.4` räumt der Installer ihn mit auf (auf einem echten Windows-System
+geprüft). Das automatische Entfernen privater Daten im Protokoll und im Fehlerbericht ist nicht vollständig.
 
 ## MCP und API (ohne Fenster)
 Der Windows-Installer bringt einen **MCP-Server** (stdio, z. B. für Claude Desktop) und eine **lokale HTTP-API** mit

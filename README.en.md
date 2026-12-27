@@ -42,7 +42,7 @@ an older version still shows all installer pages (just click "Next").
 
 Known issues: during a manual installation "Next" occasionally does not react to the first click (click again).
 Up to `0.4.0-beta.3`, uninstalling left an empty registry key of the file association (`VoxlFile`) behind; from
-`0.4.0-beta.4` the installer removes it as well (not yet checked on a real system). The automatic removal of private
+`0.4.0-beta.4` the installer removes it as well (checked on a real Windows system). The automatic removal of private
 data in the log and in the bug report is not complete.
 
 ## MCP and API (no window)
