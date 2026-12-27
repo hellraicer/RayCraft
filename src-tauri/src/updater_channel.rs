@@ -457,7 +457,10 @@ pub fn install_downloaded_update(
         return Err(err(UpdateErrorKind::NoCachedUpdate, "download the update first"));
     };
     info!("[updater] starting installer for {}", update.version);
+    // The installer ends RayCraft on purpose: no unclean-exit notice for it.
+    crate::diagnostics::session_suspend();
     update.install(&bytes).map_err(|e| {
+        crate::diagnostics::session_resume();
         let kind = classify_plugin_error(&e, false);
         warn!("[updater] install failed ({}): {e}", kind.code());
         err(kind, e)

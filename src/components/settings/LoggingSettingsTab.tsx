@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ClipboardCopy,
   ExternalLink,
+  FileWarning,
   Filter,
   FolderOpen,
   Info,
@@ -16,8 +17,13 @@ import {
   Trash2,
 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
+import { useLingui } from '@lingui/react';
+import { msg, plural } from '@lingui/core/macro';
+import type { MessageDescriptor } from '@lingui/core';
+import { Trans } from '@lingui/react/macro';
 import { Spinner } from '@/components/atoms';
 import { attemptAsync, withCleanupAsync } from '@/utils/compilerControlFlow';
+import { describeGpu } from '@/utils/debug/startupHeader';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -30,6 +36,8 @@ type ParsedLogLine = {
   target: string;
   message: string;
 };
+
+type Translate = (descriptor: MessageDescriptor, values?: Record<string, unknown>) => string;
 
 // ── Storage keys ──────────────────────────────────────────────────────────────
 
@@ -58,12 +66,9 @@ export function saveLogLevel(level: LogLevelFilter) {
   }
 }
 
-async function resolveLogDirPath(): Promise<string> {
-  const { appLogDir, sep } = await import('@tauri-apps/api/path');
-  const dir = await appLogDir();
-  const separator = await sep();
-  // Ensure we always have exactly one separator between dir and filename
-  return dir.endsWith(separator) ? `${dir}dragonfruit.log` : `${dir}${separator}dragonfruit.log`;
+/** The log folder as Rust resolves it, so a portable copy shows its own folder. */
+async function resolveLogFilePath(): Promise<string> {
+  return invoke<string>('log_file_path');
 }
 
 async function revealLogFile(path: string): Promise<void> {
@@ -78,12 +83,46 @@ async function deleteLogFile(): Promise<void> {
   await invoke('delete_log_file');
 }
 
+function todayStamp(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/**
+ * Asks for a file name, then lets Rust write the redacted report there.
+ * Returns the saved file name, or null when the dialog was cancelled.
+ */
+async function createBugReport(translate: Translate): Promise<string | null> {
+  let path: string;
+  try {
+    path = await invoke<string>('pick_save_path', {
+      args: {
+        defaultFilename: `${translate(msg({ message: 'RayCraft-bug-report', comment: 'File name of the saved bug report, without date and extension. Use only letters, digits and hyphens.' }))}-${todayStamp()}.txt`,
+        filters: [{ name: translate(msg`Text file`), extensions: ['txt'] }],
+      },
+    });
+  } catch (err) {
+    if (String(err).toLowerCase().includes('cancelled')) return null;
+    throw err;
+  }
+  return invoke<string>('create_bug_report', { path, gpu: describeGpu() });
+}
+
+/** A module-scope helper because it interpolates: React Compiler renames inline `msg` locals in production. */
+function formatLineCount(translate: Translate, visible: number, filtered: number): string {
+  if (filtered > 0) {
+    return translate(msg`${plural(visible, { one: '# line', other: '# lines' })} (${filtered} filtered)`);
+  }
+  return translate(msg`${plural(visible, { one: '# line', other: '# lines' })}`);
+}
+
 // ── Log line parser ───────────────────────────────────────────────────────────
 
 const LEVEL_PATTERN = /\b(ERROR|WARN(?:ING)?|INFO|DEBUG|TRACE)\b/i;
 
-// tauri-plugin-log v2 default fern format: [YYYY-MM-DD][HH:MM:SS][LEVEL][target] message
-const BRACKET_RE = /^\[(\d{4}-\d{2}-\d{2})\]\[(\d{2}:\d{2}:\d{2})\]\[(\w+)\]\[([^\]]*)\]\s*(.*)/;
+// RayCraft format: [YYYY-MM-DD][HH:MM:SS][LEVEL][target] message (older lines: target before level)
+const BRACKET_RE = /^\[(\d{4}-\d{2}-\d{2})\]\[(\d{2}:\d{2}:\d{2})\]\[([^\]]+)\]\[([^\]]*)\]\s*(.*)/;
 // ISO-style: 2024-01-01T12:00:00.000Z LEVEL [target] message
 const ISO_RE = /^(\d{4}-\d{2}-\d{2}T[\d:.]+Z?)\s+(\w+)\s+\[([^\]]*)\]\s*(.*)/;
 
@@ -97,14 +136,15 @@ function normalizeLevel(raw: string): LogLevelFilter | 'unknown' {
   return 'unknown';
 }
 
-function parseLogLine(raw: string): ParsedLogLine {
+export function parseLogLine(raw: string): ParsedLogLine {
   let m = BRACKET_RE.exec(raw);
   if (m) {
+    const levelFirst = normalizeLevel(m[3]) !== 'unknown';
     return {
       raw,
-      level: normalizeLevel(m[3]),
+      level: normalizeLevel(levelFirst ? m[3] : m[4]),
       timestamp: `${m[1]} ${m[2]}`,
-      target: m[4],
+      target: levelFirst ? m[4] : m[3],
       message: m[5],
     };
   }
@@ -129,13 +169,33 @@ const LEVEL_RANK: Record<LogLevelFilter | 'unknown', number> = {
 
 // ── Level styling ─────────────────────────────────────────────────────────────
 
-const LEVEL_META: Record<LogLevelFilter | 'unknown', { label: string; color: string; description: string }> = {
-  error:   { label: 'Error',   color: '#f87171', description: 'Only critical failures' },
-  warn:    { label: 'Warn',    color: '#fb923c', description: 'Warnings and errors' },
-  info:    { label: 'Info',    color: '#4ade80', description: 'Normal operational messages (recommended)' },
-  debug:   { label: 'Debug',   color: '#60a5fa', description: 'Verbose internal state' },
-  trace:   { label: 'Trace',   color: '#a78bfa', description: 'Maximum verbosity — may impact performance' },
-  unknown: { label: '?',       color: '#6b7280', description: '' },
+const LEVEL_META: Record<LogLevelFilter | 'unknown', { label: MessageDescriptor | null; color: string; description: MessageDescriptor | null }> = {
+  error: {
+    label: msg({ message: 'Error', context: 'Log level' }),
+    color: '#f87171',
+    description: msg`Only critical failures`,
+  },
+  warn: {
+    label: msg({ message: 'Warn', context: 'Log level' }),
+    color: '#fb923c',
+    description: msg`Warnings and errors`,
+  },
+  info: {
+    label: msg({ message: 'Info', context: 'Log level' }),
+    color: '#4ade80',
+    description: msg`Normal operational messages (recommended)`,
+  },
+  debug: {
+    label: msg({ message: 'Debug', context: 'Log level' }),
+    color: '#60a5fa',
+    description: msg`Verbose internal state`,
+  },
+  trace: {
+    label: msg({ message: 'Trace', context: 'Log level' }),
+    color: '#a78bfa',
+    description: msg`Maximum verbosity — may impact performance`,
+  },
+  unknown: { label: null, color: '#6b7280', description: null },
 };
 
 const LEVEL_OPTIONS: LogLevelFilter[] = ['error', 'warn', 'info', 'debug', 'trace'];
@@ -171,6 +231,7 @@ type LoggingSettingsTabProps = {
 };
 
 export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettingsTabProps) {
+  const { _ } = useLingui();
   const [logPath, setLogPath] = useState<string | null>(null);
   const [logPathError, setLogPathError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -180,6 +241,9 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
   const [revealError, setRevealError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
+  const [reportSaved, setReportSaved] = useState<string | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
 
   // Live viewer
   const [lines, setLines] = useState<ParsedLogLine[]>([]);
@@ -192,11 +256,8 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
   const autoScrollRef = useRef(true);
 
   useEffect(() => {
-    if (!isTauri) {
-      setLogPath('<only available in desktop build>');
-      return;
-    }
-    resolveLogDirPath().then(setLogPath).catch((err) => setLogPathError(String(err)));
+    if (!isTauri) return;
+    resolveLogFilePath().then(setLogPath).catch((err) => setLogPathError(String(err)));
   }, []);
 
   // ── Polling ────────────────────────────────────────────────────────────────
@@ -270,19 +331,31 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
       const attempted = await attemptAsync(async () => {
         await deleteLogFile();
         setLines([]);
-        // Re-resolve path display (file gone but path is still valid)
       });
       if (!attempted.ok) {
         const err = attempted.error; setDeleteError(String(err)); }
     }, () => { setDeleting(false); });
   }, []);
 
+  const handleReport = useCallback(async () => {
+    if (!isTauri) return;
+    setReporting(true); setReportError(null); setReportSaved(null);
+    await withCleanupAsync(async () => {
+      const attempted = await attemptAsync(async () => {
+        const saved = await createBugReport(_);
+        if (saved !== null) setReportSaved(saved);
+      });
+      if (!attempted.ok) {
+        const err = attempted.error; setReportError(String(err)); }
+    }, () => { setReporting(false); });
+  }, [_]);
+
   const handleClearViewer = useCallback(() => setLines([]), []);
 
   // ── Filtered view ──────────────────────────────────────────────────────────
 
   const visibleLines = lines.filter(
-    (l) => LEVEL_RANK[l.level] <= LEVEL_RANK[viewerFilter] && !(hideNoise && isNoiseLine(l)),
+    (l) => LEVEL_RANK[viewerFilter] >= LEVEL_RANK[l.level] && !(hideNoise && isNoiseLine(l)),
   );
 
   const { color: filterColor, label: filterLabel } = LEVEL_META[viewerFilter];
@@ -305,10 +378,12 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
             <ScrollText className="h-4 w-4 flex-shrink-0" style={{ color: 'var(--accent)' }} />
           </span>
           <div className="flex-1">
-            <h3 className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}>Log File</h3>
+            <h3 className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}><Trans>Log File</Trans></h3>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              RayCraft writes structured logs to a platform-specific directory.
-              Share this file when reporting startup or network issues.
+              <Trans>
+                RayCraft writes its log to this file. RayCraft keeps the current file and up to three older
+                ones of 5 MB each. To report a problem, create a bug report below instead of sharing the log directly.
+              </Trans>
             </p>
           </div>
         </div>
@@ -318,11 +393,13 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
           style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-2)' }}
         >
           <div className="flex-1 px-3 py-2.5 min-w-0">
-            {logPathError ? (
+            {!isTauri ? (
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}><Trans>Only available in the desktop app.</Trans></span>
+            ) : logPathError ? (
               <span className="text-xs" style={{ color: '#f87171' }}>{logPathError}</span>
             ) : logPath === null ? (
               <span className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-muted)' }}>
-                <Spinner size="xs" />Resolving path…
+                <Spinner size="xs" /><Trans>Resolving path…</Trans>
               </span>
             ) : (
               <span className="block text-xs font-mono truncate select-all" style={{ color: 'var(--text-strong)' }} title={logPath}>
@@ -332,24 +409,24 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
           </div>
 
           <div className="flex border-l" style={{ borderColor: 'var(--border-subtle)' }}>
-            <button type="button" onClick={handleCopy} disabled={!logPath} title="Copy path"
+            <button type="button" onClick={handleCopy} disabled={!logPath} title={_(msg`Copy path`)} aria-label={_(msg`Copy path`)}
               className="inline-flex items-center justify-center px-3 transition-colors duration-150"
               style={{ color: copied ? 'var(--accent)' : 'var(--text-muted)' }}>
               {copied ? <Check className="h-3.5 w-3.5" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
             </button>
             {isTauri && (
               <>
-                <button type="button" onClick={handleOpen} disabled={!logPath || opening} title="Open in text editor"
+                <button type="button" onClick={handleOpen} disabled={!logPath || opening} title={_(msg`Open in text editor`)} aria-label={_(msg`Open in text editor`)}
                   className="inline-flex items-center justify-center px-3 border-l transition-colors duration-150"
                   style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
                   {opening ? <Spinner size="sm" /> : <ExternalLink className="h-3.5 w-3.5" />}
                 </button>
-                <button type="button" onClick={handleReveal} disabled={!logPath || revealing} title="Reveal in file manager"
+                <button type="button" onClick={handleReveal} disabled={!logPath || revealing} title={_(msg`Reveal in file manager`)} aria-label={_(msg`Reveal in file manager`)}
                   className="inline-flex items-center justify-center px-3 border-l transition-colors duration-150"
                   style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
                   {revealing ? <Spinner size="sm" /> : <FolderOpen className="h-3.5 w-3.5" />}
                 </button>
-                <button type="button" onClick={handleDelete} disabled={deleting} title="Delete log file"
+                <button type="button" onClick={handleDelete} disabled={deleting} title={_(msg`Delete the log and its older files`)} aria-label={_(msg`Delete the log and its older files`)}
                   className="inline-flex items-center justify-center px-3 border-l transition-colors duration-150"
                   style={{ borderColor: 'var(--border-subtle)', color: deleting ? 'var(--text-muted)' : '#f87171' }}>
                   {deleting ? <Spinner size="sm" /> : <Trash2 className="h-3.5 w-3.5" />}
@@ -370,6 +447,56 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
         )}
       </section>
 
+      {/* Bug report */}
+      <section
+        className="rounded-xl border p-4"
+        style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}
+      >
+        <div className="flex items-start gap-2 mb-3">
+          <span
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border shrink-0"
+            style={{ borderColor: 'var(--border-subtle)', background: 'color-mix(in srgb, var(--surface-2), transparent 8%)' }}
+          >
+            <FileWarning className="h-4 w-4 flex-shrink-0" style={{ color: 'var(--accent)' }} />
+          </span>
+          <div className="flex-1">
+            <h3 className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}><Trans>Bug report</Trans></h3>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+              <Trans>
+                Saves a text file with the RayCraft version, the operating system version, the processor architecture, the
+                graphics card and the last 500 log lines. User names, paths, model file names, IP addresses and tokens
+                are replaced by placeholders. The file is only saved on this computer; nothing is sent.
+              </Trans>
+            </p>
+            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+              <Trans>Please read the file before you share it.</Trans>
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleReport}
+          disabled={!isTauri || reporting}
+          className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors duration-150"
+          style={{ borderColor: 'color-mix(in srgb, var(--accent), var(--border-subtle) 50%)', color: 'var(--text-strong)', background: 'var(--surface-2)' }}
+        >
+          {reporting ? <Spinner size="xs" /> : <FileWarning className="h-3.5 w-3.5" />}
+          <Trans>Create bug report…</Trans>
+        </button>
+        {reportSaved && (
+          <p className="mt-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+            <Trans>Bug report saved:</Trans>{' '}
+            <span className="font-mono" style={{ color: 'var(--text-strong)' }}>{reportSaved}</span>
+          </p>
+        )}
+        {reportError && (
+          <p className="mt-2 text-xs" style={{ color: '#f87171' }}>
+            <Trans>The bug report could not be saved.</Trans>{' '}
+            <span className="font-mono">{reportError}</span>
+          </p>
+        )}
+      </section>
+
       {/* Log level */}
       <section
         className="rounded-xl border p-4"
@@ -383,9 +510,9 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
             <Filter className="h-4 w-4 flex-shrink-0" style={{ color: 'var(--accent)' }} />
           </span>
           <div className="flex-1">
-            <h3 className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}>Minimum Log Level</h3>
+            <h3 className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}><Trans>Minimum Log Level</Trans></h3>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Controls the least-significant event written to the log file. Changes apply immediately and persist across restarts.
+              <Trans>Controls the least-significant event written to the log file. Changes apply immediately and persist across restarts.</Trans>
             </p>
           </div>
         </div>
@@ -408,8 +535,8 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
                 <span className="inline-flex h-2 w-2 rounded-full flex-shrink-0"
                   style={{ background: color, boxShadow: active ? `0 0 6px ${color}` : 'none' }} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] font-semibold" style={{ color: 'var(--text-strong)' }}>{label}</span>
-                  <span className="block text-xs" style={{ color: 'var(--text-muted)' }}>{description}</span>
+                  <span className="block text-[12px] font-semibold" style={{ color: 'var(--text-strong)' }}>{label ? _(label) : null}</span>
+                  <span className="block text-xs" style={{ color: 'var(--text-muted)' }}>{description ? _(description) : null}</span>
                 </span>
                 {active && <Check className="h-3.5 w-3.5 flex-shrink-0" style={{ color }} />}
               </button>
@@ -437,10 +564,9 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
                 boxShadow: isLive ? '0 0 5px #4ade80' : 'none',
               }}
             />
-            <span className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}>Live Log</span>
+            <span className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}><Trans>Live Log</Trans></span>
             <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              {visibleLines.length} line{visibleLines.length !== 1 ? 's' : ''}
-              {lines.length !== visibleLines.length && ` (${lines.length - visibleLines.length} filtered)`}
+              {formatLineCount(_, visibleLines.length, lines.length - visibleLines.length)}
             </span>
           </span>
 
@@ -448,7 +574,7 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
           <button
             type="button"
             onClick={() => setHideNoise((v) => !v)}
-            title={hideNoise ? 'Show low-level transport noise (tungstenite, reqwest…)' : 'Hide transport noise'}
+            title={hideNoise ? _(msg`Show low-level transport noise (tungstenite, reqwest…)`) : _(msg`Hide transport noise`)}
             className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] transition-colors duration-150"
             style={{
               borderColor: 'var(--border-subtle)',
@@ -456,7 +582,7 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
               background: hideNoise ? 'transparent' : 'color-mix(in srgb, #fb923c, var(--surface-0) 88%)',
             }}
           >
-            {hideNoise ? 'noise hidden' : 'noise shown'}
+            {hideNoise ? <Trans>noise hidden</Trans> : <Trans>noise shown</Trans>}
           </button>
 
           {/* Filter dropdown */}
@@ -472,7 +598,7 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
               }}
             >
               <span className="h-1.5 w-1.5 rounded-full flex-shrink-0" style={{ background: filterColor }} />
-              {filterLabel}
+              {filterLabel ? _(filterLabel) : null}
               <ChevronDown className="h-3 w-3 opacity-60" />
             </button>
             {filterOpen && (
@@ -495,7 +621,7 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
                       }}
                     >
                       <span className="h-1.5 w-1.5 rounded-full flex-shrink-0" style={{ background: color }} />
-                      {label}
+                      {label ? _(label) : null}
                       {active && <Check className="ml-auto h-3 w-3" style={{ color }} />}
                     </button>
                   );
@@ -508,7 +634,8 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
           <button
             type="button"
             onClick={() => setIsLive((l) => !l)}
-            title={isLive ? 'Pause polling' : 'Resume polling'}
+            title={isLive ? _(msg`Pause polling`) : _(msg`Resume polling`)}
+            aria-label={isLive ? _(msg`Pause polling`) : _(msg`Resume polling`)}
             className="inline-flex items-center justify-center rounded-md border px-2 py-1 transition-colors duration-150"
             style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
           >
@@ -520,7 +647,8 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
             <button
               type="button"
               onClick={fetchLines}
-              title="Refresh now"
+              title={_(msg`Refresh now`)}
+              aria-label={_(msg`Refresh now`)}
               className="inline-flex items-center justify-center rounded-md border px-2 py-1 transition-colors duration-150"
               style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
             >
@@ -532,7 +660,8 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
           <button
             type="button"
             onClick={handleClearViewer}
-            title="Clear viewer"
+            title={_(msg`Clear viewer`)}
+            aria-label={_(msg`Clear viewer`)}
             className="inline-flex items-center justify-center rounded-md border px-2 py-1 transition-colors duration-150"
             style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
           >
@@ -554,10 +683,10 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
           {loadError ? (
             <span style={{ color: '#f87171' }}>{loadError}</span>
           ) : !isTauri ? (
-            <span style={{ color: '#6b7280' }}>Log viewer only available in the desktop build.</span>
+            <span style={{ color: '#6b7280' }}><Trans>Log viewer only available in the desktop build.</Trans></span>
           ) : visibleLines.length === 0 ? (
             <span style={{ color: '#4b5563' }}>
-              {lines.length === 0 ? 'No log entries yet.' : 'All lines filtered out.'}
+              {lines.length === 0 ? <Trans>No log entries yet.</Trans> : <Trans>All lines filtered out.</Trans>}
             </span>
           ) : (
             visibleLines.map((line, i) => (
@@ -577,8 +706,10 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
       >
         <Info className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" style={{ color: 'var(--accent)' }} />
         <p className="text-xs leading-snug" style={{ color: 'var(--text-muted)' }}>
-          The minimum log level applies <strong style={{ color: 'var(--text-strong)' }}>immediately</strong> and is
-          also saved for next launch. The viewer filter and noise suppression are local-only — they do not affect what is written to disk.
+          <Trans>
+            The minimum log level applies <strong style={{ color: 'var(--text-strong)' }}>immediately</strong> and is
+            also saved for next launch. The viewer filter and noise suppression are local-only — they do not affect what is written to disk.
+          </Trans>
         </p>
       </div>
     </div>
@@ -589,6 +720,7 @@ export function LoggingSettingsTab({ logLevel, onLogLevelChange }: LoggingSettin
 
 function LogLineRow({ line }: { line: ParsedLogLine }) {
   const { color } = LEVEL_META[line.level];
+  // i18n-ignore — raw level keyword as written in the log file
   const levelLabel = line.level === 'unknown' ? '?' : line.level.toUpperCase().padEnd(5);
 
   return (

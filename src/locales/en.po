@@ -508,6 +508,14 @@ msgstr "{value}M"
 msgid "{value}x"
 msgstr "{value}x"
 
+#: src/components/settings/LoggingSettingsTab.tsx:117
+msgid "{visible, plural, one {# line} other {# lines}}"
+msgstr "{visible, plural, one {# line} other {# lines}}"
+
+#: src/components/settings/LoggingSettingsTab.tsx:115
+msgid "{visible, plural, one {# line} other {# lines}} ({filtered} filtered)"
+msgstr "{visible, plural, one {# line} other {# lines}} ({filtered} filtered)"
+
 #: src/components/modals/IslandHierarchyModal.tsx:117
 msgid "• Child islands merge upward into a parent node"
 msgstr "• Child islands merge upward into a parent node"
@@ -890,6 +898,10 @@ msgstr "After an autosave, defer further automatic saves until this interval end
 #: src/components/settings/BackupsSettingsTab.tsx:1052
 msgid "After updating .env, restart the app, then click “I configured it”."
 msgstr "After updating .env, restart the app, then click “I configured it”."
+
+#: src/components/settings/LoggingSettingsTab.tsx:689
+msgid "All lines filtered out."
+msgstr "All lines filtered out."
 
 #: src/features/export/components/ExportPanel.tsx:78
 #: src/features/slicing/components/SlicingPanel.tsx:227
@@ -1314,10 +1326,6 @@ msgstr "Automatic backups"
 msgid "Automatic support generation from model analysis. Early access."
 msgstr "Automatic support generation from model analysis. Early access."
 
-#: src/features/updater/UpdateCheckerSection.tsx:464
-#~ msgid "Automatic updates are turned off"
-#~ msgstr "Automatic updates are turned off"
-
 #: src/components/settings/UvToolsSettingsTab.tsx:122
 msgid "Automatically open sliced print files in UVTools for further inspection and repair. After slicing, the file is sent directly to UVTools for analysis."
 msgstr "Automatically open sliced print files in UVTools for further inspection and repair. After slicing, the file is sent directly to UVTools for analysis."
@@ -1645,6 +1653,14 @@ msgstr "Brush stroke"
 msgid "Buffer (mm)"
 msgstr "Buffer (mm)"
 
+#: src/components/settings/LoggingSettingsTab.tsx:463
+msgid "Bug report"
+msgstr "Bug report"
+
+#: src/components/settings/LoggingSettingsTab.tsx:488
+msgid "Bug report saved:"
+msgstr "Bug report saved:"
+
 #: src/components/layout/TopBar.tsx:642
 msgid "Build and tune supports"
 msgstr "Build and tune supports"
@@ -1764,7 +1780,7 @@ msgstr "Can't open this scene"
 #: src/features/slicing/components/SlicingPanel.tsx:3258
 #: src/features/slicing/components/SlicingPanel.tsx:3297
 #: src/features/updater/UpdateCheckerSection.tsx:258
-#: src/features/updater/UpdateCheckerSection.tsx:422
+#: src/features/updater/UpdateCheckerSection.tsx:420
 #: src/supports/Settings/components/PresetSelector.tsx:835
 #: src/supports/Settings/components/PresetSelector.tsx:878
 #: src/supports/Settings/components/PresetSelector.tsx:927
@@ -1772,7 +1788,7 @@ msgstr "Can't open this scene"
 msgid "Cancel"
 msgstr "Cancel"
 
-#: src/features/updater/UpdateCheckerSection.tsx:411
+#: src/features/updater/UpdateCheckerSection.tsx:409
 msgid "Cancel and save the scene first. If you continue, changes that are not saved may be lost."
 msgstr "Cancel and save the scene first. If you continue, changes that are not saved may be lost."
 
@@ -1917,10 +1933,6 @@ msgstr "Check Again"
 #: src/components/settings/SettingsModal.tsx:1327
 msgid "Check for new versions"
 msgstr "Check for new versions"
-
-#: src/components/settings/SettingsModal.tsx:1320
-#~ msgid "Check for new versions and manage channels"
-#~ msgstr "Check for new versions and manage channels"
 
 #: src/features/updater/UpdateCheckerSection.tsx:101
 #: src/features/updater/UpdateCheckerSection.tsx:229
@@ -2108,6 +2120,11 @@ msgstr "Clear Session Override"
 msgid "Clear starts at 55% and ramps to 65%."
 msgstr "Clear starts at 55% and ramps to 65%."
 
+#: src/components/settings/LoggingSettingsTab.tsx:663
+#: src/components/settings/LoggingSettingsTab.tsx:664
+msgid "Clear viewer"
+msgstr "Clear viewer"
+
 #: src/features/organicCut/OrganicCutPanel.tsx:369
 msgid "Click 2 points across the model to set a flat cut that slices it in two along a single plane. Turn on a Tenon to add a tenon/mortise so the halves index together."
 msgstr "Click 2 points across the model to set a flat cut that slices it in two along a single plane. Turn on a Tenon to add a tenon/mortise so the halves index together."
@@ -2246,7 +2263,7 @@ msgstr "Close printer monitor"
 msgid "Close program"
 msgstr "Close program"
 
-#: src/features/updater/UpdateCheckerSection.tsx:425
+#: src/features/updater/UpdateCheckerSection.tsx:423
 msgid "Close RayCraft and install"
 msgstr "Close RayCraft and install"
 
@@ -2643,7 +2660,7 @@ msgid "Continue to Slicing"
 msgstr "Continue to Slicing"
 
 #: src/features/updater/UpdateCheckerSection.tsx:287
-#: src/features/updater/UpdateCheckerSection.tsx:415
+#: src/features/updater/UpdateCheckerSection.tsx:413
 msgid "Continue without saving"
 msgstr "Continue without saving"
 
@@ -2658,6 +2675,10 @@ msgstr "Contoured regions"
 #: src/components/settings/MeshSettingsTab.tsx:409
 msgid "Contrast"
 msgstr "Contrast"
+
+#: src/components/settings/LoggingSettingsTab.tsx:515
+msgid "Controls the least-significant event written to the log file. Changes apply immediately and persist across restarts."
+msgstr "Controls the least-significant event written to the log file. Changes apply immediately and persist across restarts."
 
 #: src/app/page.tsx:8287
 msgid "Converting support data and model metadata"
@@ -2690,6 +2711,11 @@ msgstr "Copy full JSON to clipboard"
 #: src/components/scene/MeshRepairReportModal.tsx:342
 msgid "Copy JSON"
 msgstr "Copy JSON"
+
+#: src/components/settings/LoggingSettingsTab.tsx:412
+#: src/components/settings/LoggingSettingsTab.tsx:412
+msgid "Copy path"
+msgstr "Copy path"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1427
 #: src/components/settings/PluginsSettingsTab.tsx:1431
@@ -2783,6 +2809,10 @@ msgstr "Create a custom alpha response profile"
 #: src/components/settings/LocalBackupsSettingsTab.tsx:848
 msgid "Create a snapshot now and refresh history."
 msgstr "Create a snapshot now and refresh history."
+
+#: src/components/settings/LoggingSettingsTab.tsx:484
+msgid "Create bug report…"
+msgstr "Create bug report…"
 
 #: src/components/controls/toolRailEntries.ts:214
 msgid "Create cavity or open-face shell"
@@ -2945,6 +2975,11 @@ msgstr "Dark"
 #: src/components/organisms/modals/PrintingModals.tsx:1239
 msgid "Dashboard View"
 msgstr "Dashboard View"
+
+#: src/components/settings/LoggingSettingsTab.tsx:189
+msgctxt "Log level"
+msgid "Debug"
+msgstr "Debug"
 
 #: src/components/controls/autoSupport/AutoSupportSettingsBody.tsx:219
 msgid "Debug Mode"
@@ -3139,6 +3174,11 @@ msgstr "Delete supports"
 msgctxt "Undo history entry"
 msgid "Delete supports of {modelName}"
 msgstr "Delete supports of {modelName}"
+
+#: src/components/settings/LoggingSettingsTab.tsx:429
+#: src/components/settings/LoggingSettingsTab.tsx:429
+msgid "Delete the log and its older files"
+msgstr "Delete the log and its older files"
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:611
 msgid "Delete the selected preset"
@@ -3403,7 +3443,7 @@ msgstr "Download and install"
 msgid "Download and install the update?"
 msgstr "Download and install the update?"
 
-#: src/features/updater/UpdateCheckerSection.tsx:386
+#: src/features/updater/UpdateCheckerSection.tsx:384
 msgid "Download complete, signature OK. When you continue, RayCraft closes and the installer opens."
 msgstr "Download complete, signature OK. When you continue, RayCraft closes and the installer opens."
 
@@ -3442,10 +3482,6 @@ msgstr "Drag to rotate"
 #: src/components/settings/PluginsSettingsTab.tsx:1273
 msgid "DragonFruit {0} or newer"
 msgstr "DragonFruit {0} or newer"
-
-#: src/features/updater/UpdateCheckerSection.tsx:411
-#~ msgid "DragonFruit for Linux ships as a Flatpak, so updates are installed outside the app."
-#~ msgstr "DragonFruit for Linux ships as a Flatpak, so updates are installed outside the app."
 
 #: src/components/settings/SettingsModal.tsx:1697
 msgid "DragonFruit team & credits (original project)"
@@ -3669,6 +3705,11 @@ msgstr "Entire Plate"
 #: src/components/settings/BackupsSettingsTab.tsx:945
 msgid "Env config required"
 msgstr "Env config required"
+
+#: src/components/settings/LoggingSettingsTab.tsx:174
+msgctxt "Log level"
+msgid "Error"
+msgstr "Error"
 
 #. "Est." abbreviates "Estimated", qualifying the print-time figure that follows it (e.g. "Est. 2h 05m • 12.50 ml"), not an abbreviation of anything else.
 #: src/components/organisms/modals/PrintingModals.tsx:115
@@ -4390,6 +4431,10 @@ msgstr "Hide the cut preview"
 msgid "Hide third-party licences"
 msgstr "Hide third-party licences"
 
+#: src/components/settings/LoggingSettingsTab.tsx:577
+msgid "Hide transport noise"
+msgstr "Hide transport noise"
+
 #: src/supports/Settings/AnatomyPreview/SupportAnatomyPreviewSlot.tsx:27
 msgid "Hide Tuner"
 msgstr "Hide Tuner"
@@ -4655,6 +4700,10 @@ msgstr "Idle hands do no slicing."
 msgid "If GitHub has a newer backup, RayCraft pauses sync and asks whether to restore remote or force-push local."
 msgstr "If GitHub has a newer backup, RayCraft pauses sync and asks whether to restore remote or force-push local."
 
+#: src/features/diagnostics/UncleanExitNotice.tsx:31
+msgid "If something went wrong, you can create a bug report under Settings → Logging."
+msgstr "If something went wrong, you can create a bug report under Settings → Logging."
+
 #: src/features/headless/McpApiSettingsTab.tsx:90
 msgid "If the file already has other servers, add only the \"raycraft\" part inside the existing \"mcpServers\"."
 msgstr "If the file already has other servers, add only the \"raycraft\" part inside the existing \"mcpServers\"."
@@ -4849,6 +4898,11 @@ msgstr "Infill hollowing"
 msgid "Infill Type"
 msgstr "Infill Type"
 
+#: src/components/settings/LoggingSettingsTab.tsx:184
+msgctxt "Log level"
+msgid "Info"
+msgstr "Info"
+
 #: src/supports/autoBracing/AutoBracingSettingsCard.tsx:149
 msgid "Initial Distance"
 msgstr "Initial Distance"
@@ -4933,10 +4987,6 @@ msgstr "Install…"
 #: src/components/settings/PluginsSettingsTab.tsx:1357
 msgid "Installed plugins"
 msgstr "Installed plugins"
-
-#: src/features/updater/UpdateCheckerSection.tsx:346
-#~ msgid "Installing Update…"
-#~ msgstr "Installing Update…"
 
 #: src/components/settings/PluginsSettingsTab.tsx:844
 #: src/components/settings/PluginsSettingsTab.tsx:902
@@ -5405,6 +5455,10 @@ msgstr "Link X and Y"
 msgid "Live"
 msgstr "Live"
 
+#: src/components/settings/LoggingSettingsTab.tsx:567
+msgid "Live Log"
+msgstr "Live Log"
+
 #: src/components/controls/AutoSupportPanel.tsx:393
 msgid "Load a model and scan for islands."
 msgstr "Load a model and scan for islands."
@@ -5591,9 +5645,17 @@ msgstr "Locked"
 msgid "Locked materials cannot be changed. Unlock or make a custom copy before applying settings."
 msgstr "Locked materials cannot be changed. Unlock or make a custom copy before applying settings."
 
+#: src/components/settings/LoggingSettingsTab.tsx:381
+msgid "Log File"
+msgstr "Log File"
+
 #: src/components/settings/SettingsModal.tsx:1315
 msgid "Log file location and verbosity"
 msgstr "Log file location and verbosity"
+
+#: src/components/settings/LoggingSettingsTab.tsx:686
+msgid "Log viewer only available in the desktop build."
+msgstr "Log viewer only available in the desktop build."
 
 #: src/components/settings/SettingsModal.tsx:1314
 msgid "Logging"
@@ -5658,10 +5720,6 @@ msgstr "Manage Backups"
 #: src/components/modals/ScenePrinterMismatchModal.tsx:107
 msgid "Manage Plugins"
 msgstr "Manage Plugins"
-
-#: src/features/updater/UpdateCheckerSection.tsx:408
-#~ msgid "Managed by Flatpak"
-#~ msgstr "Managed by Flatpak"
 
 #: src/components/settings/FleetManagement.tsx:125
 msgid "Managed Printers"
@@ -5791,6 +5849,10 @@ msgstr "Maximize window"
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:259
 msgid "Maximum autosave interval"
 msgstr "Maximum autosave interval"
+
+#: src/components/settings/LoggingSettingsTab.tsx:196
+msgid "Maximum verbosity — may impact performance"
+msgstr "Maximum verbosity — may impact performance"
 
 #: src/components/settings/SettingsModal.tsx:1320
 msgid "MCP and API"
@@ -5929,6 +5991,10 @@ msgstr "Minimize"
 #: src/components/layout/TopBar.tsx:1145
 msgid "Minimize window"
 msgstr "Minimize window"
+
+#: src/components/settings/LoggingSettingsTab.tsx:513
+msgid "Minimum Log Level"
+msgstr "Minimum Log Level"
 
 #: src/components/settings/LocalBackupsSettingsTab.tsx:900
 msgid "Minutes between automatic local backups."
@@ -6355,6 +6421,10 @@ msgstr "No islands found."
 msgid "No LocalStorage keys found."
 msgstr "No LocalStorage keys found."
 
+#: src/components/settings/LoggingSettingsTab.tsx:689
+msgid "No log entries yet."
+msgstr "No log entries yet."
+
 #: src/components/organisms/modals/PrintingModals.tsx:769
 msgid "No matching material profile found on this printer."
 msgstr "No matching material profile found on this printer."
@@ -6466,10 +6536,6 @@ msgstr "No snapshots yet. Run \"Backup Now\" to create your first local snapshot
 msgid "No source file to restore this model from."
 msgstr "No source file to restore this model from."
 
-#: src/components/settings/SponsorsCarousel.tsx:520
-#~ msgid "No sponsors yet — be the first!"
-#~ msgstr "No sponsors yet — be the first!"
-
 #: src/components/layout/EmptySceneState.tsx:104
 msgid "No supports needed for an empty scene."
 msgstr "No supports needed for an empty scene."
@@ -6477,10 +6543,6 @@ msgstr "No supports needed for an empty scene."
 #: src/features/organicCut/OrganicCutPanel.tsx:557
 msgid "No Tenon"
 msgstr "No Tenon"
-
-#: src/features/updater/UpdateCheckerSection.tsx:93
-#~ msgid "No update available"
-#~ msgstr "No update available"
 
 #: src/features/slicing/components/SlicingPanel.tsx:1911
 msgid "No visible models available for slicing."
@@ -6493,6 +6555,14 @@ msgstr "Nobody"
 #: src/components/settings/profileFormAtoms.tsx:1125
 msgid "Nobody corrects the foot: the slicer does not apply the bottom tolerance, and the printer's foot compensation (CFW EFC) should stay off. Shrinkage compensation still applies."
 msgstr "Nobody corrects the foot: the slicer does not apply the bottom tolerance, and the printer's foot compensation (CFW EFC) should stay off. Shrinkage compensation still applies."
+
+#: src/components/settings/LoggingSettingsTab.tsx:585
+msgid "noise hidden"
+msgstr "noise hidden"
+
+#: src/components/settings/LoggingSettingsTab.tsx:585
+msgid "noise shown"
+msgstr "noise shown"
 
 #: src/components/scene/MeshRepairConfirmModal.tsx:108
 #: src/components/scene/MeshRepairReportModal.tsx:758
@@ -6516,6 +6586,10 @@ msgstr "None of these materials are available on <0>{newPrinterName}</0>."
 #: src/supports/Settings/SupportSidebar.tsx:1067
 msgid "Normal"
 msgstr "Normal"
+
+#: src/components/settings/LoggingSettingsTab.tsx:186
+msgid "Normal operational messages (recommended)"
+msgstr "Normal operational messages (recommended)"
 
 #. View mode that colours the surface by its normal vector, for debugging. "Normal" is the geometry term, not the opposite of "unusual".
 #: src/features/shaders/mesh/types.ts:48
@@ -6701,7 +6775,7 @@ msgstr "ON"
 msgid "ON (Required)"
 msgstr "ON (Required)"
 
-#: src/features/updater/UpdateCheckerSection.tsx:470
+#: src/features/updater/UpdateCheckerSection.tsx:468
 msgid "On Linux, RayCraft is not updated in-app. New versions are on the release page."
 msgstr "On Linux, RayCraft is not updated in-app. New versions are on the release page."
 
@@ -6758,6 +6832,14 @@ msgstr "One visible model outside the build volume will be excluded from this sl
 #: src/components/settings/FleetManagement.tsx:192
 msgid "Online"
 msgstr "Online"
+
+#: src/components/settings/LoggingSettingsTab.tsx:397
+msgid "Only available in the desktop app."
+msgstr "Only available in the desktop app."
+
+#: src/components/settings/LoggingSettingsTab.tsx:176
+msgid "Only critical failures"
+msgstr "Only critical failures"
 
 #: src/features/slicing/components/SlicingPanel.tsx:3244
 msgid "Only printable models will be sliced"
@@ -6822,9 +6904,18 @@ msgstr "Open Folder"
 msgid "Open GitHub Developer Settings and create a new OAuth App."
 msgstr "Open GitHub Developer Settings and create a new OAuth App."
 
+#: src/components/settings/LoggingSettingsTab.tsx:419
+#: src/components/settings/LoggingSettingsTab.tsx:419
+msgid "Open in text editor"
+msgstr "Open in text editor"
+
 #: src/components/modals/SliceCompletedModal.tsx:91
 msgid "Open in UVTools"
 msgstr "Open in UVTools"
+
+#: src/features/diagnostics/UncleanExitNotice.tsx:37
+msgid "Open log settings"
+msgstr "Open log settings"
 
 #: src/components/controls/ModelStatsCard.tsx:415
 #: src/features/slicing/components/SlicingPanel.tsx:2464
@@ -7086,6 +7177,11 @@ msgstr "Path unavailable"
 msgid "Pause"
 msgstr "Pause"
 
+#: src/components/settings/LoggingSettingsTab.tsx:637
+#: src/components/settings/LoggingSettingsTab.tsx:638
+msgid "Pause polling"
+msgstr "Pause polling"
+
 #: src/components/organisms/modals/PrintingModals.tsx:1437
 msgid "Paused"
 msgstr "Paused"
@@ -7225,10 +7321,6 @@ msgstr "Plate Ordering"
 msgid "Plates"
 msgstr "Plates"
 
-#: src/features/updater/UpdateCheckerSection.tsx:276
-#~ msgid "Please <0>save your scene and any unsaved progress</0> before continuing."
-#~ msgstr "Please <0>save your scene and any unsaved progress</0> before continuing."
-
 #: src/features/scene/arrange/useArrangeManager.ts:180
 msgid "Please be patient while we compute the densest valid fill."
 msgstr "Please be patient while we compute the densest valid fill."
@@ -7257,6 +7349,10 @@ msgstr "Please hang tight while we prepare your scene."
 #: src/components/modals/PrintingResliceModal.tsx:28
 msgid "Please re-slice before printing"
 msgstr "Please re-slice before printing"
+
+#: src/components/settings/LoggingSettingsTab.tsx:472
+msgid "Please read the file before you share it."
+msgstr "Please read the file before you share it."
 
 #: src/features/scene/sceneImportMessages.ts:192
 msgid "Please use: {extensions}"
@@ -7679,10 +7775,6 @@ msgstr "Put the cut settings back to their defaults: cut mode, thickness, both s
 msgid "Put the tenon back in the middle of the cut."
 msgstr "Put the tenon back in the middle of the cut."
 
-#: src/features/updater/UpdateCheckerSection.tsx:121
-#~ msgid "Querying GitHub releases"
-#~ msgstr "Querying GitHub releases"
-
 #: src/components/settings/BackupsSettingsTab.tsx:1172
 #: src/components/settings/LocalBackupsSettingsTab.tsx:846
 msgid "Quick actions"
@@ -7719,7 +7811,7 @@ msgstr "RayCraft can check, repair, hollow and slice models without a window: th
 msgid "RayCraft cannot confirm who published this repository."
 msgstr "RayCraft cannot confirm who published this repository."
 
-#: src/features/updater/UpdateCheckerSection.tsx:442
+#: src/features/updater/UpdateCheckerSection.tsx:440
 msgid "RayCraft closes now. Follow the steps in the installer window."
 msgstr "RayCraft closes now. Follow the steps in the installer window."
 
@@ -7776,9 +7868,18 @@ msgstr "RayCraft repaired this mesh and replaced the model in your current scene
 msgid "RayCraft stores backups in your own private GitHub repository. We intentionally avoid ORA-hosted cloud storage and we do not operate a RayCraft backup server."
 msgstr "RayCraft stores backups in your own private GitHub repository. We intentionally avoid ORA-hosted cloud storage and we do not operate a RayCraft backup server."
 
-#: src/features/updater/UpdateCheckerSection.tsx:273
-#~ msgid "RayCraft will <0>download, verify and install</0> the update, then restart automatically."
-#~ msgstr "RayCraft will <0>download, verify and install</0> the update, then restart automatically."
+#: src/features/diagnostics/UncleanExitNotice.tsx:30
+msgid "RayCraft was not closed properly last time"
+msgstr "RayCraft was not closed properly last time"
+
+#: src/components/settings/LoggingSettingsTab.tsx:383
+msgid "RayCraft writes its log to this file. RayCraft keeps the current file and up to three older ones of 5 MB each. To report a problem, create a bug report below instead of sharing the log directly."
+msgstr "RayCraft writes its log to this file. RayCraft keeps the current file and up to three older ones of 5 MB each. To report a problem, create a bug report below instead of sharing the log directly."
+
+#. File name of the saved bug report, without date and extension. Use only letters, digits and hyphens.
+#: src/components/settings/LoggingSettingsTab.tsx:101
+msgid "RayCraft-bug-report"
+msgstr "RayCraft-bug-report"
 
 #: src/volumeAnalysis/IslandScan/workflow/IslandScanWorkflowCard.tsx:49
 msgid "Re-Run Scanline"
@@ -7917,6 +8018,11 @@ msgstr "Refresh"
 msgid "Refresh History"
 msgstr "Refresh History"
 
+#: src/components/settings/LoggingSettingsTab.tsx:650
+#: src/components/settings/LoggingSettingsTab.tsx:651
+msgid "Refresh now"
+msgstr "Refresh now"
+
 #: src/components/organisms/modals/PrintingModals.tsx:1630
 #: src/components/organisms/modals/PrintingModals.tsx:1631
 msgid "Refresh print files"
@@ -7930,7 +8036,7 @@ msgstr "Regions where both voxel and geometric islands overlap"
 msgid "Release {releaseDate}"
 msgstr "Release {releaseDate}"
 
-#: src/features/updater/UpdateCheckerSection.tsx:480
+#: src/features/updater/UpdateCheckerSection.tsx:478
 msgid "Releases"
 msgstr "Releases"
 
@@ -8423,6 +8529,10 @@ msgstr "Resolution"
 msgid "Resolved {resolvedSelfIntersections, plural, one {# self-intersection} other {# self-intersections}}."
 msgstr "Resolved {resolvedSelfIntersections, plural, one {# self-intersection} other {# self-intersections}}."
 
+#: src/components/settings/LoggingSettingsTab.tsx:402
+msgid "Resolving path…"
+msgstr "Resolving path…"
+
 #: src/components/settings/LocalBackupsSettingsTab.tsx:759
 msgid "Resolving..."
 msgstr "Resolving..."
@@ -8484,6 +8594,11 @@ msgstr "Restored {modelName}"
 msgid "Resume"
 msgstr "Resume"
 
+#: src/components/settings/LoggingSettingsTab.tsx:637
+#: src/components/settings/LoggingSettingsTab.tsx:638
+msgid "Resume polling"
+msgstr "Resume polling"
+
 #: src/components/organisms/modals/PrintingModals.tsx:1858
 #: src/components/organisms/modals/PrintingModals.tsx:1860
 msgid "Resuming…"
@@ -8491,13 +8606,18 @@ msgstr "Resuming…"
 
 #: src/components/organisms/modals/PrintingModals.tsx:2006
 #: src/components/organisms/modals/PrintingModals.tsx:2190
-#: src/features/updater/UpdateCheckerSection.tsx:519
+#: src/features/updater/UpdateCheckerSection.tsx:517
 msgid "Retry"
 msgstr "Retry"
 
 #: src/components/organisms/modals/PrintingModals.tsx:994
 msgid "Retry Upload"
 msgstr "Retry Upload"
+
+#: src/components/settings/LoggingSettingsTab.tsx:424
+#: src/components/settings/LoggingSettingsTab.tsx:424
+msgid "Reveal in file manager"
+msgstr "Reveal in file manager"
 
 #: src/supports/Settings/components/PresetSelector.tsx:611
 msgid "Revert Changes"
@@ -8728,6 +8848,10 @@ msgstr "Saved to: {path}"
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:647
 msgid "Saved!"
 msgstr "Saved!"
+
+#: src/components/settings/LoggingSettingsTab.tsx:465
+msgid "Saves a text file with the RayCraft version, the operating system version, the processor architecture, the graphics card and the last 500 log lines. User names, paths, model file names, IP addresses and tokens are replaced by placeholders. The file is only saved on this computer; nothing is sent."
+msgstr "Saves a text file with the RayCraft version, the operating system version, the processor architecture, the graphics card and the last 500 log lines. User names, paths, model file names, IP addresses and tokens are replaced by placeholders. The file is only saved on this computer; nothing is sent."
 
 #: src/components/organisms/NotificationStack.tsx:88
 msgid "Saving…"
@@ -9336,6 +9460,10 @@ msgstr "Show Forest Report"
 msgid "Show Island IDs (debug)"
 msgstr "Show Island IDs (debug)"
 
+#: src/components/settings/LoggingSettingsTab.tsx:577
+msgid "Show low-level transport noise (tungstenite, reqwest…)"
+msgstr "Show low-level transport noise (tungstenite, reqwest…)"
+
 #. Opens the printer manager screen (printer profile settings), reached from this quick-switch popover. "Manager" refers to that screen.
 #: src/components/layout/TopBar.tsx:996
 msgid "Show manager"
@@ -9441,7 +9569,7 @@ msgstr "Sideloaded packages"
 msgid "Sideloading is on"
 msgstr "Sideloading is on"
 
-#: src/features/updater/UpdateCheckerSection.tsx:439
+#: src/features/updater/UpdateCheckerSection.tsx:437
 msgid "Signature OK – starting the installer…"
 msgstr "Signature OK – starting the installer…"
 
@@ -9724,22 +9852,9 @@ msgstr "Split to bodies"
 msgid "Splitting Supports…"
 msgstr "Splitting Supports…"
 
-#: src/components/settings/SponsorsCarousel.tsx:539
-#~ msgid "Sponsor"
-#~ msgstr "Sponsor"
-
 #: src/components/settings/SponsorsCarousel.tsx:553
 msgid "Sponsor DragonFruit"
 msgstr "Sponsor DragonFruit"
-
-#: src/components/settings/SponsorsCarousel.tsx:503
-#~ msgid "Sponsor Us"
-#~ msgstr "Sponsor Us"
-
-#: src/components/settings/SponsorsCarousel.tsx:487
-#: src/components/settings/SponsorsCarousel.tsx:492
-#~ msgid "Sponsors"
-#~ msgstr "Sponsors"
 
 #: src/components/settings/SponsorsCarousel.tsx:483
 #: src/components/settings/SponsorsCarousel.tsx:488
@@ -10094,7 +10209,7 @@ msgid "Target printer"
 msgstr "Target printer"
 
 #: src/components/scene/MeshRepairReportModal.tsx:496
-#: src/features/updater/UpdateCheckerSection.tsx:507
+#: src/features/updater/UpdateCheckerSection.tsx:505
 msgid "Technical details"
 msgstr "Technical details"
 
@@ -10150,6 +10265,10 @@ msgstr "Tension"
 msgid "Territory Voxels"
 msgstr "Territory Voxels"
 
+#: src/components/settings/LoggingSettingsTab.tsx:102
+msgid "Text file"
+msgstr "Text file"
+
 #: src/components/settings/ProfileSettingsModal.tsx:357
 msgid "The \"{pluginName}\" plugin is missing."
 msgstr "The \"{pluginName}\" plugin is missing."
@@ -10166,6 +10285,10 @@ msgstr "The autosaved recovery file is corrupted or unreadable."
 #: src/app/page.tsx:1556
 msgid "The background recovery save failed repeatedly."
 msgstr "The background recovery save failed repeatedly."
+
+#: src/components/settings/LoggingSettingsTab.tsx:494
+msgid "The bug report could not be saved."
+msgstr "The bug report could not be saved."
 
 #: src/components/layout/EmptySceneState.tsx:73
 msgid "The build plate awaits."
@@ -10251,6 +10374,10 @@ msgstr "The inputs and factors the last run sized the supports with"
 msgid "The licence file could not be loaded."
 msgstr "The licence file could not be loaded."
 
+#: src/components/settings/LoggingSettingsTab.tsx:709
+msgid "The minimum log level applies <0>immediately</0> and is also saved for next launch. The viewer filter and noise suppression are local-only — they do not affect what is written to disk."
+msgstr "The minimum log level applies <0>immediately</0> and is also saved for next launch. The viewer filter and noise suppression are local-only — they do not affect what is written to disk."
+
 #: src/app/page.tsx:11548
 msgid "The models on this plate are deleted with it."
 msgstr "The models on this plate are deleted with it."
@@ -10293,7 +10420,7 @@ msgid "The open scene has no unsaved changes."
 msgstr "The open scene has no unsaved changes."
 
 #: src/features/updater/UpdateCheckerSection.tsx:280
-#: src/features/updater/UpdateCheckerSection.tsx:402
+#: src/features/updater/UpdateCheckerSection.tsx:400
 msgid "The open scene has unsaved changes."
 msgstr "The open scene has unsaved changes."
 
@@ -10371,11 +10498,11 @@ msgstr "The printer selected now, <0>{currentPrinterName}</0>, has a build volum
 msgid "the printer this scene was built for"
 msgstr "the printer this scene was built for"
 
-#: src/features/updater/UpdateCheckerSection.tsx:392
+#: src/features/updater/UpdateCheckerSection.tsx:390
 msgid "The RayCraft MCP server or API is running (for example because Claude Desktop is open). The installer asks whether to end it. If it keeps running, it stays on the old version until its program (for example Claude Desktop) is restarted. Cancelling the installer leaves the current version unchanged."
 msgstr "The RayCraft MCP server or API is running (for example because Claude Desktop is open). The installer asks whether to end it. If it keeps running, it stays on the old version until its program (for example Claude Desktop) is restarted. Cancelling the installer leaves the current version unchanged."
 
-#: src/features/updater/UpdateCheckerSection.tsx:407
+#: src/features/updater/UpdateCheckerSection.tsx:405
 msgid "The recovery autosave could not be written."
 msgstr "The recovery autosave could not be written."
 
@@ -10456,10 +10583,6 @@ msgstr "The tenon's faces turned toward you."
 msgid "The tenon's silhouette lines."
 msgstr "The tenon's silhouette lines."
 
-#: src/features/headless/McpApiSettingsTab.tsx:102
-#~ msgid "The token is created anew at every start, readable only by you:"
-#~ msgstr "The token is created anew at every start, readable only by you:"
-
 #: src/features/headless/McpApiSettingsTab.tsx:96
 msgid "The tools read and write only in this folder (put models here):"
 msgstr "The tools read and write only in this folder (put models here):"
@@ -10476,17 +10599,9 @@ msgstr "The update did not work."
 msgid "The update information is damaged or incomplete. Nothing was downloaded."
 msgstr "The update information is damaged or incomplete. Nothing was downloaded."
 
-#: src/features/updater/UpdateCheckerSection.tsx:349
-#~ msgid "The update is being installed. RayCraft will restart automatically."
-#~ msgstr "The update is being installed. RayCraft will restart automatically."
-
 #: src/features/updater/updaterMessages.ts:51
 msgid "The update server could not be reached. Check your internet connection and try again later."
 msgstr "The update server could not be reached. Check your internet connection and try again later."
-
-#: src/features/updater/UpdateCheckerSection.tsx:467
-#~ msgid "The update service belongs to the DragonFruit project. Installing an update from it would replace RayCraft with DragonFruit, so RayCraft neither checks for nor installs updates."
-#~ msgstr "The update service belongs to the DragonFruit project. Installing an update from it would replace RayCraft with DragonFruit, so RayCraft neither checks for nor installs updates."
 
 #: src/components/organisms/modals/PrintingModals.tsx:2117
 msgid "The webcam image could not be loaded."
@@ -10783,6 +10898,11 @@ msgstr "Total"
 msgid "Total Islands"
 msgstr "Total Islands"
 
+#: src/components/settings/LoggingSettingsTab.tsx:194
+msgctxt "Log level"
+msgid "Trace"
+msgstr "Trace"
+
 #: src/components/scene/scanProgressMessages.ts:23
 msgid "Tracking islands"
 msgstr "Tracking islands"
@@ -10835,10 +10955,6 @@ msgstr "Trunk Diameter"
 #: src/components/settings/PluginsSettingsTab.tsx:921
 msgid "Trusted sources"
 msgstr "Trusted sources"
-
-#: src/features/updater/GlobalUpdateIndicator.tsx:239
-#~ msgid "Try again"
-#~ msgstr "Try again"
 
 #: src/components/settings/SettingsModal.tsx:1266
 msgid "UI & Theme"
@@ -10902,10 +11018,6 @@ msgstr "Unknown brand"
 msgid "Unknown error"
 msgstr "Unknown error"
 
-#: src/features/updater/GlobalUpdateIndicator.tsx:162
-#~ msgid "Unknown error installing the update."
-#~ msgstr "Unknown error installing the update."
-
 #: src/features/slicing/components/LutCurveEditor.tsx:1130
 msgid "Unknown export error"
 msgstr "Unknown export error"
@@ -10960,10 +11072,6 @@ msgstr "Unpin"
 msgid "Unsaved changes"
 msgstr "Unsaved changes"
 
-#: src/features/updater/UpdateCheckerSection.tsx:282
-#~ msgid "Unsaved changes may be lost."
-#~ msgstr "Unsaved changes may be lost."
-
 #: src/components/organisms/modals/SceneFileModals.tsx:112
 msgid "Unsaved Scene Changes"
 msgstr "Unsaved Scene Changes"
@@ -11013,14 +11121,6 @@ msgstr "Unverified source"
 msgid "Up to date"
 msgstr "Up to date"
 
-#: src/features/updater/UpdateCheckerSection.tsx:267
-#~ msgid "Update & Restart"
-#~ msgstr "Update & Restart"
-
-#: src/features/updater/UpdateCheckerSection.tsx:257
-#~ msgid "Update & Restart?"
-#~ msgstr "Update & Restart?"
-
 #: src/features/updater/UpdateCheckerSection.tsx:199
 msgid "Update Available"
 msgstr "Update Available"
@@ -11029,12 +11129,7 @@ msgstr "Update Available"
 msgid "Update Available!"
 msgstr "Update Available!"
 
-#: src/features/updater/GlobalUpdateIndicator.tsx:233
-#: src/features/updater/UpdateCheckerSection.tsx:502
-#~ msgid "Update failed"
-#~ msgstr "Update failed"
-
-#: src/features/updater/UpdateCheckerSection.tsx:454
+#: src/features/updater/UpdateCheckerSection.tsx:452
 msgid "Update installed. RayCraft will restart."
 msgstr "Update installed. RayCraft will restart."
 
@@ -11046,7 +11141,7 @@ msgstr "Update the display name for this LUT curve profile."
 msgid "Updates"
 msgstr "Updates"
 
-#: src/features/updater/UpdateCheckerSection.tsx:467
+#: src/features/updater/UpdateCheckerSection.tsx:465
 msgid "Updates outside the app"
 msgstr "Updates outside the app"
 
@@ -11204,6 +11299,10 @@ msgstr "UVTools Integration"
 #: src/components/settings/PluginsSettingsTab.tsx:1419
 msgid "v{0}"
 msgstr "v{0}"
+
+#: src/components/settings/LoggingSettingsTab.tsx:191
+msgid "Verbose internal state"
+msgstr "Verbose internal state"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1194
 msgid "Verify Repo"
@@ -11394,6 +11493,15 @@ msgstr "Wall Thickness"
 #: src/features/shaders/mesh/types.ts:34
 msgid "Warm"
 msgstr "Warm"
+
+#: src/components/settings/LoggingSettingsTab.tsx:179
+msgctxt "Log level"
+msgid "Warn"
+msgstr "Warn"
+
+#: src/components/settings/LoggingSettingsTab.tsx:181
+msgid "Warnings and errors"
+msgstr "Warnings and errors"
 
 #: src/components/scene/MeshRepairReportModal.tsx:141
 msgctxt "Mesh repair summary"
@@ -11629,10 +11737,6 @@ msgstr "Your model has been modified (geometry, position, rotation, scale, or su
 #: src/components/layout/EmptySceneState.tsx:79
 msgid "Your models called. They want to be sliced."
 msgstr "Your models called. They want to be sliced."
-
-#: src/components/settings/SponsorsCarousel.tsx:523
-#~ msgid "Your name spins here when you back us."
-#~ msgstr "Your name spins here when you back us."
 
 #: src/components/layout/FirstRunOnboarding.tsx:318
 msgid "Your printer is ready. Drag a model in to start preparing your first print."

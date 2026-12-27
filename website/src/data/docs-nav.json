@@ -264,6 +264,10 @@
               "slug": "dev/performance-debugging"
             },
             {
+              "label": "Logging and Bug Reports",
+              "slug": "dev/logging-and-bug-reports"
+            },
+            {
               "label": "Render Profiler",
               "slug": "dev/render-profiler"
             },

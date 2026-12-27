@@ -7,6 +7,7 @@ import { ExperimentsNativeSync } from "@/features/experiments/ExperimentsNativeS
 import { RendererCrashDiagnostics } from "@/components/debug/RendererCrashDiagnostics";
 import { DevIndicatorPosition } from "@/components/debug/DevIndicatorPosition";
 import { AppLogger } from "@/components/AppLogger";
+import { UncleanExitNotice } from "@/features/diagnostics/UncleanExitNotice";
 import { I18nClientProvider } from "@/components/I18nClientProvider";
 import { ScrollLockedInputs } from "@/components/ui/ScrollLockedInputs";
 import { NativeContextMenuGuard } from "@/components/ui/NativeContextMenuGuard";
@@ -55,6 +56,7 @@ export default function RootLayout({
             <HotkeyRegistryManager />
             <ExperimentsNativeSync />
             <AppLogger />
+            <UncleanExitNotice />
             <RendererCrashDiagnostics />
             <DevIndicatorPosition />
             <ScrollLockedInputs />

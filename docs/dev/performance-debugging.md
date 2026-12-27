@@ -189,7 +189,9 @@ again" persists in `localStorage` under
 The plumbing already exists and needs no new UI: Settings has a log level
 selector that applies without restarting, a live log viewer, and buttons to
 reveal or open the log file. Ask the user to set the level to `debug`, reproduce
-the problem, and send `dragonfruit.log`.
+the problem, and save a bug report from Settings → Logging: it carries the last
+log lines with personal data replaced. See
+[Logging and bug reports](logging-and-bug-reports.md).
 
 ## Measuring without lying to yourself
 

@@ -15,7 +15,7 @@ type LogFn = (message: string) => void;
  * Queries the GPU string. WebKit may mask this for fingerprinting reasons, in
  * which case the generic renderer name is still worth having.
  */
-function describeGpu(): string {
+export function describeGpu(): string {
     let canvas: HTMLCanvasElement | null = null;
     try {
         canvas = document.createElement('canvas');

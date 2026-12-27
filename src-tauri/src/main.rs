@@ -11,6 +11,7 @@ mod mesh_store;
 mod mesh_store_ipc;
 mod mesh_refine;
 mod network;
+mod diagnostics;
 mod ao_vertex;
 mod overhang;
 mod spacemouse;
@@ -1130,18 +1131,26 @@ async fn export_mesh_file(
         return Err("Cannot export: the mesh has no triangles.".into());
     }
 
-    log::info!(
-        "[export_mesh_file] {} triangles → {} format → {}",
-        tri_count,
-        format,
-        dest_path
-    );
+    log::info!("[export_mesh_file] start format={format} triangles={tri_count}");
+    let started = std::time::Instant::now();
 
-    match format.as_str() {
-        "stl" => write_binary_stl(&raw, tri_count, &dest_path)?,
-        "3mf" => write_3mf(&raw, tri_count, &dest_path)?,
-        _ => return Err(format!("Unsupported export format: {format}")),
+    let written = match format.as_str() {
+        "stl" => write_binary_stl(&raw, tri_count, &dest_path),
+        "3mf" => write_3mf(&raw, tri_count, &dest_path),
+        _ => Err(format!("Unsupported export format: {format}")),
+    };
+    let ms = started.elapsed().as_millis();
+    match &written {
+        Ok(()) => {
+            let size = std::fs::metadata(&dest_path).map(|m| m.len()).unwrap_or(0);
+            log::info!("[export_mesh_file] done format={format} size={size} bytes duration={ms}ms");
+        }
+        Err(err) => log::warn!(
+            "[export_mesh_file] failed format={format} duration={ms}ms error={}",
+            diagnostics::redact(err)
+        ),
     }
+    written?;
 
     Ok(dest_path)
 }
@@ -1174,9 +1183,14 @@ async fn slice_solid_native_to_temp_path(
     let result = tauri::async_runtime::spawn_blocking(move || {
         let wrapper_start = std::time::Instant::now();
 
+        let log_setup_failure = |err: String| {
+            log::warn!("[slice] failed before start error={}", diagnostics::redact(&err));
+            err
+        };
         let metadata_parse_start = std::time::Instant::now();
         let meta: SliceJobMetadata = serde_json::from_str(&job_json)
-            .map_err(|err| format!("Invalid slice job metadata JSON: {err}"))?;
+            .map_err(|err| format!("Invalid slice job metadata JSON: {err}"))
+            .map_err(log_setup_failure)?;
         let metadata_parse_ns = duration_ns_u64(metadata_parse_start.elapsed());
         let requested_output_path = meta
             .output_path
@@ -1186,7 +1200,7 @@ async fn slice_solid_native_to_temp_path(
             .map(|value| value.to_string());
 
         let mesh_decode_start = std::time::Instant::now();
-        let triangles_xyz = decode_mesh_bytes(mesh_bytes, &meta)?;
+        let triangles_xyz = decode_mesh_bytes(mesh_bytes, &meta).map_err(log_setup_failure)?;
         let mesh_decode_ns = duration_ns_u64(mesh_decode_start.elapsed());
 
         let job = dragonfruit_slicing_engine::SliceJobV3 {
@@ -1286,7 +1300,21 @@ async fn slice_solid_native_to_temp_path(
         let progress_cb = make_throttled_progress_cb(win);
         let requested_output_path = requested_output_path.clone();
 
-        slicer_pool().install(
+        let log_format = match job.output_format.trim().trim_start_matches('.') {
+            "" => plugin_registry::get_format_provider()
+                .unwrap_or_else(|_| plugin_registry::get_default_format_provider())
+                .default_export_format()
+                .to_string(),
+            other => other.to_string(),
+        };
+        log::info!(
+            "[slice] start format={log_format} layers={} triangles={}",
+            job.total_layers,
+            job.triangles_xyz.len() / 9
+        );
+        let slice_started = std::time::Instant::now();
+
+        let outcome = slicer_pool().install(
             || -> Result<
                 (String, u64, NativeSlicerPerfMetrics, NativeSlicerRuntimeMetrics, Vec<String>),
                 String,
@@ -1354,7 +1382,7 @@ async fn slice_solid_native_to_temp_path(
             );
 
             for warning in &perf_raw.warnings {
-                eprintln!("[slice] warning: {warning}");
+                log::warn!("[slice] warning: {}", diagnostics::redact(warning));
             }
 
             Ok((
@@ -1365,7 +1393,23 @@ async fn slice_solid_native_to_temp_path(
                 perf_raw.warnings,
             ))
         },
-        )
+        );
+        let ms = slice_started.elapsed().as_millis();
+        match &outcome {
+            Ok((_, byte_len, perf, _, warnings)) => log::info!(
+                "[slice] done format={log_format} layers={} size={byte_len} bytes duration={ms}ms warnings={}",
+                perf.layers,
+                warnings.len()
+            ),
+            Err(_) if flag.load(std::sync::atomic::Ordering::Relaxed) => {
+                log::info!("[slice] cancelled format={log_format} after {ms}ms")
+            }
+            Err(err) => log::warn!(
+                "[slice] failed format={log_format} after {ms}ms error={}",
+                diagnostics::redact(err)
+            ),
+        }
+        outcome
     })
     .await;
     cancel_tokens::release(cancel_token.as_deref());
@@ -2965,6 +3009,29 @@ fn build_open_dialog_with_filters(
     dialog
 }
 
+/// Logs a saved print file by format and size, never by path.
+fn log_print_file_save(
+    path: &std::path::Path,
+    written: &Result<(), String>,
+    started: std::time::Instant,
+) {
+    let ms = started.elapsed().as_millis();
+    let format = path
+        .extension()
+        .map(|e| e.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    match written {
+        Ok(()) => {
+            let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+            log::info!("[export] print file saved format={format} size={size} bytes duration={ms}ms");
+        }
+        Err(err) => log::warn!(
+            "[export] print file save failed format={format} duration={ms}ms error={}",
+            diagnostics::redact(err)
+        ),
+    }
+}
+
 #[tauri::command]
 async fn save_print_file(args: SavePrintFileArgs) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -2983,13 +3050,17 @@ async fn save_print_file(args: SavePrintFileArgs) -> Result<String, String> {
             .save_file()
             .ok_or_else(|| "Save cancelled by user".to_string())?;
 
-        if let Some(parent) = picked.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|err| format!("Failed creating destination folder: {err}"))?;
-        }
-
-        std::fs::write(&picked, &args.bytes)
-            .map_err(|err| format!("Failed saving print file: {err}"))?;
+        let write_started = std::time::Instant::now();
+        let written = (|| -> Result<(), String> {
+            if let Some(parent) = picked.parent() {
+                std::fs::create_dir_all(parent)
+                    .map_err(|err| format!("Failed creating destination folder: {err}"))?;
+            }
+            std::fs::write(&picked, &args.bytes)
+                .map_err(|err| format!("Failed saving print file: {err}"))
+        })();
+        log_print_file_save(&picked, &written, write_started);
+        written?;
 
         Ok(picked.to_string_lossy().to_string())
     })
@@ -3020,13 +3091,18 @@ async fn save_print_file_from_path(args: SavePrintFileFromPathArgs) -> Result<St
             .save_file()
             .ok_or_else(|| "Save cancelled by user".to_string())?;
 
-        if let Some(parent) = picked.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|err| format!("Failed creating destination folder: {err}"))?;
-        }
-
-        std::fs::copy(&source, &picked)
-            .map_err(|err| format!("Failed saving print file: {err}"))?;
+        let write_started = std::time::Instant::now();
+        let written = (|| -> Result<(), String> {
+            if let Some(parent) = picked.parent() {
+                std::fs::create_dir_all(parent)
+                    .map_err(|err| format!("Failed creating destination folder: {err}"))?;
+            }
+            std::fs::copy(&source, &picked)
+                .map(|_| ())
+                .map_err(|err| format!("Failed saving print file: {err}"))
+        })();
+        log_print_file_save(&picked, &written, write_started);
+        written?;
 
         Ok(picked.to_string_lossy().to_string())
     })
@@ -3893,17 +3969,20 @@ fn log_startup_header() {
 
     #[cfg(target_os = "macos")]
     let platform = macos_versions();
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    let platform = format!(" windows=\"{}\"", diagnostics::os_description());
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     let platform = String::new();
 
     log::info!(
-        "[header] DragonFruit {} (debug={}) os={} arch={} cores={} log_level={}{}",
+        "[header] DragonFruit {} (debug={}) os={} arch={} cores={} log_level={} started={}{}",
         env!("CARGO_PKG_VERSION"),
         cfg!(debug_assertions),
         std::env::consts::OS,
         std::env::consts::ARCH,
         cores,
         log::max_level(),
+        diagnostics::local_timestamp(true),
         platform,
     );
 }
@@ -4033,17 +4112,85 @@ async fn open_log_file(app: DragonFruitAppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Delete the log file so it starts fresh on the next write.
+/// Empty the log file and delete the rotated ones; logging continues.
 #[tauri::command]
 async fn delete_log_file(app: DragonFruitAppHandle) -> Result<(), String> {
     let log_dir = portable::app_log_dir(&app)
         .map_err(|e| format!("Failed to resolve log dir: {e}"))?;
-    let log_file = log_dir.join("dragonfruit.log");
-    match std::fs::remove_file(&log_file) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(format!("Failed to delete log file: {e}")),
-    }
+    let removed = diagnostics::clear_log_files(&log_dir)?;
+    log::info!("[log] log cleared by the user ({removed} older files deleted)");
+    Ok(())
+}
+
+/// Full path of the active log file, for display in Settings only.
+#[tauri::command]
+async fn log_file_path(app: DragonFruitAppHandle) -> Result<String, String> {
+    let log_dir = portable::app_log_dir(&app)
+        .map_err(|e| format!("Failed to resolve log dir: {e}"))?;
+    Ok(diagnostics::active_log_path(&log_dir).to_string_lossy().to_string())
+}
+
+const BUG_REPORT_LOG_LINES: usize = 500;
+
+/// Writes a redacted bug report to `path` (picked by the user). Nothing is sent.
+/// Returns the file name.
+#[tauri::command]
+async fn create_bug_report(
+    app: DragonFruitAppHandle,
+    path: String,
+    gpu: String,
+) -> Result<String, String> {
+    let log_dir = portable::app_log_dir(&app)
+        .map_err(|e| format!("Failed to resolve log dir: {e}"))?;
+    let destination = std::path::PathBuf::from(path.trim());
+    tauri::async_runtime::spawn_blocking(move || {
+        let lines = diagnostics::read_log_lines(&log_dir, BUG_REPORT_LOG_LINES);
+        let cores = std::thread::available_parallelism()
+            .map(|n| n.get().to_string())
+            .unwrap_or_else(|_| "unknown".to_string());
+        let report = diagnostics::build_report(
+            &diagnostics::ReportInput {
+                version: env!("CARGO_PKG_VERSION"),
+                os: &diagnostics::os_description(),
+                arch: std::env::consts::ARCH,
+                cores: &cores,
+                gpu: gpu.trim(),
+                portable: portable::is_active(),
+                created: &diagnostics::local_timestamp(true),
+                log_lines: &lines,
+            },
+            &diagnostics::RedactContext::from_env(),
+        );
+        std::fs::write(&destination, report).map_err(|e| {
+            let message = format!("Failed to write the bug report: {}", diagnostics::redact(&e.to_string()));
+            log::warn!("[report] {message}");
+            message
+        })?;
+        log::info!("[report] bug report saved ({} log lines)", lines.len());
+        Ok(destination
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default())
+    })
+    .await
+    .map_err(|e| format!("Bug report task failed to join: {e}"))?
+}
+
+/// When the last session that ended uncleanly started, if not reported yet.
+#[tauri::command]
+async fn unclean_exit_notice(app: DragonFruitAppHandle) -> Result<Option<String>, String> {
+    let log_dir = portable::app_log_dir(&app)
+        .map_err(|e| format!("Failed to resolve log dir: {e}"))?;
+    Ok(diagnostics::unclean_notice(&log_dir))
+}
+
+/// The notice was shown; it does not come back for the same incident.
+#[tauri::command]
+async fn ack_unclean_exit_notice(app: DragonFruitAppHandle) -> Result<(), String> {
+    let log_dir = portable::app_log_dir(&app)
+        .map_err(|e| format!("Failed to resolve log dir: {e}"))?;
+    diagnostics::ack_unclean_notice(&log_dir);
+    Ok(())
 }
 
 fn main() {
@@ -4080,9 +4227,18 @@ fn main() {
     // only a terse Windows Event 1005 entry.
     let default_panic_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
+        // The last path components only: a dependency's full source path names
+        // the build machine's folders.
         let location = info
             .location()
-            .map(|l| format!("{}:{}", l.file(), l.line()))
+            .map(|l| {
+                let parts: Vec<String> = std::path::Path::new(l.file())
+                    .components()
+                    .map(|c| c.as_os_str().to_string_lossy().to_string())
+                    .collect();
+                let tail = parts[parts.len().saturating_sub(3)..].join("/");
+                format!("{tail}:{}", l.line())
+            })
             .unwrap_or_else(|| "unknown location".to_string());
         let message: String = if let Some(s) = info.payload().downcast_ref::<&str>() {
             (*s).to_string()
@@ -4091,7 +4247,7 @@ fn main() {
         } else {
             "(non-string panic payload)".to_string()
         };
-        log::error!("[panic] {message} at {location}");
+        log::error!("[panic] {} at {location}", diagnostics::redact(&message));
         default_panic_hook(info);
     }));
 
@@ -4117,8 +4273,31 @@ fn main() {
     // default-features = false, so it does not drag in wry.
     #[cfg(feature = "logging")]
     let log_plugin = {
-        use tauri_plugin_log::{Builder as LogBuilder, RotationStrategy, Target, TargetKind};
+        use tauri_plugin_log::{
+            Builder as LogBuilder, RotationStrategy, Target, TargetKind, TimezoneStrategy,
+            WEBVIEW_TARGET,
+        };
         LogBuilder::new()
+            .timezone_strategy(TimezoneStrategy::UseLocal)
+            // Local time; webview lines carry arbitrary error text and are redacted.
+            .format(|out, message, record| {
+                let now = TimezoneStrategy::UseLocal.get_now();
+                let stamp = format!(
+                    "[{:04}-{:02}-{:02}][{:02}:{:02}:{:02}]",
+                    now.year(),
+                    u8::from(now.month()),
+                    now.day(),
+                    now.hour(),
+                    now.minute(),
+                    now.second()
+                );
+                if record.target().starts_with(WEBVIEW_TARGET) {
+                    let text = diagnostics::redact(&message.to_string());
+                    out.finish(format_args!("{stamp}[{}][{}] {text}", record.level(), record.target()))
+                } else {
+                    out.finish(format_args!("{stamp}[{}][{}] {message}", record.level(), record.target()))
+                }
+            })
             .targets([
                 Target::new(TargetKind::Stdout),
                 Target::new(match portable::log_dir() {
@@ -4158,7 +4337,8 @@ fn main() {
             // (`dragonfruit-ao-gpu` logs its fallback itself).
             .level_for("wgpu_hal", log::LevelFilter::Off)
             .max_file_size(5_000_000)
-            .rotation_strategy(RotationStrategy::KeepOne)
+            // The active file plus three older ones.
+            .rotation_strategy(RotationStrategy::KeepSome(3))
             .build()
     };
 
@@ -4197,10 +4377,22 @@ fn main() {
                 plugin_sideload_encoder::register_installed_encoders(&root);
                 plugin_sideload_runtime::initialize(root);
             }
-            Err(error) => log::warn!("[plugin-runtime] {error}"),
+            Err(error) => log::warn!("[plugin-runtime] {}", diagnostics::redact(&error.to_string())),
         }
 
         log_startup_header();
+        match portable::app_log_dir(&app_handle) {
+            Ok(dir) => {
+                let _ = std::fs::create_dir_all(&dir);
+                if diagnostics::session_start(&dir, env!("CARGO_PKG_VERSION")) {
+                    log::warn!("[session] the previous session did not end cleanly");
+                }
+            }
+            Err(e) => log::warn!(
+                "[session] no log folder for the session marker: {}",
+                diagnostics::redact(&e.to_string())
+            ),
+        }
 
         app.manage(window_state::WindowStateTracker::default());
         app.manage(webview_watchdog::WebviewLiveness::default());
@@ -4293,8 +4485,9 @@ fn main() {
     // Single-instance plugin also disabled on CEF (same wry collision).
     #[cfg(not(feature = "tauri-cef"))]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-        log::info!("Single-instance activated: second launch detected (args={argv:?})");
-        let has_scene_files = !collect_scene_file_paths_from_args(&argv).is_empty();
+        let scene_file_count = collect_scene_file_paths_from_args(&argv).len();
+        log::info!("Single-instance activated: second launch detected (scene files: {scene_file_count})");
+        let has_scene_files = scene_file_count > 0;
         emit_scene_file_handoff(app, &argv, "single-instance");
 
         // Only force foreground when this second launch is handing off a scene file.
@@ -4389,6 +4582,10 @@ fn main() {
             read_log_tail,
             open_log_file,
             delete_log_file,
+            log_file_path,
+            create_bug_report,
+            unclean_exit_notice,
+            ack_unclean_exit_notice,
             spacemouse::spacemouse_native_start,
             spacemouse::spacemouse_native_stop,
             spacemouse::spacemouse_native_sync,
@@ -4451,7 +4648,10 @@ fn main() {
         .unwrap_or_else(|error| {
             // RayCraft: setup failed (the splash is gone with the process), so
             // say why in a dialog instead of exiting silently.
-            log::error!("[startup] error while running the desktop app: {error}");
+            log::error!(
+                "[startup] error while running the desktop app: {}",
+                diagnostics::redact(&error.to_string())
+            );
             let _ = rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Error)
                 .set_title("RayCraft")
@@ -4469,6 +4669,9 @@ fn main() {
             ) {
                 window_state::save(app_handle);
                 plugin_sideload_runtime::shutdown_all();
+            }
+            if matches!(event, tauri::RunEvent::Exit) {
+                diagnostics::session_end();
             }
         });
 }
