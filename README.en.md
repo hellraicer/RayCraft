@@ -99,7 +99,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The original project's rules remain in `
 original project, not to RayCraft.
 
 ## Licence
-GNU Affero General Public License v3 – [LICENSE](LICENSE). Origin, third-party code, modifications:
+RayCraft's own code: **AGPL-3.0-or-later**; the Hive part (Encrust) is **AGPL-3.0-only**. The combined program is
+therefore under the **GNU Affero General Public License, version 3** – [LICENSE](LICENSE). Origin, third-party code, modifications:
 [NOTICE.md](NOTICE.md). Third-party licences: [public/licenses/THIRD_PARTY_LICENSES.txt](public/licenses/THIRD_PARTY_LICENSES.txt),
 in the app under *Settings → About*. Copyright notices of the DragonFruit authors are kept unchanged.
 Printer and manufacturer names are used only to describe compatibility.

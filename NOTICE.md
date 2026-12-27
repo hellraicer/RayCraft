@@ -5,10 +5,13 @@ DragonFruit and is not published, supported or endorsed by the Open Resin Allian
 RayCraft ist eine geänderte Fassung von **DragonFruit** (Open Resin Alliance), **nicht** das Original.
 
 ## Licence / Lizenz
-- RayCraft as a whole: **GNU Affero General Public License v3** (`LICENSE`, unchanged from DragonFruit).
-  The original project states AGPL-3.0-or-later; because the Hive code from Encrust is AGPL-3.0-only,
-  the combined program is distributed under **AGPL-3.0**. Source code of every released version:
-  <https://github.com/hellraicer/RayCraft> (tag `v<version>`).
+- **RayCraft's own code** (new and changed by Hellraicer): **AGPL-3.0-or-later**.
+- **Hive infill** (from Encrust, `rust/dragonfruit-hive-infill/`): **AGPL-3.0-only**, unchanged.
+- **The combined program** is therefore distributed under the **GNU Affero General Public License, version 3
+  (AGPL-3.0)** – see `LICENSE`, unchanged. The original DragonFruit code states AGPL-3.0-or-later and stays
+  under its own terms.
+  Source code of every released version: <https://github.com/hellraicer/RayCraft> (tag `v<version>`).
+- Separate third-party parts keep their own licences (table below, `public/licenses/THIRD_PARTY_LICENSES.txt`).
 - Copyright notices of the original authors are kept unchanged in all files.
 
 ## Based on / Basis
