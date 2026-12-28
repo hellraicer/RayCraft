@@ -2,54 +2,38 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const readmePath = path.resolve('README.md');
-const docsSrc = path.resolve('docs');
-const websiteDir = path.resolve('website');
-const indexPath = path.join(websiteDir, 'index.html');
-const docsDest = path.join(websiteDir, 'docs');
+const indexPath = path.resolve('index.html');
 
-// 1. README lesen und Version extrahieren (z.B. 0.4.0-beta.11 oder 0.9.46)
+// 1. README lesen und RayCraft-Version extrahieren (z.B. 0.4.0-beta.11)
 const readme = fs.readFileSync(readmePath, 'utf8');
-const versionMatch = readme.match(/\b(\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)\b/);
+const versionMatch =
+  readme.match(/Version\s+`?v?(\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)`?/i) ||
+  readme.match(/Beta:[^0-9]*(\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)/i) ||
+  readme.match(/\b(\d+\.\d+\.\d+-[a-zA-Z0-9.]+)\b/);
 
 if (!versionMatch) {
-  console.error('Keine Versionsnummer in README.md gefunden.');
+  console.error('Keine RayCraft-Versionsnummer in README.md gefunden.');
   process.exit(1);
 }
 
 const version = versionMatch[1];
-console.log(`Gefundene Version: ${version}`);
+console.log(`Gefundene RayCraft-Version: ${version}`);
 
-// 2. Alle PNG-Bilder aus docs/ in das Website-Repo kopieren
-if (fs.existsSync(docsSrc)) {
-  fs.mkdirSync(docsDest, { recursive: true });
-  for (const file of fs.readdirSync(docsSrc)) {
-    if (file.endsWith('.png')) {
-      fs.copyFileSync(path.join(docsSrc, file), path.join(docsDest, file));
-      console.log(`Bild kopiert: docs/${file}`);
-    }
-  }
-}
-
-// 3. index.html aktualisieren (Version in Title, Badge & Footer)
+// 2. index.html direkt im Root aktualisieren
 let html = fs.readFileSync(indexPath, 'utf8');
 
-// Ersetzt z.B. v0.9.46 oder 0.4.0-beta.11 im <title>, in Badges und im Footer
 html = html.replace(
-  /(<span class="(?:brand-)?badge">)(?:v)?\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?(<\/span>)/g,
-  `$1v${version}$2`
+  /(<span class="brand-badge">)v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?(<\/span>)/g,
+  `$1${version}$2`
 );
 html = html.replace(
   /(<title>[^<]*\()v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?(\)<\/title>)/g,
   `$1v${version}$2`
 );
 html = html.replace(
-  /(<strong>[^<]*<\/strong>\s*\()v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?(\))/g,
-  `$1v${version}$2`
-);
-html = html.replace(
-  /(©\s*\d{4}\s+RayCraft[^<]*\()v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?(\))/g,
+  /(<strong>RayCraft<\/strong>\s*\()v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?(\))/g,
   `$1v${version}$2`
 );
 
 fs.writeFileSync(indexPath, html, 'utf8');
-console.log(`index.html erfolgreich auf v${version} aktualisiert.`);
+console.log(`index.html erfolgreich auf ${version} aktualisiert.`);
