@@ -1,0 +1,88 @@
+[
+  {
+    "type": "readError",
+    "id": 100,
+    "contract": "raycraft.meshRead",
+    "contractVersion": 1,
+    "code": "unknown-model",
+    "message": "model 'm-9999' is not in the scene",
+    "retryable": false
+  },
+  {
+    "type": "readError",
+    "id": 101,
+    "contract": "raycraft.meshRead",
+    "contractVersion": 1,
+    "code": "stale-revision",
+    "message": "scene changed since revision 42",
+    "retryable": true,
+    "currentSceneRevision": 43
+  },
+  {
+    "type": "readError",
+    "id": 102,
+    "contract": "raycraft.meshRead",
+    "contractVersion": 1,
+    "code": "mesh-too-large",
+    "message": "mesh has 5000000000 vertices; u32 indices allow at most 4294967295",
+    "retryable": false,
+    "limitVertices": 4294967295
+  },
+  {
+    "type": "readError",
+    "id": 103,
+    "contract": "raycraft.meshRead",
+    "contractVersion": 1,
+    "code": "not-permitted",
+    "message": "meshRead is not declared or not switched on for this plugin",
+    "retryable": false
+  },
+  {
+    "type": "readError",
+    "id": 104,
+    "contract": "raycraft.meshRead",
+    "contractVersion": 1,
+    "code": "unsupported-contract-version",
+    "message": "request asked for raycraft.meshRead 2; host serves 1..1",
+    "retryable": false,
+    "supportedVersions": [
+      1
+    ]
+  },
+  {
+    "type": "readError",
+    "id": 1,
+    "contract": "raycraft.sceneRead",
+    "contractVersion": 1,
+    "code": "no-scene",
+    "message": "no scene is open",
+    "retryable": true
+  },
+  {
+    "type": "readError",
+    "id": 105,
+    "contract": "raycraft.meshRead",
+    "contractVersion": 1,
+    "code": "geometry-pending",
+    "message": "a geometry bake is still running",
+    "retryable": true
+  },
+  {
+    "type": "readError",
+    "id": 106,
+    "contract": "raycraft.meshRead",
+    "contractVersion": 1,
+    "code": "invalid-request",
+    "message": "space 'world' is not served in v1; ask for 'model'",
+    "retryable": false
+  },
+  {
+    "type": "readError",
+    "id": 2,
+    "contract": "raycraft.sceneRead",
+    "contractVersion": 1,
+    "code": "internal",
+    "message": "the user interface did not answer within 15 s",
+    "retryable": true
+  }
+]

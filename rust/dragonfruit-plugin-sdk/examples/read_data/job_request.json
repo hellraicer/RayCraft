@@ -1,0 +1,12 @@
+{
+  "type": "job",
+  "id": 7,
+  "jobId": "job-2026-12-28-0001",
+  "kind": "analyze",
+  "params": {
+    "scope": {
+      "kind": "all"
+    },
+    "includeHidden": false
+  }
+}

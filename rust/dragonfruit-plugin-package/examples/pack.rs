@@ -16,6 +16,10 @@
 //!   --passphrase "correct horse battery staple"
 //! ```
 //!
+//! `--proto 2|3` sets the manifest protocol, **default 2**. Read plugins add
+//! `--scene-read` (and `--mesh-read`), which need `--proto 3`; `hostApi` then
+//! defaults to 1 (scene) or 2 (meshes, RayCraft beta.12).
+//!
 //! A universal package repeats `--binary` once per platform, each followed by
 //! `--binary-platform windows|macos|linux`; the host runs the one for its own OS.
 //! A single `--binary` with no platform defaults to the build host.
@@ -45,6 +49,38 @@ fn arg_all(name: &str) -> Vec<String> {
         .filter(|(_, value)| value.as_str() == name)
         .filter_map(|(index, _)| args.get(index + 1).cloned())
         .collect()
+}
+
+/// A flag without a value (`--scene-read`).
+fn flag(name: &str) -> bool {
+    std::env::args().any(|value| value == name)
+}
+
+fn refuse(message: &str) -> ! {
+    eprintln!("pack: {message}");
+    std::process::exit(2)
+}
+
+/// `--proto N`, default 2: a package only says protocol 3 when asked, so a
+/// plugin rebuilt with the new SDK keeps running on beta.9 and older hosts.
+fn entry_proto(reads: bool) -> u32 {
+    let proto = match arg("--proto") {
+        None => 2,
+        Some(value) => value
+            .parse()
+            .unwrap_or_else(|_| refuse("--proto must be a whole number (2 or 3)")),
+    };
+    if !(package::MIN_PROTOCOL_VERSION..=package::PROTOCOL_VERSION).contains(&proto) {
+        refuse(&format!(
+            "--proto {proto}: this packer writes protocol {} to {}",
+            package::MIN_PROTOCOL_VERSION,
+            package::PROTOCOL_VERSION
+        ));
+    }
+    if reads && proto < 3 {
+        refuse("--scene-read/--mesh-read need --proto 3: protocol 2 has no read jobs, and RayCraft beta.9 and older would refuse the package");
+    }
+    proto
 }
 
 fn seed_bytes() -> [u8; 32] {
@@ -124,6 +160,20 @@ fn main() {
     let material_settings_path = arg("--material-settings");
     let file_type = arg("--file-type");
     let file_type_name = arg("--file-type-name").unwrap_or_else(|| "Project file".to_string());
+    let scene_read = flag("--scene-read") || flag("--mesh-read");
+    let mesh_read = flag("--mesh-read");
+    let proto = entry_proto(scene_read);
+    // hostApi as in the read contract: 1 = scene (beta.10), 2 = also meshes.
+    let host_api: Option<u32> = match arg("--host-api") {
+        Some(value) => Some(
+            value
+                .parse()
+                .unwrap_or_else(|_| refuse("--host-api must be a whole number (1 = scene, 2 = meshes)")),
+        ),
+        None if mesh_read => Some(2),
+        None if scene_read => Some(1),
+        None => None,
+    };
 
     // One binary per platform, or a single binary defaulting to the build host.
     // A universal package is `--binary win.exe --binary-platform windows
@@ -181,14 +231,20 @@ fn main() {
             if network {
                 capabilities.push(package::Capability::NetworkOperations);
             }
+            if scene_read {
+                capabilities.push(package::Capability::SceneRead);
+            }
+            if mesh_read {
+                capabilities.push(package::Capability::MeshRead);
+            }
             if capabilities.is_empty() {
-                panic!("a package must declare a capability: pass --format, --file-type or --network");
+                refuse("a package must declare a capability: pass --format, --file-type, --network, --scene-read or --mesh-read");
             }
             capabilities
         },
         entry: package::Entry {
             kind: package::EntryKind::Process,
-            proto: package::PROTOCOL_VERSION,
+            proto,
             transport,
         },
         publisher: package::Publisher {
@@ -224,11 +280,7 @@ fn main() {
         job_metadata_payloads: job_metadata_path
             .map(|path| read_job_metadata(&path))
             .unwrap_or_default(),
-        host_api: arg("--host-api").map(|value| {
-            value
-                .parse()
-                .expect("--host-api must be a whole number (read contract v1 = 1)")
-        }),
+        host_api,
         network: network.then(|| package::NetworkDecl {
             plugin_id: id.clone(),
             mode: network_mode.clone().unwrap_or_else(|| {
@@ -284,11 +336,12 @@ fn main() {
         // An unsealed package is a test artifact: it carries the payload ZIP as-is.
         None => package::build_package(&manifest, &payload, None, [0u8; 24], [0u8; 16], &key),
     }
-    .expect("build package");
+    .unwrap_or_else(|error| refuse(&format!("package refused: {error}")));
 
     std::fs::write(&out, &package_bytes).expect("write package");
 
-    let inspected = package::inspect(&package_bytes).expect("inspect own package");
+    let inspected = package::inspect(&package_bytes)
+        .unwrap_or_else(|error| refuse(&format!("own package does not inspect: {error}")));
     println!("wrote {out}");
     println!("publisher key:       {}", manifest.publisher.key);
     println!("publisher fingerprint: {}", inspected.publisher_fingerprint);

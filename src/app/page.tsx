@@ -16,6 +16,7 @@ import { SceneOverlays } from '@/components/organisms/scene/SceneOverlays';
 import { FloatingPanelStack } from '@/components/layout/FloatingPanelStack';
 import { PreparePanelStack } from '@/components/organisms/panels/PreparePanelStack';
 import { AnalysisPanelStack } from '@/components/organisms/panels/AnalysisPanelStack';
+import { usePluginAnalysisAvailable, usePluginSceneReadBridge } from '@/features/plugins/usePluginSceneRead';
 import { ExportPanelStack } from '@/components/organisms/panels/ExportPanelStack';
 import { PrintingPanelStack } from '@/components/organisms/panels/PrintingPanelStack';
 import { SharedPanelStack, type TransformDebugStats } from '@/components/organisms/panels/SharedPanelStack';
@@ -864,6 +865,9 @@ export default function Home() {
   const plateLockedNoticeTimerRef = React.useRef<number | null>(null);
   const notifyPlateLockedRef = React.useRef<(plateId?: string) => void>(() => {});
   const scene = useSceneCollectionManager({ onBlockedByLock: (plateId) => notifyPlateLockedRef.current(plateId) });
+  // "Analyze with plugin": the host asks for the scene; the answer comes from here.
+  usePluginSceneReadBridge(scene);
+  const pluginAnalysisAvailable = usePluginAnalysisAvailable();
   // Methods read off the manager once: a call written `scene.x()` inside a hook makes the
   // React Compiler depend on the whole `scene` object, which is new on every render.
   const {
@@ -10564,6 +10568,7 @@ export default function Home() {
               setLocalTransformSpace={setLocalTransformSpace}
               arrangeSpacingMm={arrangeSpacingMm}
               setArrangeSpacingMm={setArrangeSpacingMm}
+              pluginAnalysisAvailable={pluginAnalysisAvailable}
               orientationPanel={autoRotationExperimentEnabled
                 ? {
                   activeModelId: scene.activeModelId ?? undefined,

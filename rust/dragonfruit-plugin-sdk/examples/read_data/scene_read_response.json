@@ -1,0 +1,327 @@
+{
+  "type": "sceneReadResult",
+  "id": 1,
+  "contract": "raycraft.sceneRead",
+  "contractVersion": 1,
+  "appVersion": "0.4.0-beta.10",
+  "hostSessionId": "hs-synthetic-0001",
+  "sceneRevision": 42,
+  "units": "mm",
+  "coordinateSystem": "right-handed-z-up",
+  "axes": {
+    "x": "right",
+    "y": "back",
+    "z": "up"
+  },
+  "plateOriginMode": "center",
+  "plates": [
+    {
+      "plateId": "p-1",
+      "index": 0,
+      "offsetMm": [
+        0.0,
+        0.0
+      ],
+      "boundsMm": {
+        "min": [
+          -69.12,
+          -38.88
+        ],
+        "max": [
+          69.12,
+          38.88
+        ]
+      }
+    },
+    {
+      "plateId": "p-2",
+      "index": 1,
+      "offsetMm": [
+        150.0,
+        0.0
+      ],
+      "boundsMm": {
+        "min": [
+          80.88,
+          -38.88
+        ],
+        "max": [
+          219.12,
+          38.88
+        ]
+      }
+    }
+  ],
+  "printer": {
+    "presetId": "synthetic.printer-8k",
+    "profileId": "printer-profile-0001",
+    "display": {
+      "resolutionX": 7680,
+      "resolutionY": 4320,
+      "mirrorX": false,
+      "mirrorY": true,
+      "outputFormat": ".goo"
+    },
+    "pixelSizeUm": {
+      "x": 18.0,
+      "y": 18.0
+    },
+    "buildVolumeMm": {
+      "width": 138.24,
+      "depth": 77.76,
+      "height": 160.0
+    }
+  },
+  "resin": {
+    "profileId": "synthetic.resin-standard",
+    "name": "Synthetic Standard Grey",
+    "brand": "Synthetic",
+    "resinFamily": "standard",
+    "layerHeightMm": 0.05,
+    "normalExposureSec": 2.2,
+    "bottomExposureSec": 25.0,
+    "bottomLayerCount": 4,
+    "scaleCompensationPct": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+    },
+    "bottomToleranceMm": 0.0,
+    "liftDistanceMm": 6.0,
+    "liftSpeedMmMin": 60.0,
+    "retractSpeedMmMin": 150.0
+  },
+  "supports": {
+    "includedInMesh": false
+  },
+  "models": [
+    {
+      "modelId": "m-0001-box",
+      "name": "synthetic_box_20x10x4",
+      "visible": true,
+      "plateId": "p-1",
+      "geometryRevision": 3,
+      "vertexCount": 8,
+      "triangleCount": 12,
+      "geometryReduced": false,
+      "originalTriangleCount": 12,
+      "unbakedModifiers": false,
+      "resinProfileId": null,
+      "transform": {
+        "positionMm": [
+          10.0,
+          -5.0,
+          12.0
+        ],
+        "rotationRad": [
+          1.570796326795,
+          0.0,
+          0.523598775598
+        ],
+        "rotationConvention": "extrinsic-xyz",
+        "scale": [
+          1.0,
+          1.0,
+          2.0
+        ],
+        "centerOffsetMm": [
+          10.0,
+          5.0,
+          2.0
+        ],
+        "modelToWorld": [
+          0.866025404,
+          0.5,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          1.0,
+          -1.732050808,
+          0.0,
+          0.0,
+          -0.660254038,
+          -6.535898385,
+          7.0,
+          1.0
+        ],
+        "matrixOrder": "column-major",
+        "mirrored": false
+      },
+      "analysis": null
+    },
+    {
+      "modelId": "m-0002-openbox",
+      "name": "synthetic_cube_10_open_top_triangle",
+      "visible": true,
+      "plateId": "p-1",
+      "geometryRevision": 1,
+      "vertexCount": 8,
+      "triangleCount": 11,
+      "geometryReduced": false,
+      "originalTriangleCount": 11,
+      "unbakedModifiers": true,
+      "resinProfileId": null,
+      "transform": {
+        "positionMm": [
+          -40.0,
+          10.0,
+          5.0
+        ],
+        "rotationRad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotationConvention": "extrinsic-xyz",
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "centerOffsetMm": [
+          5.0,
+          5.0,
+          5.0
+        ],
+        "modelToWorld": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          -45.0,
+          5.0,
+          0.0,
+          1.0
+        ],
+        "matrixOrder": "column-major",
+        "mirrored": false
+      },
+      "analysis": null
+    },
+    {
+      "modelId": "m-0003-mirrored",
+      "name": "synthetic_box_6x4x2_mirrored_x",
+      "visible": true,
+      "plateId": "p-2",
+      "geometryRevision": 7,
+      "vertexCount": null,
+      "triangleCount": 12,
+      "geometryReduced": false,
+      "originalTriangleCount": 12,
+      "unbakedModifiers": false,
+      "resinProfileId": null,
+      "transform": {
+        "positionMm": [
+          180.0,
+          20.0,
+          1.0
+        ],
+        "rotationRad": [
+          0.0,
+          0.0,
+          1.570796326795
+        ],
+        "rotationConvention": "extrinsic-xyz",
+        "scale": [
+          -1.0,
+          1.0,
+          1.0
+        ],
+        "centerOffsetMm": [
+          3.0,
+          2.0,
+          1.0
+        ],
+        "modelToWorld": [
+          0.0,
+          -1.0,
+          0.0,
+          0.0,
+          -1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          182.0,
+          23.0,
+          0.0,
+          1.0
+        ],
+        "matrixOrder": "column-major",
+        "mirrored": true
+      },
+      "analysis": null
+    },
+    {
+      "modelId": "m-0004-hidden",
+      "name": "synthetic_tetra_6_hidden_reduced",
+      "visible": false,
+      "plateId": "p-2",
+      "geometryRevision": 2,
+      "vertexCount": 4,
+      "triangleCount": 4,
+      "geometryReduced": true,
+      "originalTriangleCount": 8,
+      "unbakedModifiers": false,
+      "resinProfileId": "synthetic.resin-tough",
+      "transform": {
+        "positionMm": [
+          160.0,
+          -20.0,
+          1.5
+        ],
+        "rotationRad": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotationConvention": "extrinsic-xyz",
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "centerOffsetMm": [
+          1.5,
+          1.5,
+          1.5
+        ],
+        "modelToWorld": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          158.5,
+          -21.5,
+          0.0,
+          1.0
+        ],
+        "matrixOrder": "column-major",
+        "mirrored": false
+      },
+      "analysis": null
+    }
+  ]
+}

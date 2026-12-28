@@ -20,6 +20,8 @@ const unknownCapabilityMessage = (name: string) =>
   msg`This package needs the capability "${name}", which this RayCraft version does not know. Install a newer RayCraft to use it.`;
 const protocolMessage = (proto: string, known: string) =>
   msg`This package uses plugin protocol ${proto}, but this RayCraft version supports protocol ${known}. Ask the vendor for a matching package or use a matching RayCraft version.`;
+const hostApiMessage = (needed: string, served: string) =>
+  msg`This package needs host interface ${needed}, but this RayCraft version offers up to ${served}. Install a newer RayCraft to use it.`;
 const dataErrorMessage = (detail: string) =>
   msg`The plugin was removed, but its data could not be deleted and is still there: ${detail}`;
 const downgradeVersionsMessage = (installed: string, next: string) =>
@@ -32,6 +34,11 @@ const downgradeVersionsMessage = (installed: string, next: string) =>
 export function describeSideloadError(text: string): MessageDescriptor | null {
   const capability = /Unsupported capability '([^']+)'/.exec(text);
   if (capability) return unknownCapabilityMessage(capability[1]);
+  // Installed folders with a capability this build does not know (`plugin_sideload.rs`).
+  const installedCapability = /unknown capability '([^']+)'/.exec(text);
+  if (installedCapability) return unknownCapabilityMessage(installedCapability[1]);
+  const hostApi = /hostApi (\d+) \(this RayCraft serves up to (\d+)\)/.exec(text);
+  if (hostApi) return hostApiMessage(hostApi[1], hostApi[2]);
   const protocol = /protocol (\d+) \(this build speaks protocol ([^)]+)\)/.exec(text);
   if (protocol) return protocolMessage(protocol[1], protocol[2]);
   return null;

@@ -7,7 +7,7 @@ RayCraft ist eine geänderte Fassung von [DragonFruit](https://github.com/Open-R
 und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Fragen und Fehler zu RayCraft
 bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** Version `0.4.0-beta.9`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
+> **Beta:** Version `0.4.0-beta.10`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
 > sind mit Tests und Dateivergleichen geprüft, aber **noch nicht im echten Druck erprobt**. Bitte zuerst mit
 > einem Testteil drucken.
 
@@ -33,6 +33,10 @@ bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
   RayCraft nicht starten kann, bleiben mit Grund in der Liste; strengere Prüfung von Plugin-Kennungen; Korrektur: In einigen
   Dialogen standen Kürzel statt Text (schon in beta.8), die Plugin-Dialoge sind auf Deutsch. Slicing und Dateiformate sind
   unverändert; GOO V3.0 und der neue Druckstart sind weiterhin in keinem fertigen Druck am Gerät erprobt.
+- Neu in `0.4.0-beta.10`: Ein installiertes Plugin kann auf Wunsch die Szene lesen (Modelle, Lage, Drucker- und Harzwerte; noch keine
+  Netze). Das ist **standardmäßig aus** und wird pro Plugin unter *Einstellungen → Plugins* eingeschaltet. Im Modus *Vorbereiten*
+  gibt es dann die Karte „Plugin-Analyse“ mit Fortschritt und Abbruch. Plugins laufen **nicht in einer abgeschirmten Umgebung**
+  (kein Sandboxing): nur Plugins installieren, denen du vertraust. Slicing und Dateiformate sind unverändert.
 - Protokoll mit Fehlerbericht (*Einstellungen → Protokoll*): Der Bericht wird nur lokal als Datei gespeichert,
   nichts wird gesendet; Pfade, Adressen und Namen werden dabei automatisch unkenntlich gemacht, die Ersetzung ist aber
   nicht vollständig – die Datei vor dem Weitergeben ansehen.

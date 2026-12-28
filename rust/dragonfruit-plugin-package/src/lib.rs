@@ -542,6 +542,59 @@ pub fn check_protocol_within(proto: u32, min: u32, max: u32) -> Result<(), Packa
     )))
 }
 
+/// `hostApi` level a manifest's capabilities need: `sceneRead` 1, `meshRead` 2
+/// (read contract v1). `None` when it reads nothing.
+pub fn required_host_api(manifest: &Manifest) -> Option<u32> {
+    if manifest.capabilities.contains(&Capability::MeshRead) {
+        Some(dragonfruit_plugin_sdk::read::HOST_API_MESH_READ)
+    } else if manifest.capabilities.contains(&Capability::SceneRead) {
+        Some(dragonfruit_plugin_sdk::read::HOST_API_SCENE_READ)
+    } else {
+        None
+    }
+}
+
+/// Protocol-3 read capabilities: `entry.proto` 3 or later, `meshRead` only
+/// together with `sceneRead`, and a `hostApi` that covers them.
+fn check_read_capabilities(manifest: &Manifest) -> Result<(), PackageError> {
+    let Some(needed) = required_host_api(manifest) else {
+        return Ok(());
+    };
+    if manifest.entry.proto < 3 {
+        return Err(PackageError::Invalid(
+            "sceneRead/meshRead need entry.proto 3: protocol 2 has no read jobs".to_string(),
+        ));
+    }
+    if manifest.capabilities.contains(&Capability::MeshRead)
+        && !manifest.capabilities.contains(&Capability::SceneRead)
+    {
+        return Err(PackageError::Invalid(
+            "meshRead needs sceneRead: a mesh is asked for at a scene revision".to_string(),
+        ));
+    }
+    match manifest.host_api {
+        Some(level) if level >= needed => Ok(()),
+        Some(level) => Err(PackageError::Invalid(format!(
+            "hostApi {level} is too low for the declared read capabilities (they need {needed})"
+        ))),
+        None => Err(PackageError::Invalid(format!(
+            "sceneRead/meshRead need hostApi (here {needed}: 1 = scene, 2 = scene and meshes)"
+        ))),
+    }
+}
+
+/// The `hostApi` check a host applies at import and before a job: the package
+/// may not need more than `host_level` (beta.10: 1). Not part of [`inspect`],
+/// so a manifest that was importable before stays readable.
+pub fn check_host_api(manifest: &Manifest, host_level: u32) -> Result<(), PackageError> {
+    match manifest.host_api {
+        Some(level) if level > host_level => Err(PackageError::Unsupported(format!(
+            "hostApi {level} (this RayCraft serves up to {host_level}); the package needs a newer RayCraft"
+        ))),
+        _ => Ok(()),
+    }
+}
+
 /// Where a plugin id is being checked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IdUse {
@@ -636,6 +689,10 @@ fn validate(manifest: &Manifest) -> Result<(), PackageError> {
             "a package must declare at least one capability".to_string(),
         ));
     }
+    // Only manifests that name the protocol-3 read capabilities are checked
+    // here; such manifests could not be imported before, so no installed or
+    // older package is affected.
+    check_read_capabilities(manifest)?;
     if manifest.printer_presets.len() > 64 {
         return Err(PackageError::Invalid(
             "a package may contribute at most 64 printer presets".to_string(),
@@ -1296,9 +1353,9 @@ mod tests {
     }
 
     #[test]
-    fn refuses_protocol_1_and_99_and_accepts_2() {
+    fn refuses_protocol_1_4_and_99_and_accepts_2_and_3() {
         let key = signing_key();
-        for (proto, accepted) in [(1u32, false), (2, true), (99, false), (0, false)] {
+        for (proto, accepted) in [(1u32, false), (2, true), (3, true), (4, false), (99, false), (0, false)] {
             let mut manifest = manifest_for(&key);
             manifest.entry.proto = proto;
             let bytes = package_from_manifest_bytes(
@@ -1307,7 +1364,7 @@ mod tests {
             );
             let result = inspect(&bytes);
             if accepted {
-                result.expect("protocol 2 is accepted");
+                result.expect("protocol 2 and 3 are accepted");
             } else {
                 let error = result.expect_err("refused");
                 assert!(matches!(error, PackageError::Unsupported(_)), "{error}");
@@ -1328,7 +1385,7 @@ mod tests {
             PROTOCOL_VERSION
         ));
         assert!(!protocol_in_range(
-            3,
+            4,
             MIN_PROTOCOL_VERSION,
             PROTOCOL_VERSION
         ));
@@ -1340,23 +1397,23 @@ mod tests {
             .expect_err("4")
             .to_string()
             .contains("2 to 3"));
-        assert_eq!((MIN_PROTOCOL_VERSION, PROTOCOL_VERSION), (2, 2));
+        assert_eq!((MIN_PROTOCOL_VERSION, PROTOCOL_VERSION), (2, 3));
     }
 
     #[test]
     fn an_unknown_capability_is_refused_by_name() {
         let key = signing_key();
         let mut value = serde_json::to_value(manifest_for(&key)).expect("value");
-        value["capabilities"] = serde_json::json!(["slicerEncoder", "meshRead"]);
+        value["capabilities"] = serde_json::json!(["slicerEncoder", "printFarm"]);
         let bytes =
             package_from_manifest_bytes(&key, &serde_json::to_vec_pretty(&value).expect("json"));
         match inspect(&bytes) {
-            Err(PackageError::UnknownCapability(name)) => assert_eq!(name, "meshRead"),
+            Err(PackageError::UnknownCapability(name)) => assert_eq!(name, "printFarm"),
             other => panic!("expected UnknownCapability, got {other:?}"),
         }
-        let message = PackageError::UnknownCapability("meshRead".to_string()).to_string();
+        let message = PackageError::UnknownCapability("printFarm".to_string()).to_string();
         assert!(
-            message.contains("'meshRead'") && message.contains("newer RayCraft"),
+            message.contains("'printFarm'") && message.contains("newer RayCraft"),
             "{message}"
         );
     }
@@ -1417,6 +1474,88 @@ mod tests {
         let bytes =
             package_from_manifest_bytes(&key, &serde_json::to_vec_pretty(&manifest).expect("json"));
         assert!(matches!(inspect(&bytes), Err(PackageError::Invalid(_))));
+    }
+
+    fn read_manifest(key: &SigningKey, capabilities: Vec<Capability>, proto: u32, host_api: Option<u32>) -> Manifest {
+        let mut manifest = manifest_for(key);
+        manifest.capabilities = capabilities;
+        manifest.formats.clear();
+        manifest.entry.proto = proto;
+        manifest.host_api = host_api;
+        manifest
+    }
+
+    fn inspect_manifest(key: &SigningKey, manifest: &Manifest) -> Result<Inspected, PackageError> {
+        inspect(&package_from_manifest_bytes(key, &serde_json::to_vec_pretty(manifest).expect("json")))
+    }
+
+    #[test]
+    fn read_capabilities_need_protocol_3_and_a_matching_host_api() {
+        let key = signing_key();
+        let scene = vec![Capability::SceneRead];
+        let both = vec![Capability::SceneRead, Capability::MeshRead];
+        for (capabilities, proto, host_api, accepted, needle) in [
+            (scene.clone(), 3, Some(1), true, ""),
+            (scene.clone(), 3, Some(2), true, ""),
+            (both.clone(), 3, Some(2), true, ""),
+            (scene.clone(), 2, Some(1), false, "proto 3"),
+            (scene.clone(), 3, None, false, "need hostApi"),
+            (both.clone(), 3, Some(1), false, "too low"),
+            (vec![Capability::MeshRead], 3, Some(2), false, "needs sceneRead"),
+        ] {
+            let manifest = read_manifest(&key, capabilities.clone(), proto, host_api);
+            match inspect_manifest(&key, &manifest) {
+                Ok(inspected) => {
+                    assert!(accepted, "{capabilities:?} proto {proto} hostApi {host_api:?}");
+                    assert_eq!(inspected.manifest.capabilities, capabilities);
+                }
+                Err(error) => {
+                    assert!(!accepted, "{capabilities:?}: {error}");
+                    assert!(error.to_string().contains(needle), "{error}");
+                }
+            }
+        }
+        let text = String::from_utf8(serde_json::to_vec(&read_manifest(&key, both, 3, Some(2))).unwrap()).unwrap();
+        assert!(text.contains(r#""capabilities":["sceneRead","meshRead"]"#), "{text}");
+    }
+
+    #[test]
+    fn the_host_api_check_is_separate_and_older_manifests_stay_importable() {
+        let key = signing_key();
+        let mesh = read_manifest(&key, vec![Capability::SceneRead, Capability::MeshRead], 3, Some(2));
+        assert_eq!(required_host_api(&mesh), Some(2));
+        assert!(check_host_api(&mesh, 1).expect_err("beta.10 serves 1").to_string().contains("newer RayCraft"));
+        assert!(check_host_api(&mesh, 2).is_ok());
+        // A protocol-2 manifest with any hostApi (only carried in beta.9) still
+        // imports: nothing about it got stricter.
+        let mut old = manifest_for(&key);
+        old.entry.proto = 2;
+        old.host_api = Some(7);
+        let inspected = inspect_manifest(&key, &old).expect("old manifest");
+        assert_eq!(required_host_api(&inspected.manifest), None);
+        // An installed manifest is read with the plain struct: still parses.
+        let parsed: Manifest = serde_json::from_slice(&serde_json::to_vec(&old).unwrap()).expect("installed");
+        assert_eq!(parsed.entry.proto, 2);
+        // A protocol-3 package without read capabilities is fine too.
+        let mut encoder3 = manifest_for(&key);
+        encoder3.entry.proto = 3;
+        inspect_manifest(&key, &encoder3).expect("protocol-3 encoder");
+    }
+
+    /// The frozen beta.9 packages (step 0) when they are on this machine.
+    #[test]
+    fn frozen_beta9_proto2_packages_are_still_accepted() {
+        let dir = std::env::var_os("RAYCRAFT_ALT_PACKAGES")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/r18_beta10/alt"));
+        let mut seen = 0;
+        for name in ["echo_beta9_proto2.dfplugin", "full_beta9_proto2.dfplugin"] {
+            let Ok(bytes) = std::fs::read(dir.join(name)) else { continue };
+            let inspected = inspect(&bytes).unwrap_or_else(|error| panic!("{name}: {error}"));
+            assert_eq!(inspected.manifest.entry.proto, 2, "{name}");
+            seen += 1;
+        }
+        eprintln!("frozen packages checked: {seen}");
     }
 
     #[test]

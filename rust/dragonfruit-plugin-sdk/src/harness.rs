@@ -8,10 +8,12 @@
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
-use crate::frame::{read_frame, write_json, FrameError, FrameKind};
+use crate::frame::{write_json, FrameError, FrameKind};
+use crate::link::{BlockingSource, FrameSource, HostLink, Incoming, Leftovers, ThreadedSource};
 use crate::protocol::{Capability, FormatDecl, HostMessage, PluginMessage, Transport};
+use crate::read::{codes, normalize_job_done, JobOutcome, JobRequest, JobSummary};
 use crate::ring::{read_layout, release_slot, slot_view, RingLayout, SlotKind};
-use crate::PROTOCOL_VERSION;
+use crate::{MIN_PROTOCOL_VERSION, PROTOCOL_VERSION};
 
 /// What a plugin declares about itself. The host checks every field against the
 /// manifest it imported, so a plugin cannot advertise a capability the package
@@ -114,6 +116,23 @@ pub trait PluginCapabilities {
     ) -> Result<Option<Vec<PreviewTank>>, String> {
         Ok(None)
     }
+
+    /// One job (protocol 3), e.g. `kind: "analyze"`. Read the scene and meshes
+    /// through `link`, report progress, check `link.is_cancelled()` between
+    /// steps. The SDK sends `jobDone` (corrected into the contract's limits if
+    /// needed) or, after a host cancel, `jobCancelled`.
+    ///
+    /// The default refuses cleanly: `failed` with `analysis-failed`.
+    fn job(&self, _job: &JobRequest, _link: &mut HostLink<'_>) -> JobOutcome {
+        JobOutcome::Done {
+            scene_revision: None,
+            summary: JobSummary::failed(
+                codes::ANALYSIS_FAILED,
+                "No analysis available",
+                "This plugin does not run analysis jobs.",
+            ),
+        }
+    }
 }
 
 /// For a plugin that has nothing to answer yet.
@@ -139,14 +158,66 @@ struct EncodeState {
 ///
 /// Returns when the host says `shutdown` or closes the channel; an `Err` means
 /// the exchange was malformed.
+///
+/// With a blocking `input` a job sees a cancel only while it waits for an
+/// answer; [`serve_stdio`] (or [`serve_threaded`]) reads on a thread so
+/// `HostLink::is_cancelled` sees it at any time. Prefer `serve_stdio` for jobs.
 pub fn serve<R: Read, W: Write, C: PluginCapabilities>(
-    mut input: R,
+    input: R,
+    output: W,
+    identity: &dyn PluginIdentity,
+    capabilities: &C,
+    ring: Option<&mut [u8]>,
+) -> io::Result<()> {
+    let mut source = BlockingSource::new(input);
+    serve_source(&mut source, false, output, identity, capabilities, ring)
+}
+
+/// [`serve`] with `input` read on its own thread, so a running job notices
+/// `jobCancel` at once and reads time out after the contract's deadlines.
+pub fn serve_threaded<R: Read + Send + 'static, W: Write, C: PluginCapabilities>(
+    input: R,
+    output: W,
+    identity: &dyn PluginIdentity,
+    capabilities: &C,
+    ring: Option<&mut [u8]>,
+) -> io::Result<()> {
+    let mut source = ThreadedSource::spawn(input);
+    serve_source(&mut source, true, output, identity, capabilities, ring)
+}
+
+/// The usual `main` of a plugin: [`serve_threaded`] on stdin/stdout.
+pub fn serve_stdio<C: PluginCapabilities>(
+    identity: &dyn PluginIdentity,
+    capabilities: &C,
+    ring: Option<&mut [u8]>,
+) -> io::Result<()> {
+    serve_threaded(
+        io::stdin(),
+        io::stdout().lock(),
+        identity,
+        capabilities,
+        ring,
+    )
+}
+
+fn next_frame(source: &mut dyn FrameSource) -> Result<Option<crate::frame::Frame>, FrameError> {
+    match source.next(None) {
+        Incoming::Frame(frame) => Ok(Some(frame)),
+        Incoming::Closed | Incoming::TimedOut => Ok(None),
+        Incoming::Failed(error) => Err(FrameError::Io(error)),
+    }
+}
+
+fn serve_source<W: Write, C: PluginCapabilities>(
+    source: &mut dyn FrameSource,
+    threaded: bool,
     mut output: W,
     identity: &dyn PluginIdentity,
     capabilities: &C,
     mut ring: Option<&mut [u8]>,
 ) -> io::Result<()> {
-    let hello = match read_frame(&mut input) {
+    let hello = match next_frame(source) {
         Ok(Some(frame)) => frame,
         Ok(None) => return Ok(()),
         Err(error) => return Err(io::Error::other(error.to_string())),
@@ -170,10 +241,13 @@ pub fn serve<R: Read, W: Write, C: PluginCapabilities>(
         }
     };
 
-    let (proto, transport) = match message {
+    let (proto, transport, host_features) = match message {
         HostMessage::Hello {
-            proto, transport, ..
-        } => (proto, transport),
+            proto,
+            transport,
+            features,
+            ..
+        } => (proto, transport, features),
         HostMessage::Shutdown => return Ok(()),
         _ => {
             return fail(
@@ -183,31 +257,47 @@ pub fn serve<R: Read, W: Write, C: PluginCapabilities>(
             );
         }
     };
-    if proto != PROTOCOL_VERSION {
+    // The host offers the package's own protocol, so any version in the range
+    // is fine; the session then keeps that version's wire shape.
+    if !(MIN_PROTOCOL_VERSION..=PROTOCOL_VERSION).contains(&proto) {
         return fail(
             &mut output,
             "unsupported-protocol",
-            &format!("this plugin speaks protocol {PROTOCOL_VERSION}, the host offered {proto}"),
+            &format!(
+                "this plugin speaks protocol {MIN_PROTOCOL_VERSION} to {PROTOCOL_VERSION}, the host offered {proto}"
+            ),
         );
+    }
+    // A protocol-2 session has no features and no protocol-3 capabilities.
+    let host_features = if proto >= 3 { host_features } else { Vec::new() };
+    let mut declared = identity.capabilities();
+    if proto < 3 {
+        declared.retain(|capability| !capability.needs_protocol_3());
     }
 
     let ready = PluginMessage::Ready {
         plugin_id: identity.plugin_id().to_string(),
         version: identity.version().to_string(),
-        capabilities: identity.capabilities(),
+        capabilities: declared,
         formats: identity.formats(),
         features: Vec::new(),
     };
     write_json(&mut output, &ready).map_err(to_io)?;
 
     let mut session: Option<EncodeState> = None;
+    let mut leftovers = Leftovers::default();
+    let mut next_request: u64 = 1;
 
     loop {
-        let frame = match read_frame(&mut input) {
+        let frame = match next_frame(source) {
             Ok(Some(frame)) => frame,
             Ok(None) | Err(FrameError::Closed) => return Ok(()),
             Err(error) => return Err(io::Error::other(error.to_string())),
         };
+        // A late answer to a read the plugin gave up on (cancel, timeout).
+        if leftovers.absorb(&frame) {
+            continue;
+        }
         if frame.kind != FrameKind::Json {
             return fail(
                 &mut output,
@@ -392,7 +482,7 @@ pub fn serve<R: Read, W: Write, C: PluginCapabilities>(
                 if transport == Transport::Pipe {
                     // The bytes are the next frame, not a slot: the host writes the
                     // announcement and then one bulk frame with the layer payload.
-                    let Some(bulk) = read_frame(&mut input).map_err(to_io)? else {
+                    let Some(bulk) = next_frame(source).map_err(to_io)? else {
                         return fail(
                             &mut output,
                             "layer-missing",
@@ -526,6 +616,78 @@ pub fn serve<R: Read, W: Write, C: PluginCapabilities>(
                     state.encoder.cancel();
                 }
                 write_json(&mut output, &PluginMessage::EncodeCancelled { id }).map_err(to_io)?;
+            }
+            HostMessage::Job {
+                id,
+                job_id,
+                kind,
+                params,
+            } => {
+                if proto < 3 {
+                    return fail(
+                        &mut output,
+                        "unexpected-frame",
+                        "jobs need protocol 3; this session speaks protocol 2",
+                    );
+                }
+                if session.is_some() {
+                    return fail(
+                        &mut output,
+                        "unexpected-frame",
+                        "a job arrived during an encode session",
+                    );
+                }
+                let request = JobRequest::new(id, &job_id, &kind, params);
+                let mut link = HostLink::new(
+                    &mut *source,
+                    &mut output,
+                    &mut leftovers,
+                    id,
+                    &host_features,
+                    threaded,
+                    next_request,
+                );
+                let outcome = capabilities.job(&request, &mut link);
+                let (cancelled, closed, broken) = (link.cancelled, link.closed, link.broken.take());
+                next_request = link.next_request_id();
+                drop(link);
+                if let Some((code, message)) = broken {
+                    return fail(&mut output, &code, &message);
+                }
+                if closed {
+                    return Ok(());
+                }
+                let message = match (cancelled, outcome) {
+                    (true, _) => PluginMessage::JobCancelled { id },
+                    (false, JobOutcome::Done { mut scene_revision, mut summary }) => {
+                        for fix in normalize_job_done(&mut scene_revision, &mut summary) {
+                            eprintln!("jobDone corrected by the SDK: {fix}");
+                        }
+                        PluginMessage::JobDone { id, scene_revision, summary }
+                    }
+                    (false, _) => PluginMessage::JobDone {
+                        id,
+                        scene_revision: None,
+                        summary: JobSummary::failed(
+                            codes::ANALYSIS_FAILED,
+                            "Analysis stopped",
+                            "The plugin stopped the job although RayCraft did not cancel it.",
+                        ),
+                    },
+                };
+                write_json(&mut output, &message).map_err(to_io)?;
+            }
+            // A cancel for a job that already sent `jobDone` crossed it: ignore,
+            // the host has its one final message.
+            HostMessage::JobCancel { .. } => {}
+            HostMessage::SceneReadResult(_)
+            | HostMessage::MeshReadResult(_)
+            | HostMessage::ReadError(_) => {
+                return fail(
+                    &mut output,
+                    "unexpected-frame",
+                    "a read answer arrived with no request open",
+                );
             }
         }
     }
@@ -1157,5 +1319,323 @@ mod tests {
         );
         let fbulk = read_frame(&mut fc).unwrap().unwrap();
         assert_eq!(fbulk.payload, vec![0x89, b'P', b'N', b'G', 7]);
+    }
+
+    // ------------------------------------------------ protocol 3, jobs ----
+
+    use crate::read::{codes, JobStatus};
+    use crate::{HostLink, JobOutcome, JobRequest, JobSummary, ReadFailure};
+
+    fn data(name: &str) -> Vec<u8> {
+        std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/read_data").join(name))
+            .expect("example data")
+    }
+
+    fn json(bytes: &mut Vec<u8>, value: serde_json::Value) {
+        crate::frame::write_frame(bytes, FrameKind::Json, &serde_json::to_vec(&value).unwrap()).unwrap();
+    }
+
+    fn hello3(features: &[&str]) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        json(
+            &mut bytes,
+            serde_json::json!({"type":"hello","proto":3,"transport":"pipe","appVersion":"0.4.0-beta.10","features":features}),
+        );
+        bytes
+    }
+
+    fn job_frame(bytes: &mut Vec<u8>, id: u64) {
+        json(bytes, serde_json::json!({"type":"job","id":id,"jobId":"job-1","kind":"analyze","params":{}}));
+    }
+
+    fn scene_answer(bytes: &mut Vec<u8>, id: u64) {
+        let mut value: serde_json::Value = serde_json::from_slice(&data("scene_read_response.json")).unwrap();
+        value["id"] = id.into();
+        json(bytes, value);
+    }
+
+    fn mesh_answer(bytes: &mut Vec<u8>, id: u64, corrupt: bool) {
+        let mut value: serde_json::Value = serde_json::from_slice(&data("mesh_read_response_2.json")).unwrap();
+        value["id"] = id.into();
+        let files: Vec<String> = value["chunks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|chunk| chunk["bulkFile"].as_str().unwrap().to_string())
+            .collect();
+        json(bytes, value);
+        for (index, file) in files.iter().enumerate() {
+            let mut chunk = data(file);
+            if corrupt && index == 1 {
+                chunk[0] ^= 1;
+            }
+            crate::frame::write_frame(bytes, FrameKind::Bulk, &chunk).unwrap();
+        }
+    }
+
+    struct ReadPlugin;
+    impl PluginIdentity for ReadPlugin {
+        fn plugin_id(&self) -> &str {
+            "example.read"
+        }
+        fn version(&self) -> &str {
+            "1.0.0"
+        }
+        fn capabilities(&self) -> Vec<Capability> {
+            vec![Capability::SlicerEncoder, Capability::SceneRead, Capability::MeshRead]
+        }
+        fn formats(&self) -> Vec<FormatDecl> {
+            Vec::new()
+        }
+    }
+
+    struct JobPlugin(fn(&JobRequest, &mut HostLink<'_>) -> JobOutcome);
+    impl PluginCapabilities for JobPlugin {
+        fn job(&self, job: &JobRequest, link: &mut HostLink<'_>) -> JobOutcome {
+            (self.0)(job, link)
+        }
+    }
+
+    fn failed(failure: &ReadFailure) -> JobOutcome {
+        JobOutcome::Done {
+            scene_revision: None,
+            summary: JobSummary::failed(failure.code(), "read failed", &failure.to_string()),
+        }
+    }
+
+    fn scene_then_mesh(_job: &JobRequest, link: &mut HostLink<'_>) -> JobOutcome {
+        let scene = match link.scene_read() {
+            Ok(scene) => scene,
+            Err(ReadFailure::Cancelled) => return JobOutcome::Cancelled,
+            Err(failure) => return failed(&failure),
+        };
+        link.progress(1, 2).unwrap();
+        let mesh = match link.mesh_read("m-0002-openbox", scene.scene_revision, Some(128)) {
+            Ok(mesh) => mesh,
+            Err(failure) => {
+                let mut summary = JobSummary::partial("scene only", &failure.to_string());
+                summary.warnings.push(crate::JobWarning::new(failure.code(), "mesh", None));
+                summary.models_total = Some(1);
+                return JobOutcome::Done { scene_revision: Some(scene.scene_revision), summary };
+            }
+        };
+        assert_eq!(mesh.triangle_count(), 11);
+        assert_eq!(mesh.position(6), [10.0, 10.0, 10.0]);
+        let mut summary = JobSummary::ok("checked", "1 model");
+        summary.models_total = Some(1);
+        summary.models_processed = 1;
+        JobOutcome::Done { scene_revision: Some(scene.scene_revision), summary }
+    }
+
+    fn run(input: Vec<u8>, plugin: &JobPlugin) -> (io::Result<()>, Vec<PluginMessage>) {
+        let mut output = Vec::new();
+        let result = serve(std::io::Cursor::new(input), &mut output, &ReadPlugin, plugin, None);
+        (result, sent_messages(&output))
+    }
+
+    fn job_done(messages: &[PluginMessage]) -> (Option<u64>, JobSummary) {
+        let done: Vec<_> = messages
+            .iter()
+            .filter_map(|message| match message {
+                PluginMessage::JobDone { scene_revision, summary, .. } => Some((*scene_revision, summary.clone())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(done.len(), 1, "exactly one jobDone: {messages:?}");
+        done[0].clone()
+    }
+
+    #[test]
+    fn protocol_2_and_3_are_answered_4_and_1_refused() {
+        for (proto, accepted) in [(1u32, false), (2, true), (3, true), (4, false)] {
+            let mut output = Vec::new();
+            let result = serve(std::io::Cursor::new(hello(proto)), &mut output, &TestPlugin, &NoCapabilities, None);
+            assert_eq!(result.is_ok(), accepted, "proto {proto}");
+            let first = sent_messages(&output).remove(0);
+            match (accepted, first) {
+                (true, PluginMessage::Ready { .. }) => {}
+                (false, PluginMessage::Error { code, .. }) => assert_eq!(code, "unsupported-protocol"),
+                other => panic!("proto {proto}: {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn a_protocol_2_ready_keeps_the_old_bytes_and_hides_read_capabilities() {
+        let mut bytes = Vec::new();
+        json(
+            &mut bytes,
+            serde_json::json!({"type":"hello","proto":2,"transport":"pipe","appVersion":"0.4.0-beta.9","features":["sceneRead"]}),
+        );
+        let mut output = Vec::new();
+        serve(std::io::Cursor::new(bytes), &mut output, &ReadPlugin, &NoCapabilities, None).unwrap();
+        let frame = read_frame(&mut std::io::Cursor::new(output)).unwrap().unwrap();
+        assert_eq!(
+            String::from_utf8(frame.payload).unwrap(),
+            r#"{"type":"ready","pluginId":"example.read","version":"1.0.0","capabilities":["slicerEncoder"],"formats":[]}"#
+        );
+    }
+
+    #[test]
+    fn a_job_in_a_protocol_2_session_is_a_protocol_error() {
+        let mut bytes = hello(2);
+        job_frame(&mut bytes, 7);
+        let (result, messages) = run(bytes, &JobPlugin(scene_then_mesh));
+        assert!(result.is_err());
+        assert!(matches!(&messages[1], PluginMessage::Error { code, .. } if code == "unexpected-frame"));
+    }
+
+    #[test]
+    fn a_plugin_without_jobs_refuses_cleanly() {
+        let mut bytes = hello3(&["sceneRead"]);
+        job_frame(&mut bytes, 7);
+        write_json(&mut bytes, &HostMessage::Shutdown).unwrap();
+        let mut output = Vec::new();
+        serve(std::io::Cursor::new(bytes), &mut output, &ReadPlugin, &NoCapabilities, None).unwrap();
+        let messages = sent_messages(&output);
+        let (revision, summary) = job_done(&messages);
+        assert_eq!(revision, None);
+        assert_eq!(summary.status, JobStatus::Failed);
+        assert_eq!(summary.code.as_deref(), Some(codes::ANALYSIS_FAILED));
+    }
+
+    #[test]
+    fn a_job_reads_the_scene_and_a_chunked_mesh() {
+        let mut bytes = hello3(&["sceneRead", "meshRead"]);
+        job_frame(&mut bytes, 7);
+        scene_answer(&mut bytes, 1);
+        mesh_answer(&mut bytes, 2, false);
+        write_json(&mut bytes, &HostMessage::Shutdown).unwrap();
+        let (result, messages) = run(bytes, &JobPlugin(scene_then_mesh));
+        result.expect("serve");
+        assert!(matches!(&messages[1], PluginMessage::SceneRead(request) if request.id == 1));
+        assert!(matches!(&messages[2], PluginMessage::Progress { id: 7, done: 1, total: 2 }));
+        assert!(matches!(&messages[3], PluginMessage::MeshRead(request) if request.id == 2 && request.max_chunk_bytes == Some(128)));
+        let (revision, summary) = job_done(&messages);
+        assert_eq!(revision, Some(42));
+        assert_eq!(summary.status, JobStatus::Ok);
+    }
+
+    #[test]
+    fn a_corrupt_chunk_is_reported_and_the_session_stays_usable() {
+        let mut bytes = hello3(&["sceneRead", "meshRead"]);
+        job_frame(&mut bytes, 7);
+        scene_answer(&mut bytes, 1);
+        mesh_answer(&mut bytes, 2, true);
+        job_frame(&mut bytes, 8);
+        scene_answer(&mut bytes, 3);
+        mesh_answer(&mut bytes, 4, false);
+        write_json(&mut bytes, &HostMessage::Shutdown).unwrap();
+        let (result, messages) = run(bytes, &JobPlugin(scene_then_mesh));
+        result.expect("serve");
+        let done: Vec<_> = messages
+            .iter()
+            .filter_map(|message| match message {
+                PluginMessage::JobDone { id, summary, .. } => Some((*id, summary.clone())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(done[0].0, 7);
+        assert_eq!(done[0].1.status, JobStatus::Partial);
+        assert!(done[0].1.message.contains("sha256"), "{:?}", done[0].1);
+        assert_eq!(done[1].1.status, JobStatus::Ok);
+    }
+
+    #[test]
+    fn a_read_the_host_did_not_offer_is_not_sent() {
+        let mut bytes = hello3(&["sceneRead"]);
+        job_frame(&mut bytes, 7);
+        scene_answer(&mut bytes, 1);
+        write_json(&mut bytes, &HostMessage::Shutdown).unwrap();
+        let (result, messages) = run(bytes, &JobPlugin(scene_then_mesh));
+        result.expect("serve");
+        assert!(!messages.iter().any(|message| matches!(message, PluginMessage::MeshRead(_))));
+        let (_, summary) = job_done(&messages);
+        assert_eq!(summary.warnings[0].code, codes::NOT_PERMITTED);
+    }
+
+    #[test]
+    fn a_read_error_code_reaches_job_done_unchanged() {
+        let mut bytes = hello3(&["sceneRead"]);
+        job_frame(&mut bytes, 7);
+        json(
+            &mut bytes,
+            serde_json::json!({"type":"readError","id":1,"contract":"raycraft.sceneRead","contractVersion":1,"code":"no-scene","message":"none","retryable":true}),
+        );
+        write_json(&mut bytes, &HostMessage::Shutdown).unwrap();
+        let (_, messages) = run(bytes, &JobPlugin(scene_then_mesh));
+        let (revision, summary) = job_done(&messages);
+        assert_eq!((revision, summary.code.as_deref()), (None, Some("no-scene")));
+    }
+
+    #[test]
+    fn a_cancel_during_a_read_answers_job_cancelled_and_drops_the_late_answer() {
+        let mut bytes = hello3(&["sceneRead", "meshRead"]);
+        job_frame(&mut bytes, 7);
+        json(&mut bytes, serde_json::json!({"type":"jobCancel","id":7}));
+        scene_answer(&mut bytes, 1);
+        write_json(&mut bytes, &HostMessage::Shutdown).unwrap();
+        let (result, messages) = run(bytes, &JobPlugin(scene_then_mesh));
+        result.expect("late answer is dropped, not an error");
+        assert!(matches!(messages.last(), Some(PluginMessage::JobCancelled { id: 7 })));
+        assert!(!messages.iter().any(|message| matches!(message, PluginMessage::JobDone { .. })));
+    }
+
+    #[test]
+    fn a_threaded_session_sees_a_cancel_between_reads() {
+        fn spin(_job: &JobRequest, link: &mut HostLink<'_>) -> JobOutcome {
+            let start = std::time::Instant::now();
+            while !link.is_cancelled() {
+                assert!(start.elapsed() < std::time::Duration::from_secs(5), "cancel not seen");
+                std::thread::sleep(std::time::Duration::from_millis(2));
+            }
+            JobOutcome::Cancelled
+        }
+        let mut bytes = hello3(&["sceneRead"]);
+        job_frame(&mut bytes, 9);
+        json(&mut bytes, serde_json::json!({"type":"jobCancel","id":9}));
+        write_json(&mut bytes, &HostMessage::Shutdown).unwrap();
+        let mut output = Vec::new();
+        serve_threaded(std::io::Cursor::new(bytes), &mut output, &ReadPlugin, &JobPlugin(spin), None).unwrap();
+        assert!(matches!(sent_messages(&output).last(), Some(PluginMessage::JobCancelled { id: 9 })));
+    }
+
+    #[test]
+    fn giving_up_without_a_cancel_and_a_careless_summary_become_failed() {
+        fn gives_up(_job: &JobRequest, _link: &mut HostLink<'_>) -> JobOutcome {
+            JobOutcome::Cancelled
+        }
+        fn careless(_job: &JobRequest, _link: &mut HostLink<'_>) -> JobOutcome {
+            JobOutcome::Done { scene_revision: None, summary: JobSummary::ok("", "") }
+        }
+        for plugin in [JobPlugin(gives_up), JobPlugin(careless)] {
+            let mut bytes = hello3(&["sceneRead"]);
+            job_frame(&mut bytes, 7);
+            write_json(&mut bytes, &HostMessage::Shutdown).unwrap();
+            let (_, messages) = run(bytes, &plugin);
+            let (revision, summary) = job_done(&messages);
+            assert_eq!(revision, None);
+            assert_eq!(summary.status, JobStatus::Failed);
+            assert_eq!(summary.code.as_deref(), Some(codes::ANALYSIS_FAILED));
+        }
+    }
+
+    #[test]
+    fn an_answer_for_another_request_breaks_the_session() {
+        let mut bytes = hello3(&["sceneRead"]);
+        job_frame(&mut bytes, 7);
+        scene_answer(&mut bytes, 99);
+        let (result, messages) = run(bytes, &JobPlugin(scene_then_mesh));
+        assert!(result.is_err());
+        assert!(matches!(messages.last(), Some(PluginMessage::Error { code, .. }) if code == "unexpected-frame"));
+        assert!(!messages.iter().any(|message| matches!(message, PluginMessage::JobDone { .. })));
+    }
+
+    #[test]
+    fn a_read_answer_outside_a_job_is_a_protocol_error() {
+        let mut bytes = hello3(&["sceneRead"]);
+        scene_answer(&mut bytes, 1);
+        let (result, _) = run(bytes, &JobPlugin(scene_then_mesh));
+        assert!(result.is_err());
     }
 }

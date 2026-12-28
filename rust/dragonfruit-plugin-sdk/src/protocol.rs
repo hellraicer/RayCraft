@@ -13,6 +13,11 @@
 //! `hello` and `ready` may carry an optional `features` string list; it is left
 //! out when empty, and names a side does not know are ignored:
 //! `{"type":"hello","proto":2,"transport":"shm","appVersion":"0.4.0","features":["x"]}`.
+//!
+//! Protocol 3 adds jobs and the read contract (`job`, `jobCancel`,
+//! `sceneReadResult`, `meshReadResult`, `readError` from the host; `sceneRead`,
+//! `meshRead`, `jobDone`, `jobCancelled` from the plugin); see [`crate::read`].
+//! A protocol-2 session never carries any of them.
 
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +29,18 @@ pub enum Capability {
     SlicerEncoder,
     NetworkOperations,
     FileType,
+    /// Read contract v1, scene (protocol 3, `hostApi` ≥ 1).
+    SceneRead,
+    /// Read contract v1, meshes (protocol 3, `hostApi` ≥ 2, needs `sceneRead`).
+    MeshRead,
+}
+
+impl Capability {
+    /// Capabilities that only exist from protocol 3 on. A protocol-2 session
+    /// never names them, so its `ready` keeps the old wire shape.
+    pub fn needs_protocol_3(self) -> bool {
+        matches!(self, Self::SceneRead | Self::MeshRead)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -121,6 +138,22 @@ pub enum HostMessage {
         input: String,
         output: String,
     },
+    /// Protocol 3: starts a job. Reads are only allowed until `jobDone`.
+    #[serde(rename_all = "camelCase")]
+    Job {
+        id: u64,
+        job_id: String,
+        kind: String,
+        #[serde(default)]
+        params: serde_json::Value,
+    },
+    /// Protocol 3: answer with `jobCancelled` within 2 s.
+    #[serde(rename_all = "camelCase")]
+    JobCancel { id: u64 },
+    SceneReadResult(Box<crate::read::SceneReadResult>),
+    /// Followed by `chunkCount` bulk frames in order.
+    MeshReadResult(Box<crate::read::MeshReadResult>),
+    ReadError(crate::read::ReadError),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -171,6 +204,19 @@ pub enum PluginMessage {
     },
     #[serde(rename_all = "camelCase")]
     Error { code: String, message: String },
+    /// Protocol 3, only inside a job.
+    SceneRead(crate::read::SceneReadRequest),
+    /// Protocol 3, only inside a job.
+    MeshRead(crate::read::MeshReadRequest),
+    /// Protocol 3: the end of a job, exactly once (unless cancelled).
+    #[serde(rename_all = "camelCase")]
+    JobDone {
+        id: u64,
+        scene_revision: Option<u64>,
+        summary: crate::read::JobSummary,
+    },
+    #[serde(rename_all = "camelCase")]
+    JobCancelled { id: u64 },
 }
 
 #[cfg(test)]
@@ -309,6 +355,61 @@ mod tests {
             panic!("ready");
         };
         assert_eq!(features, vec!["fromTheFuture".to_string(), "x".to_string()]);
+    }
+
+    #[test]
+    fn read_contract_messages_use_the_wire_casing() {
+        use crate::read::*;
+        let job: HostMessage = serde_json::from_str(
+            r#"{"type":"job","id":7,"jobId":"j-1","kind":"analyze","params":{"scope":{"kind":"all"}},"later":1}"#,
+        )
+        .expect("job with an unknown field");
+        assert!(matches!(job, HostMessage::Job { id: 7, ref kind, .. } if kind == "analyze"));
+        let job: HostMessage =
+            serde_json::from_str(r#"{"type":"job","id":8,"jobId":"j-2","kind":"analyze"}"#).expect("job without params");
+        assert!(matches!(job, HostMessage::Job { ref params, .. } if params.is_null()));
+        assert_eq!(
+            serde_json::from_str::<HostMessage>(r#"{"type":"jobCancel","id":7}"#).unwrap(),
+            HostMessage::JobCancel { id: 7 }
+        );
+        assert_eq!(
+            serde_json::to_string(&PluginMessage::SceneRead(SceneReadRequest::new(1))).unwrap(),
+            r#"{"type":"sceneRead","id":1,"contract":"raycraft.sceneRead","contractVersion":1}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&PluginMessage::MeshRead(MeshReadRequest::new(2, "m-1", 42, Some(128)))).unwrap(),
+            r#"{"type":"meshRead","id":2,"contract":"raycraft.meshRead","contractVersion":1,"modelId":"m-1","sceneRevision":42,"space":"model","maxChunkBytes":128}"#
+        );
+        let mut summary = JobSummary::failed(codes::NO_SCENE, "t", "m");
+        summary.warnings.push(JobWarning::new("w", "x", None));
+        assert_eq!(
+            serde_json::to_string(&PluginMessage::JobDone { id: 7, scene_revision: None, summary }).unwrap(),
+            r#"{"type":"jobDone","id":7,"sceneRevision":null,"summary":{"status":"failed","code":"no-scene","title":"t","message":"m","modelsTotal":null,"modelsProcessed":0,"warnings":[{"code":"w","message":"x","modelId":null}],"resultId":null}}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&PluginMessage::JobCancelled { id: 7 }).unwrap(),
+            r#"{"type":"jobCancelled","id":7}"#
+        );
+        let error: HostMessage = serde_json::from_str(
+            r#"{"type":"readError","id":101,"contract":"raycraft.meshRead","contractVersion":1,"code":"stale-revision","message":"m","retryable":true,"currentSceneRevision":43}"#,
+        )
+        .unwrap();
+        assert!(matches!(error, HostMessage::ReadError(ref e) if e.current_scene_revision == Some(43)));
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/read_data");
+        let scene: HostMessage =
+            serde_json::from_slice(&std::fs::read(dir.join("scene_read_response.json")).unwrap()).unwrap();
+        assert!(matches!(scene, HostMessage::SceneReadResult(ref s) if s.scene_revision == 42 && s.models.len() == 4));
+        let mesh: HostMessage =
+            serde_json::from_slice(&std::fs::read(dir.join("mesh_read_response_2.json")).unwrap()).unwrap();
+        assert!(matches!(mesh, HostMessage::MeshReadResult(ref m) if m.chunk_count == 2));
+    }
+
+    #[test]
+    fn protocol_3_capabilities_use_the_wire_casing() {
+        assert_eq!(serde_json::to_string(&Capability::SceneRead).unwrap(), r#""sceneRead""#);
+        assert_eq!(serde_json::to_string(&Capability::MeshRead).unwrap(), r#""meshRead""#);
+        assert!(Capability::MeshRead.needs_protocol_3());
+        assert!(!Capability::FileType.needs_protocol_3());
     }
 
     #[test]

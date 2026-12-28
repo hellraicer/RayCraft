@@ -22,13 +22,13 @@ msgstr "Modelo de .env"
 msgid "{0, plural, one {# island} other {# islands}}"
 msgstr "{0, plural, one {# ilha} other {# ilhas}}"
 
-#. placeholder {0}: pendingInstallPreview?.manifest.materialTemplates?.length ?? 0
-#: src/components/settings/PluginsSettingsTab.tsx:1002
+#. placeholder {0}: p.count
+#: src/components/settings/PluginsSettingsTab.tsx:118
 msgid "{0, plural, one {# material template} other {# material templates}}"
 msgstr ""
 
 #. placeholder {0}: installedRows.length
-#: src/components/settings/PluginsSettingsTab.tsx:1359
+#: src/components/settings/PluginsSettingsTab.tsx:1440
 msgid "{0, plural, one {# plugin in this profile.} other {# plugins in this profile.}}"
 msgstr ""
 
@@ -37,8 +37,8 @@ msgstr ""
 msgid "{0, plural, one {# polygon} other {# polygons}}"
 msgstr "{0, plural, one {# polígono} other {# polígonos}}"
 
-#. placeholder {0}: pendingInstallPreview?.manifest.printerPresets?.length ?? 0
-#: src/components/settings/PluginsSettingsTab.tsx:1001
+#. placeholder {0}: p.count
+#: src/components/settings/PluginsSettingsTab.tsx:115
 msgid "{0, plural, one {# printer preset} other {# printer presets}}"
 msgstr ""
 
@@ -92,7 +92,7 @@ msgstr "{count, plural, one {# malha} other {# malhas}} · {duration} · {repair
 msgid "{count, plural, one {# model out of build volume} other {# models out of build volume}}"
 msgstr "{count, plural, one {# modelo fora do volume de impressão} other {# modelos fora do volume de impressão}}"
 
-#: src/app/page.tsx:489
+#: src/app/page.tsx:490
 #: src/components/controls/ArrangePanel.tsx:55
 msgid "{count, plural, one {# model} other {# models}}"
 msgstr "{count, plural, one {# modelo} other {# modelos}}"
@@ -221,7 +221,7 @@ msgstr "{downloaded} / {total} ({pct}%)"
 msgid "{feature} is Experimental"
 msgstr "{feature} é experimental"
 
-#: src/app/page.tsx:597
+#: src/app/page.tsx:598
 #: src/components/controls/ModelStatsCard.tsx:52
 msgid "{hours} h {minutes} min"
 msgstr "{hours} h {minutes} min"
@@ -257,8 +257,8 @@ msgstr "{materialName} ({sourceName})"
 msgid "{minutes} min"
 msgstr "{minutes} min"
 
-#: src/app/page.tsx:520
-#: src/app/page.tsx:598
+#: src/app/page.tsx:521
+#: src/app/page.tsx:599
 #: src/components/controls/ModelStatsCard.tsx:56
 msgid "{minutes} min {seconds} s"
 msgstr "{minutes} min {seconds} s"
@@ -283,7 +283,7 @@ msgid "{modelName} Copy {copyNumber}"
 msgstr "{modelName} (Cópia {copyNumber})"
 
 #. One row of the per-model breakdown when a scene is too large to save.
-#: src/app/page.tsx:529
+#: src/app/page.tsx:530
 msgid "{name}: {megabytes} MB compressed"
 msgstr "{name}: {megabytes} MB compactados"
 
@@ -304,9 +304,25 @@ msgid "{pixels}px XY · {layers}L Z"
 msgstr "{pixels}px XY · {layers} camadas em Z"
 
 #. {plateName} is the locked build plate, named as the Models panel names it: its own name, or "Plate 1".
-#: src/app/page.tsx:770
+#: src/app/page.tsx:771
 msgid "{plateName} is locked."
 msgstr "{plateName} está bloqueada."
+
+#: src/components/controls/PluginAnalysisCard.tsx:33
+msgid "{pluginName} cannot read the scene with this RayCraft version."
+msgstr ""
+
+#: src/components/controls/PluginAnalysisCard.tsx:35
+msgid "{pluginName} could not be started: {detail}"
+msgstr ""
+
+#: src/components/controls/PluginAnalysisCard.tsx:31
+msgid "{pluginName} may not read the scene yet. Turn on “May read the scene” for it in Settings › Plugins, then try again."
+msgstr ""
+
+#: src/components/settings/PluginReadPermissionControl.tsx:20
+msgid "{pluginName} may read the scene"
+msgstr ""
 
 #: src/supports/Settings/autoSupportPresetMessages.ts:41
 msgctxt "Name of a duplicated auto-support preset"
@@ -316,6 +332,10 @@ msgstr "{presetName} (cópia)"
 #: src/components/organisms/modals/PrintingModals.tsx:97
 msgid "{printer} is offline"
 msgstr "{printer} está offline"
+
+#: src/components/controls/PluginAnalysisCard.tsx:37
+msgid "{processed} of {total} models processed"
+msgstr ""
 
 #: src/features/slicing/components/SlicingPanel.tsx:275
 msgid "{rate} layers/s"
@@ -578,12 +598,12 @@ msgid "<0>Load As-Is</0> keeps scene coordinates exactly as stored in the file."
 msgstr ""
 
 #. Approximate estimated print time (the "~" marks it as a rough estimate). {hours}/{mins} are whole-number quantities.
-#: src/app/page.tsx:512
+#: src/app/page.tsx:513
 msgid "~{hours} h {mins} min"
 msgstr "~{hours} h {mins} min"
 
 #. Approximate estimated print time under an hour (the "~" marks it as a rough estimate).
-#: src/app/page.tsx:513
+#: src/app/page.tsx:514
 msgid "~{mins} min"
 msgstr "~{mins} min"
 
@@ -607,11 +627,11 @@ msgstr "Desfoque 2D"
 msgid "3. Pick the zone whose bottom edge is as wide as its half height (no foot, no step) and enter its value as the bottom tolerance."
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1276
+#: src/components/settings/SettingsModal.tsx:1281
 msgid "3D Mouse"
 msgstr "Mouse 3D"
 
-#: src/components/settings/SettingsModal.tsx:1277
+#: src/components/settings/SettingsModal.tsx:1282
 msgid "3D mouse navigation controls"
 msgstr "Controles de navegação com mouse 3D"
 
@@ -659,7 +679,7 @@ msgstr "Soltar um modelo em outra mesa torna essa a mesa de trabalho ativa."
 msgid "A new token: delete the file; the next start creates one. RAYCRAFT_API_TOKEN (at least 32 characters) replaces the file."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:912
+#: src/components/settings/PluginsSettingsTab.tsx:989
 msgid "A profile pack is data only — presets and material templates — so installing it cannot add code. The values it declares are still yours to check."
 msgstr ""
 
@@ -668,7 +688,7 @@ msgstr ""
 msgid "A recovery copy is written beside each saved project, as <name>_autosave.voxl. It uses roughly as much disk as the project itself."
 msgstr "Uma cópia de recuperação é salva ao lado de cada projeto salvo, como <name>_autosave.voxl. Ela ocupa aproximadamente o mesmo espaço em disco que o projeto."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1169
+#: src/components/settings/PluginsSettingsTab.tsx:1246
 msgid "A sideloaded package is a native program, not a profile pack."
 msgstr ""
 
@@ -676,7 +696,7 @@ msgstr ""
 msgid "A value is stored and the slice will be refused; set it to 0."
 msgstr "Há um valor salvo e o fatiamento será recusado; defina-o como 0."
 
-#: src/components/settings/SettingsModal.tsx:1330
+#: src/components/settings/SettingsModal.tsx:1335
 msgid "About"
 msgstr "Sobre"
 
@@ -689,8 +709,8 @@ msgstr "Ativo"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1543
 #: src/components/settings/BackupsSettingsTab.tsx:1596
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1269
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1322
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1275
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1328
 msgid "ACTIVE"
 msgstr "ATIVO"
 
@@ -728,7 +748,7 @@ msgstr "Deslocamento adaptativo"
 msgid "Adaptive Offset (deg)"
 msgstr "Deslocamento adaptativo (graus)"
 
-#: src/components/modals/GpuPerformanceWarningModal.tsx:119
+#: src/components/modals/GpuPerformanceWarningModal.tsx:54
 msgid "Add <0>msedgewebview2.exe</0> as a <1>Desktop app</1>."
 msgstr ""
 
@@ -764,7 +784,7 @@ msgctxt "Undo history entry"
 msgid "Add hole"
 msgstr "Adicionar furo"
 
-#: src/app/page.tsx:2896
+#: src/app/page.tsx:2900
 msgid "Add joint"
 msgstr "Adicionar junção"
 
@@ -855,7 +875,7 @@ msgstr "Adicionada"
 msgid "Adds a “Send to UVTools” option in the slicing panel."
 msgstr "Adiciona uma opção “Enviar para UVTools” no painel de fatiamento."
 
-#: src/components/settings/PluginsSettingsTab.tsx:823
+#: src/components/settings/PluginsSettingsTab.tsx:900
 msgid "Adds presets and materials from a repository. Contains no code."
 msgstr ""
 
@@ -912,7 +932,7 @@ msgstr "Todos os modelos visíveis estão fora do volume de impressão."
 msgid "Allow auto-arrange to rotate models by 90° on Z when beneficial"
 msgstr "Permite que a organização automática gire os modelos em 90° em Z quando for vantajoso"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1133
+#: src/components/settings/PluginsSettingsTab.tsx:1210
 msgid "Allow untrusted plugins?"
 msgstr ""
 
@@ -920,7 +940,7 @@ msgstr ""
 msgid "Allow Z-rotation"
 msgstr "Permitir rotação em Z"
 
-#: src/components/settings/PluginsSettingsTab.tsx:980
+#: src/components/settings/PluginsSettingsTab.tsx:1057
 msgid "Allowlisted source"
 msgstr ""
 
@@ -944,7 +964,7 @@ msgstr "Já está ideal para este objetivo."
 msgid "Ambient Occlusion"
 msgstr "Oclusão de ambiente"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1307
+#: src/components/settings/PluginsSettingsTab.tsx:1400
 msgid "An older install with this ID and publisher is replaced."
 msgstr ""
 
@@ -956,9 +976,17 @@ msgstr ""
 msgid "Analysis"
 msgstr "Análise"
 
-#: src/app/page.tsx:11475
+#: src/components/controls/PluginAnalysisCard.tsx:228
+msgid "Analyze with plugin"
+msgstr ""
+
+#: src/app/page.tsx:11480
 msgid "Analyzing Model Islands & Minima"
 msgstr "Analisando ilhas e mínimos do modelo"
+
+#: src/components/controls/PluginAnalysisCard.tsx:28
+msgid "Analyzing with {pluginName}…"
+msgstr ""
 
 #: src/components/controls/AutoRotationPanel.tsx:240
 msgid "Analyzing…"
@@ -991,19 +1019,19 @@ msgid "Applied immediately across the app."
 msgstr "Aplicado imediatamente em todo o aplicativo."
 
 #: src/components/controls/IslandsPanel.tsx:313
-#: src/components/settings/SettingsModal.tsx:1831
-#: src/components/settings/SettingsModal.tsx:1870
+#: src/components/settings/SettingsModal.tsx:1836
+#: src/components/settings/SettingsModal.tsx:1875
 #: src/features/hole-punching/HolePunchPanel.tsx:253
 #: src/features/hollowing/HollowingPanel.tsx:429
 #: src/supports/autoBracing/AutoBracingSettingsCard.tsx:236
 msgid "Apply"
 msgstr "Aplicar"
 
-#: src/components/settings/SettingsModal.tsx:1876
+#: src/components/settings/SettingsModal.tsx:1881
 msgid "Apply experiments"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1877
+#: src/components/settings/SettingsModal.tsx:1882
 msgid "Apply Experiments"
 msgstr ""
 
@@ -1016,7 +1044,7 @@ msgctxt "Undo history entry"
 msgid "Apply orientation suggestion"
 msgstr "Aplicar sugestão de orientação"
 
-#: src/app/page.tsx:8048
+#: src/app/page.tsx:8052
 msgid "Apply the holes to every visible model, or open the Hollow tool to review and apply them per model."
 msgstr "Aplique os furos a todos os modelos visíveis ou abra a ferramenta Esvaziamento para revisar e aplicá-los por modelo."
 
@@ -1024,7 +1052,7 @@ msgstr "Aplique os furos a todos os modelos visíveis ou abra a ferramenta Esvaz
 msgid "Apply this preset to the auto-support settings"
 msgstr "Aplicar esta predefinição às configurações de suportes automáticos"
 
-#: src/app/page.tsx:8059
+#: src/app/page.tsx:8063
 msgid "Apply to All bakes the holes into every visible model when applicable. Or open the Hollow tool to review and apply holes individually."
 msgstr "“Aplicar a todos” integra os furos a todos os modelos visíveis quando aplicável. Ou abra a ferramenta Esvaziamento para revisar e aplicar furos individualmente."
 
@@ -1032,19 +1060,19 @@ msgstr "“Aplicar a todos” integra os furos a todos os modelos visíveis quan
 msgid "Applying Array Arrange…"
 msgstr "Aplicando organização em matriz…"
 
-#: src/app/page.tsx:2187
+#: src/app/page.tsx:2191
 msgid "Applying Hole Punches..."
 msgstr "Aplicando furos..."
 
-#: src/app/page.tsx:2165
+#: src/app/page.tsx:2169
 msgid "Applying Hollowing and Hole Punches..."
 msgstr "Aplicando esvaziamento e furos..."
 
-#: src/app/page.tsx:2177
+#: src/app/page.tsx:2181
 msgid "Applying Hollowing..."
 msgstr "Aplicando esvaziamento..."
 
-#: src/app/page.tsx:2206
+#: src/app/page.tsx:2210
 msgid "Applying Model Changes..."
 msgstr "Aplicando alterações no modelo..."
 
@@ -1052,11 +1080,11 @@ msgstr "Aplicando alterações no modelo..."
 msgid "Applying Solid Areas"
 msgstr "Aplicando áreas sólidas"
 
-#: src/app/page.tsx:2197
+#: src/app/page.tsx:2201
 msgid "Applying Solid Areas..."
 msgstr "Aplicando áreas sólidas..."
 
-#: src/app/page.tsx:525
+#: src/app/page.tsx:526
 msgid "Applying to model {current} of {total}"
 msgstr "Aplicando ao modelo {current} de {total}"
 
@@ -1065,7 +1093,7 @@ msgstr "Aplicando ao modelo {current} de {total}"
 msgid "Applying…"
 msgstr "Aplicando…"
 
-#: src/app/page.tsx:11616
+#: src/app/page.tsx:11621
 msgid "Are you sure you want to remove every model from the plate?"
 msgstr "Tem certeza de que deseja remover todos os modelos da mesa?"
 
@@ -1162,7 +1190,7 @@ msgstr ""
 msgid "At start and every few hours RayCraft reads its update feed on GitHub. It only shows a notice; downloading and installing always need your confirmation."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:996
+#: src/components/settings/PluginsSettingsTab.tsx:1073
 msgid "Author"
 msgstr ""
 
@@ -1265,7 +1293,7 @@ msgstr "Auto-Lift DESL."
 msgid "Auto-Lift ON"
 msgstr "Auto-Lift LIG."
 
-#: src/app/page.tsx:2942
+#: src/app/page.tsx:2946
 #: src/components/settings/GeneralSettingsTab.tsx:514
 #: src/components/settings/GeneralSettingsTab.tsx:518
 #: src/components/ui/EditorContextMenu.tsx:129
@@ -1352,7 +1380,7 @@ msgstr "Executa automaticamente o reparo nativo de malhas na importação de mal
 msgid "Automatically saves a crash-recovery .voxl scene in the background and offers restore on next launch."
 msgstr "Salva automaticamente em segundo plano uma cena .voxl para recuperação de falhas e oferece restauração na próxima inicialização."
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:744
+#: src/components/settings/LocalBackupsSettingsTab.tsx:750
 msgid "Automatically saves snapshots of your settings and profiles to a folder on your computer."
 msgstr "Salva automaticamente instantâneos das suas configurações e perfis em uma pasta no seu computador."
 
@@ -1360,16 +1388,16 @@ msgstr "Salva automaticamente instantâneos das suas configurações e perfis em
 msgid "Automatically sync to your private GitHub backup on an interval."
 msgstr "Sincroniza automaticamente com seu backup privado no GitHub em intervalos regulares."
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:882
+#: src/components/settings/LocalBackupsSettingsTab.tsx:888
 msgid "Automatically write snapshots to local disk on an interval."
 msgstr "Grava automaticamente instantâneos no disco local em intervalos regulares."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1245
-#: src/components/settings/LocalBackupsSettingsTab.tsx:876
+#: src/components/settings/LocalBackupsSettingsTab.tsx:882
 msgid "Automation"
 msgstr "Automação"
 
-#: src/components/settings/SettingsModal.tsx:1295
+#: src/components/settings/SettingsModal.tsx:1300
 msgid "Autosave and crash recovery behavior"
 msgstr "Comportamento de salvamento automático e recuperação de falhas"
 
@@ -1385,7 +1413,7 @@ msgstr "Arquivos de salvamento automático estão disponíveis na versão deskto
 msgid "Autosave idle delay"
 msgstr "Tempo de espera para salvamento automático"
 
-#: src/app/page.tsx:1572
+#: src/app/page.tsx:1576
 msgid "Autosave is not working"
 msgstr "O salvamento automático não está funcionando"
 
@@ -1443,12 +1471,12 @@ msgid "Background Pipeline"
 msgstr "Pipeline em segundo plano"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1165
-#: src/components/settings/LocalBackupsSettingsTab.tsx:838
+#: src/components/settings/LocalBackupsSettingsTab.tsx:844
 msgid "Backup Management"
 msgstr "Gerenciamento de backups"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1184
-#: src/components/settings/LocalBackupsSettingsTab.tsx:859
+#: src/components/settings/LocalBackupsSettingsTab.tsx:865
 msgid "Backup Now"
 msgstr "Fazer backup agora"
 
@@ -1460,17 +1488,17 @@ msgstr "O repositório de backup está pronto."
 msgid "Backup restored. Run \"Restore Remote\" in conflict mode or sync this device if needed."
 msgstr "Backup restaurado. Execute \"Restaurar remoto\" em modo de conflito ou sincronize este dispositivo, se necessário."
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:452
+#: src/components/settings/LocalBackupsSettingsTab.tsx:458
 msgid "Backup saved to local disk."
 msgstr "Backup salvo no disco local."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1374
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1093
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1099
 msgid "Backup Snapshot Content"
 msgstr "Conteúdo do instantâneo de backup"
 
 #: src/components/settings/BackupsSettingsTab.tsx:706
-#: src/components/settings/LocalBackupsSettingsTab.tsx:564
+#: src/components/settings/LocalBackupsSettingsTab.tsx:570
 msgid "Backup snapshot deleted."
 msgstr "Instantâneo de backup excluído."
 
@@ -1478,7 +1506,7 @@ msgstr "Instantâneo de backup excluído."
 msgid "Backup snapshot from {timestamp} will be permanently removed from disk."
 msgstr "O instantâneo de backup de {timestamp} será removido permanentemente do disco."
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:533
+#: src/components/settings/LocalBackupsSettingsTab.tsx:539
 msgid "Backup snapshot is malformed."
 msgstr "O instantâneo de backup é inválido."
 
@@ -1495,7 +1523,7 @@ msgstr "Backup sincronizado com o repositório do GitHub."
 msgid "BACKUP_COOKIE_SECRET helper"
 msgstr "Auxiliar do BACKUP_COOKIE_SECRET"
 
-#: src/components/settings/SettingsModal.tsx:1300
+#: src/components/settings/SettingsModal.tsx:1305
 msgid "Backups"
 msgstr "Backups"
 
@@ -1523,7 +1551,7 @@ msgstr "Suportes equilibrados para uso geral"
 msgid "Base Flare"
 msgstr "Alargamento da base"
 
-#: src/components/settings/SettingsModal.tsx:2031
+#: src/components/settings/SettingsModal.tsx:2036
 msgid "Base preset"
 msgstr ""
 
@@ -1549,7 +1577,7 @@ msgstr "Etapas de análise e reparo antes/depois."
 msgid "Behaviour across the beds of a scene."
 msgstr "Comportamento entre as placas de uma cena."
 
-#: src/components/settings/SettingsModal.tsx:1347
+#: src/components/settings/SettingsModal.tsx:1352
 msgid "BETA VERSION"
 msgstr ""
 
@@ -1590,7 +1618,7 @@ msgstr "Corpo"
 msgid "Body {0}"
 msgstr ""
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:208
+#: src/components/organisms/modals/MeshRepairModals.tsx:219
 msgid "Boolean operation requires a manifold mesh"
 msgstr "A operação booleana requer uma malha manifold"
 
@@ -1696,7 +1724,7 @@ msgstr "A mesa de impressão e o tanque de resina estão devidamente assentados 
 msgid "Build plate is clean and clear, and the printer cover is fully closed."
 msgstr "A mesa de impressão está limpa e livre, e a tampa da impressora está totalmente fechada."
 
-#: src/components/settings/SettingsModal.tsx:1253
+#: src/components/settings/SettingsModal.tsx:1258
 msgid "Build volume bounds, origin, and 3D view resolution"
 msgstr "Limites do volume de impressão, origem e resolução da visualização 3D"
 
@@ -1704,7 +1732,7 @@ msgstr "Limites do volume de impressão, origem e resolução da visualização 
 #. placeholder {1}: selectedProfilesPrinter.buildVolumeMm?.depth ?? '-'
 #. placeholder {2}: selectedProfilesPrinter.buildVolumeMm?.height ?? '-'
 #: src/components/settings/BackupsSettingsTab.tsx:1569
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1295
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1301
 msgid "Build: {0} × {1} × {2} mm"
 msgstr "Volume: {0} × {1} × {2} mm"
 
@@ -1719,11 +1747,11 @@ msgstr ""
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:287
 #: src/components/controls/autoSupport/AutoSupportPresetSelect.tsx:57
 #: src/components/controls/autoSupport/AutoSupportSizingTierField.tsx:110
-#: src/components/settings/PluginsSettingsTab.tsx:1416
+#: src/components/settings/PluginsSettingsTab.tsx:1497
 msgid "Built-in"
 msgstr "Integrado"
 
-#: src/components/settings/PluginsSettingsTab.tsx:762
+#: src/components/settings/PluginsSettingsTab.tsx:839
 msgid "Built-in plugin"
 msgstr "Plugin integrado"
 
@@ -1749,7 +1777,7 @@ msgstr "Ignorado"
 msgid "cached"
 msgstr "em cache"
 
-#: src/components/settings/SettingsModal.tsx:1234
+#: src/components/settings/SettingsModal.tsx:1239
 msgid "Camera"
 msgstr "Câmera"
 
@@ -1761,14 +1789,15 @@ msgstr "Modo de visualização da câmera: {currentLabel}"
 msgid "Can't open this scene"
 msgstr "Não é possível abrir esta cena"
 
-#: src/app/page.tsx:11530
-#: src/app/page.tsx:11579
+#: src/app/page.tsx:11535
+#: src/app/page.tsx:11584
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:473
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:669
 #: src/components/controls/AutoSupportPanel.tsx:576
 #: src/components/controls/IslandScanCard.tsx:187
 #: src/components/controls/IslandsPanel.tsx:304
 #: src/components/controls/ModelManagerPanel.tsx:871
+#: src/components/controls/PluginAnalysisCard.tsx:217
 #: src/components/modals/DestructiveTransformModal.tsx:44
 #: src/components/organisms/modals/PrintingModals.tsx:552
 #: src/components/organisms/modals/PrintingModals.tsx:794
@@ -1776,18 +1805,19 @@ msgstr "Não é possível abrir esta cena"
 #: src/components/organisms/modals/SceneFileModals.tsx:530
 #: src/components/printers/PrinterVariantPickerModal.tsx:770
 #: src/components/settings/FleetManagement.tsx:442
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1009
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1052
-#: src/components/settings/PluginsSettingsTab.tsx:893
-#: src/components/settings/PluginsSettingsTab.tsx:947
-#: src/components/settings/PluginsSettingsTab.tsx:1056
-#: src/components/settings/PluginsSettingsTab.tsx:1090
-#: src/components/settings/PluginsSettingsTab.tsx:1145
-#: src/components/settings/PluginsSettingsTab.tsx:1209
-#: src/components/settings/PluginsSettingsTab.tsx:1330
-#: src/components/settings/SettingsModal.tsx:1818
-#: src/components/settings/SettingsModal.tsx:1928
-#: src/components/settings/SettingsModal.tsx:2000
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1015
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1058
+#: src/components/settings/PluginsSettingsTab.tsx:970
+#: src/components/settings/PluginsSettingsTab.tsx:1024
+#: src/components/settings/PluginsSettingsTab.tsx:1133
+#: src/components/settings/PluginsSettingsTab.tsx:1167
+#: src/components/settings/PluginsSettingsTab.tsx:1222
+#: src/components/settings/PluginsSettingsTab.tsx:1286
+#: src/components/settings/SettingsModal.tsx:1823
+#: src/components/settings/SettingsModal.tsx:1933
+#: src/components/settings/SettingsModal.tsx:2005
+#: src/components/settings/SideloadedPluginDialogs.tsx:87
+#: src/components/settings/SideloadedPluginDialogs.tsx:158
 #: src/features/printing/components/PrintingPanel.tsx:113
 #: src/features/slicing/components/LutCurveEditor.tsx:1507
 #: src/features/slicing/components/LutCurveEditor.tsx:1650
@@ -1798,10 +1828,10 @@ msgstr "Não é possível abrir esta cena"
 #: src/features/slicing/components/SlicingPanel.tsx:3330
 #: src/features/updater/UpdateCheckerSection.tsx:258
 #: src/features/updater/UpdateCheckerSection.tsx:420
-#: src/supports/Settings/components/PresetSelector.tsx:835
-#: src/supports/Settings/components/PresetSelector.tsx:878
-#: src/supports/Settings/components/PresetSelector.tsx:927
-#: src/supports/Settings/components/PresetSelector.tsx:971
+#: src/supports/Settings/components/PresetSelector.tsx:848
+#: src/supports/Settings/components/PresetSelector.tsx:891
+#: src/supports/Settings/components/PresetSelector.tsx:940
+#: src/supports/Settings/components/PresetSelector.tsx:984
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -1817,9 +1847,9 @@ msgstr ""
 msgid "Cancel current upload"
 msgstr "Cancelar upload atual"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1001
-#: src/supports/Settings/components/PresetSelector.tsx:868
-#: src/supports/Settings/components/PresetSelector.tsx:961
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1007
+#: src/supports/Settings/components/PresetSelector.tsx:881
+#: src/supports/Settings/components/PresetSelector.tsx:974
 msgid "Cancel delete"
 msgstr "Cancelar exclusão"
 
@@ -1827,7 +1857,7 @@ msgstr "Cancelar exclusão"
 msgid "Cancel importing this model"
 msgstr "Cancelar importação deste modelo"
 
-#: src/supports/Settings/components/PresetSelector.tsx:825
+#: src/supports/Settings/components/PresetSelector.tsx:838
 msgid "Cancel overwrite"
 msgstr "Cancelar substituição"
 
@@ -1835,8 +1865,8 @@ msgstr "Cancelar substituição"
 msgid "Cancel Print Job"
 msgstr "Cancelar trabalho de impressão"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1043
-#: src/supports/Settings/components/PresetSelector.tsx:917
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1049
+#: src/supports/Settings/components/PresetSelector.tsx:930
 msgid "Cancel restore"
 msgstr "Cancelar restauração"
 
@@ -1844,8 +1874,8 @@ msgstr "Cancelar restauração"
 msgid "Cancel Slicing"
 msgstr "Cancelar fatiamento"
 
-#: src/app/page.tsx:5327
-#: src/app/page.tsx:5328
+#: src/app/page.tsx:5331
+#: src/app/page.tsx:5332
 msgid "Canceling upload…"
 msgstr "Cancelando upload…"
 
@@ -1866,6 +1896,10 @@ msgstr "Cancelado"
 msgid "Cancelling"
 msgstr "Cancelando"
 
+#: src/components/controls/PluginAnalysisCard.tsx:217
+msgid "Cancelling…"
+msgstr ""
+
 #: src/components/controls/autoSupport/AutoSupportRunDiagnostics.tsx:64
 msgid "Candidates"
 msgstr "Candidatos"
@@ -1878,7 +1912,7 @@ msgstr "Não é possível posicionar o suporte"
 msgid "Cannot remove hollowing: original geometry is unavailable."
 msgstr "Não é possível remover o esvaziamento: a geometria original não está disponível."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1468
+#: src/components/settings/PluginsSettingsTab.tsx:1549
 msgid "Capabilities"
 msgstr ""
 
@@ -1947,7 +1981,7 @@ msgstr "Alterar o perfil da impressora requer um novo fatiamento"
 msgid "Check Again"
 msgstr "Verificar novamente"
 
-#: src/components/settings/SettingsModal.tsx:1325
+#: src/components/settings/SettingsModal.tsx:1330
 msgid "Check for new versions"
 msgstr ""
 
@@ -1969,11 +2003,11 @@ msgstr ""
 msgid "Checking for Updates…"
 msgstr "Verificando atualizações…"
 
-#: src/app/page.tsx:5117
+#: src/app/page.tsx:5121
 msgid "Checking the file on the printer…"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:853
+#: src/components/settings/PluginsSettingsTab.tsx:930
 msgid "Checks the publisher signature, then unseals and installs the .dfplugin file."
 msgstr ""
 
@@ -1981,11 +2015,11 @@ msgstr ""
 msgid "Chitubox File Import"
 msgstr "Importação de arquivo Chitubox"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:423
+#: src/components/settings/LocalBackupsSettingsTab.tsx:429
 msgid "Choose a local backup directory before syncing."
 msgstr "Escolha um diretório de backup local antes de sincronizar."
 
-#: src/components/settings/SettingsModal.tsx:1987
+#: src/components/settings/SettingsModal.tsx:1992
 msgid "Choose a name for your new custom theme profile."
 msgstr ""
 
@@ -1997,11 +2031,11 @@ msgstr "Escolha uma impressora para adicionar"
 msgid "Choose an official printer preset to add."
 msgstr "Escolha uma predefinição oficial de impressora para adicionar."
 
-#: src/components/settings/PluginsSettingsTab.tsx:862
+#: src/components/settings/PluginsSettingsTab.tsx:939
 msgid "Choose file…"
 msgstr ""
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:808
+#: src/components/settings/LocalBackupsSettingsTab.tsx:814
 msgid "Choose Folder"
 msgstr "Escolher pasta"
 
@@ -2106,12 +2140,12 @@ msgstr "Falha ao limpar tudo. Verifique o console para mais detalhes."
 
 #. Tooltip on the bin beside the build plate, which removes every model on it. Undo brings them back.
 #. Tooltip on the bin beside the build plate, which removes every model on it. Undo brings them back.
-#: src/app/page.tsx:10924
+#: src/app/page.tsx:10929
 #: src/components/scene/SceneCanvas/SceneCanvas.tsx:1985
 msgid "Clear build plate"
 msgstr "Limpar mesa de impressão"
 
-#: src/app/page.tsx:11568
+#: src/app/page.tsx:11573
 msgid "Clear Build Plate?"
 msgstr "Limpar mesa de impressão?"
 
@@ -2129,7 +2163,7 @@ msgstr "Remover esvaziamento"
 msgid "Clear Override"
 msgstr "Limpar substituição"
 
-#: src/app/page.tsx:11607
+#: src/app/page.tsx:11612
 msgid "Clear Plate"
 msgstr "Limpar mesa"
 
@@ -2187,7 +2221,7 @@ msgid "Click to show Detailed View"
 msgstr "Clique para exibir a Visualização detalhada"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1458
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1177
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1183
 msgid "Client ID"
 msgstr "Client ID"
 
@@ -2199,13 +2233,13 @@ msgstr "Client ID"
 #: src/components/organisms/modals/PrintingModals.tsx:983
 #: src/components/printers/PrinterVariantPickerModal.tsx:471
 #: src/components/scene/MeshRepairReportModal.tsx:306
-#: src/components/settings/PluginsSettingsTab.tsx:1405
-#: src/components/settings/SettingsModal.tsx:1407
+#: src/components/settings/PluginsSettingsTab.tsx:1486
+#: src/components/settings/SettingsModal.tsx:1412
 #: src/features/slicing/components/LutCurveEditor.tsx:1276
 msgid "Close"
 msgstr "Fechar"
 
-#: src/app/page.tsx:11574
+#: src/app/page.tsx:11579
 msgid "Close clear-plate confirmation"
 msgstr "Fechar confirmação de limpeza da mesa"
 
@@ -2213,7 +2247,7 @@ msgstr "Fechar confirmação de limpeza da mesa"
 msgid "Close create curve profile dialog"
 msgstr "Fechar diálogo de criação de perfil de curva"
 
-#: src/components/settings/SettingsModal.tsx:1991
+#: src/components/settings/SettingsModal.tsx:1996
 msgid "Close create custom theme dialog"
 msgstr ""
 
@@ -2221,7 +2255,7 @@ msgstr ""
 msgid "Close delete confirmation"
 msgstr "Fechar confirmação de exclusão"
 
-#: src/components/settings/SettingsModal.tsx:1955
+#: src/components/settings/SettingsModal.tsx:1960
 msgid "Close delete theme confirmation"
 msgstr ""
 
@@ -2244,16 +2278,17 @@ msgstr ""
 #: src/components/controls/ModelManagerPanel.tsx:865
 #: src/components/modals/ObsoleteVoxlVersionModal.tsx:40
 #: src/components/modals/PrintingResliceModal.tsx:32
-#: src/components/modals/ScenePluginMissingModal.tsx:38
+#: src/components/modals/ScenePluginMissingModal.tsx:53
 #: src/components/modals/ScenePrinterMismatchModal.tsx:100
-#: src/components/settings/PluginsSettingsTab.tsx:886
-#: src/components/settings/PluginsSettingsTab.tsx:939
-#: src/components/settings/PluginsSettingsTab.tsx:1050
-#: src/components/settings/PluginsSettingsTab.tsx:1083
-#: src/components/settings/PluginsSettingsTab.tsx:1139
-#: src/components/settings/PluginsSettingsTab.tsx:1201
-#: src/components/settings/PluginsSettingsTab.tsx:1324
-#: src/components/settings/PluginsSettingsTab.tsx:1400
+#: src/components/settings/PluginsSettingsTab.tsx:963
+#: src/components/settings/PluginsSettingsTab.tsx:1016
+#: src/components/settings/PluginsSettingsTab.tsx:1127
+#: src/components/settings/PluginsSettingsTab.tsx:1160
+#: src/components/settings/PluginsSettingsTab.tsx:1216
+#: src/components/settings/PluginsSettingsTab.tsx:1278
+#: src/components/settings/PluginsSettingsTab.tsx:1481
+#: src/components/settings/SideloadedPluginDialogs.tsx:81
+#: src/components/settings/SideloadedPluginDialogs.tsx:150
 #: src/features/slicing/components/SlicingPanel.tsx:3240
 #: src/features/slicing/components/SlicingPanel.tsx:3281
 #: src/features/slicing/components/SlicingPanel.tsx:3320
@@ -2309,19 +2344,19 @@ msgstr "Fechar o RayCraft agora?"
 msgid "Close rename curve profile dialog"
 msgstr "Fechar diálogo de renomear perfil de curva"
 
-#: src/components/settings/SettingsModal.tsx:1991
+#: src/components/settings/SettingsModal.tsx:1996
 msgid "Close rename custom theme dialog"
 msgstr ""
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:304
+#: src/components/organisms/modals/MeshRepairModals.tsx:311
 msgid "Close repair mesh dialog"
 msgstr "Fechar diálogo de reparo de malha"
 
-#: src/components/settings/SettingsModal.tsx:1883
+#: src/components/settings/SettingsModal.tsx:1888
 msgid "Close restart prompt"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1846
+#: src/components/settings/SettingsModal.tsx:1851
 msgid "Close restore defaults confirmation"
 msgstr ""
 
@@ -2329,7 +2364,7 @@ msgstr ""
 msgid "Close save scene options"
 msgstr "Fechar opções de salvamento da cena"
 
-#: src/components/settings/SettingsModal.tsx:1919
+#: src/components/settings/SettingsModal.tsx:1924
 msgid "Close save theme confirmation"
 msgstr ""
 
@@ -2350,7 +2385,7 @@ msgid "Close slicing finished modal"
 msgstr "Fechar aviso de fatiamento concluído"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1400
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1118
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1124
 msgid "Close snapshot details"
 msgstr "Fechar detalhes do snapshot"
 
@@ -2550,7 +2585,7 @@ msgstr "Confirmar cancelamento"
 msgid "Confirm cancel print"
 msgstr "Confirmar cancelamento da impressão"
 
-#: src/app/page.tsx:11567
+#: src/app/page.tsx:11572
 msgid "Confirm clearing the build plate"
 msgstr "Confirmar limpeza da mesa de impressão"
 
@@ -2558,7 +2593,7 @@ msgstr "Confirmar limpeza da mesa de impressão"
 msgid "Confirm Delete"
 msgstr "Confirmar exclusão"
 
-#: src/components/settings/SettingsModal.tsx:1949
+#: src/components/settings/SettingsModal.tsx:1954
 msgid "Confirm delete custom theme"
 msgstr ""
 
@@ -2570,11 +2605,11 @@ msgstr "Confirmar exclusão da curva LUT"
 msgid "Confirm delete recent file"
 msgstr "Confirmar exclusão de arquivo recente"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:994
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1000
 msgid "Confirm delete snapshot"
 msgstr "Confirmar exclusão do snapshot"
 
-#: src/app/page.tsx:11566
+#: src/app/page.tsx:11571
 msgid "Confirm deleting the plate"
 msgstr "Confirmar exclusão da mesa"
 
@@ -2590,15 +2625,15 @@ msgstr "Confirmar Parada de Emergência"
 msgid "Confirm printer is ready to print"
 msgstr "Confirmar que a impressora está pronta para imprimir"
 
-#: src/components/settings/SettingsModal.tsx:1839
+#: src/components/settings/SettingsModal.tsx:1844
 msgid "Confirm restore defaults"
 msgstr ""
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1038
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1044
 msgid "Confirm restore snapshot"
 msgstr "Confirmar restauração do snapshot"
 
-#: src/components/settings/SettingsModal.tsx:1913
+#: src/components/settings/SettingsModal.tsx:1918
 msgid "Confirm save custom theme"
 msgstr ""
 
@@ -2703,16 +2738,16 @@ msgstr "Disco de contato"
 msgid "Contact point is lower than the stump root — the shaft would extend below the root joint."
 msgstr "O ponto de contato está mais baixo que a raiz do toco — a haste se estenderia abaixo da junta da raiz."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1000
+#: src/components/settings/PluginsSettingsTab.tsx:1077
 msgid "Contents"
 msgstr ""
 
 #. Confirms proceeding with the profile change despite the re-slice warning above (paired with "Keep current profiles", which cancels).
-#: src/app/page.tsx:11542
+#: src/app/page.tsx:11547
 #: src/components/layout/FirstRunOnboarding.tsx:287
 #: src/components/layout/TopBar.tsx:1223
 #: src/components/organisms/modals/SceneFileModals.tsx:542
-#: src/components/settings/PluginsSettingsTab.tsx:1222
+#: src/components/settings/PluginsSettingsTab.tsx:1299
 msgid "Continue"
 msgstr "Continuar"
 
@@ -2742,7 +2777,7 @@ msgstr "Contraste"
 msgid "Controls the least-significant event written to the log file. Changes apply immediately and persist across restarts."
 msgstr ""
 
-#: src/app/page.tsx:8354
+#: src/app/page.tsx:8358
 msgid "Converting support data and model metadata"
 msgstr "Convertendo dados de suporte e metadados do modelo"
 
@@ -2751,7 +2786,7 @@ msgstr "Convertendo dados de suporte e metadados do modelo"
 msgid "Cool"
 msgstr "Frio"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1427
+#: src/components/settings/PluginsSettingsTab.tsx:1508
 #: src/features/headless/McpApiSettingsTab.tsx:86
 msgid "Copied"
 msgstr ""
@@ -2779,8 +2814,8 @@ msgstr "Copiar JSON"
 msgid "Copy path"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1427
-#: src/components/settings/PluginsSettingsTab.tsx:1431
+#: src/components/settings/PluginsSettingsTab.tsx:1508
+#: src/components/settings/PluginsSettingsTab.tsx:1512
 msgid "Copy signing key"
 msgstr ""
 
@@ -2821,7 +2856,7 @@ msgstr "Não foi possível reabrir este arquivo do cache."
 msgid "Could not restore the model."
 msgstr "Não foi possível restaurar o modelo."
 
-#: src/app/page.tsx:4533
+#: src/app/page.tsx:4537
 msgid "Could not save the scene"
 msgstr "Não foi possível salvar a cena"
 
@@ -2856,7 +2891,7 @@ msgid "Crash Recovery"
 msgstr "Recuperação de falhas"
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:486
-#: src/components/settings/SettingsModal.tsx:2010
+#: src/components/settings/SettingsModal.tsx:2015
 #: src/features/slicing/components/LutCurveEditor.tsx:1516
 msgid "Create"
 msgstr "Criar"
@@ -2869,7 +2904,7 @@ msgstr "Criar {suggestedNewRepoName}"
 msgid "Create a custom alpha response profile"
 msgstr "Criar um perfil personalizado de resposta alfa"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:848
+#: src/components/settings/LocalBackupsSettingsTab.tsx:854
 msgid "Create a snapshot now and refresh history."
 msgstr "Criar um snapshot agora e atualizar o histórico."
 
@@ -2881,11 +2916,11 @@ msgstr ""
 msgid "Create cavity or open-face shell"
 msgstr "Criar cavidade ou casca de face aberta"
 
-#: src/components/settings/SettingsModal.tsx:1985
+#: src/components/settings/SettingsModal.tsx:1990
 msgid "Create custom theme"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1986
+#: src/components/settings/SettingsModal.tsx:1991
 msgid "Create Custom Theme"
 msgstr ""
 
@@ -2921,7 +2956,7 @@ msgstr "Criando e configurando repositório…"
 msgid "Creating new repository: {repoName}"
 msgstr "Criando novo repositório: {repoName}"
 
-#: src/components/settings/SettingsModal.tsx:1786
+#: src/components/settings/SettingsModal.tsx:1791
 msgid "Credits: original project"
 msgstr ""
 
@@ -3003,11 +3038,11 @@ msgstr "Alfa mínimo personalizado"
 msgid "Custom scale"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:2024
+#: src/components/settings/SettingsModal.tsx:2029
 msgid "Custom Theme"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1400
+#: src/components/settings/SettingsModal.tsx:1405
 msgid "Customize RayCraft behavior, visuals, and controls."
 msgstr ""
 
@@ -3052,7 +3087,7 @@ msgstr "Cores da ferramenta de corte"
 msgid "Cutter poly count — higher is a denser cut mesh. Contour cut only."
 msgstr "Contagem de polígonos do cortador — maior gera uma malha de corte mais densa. Apenas corte por contorno."
 
-#: src/app/page.tsx:2189
+#: src/app/page.tsx:2193
 msgid "Cutting hole punches into the current model geometry."
 msgstr "Perfurando furos na geometria atual do modelo."
 
@@ -3061,7 +3096,7 @@ msgid "Cutting..."
 msgstr "Cortando..."
 
 #: src/components/layout/FirstRunOnboarding.tsx:228
-#: src/components/settings/SettingsModal.tsx:2058
+#: src/components/settings/SettingsModal.tsx:2063
 msgid "Dark"
 msgstr "Escuro"
 
@@ -3069,7 +3104,7 @@ msgstr "Escuro"
 msgid "Dashboard View"
 msgstr "Visualização do painel"
 
-#: src/app/page.tsx:557
+#: src/app/page.tsx:558
 msgid "Data sent. {printer} is checking the file…"
 msgstr ""
 
@@ -3126,7 +3161,7 @@ msgstr "Diminuir espaçamento"
 msgid "Decrease value"
 msgstr "Diminuir valor"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:757
+#: src/components/settings/LocalBackupsSettingsTab.tsx:763
 msgid "Default directory"
 msgstr "Diretório padrão"
 
@@ -3156,12 +3191,12 @@ msgstr "Triângulos degenerados"
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:615
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:684
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1024
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1030
 #: src/components/ui/EditorContextMenu.tsx:116
 #: src/features/slicing/components/LutCurveEditor.tsx:1753
-#: src/supports/Settings/components/PresetSelector.tsx:659
-#: src/supports/Settings/components/PresetSelector.tsx:893
-#: src/supports/Settings/components/PresetSelector.tsx:984
+#: src/supports/Settings/components/PresetSelector.tsx:672
+#: src/supports/Settings/components/PresetSelector.tsx:906
+#: src/supports/Settings/components/PresetSelector.tsx:997
 msgid "Delete"
 msgstr "Excluir"
 
@@ -3191,7 +3226,7 @@ msgstr "Excluir {modelName}"
 msgid "Delete & Continue"
 msgstr "Excluir e continuar"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:995
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1001
 msgid "Delete Backup Snapshot"
 msgstr "Excluir snapshot de backup"
 
@@ -3203,7 +3238,7 @@ msgstr "Excluir curva"
 msgid "Delete Curve Preset"
 msgstr "Excluir predefinição de curva"
 
-#: src/components/settings/SettingsModal.tsx:1950
+#: src/components/settings/SettingsModal.tsx:1955
 msgid "Delete Custom Theme?"
 msgstr ""
 
@@ -3212,7 +3247,7 @@ msgctxt "Undo history entry"
 msgid "Delete cut point"
 msgstr "Excluir ponto de corte"
 
-#: src/components/settings/SideloadedPluginDialogs.tsx:108
+#: src/components/settings/SideloadedPluginDialogs.tsx:115
 msgid "Delete data too"
 msgstr ""
 
@@ -3231,7 +3266,7 @@ msgctxt "Undo history entry"
 msgid "Delete models and plates"
 msgstr "Excluir modelos e placas"
 
-#: src/app/page.tsx:11607
+#: src/app/page.tsx:11612
 #: src/components/controls/ModelManagerPanel.tsx:487
 #: src/components/controls/ModelManagerPanel.tsx:859
 #: src/components/controls/ModelManagerPanel.tsx:880
@@ -3249,11 +3284,11 @@ msgstr "Excluir placa #{plateId}"
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:655
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:682
-#: src/supports/Settings/components/PresetSelector.tsx:862
+#: src/supports/Settings/components/PresetSelector.tsx:875
 msgid "Delete preset"
 msgstr "Excluir predefinição"
 
-#: src/supports/Settings/components/PresetSelector.tsx:955
+#: src/supports/Settings/components/PresetSelector.tsx:968
 msgid "Delete presets"
 msgstr "Excluir predefinições"
 
@@ -3266,7 +3301,7 @@ msgid "Delete Recent Print File"
 msgstr "Excluir arquivo de impressão recente"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1345
-#: src/components/settings/LocalBackupsSettingsTab.tsx:979
+#: src/components/settings/LocalBackupsSettingsTab.tsx:985
 msgid "Delete snapshot"
 msgstr "Excluir snapshot"
 
@@ -3289,7 +3324,7 @@ msgstr ""
 msgid "Delete the selected preset"
 msgstr "Excluir a predefinição selecionada"
 
-#: src/components/settings/SettingsModal.tsx:1973
+#: src/components/settings/SettingsModal.tsx:1978
 msgid "Delete Theme"
 msgstr ""
 
@@ -3310,11 +3345,11 @@ msgid "Delete this model's existing supports and place the new ones"
 msgstr "Excluir os suportes existentes deste modelo e posicionar os novos"
 
 #. Tooltip on the bin beside the build plate when the plate can go: it removes the bed and the models standing on it. Undo brings them back.
-#: src/app/page.tsx:10923
+#: src/app/page.tsx:10928
 msgid "Delete this plate"
 msgstr "Excluir esta placa"
 
-#: src/app/page.tsx:11568
+#: src/app/page.tsx:11573
 #: src/components/controls/ModelManagerPanel.tsx:860
 msgid "Delete this plate?"
 msgstr "Excluir esta placa?"
@@ -3339,7 +3374,7 @@ msgstr "Densidade e dimensionamento"
 msgid "Depth Mode"
 msgstr "Modo de profundidade"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1033
+#: src/components/settings/PluginsSettingsTab.tsx:1110
 msgid "Description"
 msgstr "Descrição"
 
@@ -3366,7 +3401,7 @@ msgstr "Visualização detalhada"
 msgid "Detected a {bitsLabel} screen that doesn't match any known variant of {presetName}."
 msgstr "Foi detectada uma tela {bitsLabel} que não corresponde a nenhuma variante conhecida de {presetName}."
 
-#: src/components/modals/GpuPerformanceWarningModal.tsx:143
+#: src/components/modals/GpuPerformanceWarningModal.tsx:150
 msgid "Detected renderer"
 msgstr ""
 
@@ -3387,7 +3422,7 @@ msgstr "Detectando modelo…"
 msgid "Detection"
 msgstr "Detecção"
 
-#: src/app/page.tsx:5241
+#: src/app/page.tsx:5245
 msgid "Device still processing"
 msgstr ""
 
@@ -3413,7 +3448,7 @@ msgstr ""
 msgid "Dimensional Compensation"
 msgstr "Compensação dimensional"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1157
+#: src/components/settings/PluginsSettingsTab.tsx:1234
 msgid "Disable Sideloading"
 msgstr ""
 
@@ -3468,12 +3503,16 @@ msgstr "Conta do GitHub desconectada."
 msgid "Discovered Printers"
 msgstr "Impressoras detectadas"
 
-#: src/app/page.tsx:11664
+#: src/app/page.tsx:11669
 #: src/components/modals/ManifoldWarningModal.tsx:38
 #: src/components/organisms/SystemNotificationStack.tsx:285
 #: src/components/scene/MeshRepairReportModal.tsx:349
 msgid "Dismiss"
 msgstr "Dispensar"
+
+#: src/components/controls/PluginAnalysisCard.tsx:58
+msgid "Dismiss result"
+msgstr ""
 
 #: src/components/controls/IslandsPanel.tsx:322
 msgid "Display"
@@ -3483,7 +3522,7 @@ msgstr "Exibição"
 #. placeholder {1}: selectedProfilesPrinter.display?.resolutionY ?? '-'
 #. placeholder {2}: selectedProfilesPrinter.display?.outputFormat ? ` (${selectedProfilesPrinter.display.outputFormat})` : ''
 #: src/components/settings/BackupsSettingsTab.tsx:1572
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1298
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1304
 msgid "Display: {0} × {1}{2}"
 msgstr "Tela: {0} × {1}{2}"
 
@@ -3505,7 +3544,7 @@ msgid "Do you wanna quit?"
 msgstr "Deseja sair?"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1454
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1173
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1179
 msgid "Document Updated"
 msgstr "Documento atualizado"
 
@@ -3522,7 +3561,7 @@ msgstr "Modo de eixo dominante"
 msgid "Don't add a registration tenon — the halves are cut apart with no way to index them back together."
 msgstr "Não adicionar espiga de registro — as partes são separadas sem forma de encaixá-las de volta na posição."
 
-#: src/components/modals/GpuPerformanceWarningModal.tsx:83
+#: src/components/modals/GpuPerformanceWarningModal.tsx:92
 msgid "Don't show again"
 msgstr ""
 
@@ -3583,7 +3622,7 @@ msgstr "Arrastar ponto de corte"
 msgid "Drag to rotate"
 msgstr "Arraste para girar"
 
-#: src/components/settings/SettingsModal.tsx:1695
+#: src/components/settings/SettingsModal.tsx:1700
 msgid "DragonFruit team & credits (original project)"
 msgstr ""
 
@@ -3592,7 +3631,7 @@ msgctxt "Drop button"
 msgid "Drop"
 msgstr "Abaixar"
 
-#: src/app/page.tsx:10869
+#: src/app/page.tsx:10874
 msgid "Drop supported files to import"
 msgstr "Solte arquivos compatíveis para importar"
 
@@ -3621,7 +3660,7 @@ msgstr "Dinâmica"
 msgid "Each object was repaired on its own."
 msgstr "Cada objeto foi reparado individualmente."
 
-#: src/components/settings/SettingsModal.tsx:1289
+#: src/components/settings/SettingsModal.tsx:1294
 msgid "Early-access and experimental features"
 msgstr "Recursos experimentais e de acesso antecipado"
 
@@ -3687,7 +3726,7 @@ msgctxt "Undo history entry"
 msgid "Edit trunk"
 msgstr "Editar tronco"
 
-#: src/app/page.tsx:2902
+#: src/app/page.tsx:2906
 msgid "Editor"
 msgstr "Editor"
 
@@ -3704,7 +3743,7 @@ msgid "Elapsed {slicingElapsedLabel}"
 msgstr "Decorrido {slicingElapsedLabel}"
 
 #. Time a blocking task has been running, e.g. "Elapsed: 1 min 12 s".
-#: src/app/page.tsx:533
+#: src/app/page.tsx:534
 #: src/components/controls/AutoRotationPanel.tsx:61
 #: src/components/organisms/modals/SceneFileModals.tsx:80
 msgid "Elapsed: {elapsed}"
@@ -3734,8 +3773,8 @@ msgid "Enable and use them at your own risk."
 msgstr "Ative-os e use-os por sua conta e risco."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1250
-#: src/components/settings/LocalBackupsSettingsTab.tsx:881
-#: src/components/settings/LocalBackupsSettingsTab.tsx:885
+#: src/components/settings/LocalBackupsSettingsTab.tsx:887
+#: src/components/settings/LocalBackupsSettingsTab.tsx:891
 msgid "Enable automatic backups"
 msgstr "Ativar backups automáticos"
 
@@ -3752,7 +3791,7 @@ msgstr "Ativar parede perimetral para rafts sólidos importados."
 msgid "Enable scene autosave"
 msgstr "Ativar salvamento automático da cena"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1157
+#: src/components/settings/PluginsSettingsTab.tsx:1234
 msgid "Enable Sideloading"
 msgstr ""
 
@@ -3773,7 +3812,7 @@ msgstr "Ativado"
 msgid "Encoded Layers"
 msgstr "Camadas codificadas"
 
-#: src/components/settings/PluginsSettingsTab.tsx:125
+#: src/components/settings/PluginsSettingsTab.tsx:148
 msgctxt "plugin capability"
 msgid "Encoder"
 msgstr ""
@@ -3790,7 +3829,7 @@ msgstr "Motor"
 msgid "Enlarges {axisName} by this percentage before slicing: 0.25 prints at 100.25 %. XY scales about the plate centre, Z from the plate."
 msgstr "Aumenta {axisName} nesta porcentagem antes do fatiamento: 0,25 imprime a 100,25 %. XY é escalado em torno do centro da plataforma, Z a partir da plataforma."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1077
+#: src/components/settings/PluginsSettingsTab.tsx:1154
 msgid "Enter the passphrase"
 msgstr ""
 
@@ -3891,7 +3930,7 @@ msgstr "Expandir visualização da webcam"
 msgid "Experiment changes apply after you restart RayCraft or reload the window."
 msgstr "As alterações nos experimentos são aplicadas após você reiniciar o RayCraft ou recarregar a janela."
 
-#: src/components/settings/SettingsModal.tsx:1878
+#: src/components/settings/SettingsModal.tsx:1883
 msgid "Experiment changes take effect after a restart."
 msgstr ""
 
@@ -3900,7 +3939,7 @@ msgid "Experimental Features"
 msgstr "Recursos experimentais"
 
 #: src/components/settings/ExperimentsSettingsTab.tsx:167
-#: src/components/settings/SettingsModal.tsx:1288
+#: src/components/settings/SettingsModal.tsx:1293
 msgid "Experiments"
 msgstr "Experimentos"
 
@@ -3974,7 +4013,7 @@ msgstr "Exportar curva selecionada"
 msgid "Export the selected preset as a JSON file"
 msgstr "Exportar a predefinição selecionada como um arquivo JSON"
 
-#: src/app/page.tsx:11508
+#: src/app/page.tsx:11513
 #: src/features/export/components/ExportPanel.tsx:769
 msgid "Exporting…"
 msgstr "Exportando…"
@@ -3987,7 +4026,7 @@ msgstr "Exposição:"
 msgid "External Tool"
 msgstr "Ferramenta externa"
 
-#: src/supports/Settings/components/PresetSelector.tsx:908
+#: src/supports/Settings/components/PresetSelector.tsx:921
 msgid "Factory presets will be reset and user presets will be unpinned."
 msgstr "As predefinições de fábrica serão redefinidas e as predefinições do usuário serão desfixadas."
 
@@ -3996,7 +4035,12 @@ msgstr "As predefinições de fábrica serão redefinidas e as predefinições d
 msgid "Failed"
 msgstr "Falhou"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:481
+#: src/components/controls/PluginAnalysisCard.tsx:45
+msgctxt "plugin analysis status"
+msgid "Failed"
+msgstr ""
+
+#: src/components/settings/LocalBackupsSettingsTab.tsx:487
 msgid "Failed to choose local backup directory."
 msgstr "Falha ao selecionar o diretório local de backup."
 
@@ -4006,7 +4050,7 @@ msgstr "Falha ao copiar o modelo de OAuth. Copie-o manualmente da caixa de diál
 
 #: src/components/settings/BackupsSettingsTab.tsx:696
 #: src/components/settings/BackupsSettingsTab.tsx:710
-#: src/components/settings/LocalBackupsSettingsTab.tsx:566
+#: src/components/settings/LocalBackupsSettingsTab.tsx:572
 msgid "Failed to delete backup snapshot."
 msgstr "Falha ao excluir o snapshot de backup."
 
@@ -4023,7 +4067,7 @@ msgstr "Falha ao garantir o repositório."
 msgid "Failed to export LUT curve profile. {reason}"
 msgstr "Falha ao exportar o perfil de curva LUT. {reason}"
 
-#: src/components/settings/SettingsModal.tsx:719
+#: src/components/settings/SettingsModal.tsx:724
 msgid "Failed to export theme profile. {message}"
 msgstr ""
 
@@ -4031,11 +4075,11 @@ msgstr ""
 msgid "Failed to import LUT profile."
 msgstr "Falha ao importar o perfil LUT."
 
-#: src/components/settings/SettingsModal.tsx:751
+#: src/components/settings/SettingsModal.tsx:150
 msgid "Failed to import theme profile. {message}"
 msgstr ""
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:626
+#: src/components/settings/LocalBackupsSettingsTab.tsx:632
 msgid "Failed to initialize local backups."
 msgstr "Falha ao inicializar os backups locais."
 
@@ -4050,7 +4094,7 @@ msgstr "Falha ao carregar o histórico de backups."
 
 #: src/components/settings/BackupsSettingsTab.tsx:677
 #: src/components/settings/BackupsSettingsTab.tsx:683
-#: src/components/settings/LocalBackupsSettingsTab.tsx:540
+#: src/components/settings/LocalBackupsSettingsTab.tsx:546
 msgid "Failed to load backup snapshot."
 msgstr "Falha ao carregar o snapshot de backup."
 
@@ -4059,7 +4103,7 @@ msgstr "Falha ao carregar o snapshot de backup."
 msgid "Failed to load backup status."
 msgstr "Falha ao carregar o status do backup."
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:413
+#: src/components/settings/LocalBackupsSettingsTab.tsx:419
 msgid "Failed to load local backup history."
 msgstr "Falha ao carregar o histórico de backups locais."
 
@@ -4080,13 +4124,13 @@ msgstr "Falha ao abrir o local do salvamento automático."
 msgid "Failed to open directory."
 msgstr "Falha ao abrir diretório."
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:508
+#: src/components/settings/LocalBackupsSettingsTab.tsx:514
 msgid "Failed to open folder in file manager."
 msgstr "Falha ao abrir a pasta no gerenciador de arquivos."
 
 #: src/components/settings/BackupsSettingsTab.tsx:721
 #: src/components/settings/BackupsSettingsTab.tsx:729
-#: src/components/settings/LocalBackupsSettingsTab.tsx:594
+#: src/components/settings/LocalBackupsSettingsTab.tsx:600
 msgid "Failed to restore backup snapshot."
 msgstr "Falha ao restaurar o snapshot de backup."
 
@@ -4137,7 +4181,7 @@ msgstr "Local do arquivo"
 msgid "File uploaded, processing on device…"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:116
+#: src/components/settings/PluginsSettingsTab.tsx:137
 msgid "File-type import"
 msgstr ""
 
@@ -4198,11 +4242,11 @@ msgctxt "Plate ordering mode: a fixed number of beds per row."
 msgid "Fixed"
 msgstr "Fixa"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:296
+#: src/components/organisms/modals/MeshRepairModals.tsx:303
 msgid "Fixes geometry issues before you keep working."
 msgstr "Corrige problemas de geometria antes de continuar o trabalho."
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:295
+#: src/components/organisms/modals/MeshRepairModals.tsx:302
 msgid "Fixing geometry issues."
 msgstr "Corrigindo problemas de geometria."
 
@@ -4333,7 +4377,7 @@ msgid "Gap Width"
 msgstr "Largura do vão"
 
 #. Support kind tab. One of four tabs on a narrow row, so keep it to one short word.
-#: src/components/settings/SettingsModal.tsx:1228
+#: src/components/settings/SettingsModal.tsx:1233
 #: src/supports/Settings/components/SidebarPanelTabs.tsx:20
 msgid "General"
 msgstr "Geral"
@@ -4370,7 +4414,7 @@ msgstr "{outputFormat} gerado. Aviso: {sliceWarnings}"
 msgid "Generated file"
 msgstr "Arquivo gerado"
 
-#: src/app/page.tsx:11487
+#: src/app/page.tsx:11492
 msgid "Generating Supports"
 msgstr "Gerando suportes"
 
@@ -4386,7 +4430,7 @@ msgstr "Começar"
 msgid "Get Started"
 msgstr "Começar"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1417
+#: src/components/settings/PluginsSettingsTab.tsx:1498
 msgid "GitHub"
 msgstr "GitHub"
 
@@ -4403,7 +4447,7 @@ msgstr "Dê um nome a esta mesa de impressão"
 msgid "Go back to the settings dialog"
 msgstr "Voltar para a caixa de diálogo de configurações"
 
-#: src/app/page.tsx:11656
+#: src/app/page.tsx:11661
 msgid "Go to Settings → 3D Mouse to configure or block it."
 msgstr "Vá para Configurações → Mouse 3D para configurá-lo ou bloqueá-lo."
 
@@ -4411,8 +4455,8 @@ msgstr "Vá para Configurações → Mouse 3D para configurá-lo ou bloqueá-lo.
 msgid "GOO V5 stores column blocks."
 msgstr "GOO V5 armazena blocos de colunas."
 
-#: src/components/modals/GpuPerformanceWarningModal.tsx:86
-#: src/components/organisms/modals/MeshRepairModals.tsx:219
+#: src/components/modals/GpuPerformanceWarningModal.tsx:95
+#: src/components/organisms/modals/MeshRepairModals.tsx:230
 msgid "Got it"
 msgstr "Entendi"
 
@@ -4420,8 +4464,8 @@ msgstr "Entendi"
 msgid "Gradient Position"
 msgstr "Posição do gradiente"
 
-#: src/components/modals/GpuPerformanceWarningModal.tsx:72
-#: src/components/modals/GpuPerformanceWarningModal.tsx:73
+#: src/components/modals/GpuPerformanceWarningModal.tsx:81
+#: src/components/modals/GpuPerformanceWarningModal.tsx:82
 msgid "Graphics performance warning"
 msgstr ""
 
@@ -4678,7 +4722,7 @@ msgstr "Horizontal"
 msgid "Horizontal angles are not good for holding up overhangs. They are only good for lateral stability."
 msgstr "Ângulos horizontais não são bons para sustentar saliências. Eles servem apenas para estabilidade lateral."
 
-#: src/components/settings/SettingsModal.tsx:1270
+#: src/components/settings/SettingsModal.tsx:1275
 msgid "Hotkeys"
 msgstr "Atalhos de teclado"
 
@@ -4750,7 +4794,7 @@ msgstr "Como usar o Dividir"
 msgid "HTTP API (off by default)"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:833
+#: src/components/settings/PluginsSettingsTab.tsx:910
 msgid "https://github.com/owner/repo"
 msgstr ""
 
@@ -4778,17 +4822,17 @@ msgstr "Eu voltarei. (Solte um arquivo e eu realmente voltarei.)"
 
 #. Sort order for the island list: by island id. One of three narrow buttons (ID / Volume / Layers).
 #: src/components/controls/IslandListCard.tsx:161
-#: src/components/settings/PluginsSettingsTab.tsx:992
+#: src/components/settings/PluginsSettingsTab.tsx:1069
 msgid "ID"
 msgstr "ID"
 
 #. placeholder {0}: item.id
 #: src/components/settings/BackupsSettingsTab.tsx:1327
-#: src/components/settings/LocalBackupsSettingsTab.tsx:961
+#: src/components/settings/LocalBackupsSettingsTab.tsx:967
 msgid "ID {0}"
 msgstr "ID {0}"
 
-#: src/components/settings/PluginsSettingsTab.tsx:988
+#: src/components/settings/PluginsSettingsTab.tsx:1065
 msgid "Identity"
 msgstr "Identidade"
 
@@ -4833,7 +4877,7 @@ msgstr "Se desejar, algumas notas adicionais estão reunidas abaixo."
 msgid "Import"
 msgstr "Importar"
 
-#: src/components/settings/PluginsSettingsTab.tsx:127
+#: src/components/settings/PluginsSettingsTab.tsx:150
 msgctxt "plugin capability"
 msgid "Import"
 msgstr ""
@@ -4843,15 +4887,15 @@ msgid "Import a preset from a JSON file, and apply it"
 msgstr "Importar uma predefinição de um arquivo JSON e aplicá-la"
 
 #. Plate here is the file slot on the printer.
-#: src/app/page.tsx:566
+#: src/app/page.tsx:567
 msgid "Import complete • Plate #{plateId}. Click Print Now when ready."
 msgstr "Importação concluída • Mesa #{plateId}. Clique em Imprimir Agora quando estiver pronto."
 
-#: src/app/page.tsx:567
+#: src/app/page.tsx:568
 msgid "Import complete. Click Print Now when ready."
 msgstr "Importação concluída. Clique em Imprimir Agora quando estiver pronto."
 
-#: src/components/modals/ScenePluginMissingModal.tsx:47
+#: src/components/modals/ScenePluginMissingModal.tsx:62
 #: src/components/modals/ScenePrinterMismatchModal.tsx:115
 msgid "Import Geometry"
 msgstr ""
@@ -4860,7 +4904,7 @@ msgstr ""
 msgid "Import mesh…"
 msgstr "Importar malha…"
 
-#: src/components/settings/PluginsSettingsTab.tsx:852
+#: src/components/settings/PluginsSettingsTab.tsx:929
 msgid "Import package"
 msgstr ""
 
@@ -5057,50 +5101,50 @@ msgstr "Inspecionando Malha…"
 msgid "Inspecting Meshes…"
 msgstr "Inspecionando Malhas…"
 
-#: src/components/settings/PluginsSettingsTab.tsx:844
-#: src/components/settings/PluginsSettingsTab.tsx:956
-#: src/components/settings/PluginsSettingsTab.tsx:1232
+#: src/components/settings/PluginsSettingsTab.tsx:921
+#: src/components/settings/PluginsSettingsTab.tsx:1033
+#: src/components/settings/PluginsSettingsTab.tsx:1309
 msgid "Install"
 msgstr "Instalar"
 
-#: src/components/settings/SideloadedPluginDialogs.tsx:136
+#: src/components/settings/SideloadedPluginDialogs.tsx:143
 msgid "Install an older version"
 msgstr ""
 
-#: src/components/settings/SideloadedPluginDialogs.tsx:137
+#: src/components/settings/SideloadedPluginDialogs.tsx:144
 msgid "Install an older version?"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:878
+#: src/components/settings/PluginsSettingsTab.tsx:955
 msgid "Install an unverified plugin?"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:902
+#: src/components/settings/PluginsSettingsTab.tsx:979
 msgid "Install anyway"
 msgstr ""
 
-#: src/components/settings/SideloadedPluginDialogs.tsx:157
+#: src/components/settings/SideloadedPluginDialogs.tsx:166
 msgid "Install older version"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:822
+#: src/components/settings/PluginsSettingsTab.tsx:899
 msgid "Install profile pack"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1194
+#: src/components/settings/PluginsSettingsTab.tsx:1271
 msgid "Install sideloaded plugin"
 msgstr ""
 
-#: src/components/modals/ScenePluginMissingModal.tsx:64
+#: src/components/modals/ScenePluginMissingModal.tsx:71
 msgid "Install the plugin, then reopen the scene, to restore its printer and materials."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:933
-#: src/components/settings/PluginsSettingsTab.tsx:1195
+#: src/components/settings/PluginsSettingsTab.tsx:1010
+#: src/components/settings/PluginsSettingsTab.tsx:1272
 msgid "Install this plugin?"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:877
+#: src/components/settings/PluginsSettingsTab.tsx:954
 msgid "Install unverified plugin"
 msgstr ""
 
@@ -5108,19 +5152,19 @@ msgstr ""
 msgid "Install…"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1357
+#: src/components/settings/PluginsSettingsTab.tsx:1438
 msgid "Installed plugins"
 msgstr ""
 
-#: src/components/settings/SideloadedPluginDialogs.tsx:26
+#: src/components/settings/SideloadedPluginDialogs.tsx:28
 msgid "Installed: {installed} · This package: {next}"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:844
-#: src/components/settings/PluginsSettingsTab.tsx:902
-#: src/components/settings/PluginsSettingsTab.tsx:956
-#: src/components/settings/PluginsSettingsTab.tsx:1099
-#: src/components/settings/PluginsSettingsTab.tsx:1232
+#: src/components/settings/PluginsSettingsTab.tsx:921
+#: src/components/settings/PluginsSettingsTab.tsx:979
+#: src/components/settings/PluginsSettingsTab.tsx:1033
+#: src/components/settings/PluginsSettingsTab.tsx:1176
+#: src/components/settings/PluginsSettingsTab.tsx:1309
 msgid "Installing…"
 msgstr "Instalando…"
 
@@ -5199,7 +5243,7 @@ msgstr "É uma armadilha! ...brincadeira, solte seu STL."
 msgid "Iterations"
 msgstr "Iterações"
 
-#: src/app/page.tsx:11549
+#: src/app/page.tsx:11554
 msgid "Its materials are split across several tanks, which the printer selected now cannot print. The assignments stay with the scene and its models are shown in their normal colour while this printer is selected."
 msgstr ""
 
@@ -5207,7 +5251,7 @@ msgstr ""
 msgid "Its materials are split across several tanks, which the printer selected now cannot print. The assignments stay with the scene, hidden while this printer is selected — switch to a multi-material printer to print them."
 msgstr ""
 
-#: src/app/page.tsx:11519
+#: src/app/page.tsx:11524
 msgid "Its materials stay hidden until you switch back"
 msgstr ""
 
@@ -5260,7 +5304,7 @@ msgstr "Manter {currentPrinterName}"
 msgid "Keep {previousPrinterName}"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1855
+#: src/components/settings/SettingsModal.tsx:1860
 msgid "Keep Current"
 msgstr ""
 
@@ -5269,7 +5313,7 @@ msgstr ""
 msgid "Keep current profiles"
 msgstr "Manter perfis atuais"
 
-#: src/components/settings/SideloadedPluginDialogs.tsx:107
+#: src/components/settings/SideloadedPluginDialogs.tsx:114
 msgid "Keep data"
 msgstr ""
 
@@ -5290,7 +5334,7 @@ msgstr "Continuar sem uma impressora. Você pode adicionar uma mais tarde."
 msgid "Keep Hollow"
 msgstr "Manter Oco"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:372
+#: src/components/organisms/modals/MeshRepairModals.tsx:379
 msgid "Keep Original"
 msgstr "Manter Original"
 
@@ -5306,7 +5350,7 @@ msgstr "Manter os suportes existentes e não fazer nada"
 msgid "Keep the existing supports and place the new ones around them"
 msgstr "Manter os suportes existentes e posicionar os novos ao redor deles"
 
-#: src/app/page.tsx:11522
+#: src/app/page.tsx:11527
 msgid "Keep the Multi-Tank printer"
 msgstr ""
 
@@ -5314,7 +5358,7 @@ msgstr ""
 msgid "Keep the preset"
 msgstr "Manter a predefinição"
 
-#: src/components/settings/SettingsModal.tsx:1964
+#: src/components/settings/SettingsModal.tsx:1969
 msgid "Keep Theme"
 msgstr ""
 
@@ -5322,7 +5366,7 @@ msgstr ""
 msgid "Keeping the largest pieces"
 msgstr "Mantendo as maiores partes"
 
-#: src/components/settings/SettingsModal.tsx:1271
+#: src/components/settings/SettingsModal.tsx:1276
 msgid "Keyboard bindings and presets"
 msgstr "Atalhos de teclado e predefinições"
 
@@ -5348,18 +5392,19 @@ msgstr "Último salvamento automático"
 msgid "Last autosave timestamp"
 msgstr "Data/hora do último salvamento automático"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:771
+#: src/components/settings/LocalBackupsSettingsTab.tsx:777
 msgid "Last backup on disk"
 msgstr "Último backup em disco"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1150
-#: src/components/settings/LocalBackupsSettingsTab.tsx:778
+#: src/components/settings/LocalBackupsSettingsTab.tsx:784
 msgid "Last local sync"
 msgstr "Última sincronização local"
 
 #. placeholder {0}: lastLocalSyncAt ? new Date(lastLocalSyncAt).toLocaleString() : _(msg`never`)
+#. placeholder {0}: p.when
 #: src/components/settings/BackupsSettingsTab.tsx:1288
-#: src/components/settings/LocalBackupsSettingsTab.tsx:919
+#: src/components/settings/LocalBackupsSettingsTab.tsx:343
 msgid "Last local sync: {0}"
 msgstr "Última sincronização local: {0}"
 
@@ -5377,7 +5422,7 @@ msgid "Last remote backup"
 msgstr "Último backup remoto"
 
 #. {timestamp} is a locale-formatted date and time.
-#: src/app/page.tsx:757
+#: src/app/page.tsx:758
 msgid "Last successful autosave: {timestamp}. Save your project manually."
 msgstr "Último salvamento automático bem-sucedido: {timestamp}. Salve seu projeto manualmente."
 
@@ -5398,7 +5443,7 @@ msgstr "Camada"
 #. placeholder {2}: material.bottomExposureSec ?? '-'
 #. placeholder {3}: material.bottomLayerCount ?? '-'
 #: src/components/settings/BackupsSettingsTab.tsx:1602
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1328
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1334
 msgid "Layer {0} mm • Normal {1}s • Bottom {2}s × {3}"
 msgstr "Camada {0} mm • Normal {1}s • Base {2}s × {3}"
 
@@ -5474,11 +5519,11 @@ msgstr "Camadas:"
 msgid "Layout Mode"
 msgstr "Modo de Layout"
 
-#: src/app/page.tsx:11674
+#: src/app/page.tsx:11679
 msgid "Leaf Fanning Active: Click model to sprout leaf"
 msgstr "Ramificação de Folhas Ativa: Clique no modelo para gerar uma folha"
 
-#: src/app/page.tsx:11675
+#: src/app/page.tsx:11680
 msgid "Leaf Fanning: Click a support shaft to lock anchor knot"
 msgstr "Ramificação de Folhas: Clique na haste de um suporte para fixar o nó de ancoragem"
 
@@ -5508,15 +5553,15 @@ msgstr "Legenda"
 msgid "Length"
 msgstr "Comprimento"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1482
+#: src/components/settings/PluginsSettingsTab.tsx:1563
 msgid "Less"
 msgstr ""
 
-#: src/app/page.tsx:8394
+#: src/app/page.tsx:8398
 msgid "Letting RayCraft finish its startup animation before loading your scene."
 msgstr "Aguardando o RayCraft concluir a animação de inicialização antes de carregar sua cena."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1451
+#: src/components/settings/PluginsSettingsTab.tsx:1532
 msgid "Liability accepted"
 msgstr ""
 
@@ -5544,7 +5589,7 @@ msgid "Lift the selected models to this distance so a support can stand under th
 msgstr ""
 
 #: src/components/layout/FirstRunOnboarding.tsx:259
-#: src/components/settings/SettingsModal.tsx:2058
+#: src/components/settings/SettingsModal.tsx:2063
 msgid "Light"
 msgstr "Claro"
 
@@ -5631,7 +5676,7 @@ msgstr "Distribuição de carga"
 msgid "Load Support Data (V2)"
 msgstr "Carregar Dados de Suporte (V2)"
 
-#: src/components/settings/SettingsModal.tsx:1283
+#: src/components/settings/SettingsModal.tsx:1288
 msgid "Load vendor profile plugins"
 msgstr "Carregar plug-ins de perfil do fabricante"
 
@@ -5653,7 +5698,7 @@ msgid "Loading autosave status…"
 msgstr "Carregando status do salvamento automático…"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1116
-#: src/components/settings/LocalBackupsSettingsTab.tsx:752
+#: src/components/settings/LocalBackupsSettingsTab.tsx:758
 msgid "Loading backup status…"
 msgstr "Carregando status do backup…"
 
@@ -5669,7 +5714,7 @@ msgstr "Carregando materiais da impressora selecionada…"
 msgid "Loading Mesh Files…"
 msgstr "Carregando Arquivos de Malha…"
 
-#: src/app/page.tsx:8344
+#: src/app/page.tsx:8348
 #: src/features/scene/sceneImportMessages.ts:23
 msgid "Loading Mesh…"
 msgstr "Carregando Malha…"
@@ -5682,19 +5727,19 @@ msgstr "Carregando arquivos de impressão recentes…"
 msgid "Loading remote material…"
 msgstr "Carregando material remoto…"
 
-#: src/app/page.tsx:4410
-#: src/app/page.tsx:8344
-#: src/app/page.tsx:8353
+#: src/app/page.tsx:4414
+#: src/app/page.tsx:8348
+#: src/app/page.tsx:8357
 msgid "Loading Scene…"
 msgstr "Carregando Cena…"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1412
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1131
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1137
 msgid "Loading snapshot content…"
 msgstr "Carregando conteúdo do instantâneo…"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1379
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1098
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1104
 msgid "Loading snapshot..."
 msgstr "Carregando instantâneo..."
 
@@ -5721,33 +5766,33 @@ msgctxt "Printer storage"
 msgid "Local"
 msgstr "Local"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:477
+#: src/components/settings/LocalBackupsSettingsTab.tsx:483
 msgid "Local backup directory updated."
 msgstr "Diretório local de backup atualizado."
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:457
+#: src/components/settings/LocalBackupsSettingsTab.tsx:463
 msgid "Local backup sync failed."
 msgstr "Falha na sincronização do backup local."
 
-#: src/components/settings/SettingsModal.tsx:1301
+#: src/components/settings/SettingsModal.tsx:1306
 msgid "Local on-disk backup snapshots"
 msgstr "Instantâneos de backup local em disco"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:742
+#: src/components/settings/LocalBackupsSettingsTab.tsx:748
 msgid "Local On-Disk Backups"
 msgstr "Backups Locais em Disco"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:716
+#: src/components/settings/LocalBackupsSettingsTab.tsx:722
 msgid "Local on-disk backups are currently available in the RayCraft desktop build only."
 msgstr "Os backups locais em disco estão disponíveis atualmente apenas na versão desktop do RayCraft."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1420
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1139
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1145
 msgid "Local Storage"
 msgstr "Armazenamento Local"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1462
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1181
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1187
 msgid "LocalStorage Keys"
 msgstr "Chaves do LocalStorage"
 
@@ -5780,7 +5825,7 @@ msgstr ""
 msgid "Log File"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1313
+#: src/components/settings/SettingsModal.tsx:1318
 msgid "Log file location and verbosity"
 msgstr "Localização do arquivo de log e nível de detalhamento"
 
@@ -5788,7 +5833,7 @@ msgstr "Localização do arquivo de log e nível de detalhamento"
 msgid "Log viewer only available in the desktop build."
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1312
+#: src/components/settings/SettingsModal.tsx:1317
 msgid "Logging"
 msgstr "Registro de Logs"
 
@@ -5842,16 +5887,16 @@ msgstr "LUT: {curveName}"
 msgid "Made the mesh watertight."
 msgstr "Tornou a malha estanque."
 
-#: src/components/settings/SettingsModal.tsx:1349
+#: src/components/settings/SettingsModal.tsx:1354
 msgid "Mainline Build"
 msgstr ""
 
 #: src/components/settings/BackupsSettingsTab.tsx:1295
-#: src/components/settings/LocalBackupsSettingsTab.tsx:926
+#: src/components/settings/LocalBackupsSettingsTab.tsx:932
 msgid "Manage Backups"
 msgstr "Gerenciar Backups"
 
-#: src/components/modals/ScenePluginMissingModal.tsx:44
+#: src/components/modals/ScenePluginMissingModal.tsx:59
 #: src/components/modals/ScenePrinterMismatchModal.tsx:107
 msgid "Manage Plugins"
 msgstr ""
@@ -5860,7 +5905,7 @@ msgstr ""
 msgid "Managed Printers"
 msgstr "Impressoras Gerenciadas"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1017
+#: src/components/settings/PluginsSettingsTab.tsx:1094
 msgid "Manifest"
 msgstr ""
 
@@ -5911,7 +5956,7 @@ msgstr "Interruptor principal para os fatores de tamanho, carga e altura da exec
 msgid "Matcap Style"
 msgstr "Estilo de Matcap"
 
-#: src/app/page.tsx:2967
+#: src/app/page.tsx:2971
 #: src/features/slicing/components/SlicingPanel.tsx:2497
 msgid "Material"
 msgstr "Material"
@@ -5936,7 +5981,7 @@ msgstr "Material:"
 
 #. placeholder {0}: filteredMaterialsForSelectedPrinter.length
 #: src/components/settings/BackupsSettingsTab.tsx:1578
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1304
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1310
 msgid "Materials for this printer ({0})"
 msgstr "Materiais para esta impressora ({0})"
 
@@ -5989,7 +6034,11 @@ msgstr "Intervalo máximo de salvamento automático"
 msgid "Maximum verbosity — may impact performance"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1318
+#: src/components/settings/PluginReadPermissionControl.tsx:74
+msgid "May read the scene"
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1323
 msgid "MCP and API"
 msgstr ""
 
@@ -6028,12 +6077,12 @@ msgstr "Mesclando Suportes…"
 #. File type badge on the recent files list. Noun — labels a mesh file (.stl, .obj, .3mf).
 #. View mode: mesh edges drawn over a solid surface, so back edges stay hidden.
 #: src/components/layout/EmptySceneState.tsx:703
-#: src/components/settings/SettingsModal.tsx:1240
+#: src/components/settings/SettingsModal.tsx:1245
 #: src/features/shaders/mesh/types.ts:45
 msgid "Mesh"
 msgstr "Malha"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:206
+#: src/components/organisms/modals/MeshRepairModals.tsx:217
 msgid "Mesh boolean operation failed"
 msgstr "Falha na operação booleana da malha"
 
@@ -6047,7 +6096,7 @@ msgstr "Cor da Malha"
 msgid "Mesh Issue detected"
 msgstr "Problema detectado na malha"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:207
+#: src/components/organisms/modals/MeshRepairModals.tsx:218
 msgid "Mesh quality too low"
 msgstr "Qualidade da malha muito baixa"
 
@@ -6069,6 +6118,11 @@ msgstr "Suavização da Malha"
 msgid "Meshes"
 msgstr "Malhas"
 
+#: src/components/settings/PluginsSettingsTab.tsx:152
+msgctxt "plugin capability"
+msgid "Meshes"
+msgstr ""
+
 #: src/supports/autoBracing/AutoBracingSettingsCard.tsx:189
 msgctxt "Cluster spacing"
 msgid "Mid"
@@ -6076,7 +6130,7 @@ msgstr "Médio"
 
 #. Unit suffix after a minutes input box. Keep it abbreviated.
 #: src/components/settings/BackupsSettingsTab.tsx:1283
-#: src/components/settings/LocalBackupsSettingsTab.tsx:914
+#: src/components/settings/LocalBackupsSettingsTab.tsx:920
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:278
 msgid "min"
 msgstr "min"
@@ -6131,7 +6185,7 @@ msgstr "Minimizar janela"
 msgid "Minimum Log Level"
 msgstr ""
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:900
+#: src/components/settings/LocalBackupsSettingsTab.tsx:906
 msgid "Minutes between automatic local backups."
 msgstr "Minutos entre backups locais automáticos."
 
@@ -6164,7 +6218,7 @@ msgid "Model"
 msgstr "Modelo"
 
 #: src/components/modals/DestructiveTransformModal.tsx:63
-#: src/components/organisms/modals/MeshRepairModals.tsx:317
+#: src/components/organisms/modals/MeshRepairModals.tsx:324
 msgctxt "Dialog field"
 msgid "Model"
 msgstr "Modelo"
@@ -6224,7 +6278,7 @@ msgstr "Dimensionamento na escala do modelo"
 msgid "Models"
 msgstr "Modelos"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:316
+#: src/components/organisms/modals/MeshRepairModals.tsx:323
 msgctxt "Dialog field"
 msgid "Models"
 msgstr "Modelos"
@@ -6287,7 +6341,7 @@ msgctxt "Undo history entry"
 msgid "Move hole"
 msgstr "Mover furo"
 
-#: src/supports/Settings/components/PresetSelector.tsx:621
+#: src/supports/Settings/components/PresetSelector.tsx:634
 msgid "Move Slot"
 msgstr "Mover slot"
 
@@ -6309,19 +6363,19 @@ msgstr "Mover, girar e dimensionar"
 msgid "Moved off centre"
 msgstr "Deslocada do centro"
 
-#: src/app/page.tsx:11517
+#: src/app/page.tsx:11522
 msgid "Multi-Material scene on a single-material printer"
 msgstr ""
 
 #: src/components/controls/ArrangePanel.tsx:194
-#: src/components/settings/SettingsModal.tsx:1258
+#: src/components/settings/SettingsModal.tsx:1263
 msgid "Multi-Plate"
 msgstr "Multiplaca"
 
 #. Material value for a printer whose resin is split across tanks.
 #. Material value for a printer whose resin is split across tanks.
 #. Material value for a printer whose resin is split across tanks.
-#: src/app/page.tsx:3812
+#: src/app/page.tsx:3816
 #: src/components/controls/ModelStatsCard.tsx:164
 #: src/features/slicing/components/SlicingPanel.tsx:1726
 msgid "Multi-Tank"
@@ -6336,8 +6390,8 @@ msgstr "impressoras com vários tanques não podem aplicá-la."
 msgid "My Curve"
 msgstr "Minha curva"
 
-#: src/supports/Settings/components/PresetSelector.tsx:91
-#: src/supports/Settings/components/PresetSelector.tsx:588
+#: src/supports/Settings/components/PresetSelector.tsx:104
+#: src/supports/Settings/components/PresetSelector.tsx:601
 msgid "My Preset"
 msgstr "Minha predefinição"
 
@@ -6364,12 +6418,12 @@ msgstr "Nativo"
 msgid "Need at least 2 visible models to arrange"
 msgstr "É necessário ter pelo menos 2 modelos visíveis para organizar"
 
-#: src/components/settings/PluginsSettingsTab.tsx:126
+#: src/components/settings/PluginsSettingsTab.tsx:149
 msgctxt "plugin capability"
 msgid "Network"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:115
+#: src/components/settings/PluginsSettingsTab.tsx:136
 msgid "Network operations"
 msgstr ""
 
@@ -6393,14 +6447,14 @@ msgid "Neutral"
 msgstr "Neutro"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1288
-#: src/components/settings/LocalBackupsSettingsTab.tsx:919
+#: src/components/settings/LocalBackupsSettingsTab.tsx:925
 msgid "never"
 msgstr "nunca"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1145
 #: src/components/settings/BackupsSettingsTab.tsx:1152
-#: src/components/settings/LocalBackupsSettingsTab.tsx:773
-#: src/components/settings/LocalBackupsSettingsTab.tsx:780
+#: src/components/settings/LocalBackupsSettingsTab.tsx:779
+#: src/components/settings/LocalBackupsSettingsTab.tsx:786
 msgid "Never"
 msgstr "Nunca"
 
@@ -6412,7 +6466,7 @@ msgstr "Nunca"
 msgid "New Curve"
 msgstr "Nova curva"
 
-#: src/app/page.tsx:11655
+#: src/app/page.tsx:11660
 msgid "New input device detected."
 msgstr "Novo dispositivo de entrada detectado."
 
@@ -6423,8 +6477,8 @@ msgstr "Nova curva LUT"
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:97
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:457
-#: src/supports/Settings/components/PresetSelector.tsx:602
-#: src/supports/Settings/components/PresetSelector.tsx:808
+#: src/supports/Settings/components/PresetSelector.tsx:615
+#: src/supports/Settings/components/PresetSelector.tsx:821
 msgid "New Preset"
 msgstr "Nova predefinição"
 
@@ -6450,7 +6504,7 @@ msgstr "NME {edgesBefore} → {edgesAfter}"
 msgid "no"
 msgstr "não"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1276
+#: src/components/settings/PluginsSettingsTab.tsx:1369
 msgid "No"
 msgstr ""
 
@@ -6478,11 +6532,11 @@ msgstr "Nenhuma impressão ativa."
 msgid "No active printer"
 msgstr "Nenhuma impressora ativa"
 
-#: src/app/page.tsx:589
+#: src/app/page.tsx:590
 msgid "No answer from the printer. Please check on the printer whether the print is running before you start again."
 msgstr ""
 
-#: src/app/page.tsx:1576
+#: src/app/page.tsx:1580
 msgid "No autosave has succeeded this session. Save your project manually."
 msgstr "Nenhum salvamento automático foi bem-sucedido nesta sessão. Salve o projeto manualmente."
 
@@ -6498,8 +6552,8 @@ msgstr "Sem reforço"
 msgid "No braces to remove on this model."
 msgstr "Nenhum reforço a remover neste modelo."
 
-#: src/app/page.tsx:5292
-#: src/app/page.tsx:5298
+#: src/app/page.tsx:5296
+#: src/app/page.tsx:5302
 msgid "No connected printer is available for upload."
 msgstr "Nenhuma impressora conectada disponível para envio."
 
@@ -6529,7 +6583,7 @@ msgstr "Nenhum arquivo gerado ainda"
 msgid "No Gray Map"
 msgstr "Sem mapa de cinza"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:945
+#: src/components/settings/LocalBackupsSettingsTab.tsx:951
 msgid "No history snapshots found in this folder."
 msgstr "Nenhum instantâneo de histórico encontrado nesta pasta."
 
@@ -6552,7 +6606,7 @@ msgid "No islands found."
 msgstr "Nenhuma ilha encontrada."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1473
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1192
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1198
 msgid "No LocalStorage keys found."
 msgstr "Nenhuma chave do LocalStorage encontrada."
 
@@ -6569,7 +6623,7 @@ msgid "No material selected"
 msgstr "Nenhum material selecionado"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1582
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1308
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1314
 msgid "No materials linked to this printer."
 msgstr "Nenhum material vinculado a esta impressora."
 
@@ -6595,8 +6649,8 @@ msgstr "Nenhum modelo carregado"
 msgid "No networked printers with valid IP addresses were found in this fleet"
 msgstr "Nenhuma impressora em rede com endereço IP válido foi encontrada nesta frota"
 
-#: src/app/page.tsx:3939
-#: src/app/page.tsx:3963
+#: src/app/page.tsx:3943
+#: src/app/page.tsx:3967
 msgid "No online printer is available for upload."
 msgstr "Nenhuma impressora online disponível para envio."
 
@@ -6616,16 +6670,16 @@ msgstr "Nenhuma pré-visualização disponível ainda."
 msgid "No printer connected"
 msgstr "Nenhuma impressora conectada"
 
-#: src/app/page.tsx:5353
+#: src/app/page.tsx:5357
 msgid "No printer IP address available for Print Now."
 msgstr "Nenhum endereço IP de impressora disponível para Imprimir Agora."
 
-#: src/app/page.tsx:4999
+#: src/app/page.tsx:5003
 msgid "No printer IP address available for send operation."
 msgstr "Nenhum endereço IP de impressora disponível para a operação de envio."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1521
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1247
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1253
 msgid "No printer profiles."
 msgstr "Nenhum perfil de impressora."
 
@@ -6659,11 +6713,11 @@ msgstr "Nenhum arquivo recente"
 msgid "No registered scene import handler for {extension}."
 msgstr "Nenhum manipulador de importação de cena registrado para {extension}."
 
-#: src/app/page.tsx:3834
+#: src/app/page.tsx:3838
 msgid "No resin selected"
 msgstr "Nenhuma resina selecionada"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:946
+#: src/components/settings/LocalBackupsSettingsTab.tsx:952
 msgid "No snapshots yet. Run \"Backup Now\" to create your first local snapshot."
 msgstr "Nenhum instantâneo ainda. Execute \"Fazer backup agora\" para criar seu primeiro instantâneo local."
 
@@ -6744,15 +6798,15 @@ msgstr "Não conectado"
 msgid "Not created yet"
 msgstr "Ainda não criado"
 
-#: src/components/settings/SettingsModal.tsx:1892
+#: src/components/settings/SettingsModal.tsx:1897
 msgid "Not Now"
 msgstr ""
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:766
+#: src/components/settings/LocalBackupsSettingsTab.tsx:772
 msgid "Not selected"
 msgstr "Não selecionado"
 
-#: src/components/settings/PluginsSettingsTab.tsx:772
+#: src/components/settings/PluginsSettingsTab.tsx:805
 msgid "Not usable"
 msgstr ""
 
@@ -6782,7 +6836,7 @@ msgid "OAuth setup"
 msgstr "Configuração do OAuth"
 
 #. Marks a pin slot already taken by another preset. Lowercase, shown small and dimmed at the end of the row.
-#: src/supports/Settings/components/PresetSelector.tsx:645
+#: src/supports/Settings/components/PresetSelector.tsx:658
 msgid "occupied"
 msgstr "ocupado"
 
@@ -6816,7 +6870,7 @@ msgstr "Não"
 #: src/components/settings/GeneralSettingsTab.tsx:502
 #: src/components/settings/GeneralSettingsTab.tsx:520
 #: src/components/settings/GeneralSettingsTab.tsx:537
-#: src/components/settings/LocalBackupsSettingsTab.tsx:887
+#: src/components/settings/LocalBackupsSettingsTab.tsx:893
 #: src/components/settings/MeshSettingsTab.tsx:368
 #: src/components/settings/MultiPlateSettingsTab.tsx:67
 #: src/components/settings/PerformanceSettingsTab.tsx:149
@@ -6838,7 +6892,7 @@ msgstr ""
 msgid "OFF makes imported root diameter match trunk diameter."
 msgstr "DESATIVADO faz o diâmetro da raiz importada coincidir com o diâmetro do tronco."
 
-#: src/components/settings/PluginsSettingsTab.tsx:767
+#: src/components/settings/PluginsSettingsTab.tsx:844
 msgid "Officially verified by ORA"
 msgstr "Verificado oficialmente pela ORA"
 
@@ -6873,6 +6927,11 @@ msgstr "Deslocamento"
 msgid "OK"
 msgstr "OK"
 
+#: src/components/controls/PluginAnalysisCard.tsx:43
+msgctxt "plugin analysis status"
+msgid "OK"
+msgstr ""
+
 #. Lowercase on/off marker next to a small toggle in the support settings cards.
 #: src/supports/Settings/components/BaseFlareSettingsCard.tsx:22
 msgid "on"
@@ -6900,7 +6959,7 @@ msgstr "Sim"
 #: src/components/settings/GeneralSettingsTab.tsx:503
 #: src/components/settings/GeneralSettingsTab.tsx:521
 #: src/components/settings/GeneralSettingsTab.tsx:538
-#: src/components/settings/LocalBackupsSettingsTab.tsx:888
+#: src/components/settings/LocalBackupsSettingsTab.tsx:894
 #: src/components/settings/MeshSettingsTab.tsx:369
 #: src/components/settings/MultiPlateSettingsTab.tsx:66
 #: src/components/settings/PerformanceSettingsTab.tsx:150
@@ -6935,7 +6994,7 @@ msgstr ""
 msgid "Onboarding"
 msgstr "Primeiros passos"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1172
+#: src/components/settings/PluginsSettingsTab.tsx:1249
 msgid "Once imported it runs with your permissions: it can read any file you can read, open network connections, and crash the app if it misbehaves."
 msgstr ""
 
@@ -6960,7 +7019,7 @@ msgstr "Um arquivo por modelo"
 msgid "One file per plate"
 msgstr "Um arquivo por placa"
 
-#: src/app/page.tsx:8058
+#: src/app/page.tsx:8062
 msgid "One or more models have hole punches that haven’t been applied. Hole punches must be baked into the geometry before slicing or they will not appear in the output."
 msgstr "Um ou mais modelos possuem furos que não foram aplicados. Os furos devem ser integrados à geometria antes de fatiar, caso contrário não aparecerão no resultado final."
 
@@ -6988,7 +7047,7 @@ msgstr ""
 msgid "Only printable models will be sliced"
 msgstr "Apenas modelos imprimíveis serão fatiados"
 
-#: src/components/modals/ScenePluginMissingModal.tsx:33
+#: src/components/modals/ScenePluginMissingModal.tsx:48
 #: src/components/modals/ScenePrinterMismatchModal.tsx:89
 msgid "Only the geometry can be imported"
 msgstr ""
@@ -7013,7 +7072,7 @@ msgstr "Opaca"
 msgid "Opaque starts at 55% and ramps to 90%."
 msgstr "Opaca começa em 55% e sobe até 90%."
 
-#: src/components/modals/GpuPerformanceWarningModal.tsx:114
+#: src/components/modals/GpuPerformanceWarningModal.tsx:123
 msgid "Open <0>Settings → System → Display → Graphics</0>."
 msgstr ""
 
@@ -7039,7 +7098,7 @@ msgstr "Abrir face"
 msgid "Open file location"
 msgstr "Abrir local do arquivo"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:824
+#: src/components/settings/LocalBackupsSettingsTab.tsx:830
 msgid "Open Folder"
 msgstr "Abrir pasta"
 
@@ -7104,7 +7163,7 @@ msgstr "Abrir cena…"
 msgid "Open Settings..."
 msgstr ""
 
-#: src/app/page.tsx:8049
+#: src/app/page.tsx:8053
 msgid "Open the Hollow tool to apply the hollowing, or continue and supports will follow the current mesh."
 msgstr "Abra a ferramenta Esvaziar para aplicar o esvaziamento, ou continue e os suportes seguirão a malha atual."
 
@@ -7117,7 +7176,7 @@ msgstr "Abrindo"
 msgid "Opening in UVTools"
 msgstr "Abrindo no UVTools"
 
-#: src/app/page.tsx:8391
+#: src/app/page.tsx:8395
 msgid "Opening scene…"
 msgstr "Abrindo cena…"
 
@@ -7142,11 +7201,11 @@ msgstr "Orientar rente à mesa"
 msgid "Orient Model"
 msgstr "Orientar modelo"
 
-#: src/app/page.tsx:11498
+#: src/app/page.tsx:11503
 msgid "Orienting Model"
 msgstr "Orientando o modelo"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1009
+#: src/components/settings/PluginsSettingsTab.tsx:1086
 msgid "Origin"
 msgstr "Origem"
 
@@ -7162,6 +7221,10 @@ msgstr ""
 msgid "Other Printers"
 msgstr "Outras impressoras"
 
+#: src/components/controls/PluginAnalysisCard.tsx:152
+msgid "Out of date: the scene has changed since the plugin read it."
+msgstr ""
+
 #: src/features/slicing/components/SlicingPanel.tsx:3275
 msgid "Out-of-bounds models will be excluded"
 msgstr "Modelos fora dos limites serão excluídos"
@@ -7175,7 +7238,7 @@ msgstr "Externo"
 msgid "Output"
 msgstr "Saída"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1279
+#: src/components/settings/PluginsSettingsTab.tsx:1372
 msgid "Output formats"
 msgstr ""
 
@@ -7216,7 +7279,7 @@ msgid "Override On"
 msgstr "Substituição ativada"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1419
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1138
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1144
 msgid "Overview"
 msgstr "Visão geral"
 
@@ -7232,12 +7295,12 @@ msgstr "Sobrescrever arquivos existentes?"
 msgid "Overwrite Loaded Scene"
 msgstr "Sobrescrever cena carregada"
 
-#: src/supports/Settings/components/PresetSelector.tsx:819
+#: src/supports/Settings/components/PresetSelector.tsx:832
 msgid "Overwrite preset"
 msgstr "Sobrescrever predefinição"
 
-#. placeholder {0}: confirmPreset ? translatePresetName(confirmPreset, _) : ''
-#: src/supports/Settings/components/PresetSelector.tsx:855
+#. placeholder {0}: p.name
+#: src/supports/Settings/components/PresetSelector.tsx:76
 msgid "Overwrite the preset <0>{0}</0> with the current scene settings?"
 msgstr "Sobrescrever a predefinição <0>{0}</0> com as configurações atuais da cena?"
 
@@ -7245,17 +7308,17 @@ msgstr "Sobrescrever a predefinição <0>{0}</0> com as configurações atuais d
 msgid "Owned by {ownerName}"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1269
-#: src/components/settings/PluginsSettingsTab.tsx:1413
+#: src/components/settings/PluginsSettingsTab.tsx:1362
+#: src/components/settings/PluginsSettingsTab.tsx:1494
 msgid "Package ID"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1076
-#: src/components/settings/PluginsSettingsTab.tsx:1121
+#: src/components/settings/PluginsSettingsTab.tsx:1153
+#: src/components/settings/PluginsSettingsTab.tsx:1198
 msgid "Package passphrase"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1164
+#: src/components/settings/PluginsSettingsTab.tsx:1241
 msgid "Packages you import run with your permissions and can read any file you can read, open network connections, and crash the app if they misbehave. Disabling this stops new imports; packages already installed stay on disk."
 msgstr ""
 
@@ -7282,6 +7345,11 @@ msgstr "Fusões pai-filho entre ilhas detectadas"
 msgid "Part {0}: {1} triangles"
 msgstr "Parte {0}: {1} triângulos"
 
+#: src/components/controls/PluginAnalysisCard.tsx:44
+msgctxt "plugin analysis status"
+msgid "Partial"
+msgstr ""
+
 #: src/components/scene/MeshRepairReportModal.tsx:453
 msgid "Parts"
 msgstr "Partes"
@@ -7294,7 +7362,7 @@ msgstr "Partes desta malha não estão fechadas — arestas foram deixadas abert
 msgid "Passes that run after placement — how much one trunk may carry, and the coverage the gap-filler must reach"
 msgstr "Passadas executadas após o posicionamento — quanto um tronco pode suportar e a cobertura que o preenchimento de folgas deve atingir"
 
-#: src/components/settings/PluginsSettingsTab.tsx:109
+#: src/components/settings/PluginsSettingsTab.tsx:130
 msgid "Passphrase for {pluginName}"
 msgstr ""
 
@@ -7392,7 +7460,7 @@ msgstr "Espaçamento dos pilares"
 msgid "Pillar spacing percent"
 msgstr "Percentual de espaçamento dos pilares"
 
-#: src/supports/Settings/components/PresetSelector.tsx:621
+#: src/supports/Settings/components/PresetSelector.tsx:634
 msgid "Pin to Slot"
 msgstr "Fixar no slot"
 
@@ -7421,7 +7489,7 @@ msgstr "Âncora de posicionamento"
 msgid "Placement message."
 msgstr "Mensagem de posicionamento."
 
-#: src/app/page.tsx:11488
+#: src/app/page.tsx:11493
 msgid "Placing and bracing supports…"
 msgstr "Posicionando e reforçando suportes…"
 
@@ -7443,7 +7511,7 @@ msgstr "Placa {index}"
 msgid "Plate 1"
 msgstr "Placa 1"
 
-#: src/components/settings/SettingsModal.tsx:1259
+#: src/components/settings/SettingsModal.tsx:1264
 msgid "Plate behaviour across several beds"
 msgstr "Comportamento das placas em várias mesas"
 
@@ -7472,7 +7540,7 @@ msgstr "Por favor, aguarde enquanto calculamos o preenchimento válido mais dens
 msgid "Please be patient while we process your models."
 msgstr "Por favor, aguarde enquanto processamos seus modelos."
 
-#: src/app/page.tsx:2168
+#: src/app/page.tsx:2172
 msgid "Please be patient while we rebuild the model."
 msgstr "Por favor, aguarde enquanto reconstruímos o modelo."
 
@@ -7505,10 +7573,10 @@ msgstr "Por favor, use: {extensions}"
 msgid "Please verify before continuing:"
 msgstr "Por favor, verifique antes de continuar:"
 
-#: src/app/page.tsx:2180
-#: src/app/page.tsx:2190
-#: src/app/page.tsx:2200
-#: src/app/page.tsx:2209
+#: src/app/page.tsx:2184
+#: src/app/page.tsx:2194
+#: src/app/page.tsx:2204
+#: src/app/page.tsx:2213
 #: src/features/scene/arrange/useArrangeManager.ts:200
 msgid "Please wait a moment."
 msgstr "Por favor, aguarde um momento."
@@ -7521,13 +7589,21 @@ msgstr "Por favor, aguarde."
 msgid "Please wait…"
 msgstr "Por favor, aguarde…"
 
-#: src/components/settings/SideloadedPluginDialogs.tsx:102
+#: src/components/controls/PluginAnalysisCard.tsx:57
+msgid "Plugin"
+msgstr ""
+
+#: src/components/controls/PluginAnalysisCard.tsx:174
+msgid "Plugin Analysis"
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:109
 msgid "Plugin data"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:751
-#: src/components/settings/PluginsSettingsTab.tsx:755
-#: src/components/settings/PluginsSettingsTab.tsx:1393
+#: src/components/settings/PluginsSettingsTab.tsx:828
+#: src/components/settings/PluginsSettingsTab.tsx:832
+#: src/components/settings/PluginsSettingsTab.tsx:1474
 msgid "Plugin details"
 msgstr ""
 
@@ -7539,16 +7615,16 @@ msgstr "Aviso de recurso experimental de importação de plugins"
 msgid "Plugin Import is Experimental"
 msgstr "A importação por plugins é experimental"
 
-#: src/components/settings/PluginsSettingsTab.tsx:835
+#: src/components/settings/PluginsSettingsTab.tsx:912
 msgid "Plugin repository URL"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:812
-#: src/components/settings/SettingsModal.tsx:1282
+#: src/components/settings/PluginsSettingsTab.tsx:889
+#: src/components/settings/SettingsModal.tsx:1287
 msgid "Plugins"
 msgstr "Plugins"
 
-#: src/components/settings/SettingsModal.tsx:1247
+#: src/components/settings/SettingsModal.tsx:1252
 msgid "PNG compression and engine metadata"
 msgstr "Compressão PNG e metadatos do motor"
 
@@ -7622,11 +7698,11 @@ msgid "Preset"
 msgstr "Predefinição"
 
 #. Accessible name of the support preset right-click menu in the Support Studio.
-#: src/supports/Settings/components/PresetSelector.tsx:1024
+#: src/supports/Settings/components/PresetSelector.tsx:1037
 msgid "Preset context menu"
 msgstr "Menu contextual de predefinições"
 
-#: src/supports/Settings/components/PresetSelector.tsx:452
+#: src/supports/Settings/components/PresetSelector.tsx:465
 msgid "Preset has unsaved changes"
 msgstr "A predefinição tem alterações não salvas"
 
@@ -7636,7 +7712,7 @@ msgid "Preset name"
 msgstr "Nome da predefinição"
 
 #. Heading of the support preset right-click menu in the Support Studio.
-#: src/supports/Settings/components/PresetSelector.tsx:1023
+#: src/supports/Settings/components/PresetSelector.tsx:1036
 msgid "Presets"
 msgstr "Predefinições"
 
@@ -7658,7 +7734,7 @@ msgstr "Modelo de pré-visualização"
 msgid "Previous (B)"
 msgstr "Anterior (B)"
 
-#: src/components/settings/SettingsModal.tsx:2068
+#: src/components/settings/SettingsModal.tsx:2073
 msgid "Primary branding"
 msgstr ""
 
@@ -7682,21 +7758,21 @@ msgstr "Arquivos de impressão"
 msgid "Print readiness confirmation"
 msgstr "Confirmação de prontidão para impressão"
 
-#: src/app/page.tsx:581
+#: src/app/page.tsx:582
 msgid "Print start failed: {reason}"
 msgstr "Falha ao iniciar a impressão: {reason}"
 
-#: src/app/page.tsx:4010
-#: src/app/page.tsx:5382
+#: src/app/page.tsx:4014
+#: src/app/page.tsx:5386
 msgid "Print started"
 msgstr "Impressão iniciada"
 
 #. Plate here is the file slot on the printer.
-#: src/app/page.tsx:576
+#: src/app/page.tsx:577
 msgid "Print started successfully • Plate #{plateId}."
 msgstr "Impressão iniciada com sucesso • Placa #{plateId}."
 
-#: src/app/page.tsx:577
+#: src/app/page.tsx:578
 msgid "Print started successfully."
 msgstr "Impressão iniciada com sucesso."
 
@@ -7762,8 +7838,8 @@ msgstr "Impressora offline"
 msgid "Printer online"
 msgstr "Impressora online"
 
-#: src/components/modals/ScenePluginMissingModal.tsx:31
-#: src/components/modals/ScenePluginMissingModal.tsx:32
+#: src/components/modals/ScenePluginMissingModal.tsx:46
+#: src/components/modals/ScenePluginMissingModal.tsx:47
 #: src/components/modals/ScenePrinterMismatchModal.tsx:79
 #: src/components/modals/ScenePrinterMismatchModal.tsx:84
 msgid "Printer plugin not installed"
@@ -7791,7 +7867,7 @@ msgstr "Perfil da impressora: {profileName} • Impressora ativa: {printerName}"
 
 #. placeholder {0}: parsedProfiles.printerProfiles.length
 #: src/components/settings/BackupsSettingsTab.tsx:1517
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1243
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1249
 msgid "Printer Profiles ({0})"
 msgstr "Perfis de impressora ({0})"
 
@@ -7841,7 +7917,7 @@ msgstr "Backups privados no GitHub"
 msgid "Private repo ready"
 msgstr "Repositório privado pronto"
 
-#: src/app/page.tsx:4012
+#: src/app/page.tsx:4016
 msgid "Processing"
 msgstr "Processando"
 
@@ -7849,9 +7925,9 @@ msgstr "Processando"
 msgid "Processing {count, plural, one {# model} other {# models}}"
 msgstr "Processando {count, plural, one {# modelo} other {# modelos}}"
 
-#: src/app/page.tsx:2159
-#: src/app/page.tsx:11478
-#: src/app/page.tsx:11490
+#: src/app/page.tsx:2163
+#: src/app/page.tsx:11483
+#: src/app/page.tsx:11495
 msgid "Processing 1 model"
 msgstr "Processando 1 modelo"
 
@@ -7863,11 +7939,11 @@ msgstr "Processando importação…"
 msgid "Processing on {backend}… elapsed {elapsed}"
 msgstr "Processando em {backend}… decorrido {elapsed}"
 
-#: src/app/page.tsx:4007
+#: src/app/page.tsx:4011
 msgid "Processing on device"
 msgstr "Processando no dispositivo"
 
-#: src/app/page.tsx:5120
+#: src/app/page.tsx:5124
 msgid "Processing on device…"
 msgstr ""
 
@@ -7875,12 +7951,12 @@ msgstr ""
 msgid "Profile"
 msgstr "Perfil"
 
-#: src/components/settings/PluginsSettingsTab.tsx:814
+#: src/components/settings/PluginsSettingsTab.tsx:891
 msgid "Profile packs add presets and material profiles. A sideloaded package adds code and needs a publisher you trust."
 msgstr ""
 
 #: src/components/settings/BackupsSettingsTab.tsx:1421
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1140
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1146
 msgid "Profiles"
 msgstr "Perfis"
 
@@ -7896,12 +7972,12 @@ msgstr "Progresso"
 msgid "Projected area each support carries — smaller = more, tighter supports (grid spacing ≈ √value)"
 msgstr "Área projetada que cada suporte sustenta — menor = mais suportes e mais próximos (espaçamento da grade ≈ √valor)"
 
-#: src/components/settings/SettingsModal.tsx:1235
+#: src/components/settings/SettingsModal.tsx:1240
 msgid "Projection and navigation behavior"
 msgstr "Comportamento de projeção e navegação"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1257
-#: src/components/settings/PluginsSettingsTab.tsx:1421
+#: src/components/settings/PluginsSettingsTab.tsx:1350
+#: src/components/settings/PluginsSettingsTab.tsx:1502
 msgid "Publisher"
 msgstr ""
 
@@ -7927,7 +8003,7 @@ msgid "Put the tenon back in the middle of the cut."
 msgstr "Coloca a espiga de volta no centro do corte."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1172
-#: src/components/settings/LocalBackupsSettingsTab.tsx:846
+#: src/components/settings/LocalBackupsSettingsTab.tsx:852
 msgid "Quick actions"
 msgstr "Ações rápidas"
 
@@ -7941,7 +8017,7 @@ msgid "Raft"
 msgstr "Raft"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1422
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1141
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1147
 msgid "Raw JSON"
 msgstr "JSON bruto"
 
@@ -7949,8 +8025,8 @@ msgstr "JSON bruto"
 msgid "Raw masks only."
 msgstr "Apenas máscaras brutas."
 
-#. placeholder {0}: pendingSideload?.info.manifest.minAppVersion
-#: src/components/settings/PluginsSettingsTab.tsx:1273
+#. placeholder {0}: p.version
+#: src/components/settings/PluginsSettingsTab.tsx:113
 msgid "RayCraft {0} or newer"
 msgstr ""
 
@@ -7963,7 +8039,7 @@ msgstr "Menu do aplicativo RayCraft"
 msgid "RayCraft can check, repair, hollow and slice models without a window: through an MCP server for AI clients such as Claude Desktop, or through a local HTTP API. Neither can send anything to a printer."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:909
+#: src/components/settings/PluginsSettingsTab.tsx:986
 msgid "RayCraft cannot confirm who published this repository."
 msgstr ""
 
@@ -7974,6 +8050,10 @@ msgstr ""
 #: src/components/scene/MeshRepairReportModal.tsx:386
 msgid "RayCraft could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow."
 msgstr "O RayCraft não conseguiu reparar totalmente esta malha — ela ainda não é um manifold válido e pode causar problemas no seu fluxo de trabalho."
+
+#: src/components/controls/PluginAnalysisCard.tsx:49
+msgid "RayCraft did not start the plugin."
+msgstr ""
 
 #: src/features/updater/UpdateCheckerSection.tsx:273
 msgid "RayCraft downloads the installer from the RayCraft release page and checks its signature. Then RayCraft closes and the installer opens with its normal window, so you see every step."
@@ -7991,7 +8071,7 @@ msgstr "O RayCraft gerencia a configuração automaticamente e usa apenas seu pr
 msgid "RayCraft is a free, open-source slicer for resin 3D printing. Load a model, orient it, add supports, and slice it for your printer."
 msgstr "O RayCraft é um fatiador gratuito e de código aberto para impressão 3D em resina. Carregue um modelo, oriente-o, adicione suportes e fatie-o para sua impressora."
 
-#: src/components/settings/SettingsModal.tsx:1650
+#: src/components/settings/SettingsModal.tsx:1655
 msgid "RayCraft is based on DragonFruit (AGPL-3.0)"
 msgstr "RayCraft é baseado no DragonFruit (AGPL-3.0)"
 
@@ -7999,7 +8079,7 @@ msgstr "RayCraft é baseado no DragonFruit (AGPL-3.0)"
 msgid "RayCraft is free software under the GNU Affero General Public License v3 (AGPL-3.0)."
 msgstr ""
 
-#: src/components/modals/GpuPerformanceWarningModal.tsx:74
+#: src/components/modals/GpuPerformanceWarningModal.tsx:83
 msgid "RayCraft may run slowly"
 msgstr ""
 
@@ -8050,7 +8130,15 @@ msgstr "Fatiar novamente agora"
 msgid "Re-slice required after profile change"
 msgstr "É necessário fatiar novamente após alterar o perfil"
 
-#: src/app/page.tsx:4411
+#: src/components/settings/PluginsSettingsTab.tsx:139
+msgid "Read model meshes"
+msgstr ""
+
+#: src/components/settings/PluginsSettingsTab.tsx:138
+msgid "Read the scene"
+msgstr ""
+
+#: src/app/page.tsx:4415
 msgid "Reading autosaved scene…"
 msgstr "Lendo cena salva automaticamente…"
 
@@ -8067,8 +8155,8 @@ msgstr "Pronto"
 msgid "Ready for your next adventure?"
 msgstr "Pronto para sua próxima aventura?"
 
-#: src/app/page.tsx:4008
-#: src/app/page.tsx:5233
+#: src/app/page.tsx:4012
+#: src/app/page.tsx:5237
 msgid "Ready to print"
 msgstr "Pronto para imprimir"
 
@@ -8081,7 +8169,7 @@ msgstr ""
 msgid "Reassign scene materials"
 msgstr ""
 
-#: src/app/page.tsx:2179
+#: src/app/page.tsx:2183
 msgid "Rebuilding the model geometry with the latest hollowing settings."
 msgstr "Reconstruindo a geometria do modelo com as configurações mais recentes de esvaziamento."
 
@@ -8165,12 +8253,12 @@ msgstr "Refine a resposta alfa da sua janela de cura"
 #: src/components/settings/BackupsSettingsTab.tsx:1305
 #: src/components/settings/FleetManagement.tsx:219
 #: src/components/settings/FleetManagement.tsx:220
-#: src/components/settings/LocalBackupsSettingsTab.tsx:937
+#: src/components/settings/LocalBackupsSettingsTab.tsx:943
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:331
 msgid "Refresh"
 msgstr "Atualizar"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:870
+#: src/components/settings/LocalBackupsSettingsTab.tsx:876
 msgid "Refresh History"
 msgstr "Atualizar histórico"
 
@@ -8196,31 +8284,31 @@ msgstr "Versão {releaseDate}"
 msgid "Releases"
 msgstr "Versões"
 
-#: src/components/settings/SettingsModal.tsx:1901
+#: src/components/settings/SettingsModal.tsx:1906
 msgid "Reload Now"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:98
+#: src/components/settings/PluginsSettingsTab.tsx:108
 msgid "Reload Now ({seconds}s)"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1521
+#: src/components/settings/PluginsSettingsTab.tsx:1602
 msgid "Reload RayCraft now"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1907
+#: src/components/settings/SettingsModal.tsx:1912
 msgid "Reload RayCraft now to apply your experiment changes? Any unsaved changes to the current scene will be lost."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1514
+#: src/components/settings/PluginsSettingsTab.tsx:1595
 msgid "Reload required"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1515
+#: src/components/settings/PluginsSettingsTab.tsx:1596
 msgid "Reload Required"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1550
+#: src/components/settings/PluginsSettingsTab.tsx:1631
 msgid "Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types. Unsaved changes to the current scene are lost."
 msgstr ""
 
@@ -8327,15 +8415,15 @@ msgctxt "Undo history entry"
 msgid "Remove leaf"
 msgstr "Remover folha"
 
-#: src/components/settings/PluginsSettingsTab.tsx:772
-#: src/components/settings/PluginsSettingsTab.tsx:776
-#: src/components/settings/PluginsSettingsTab.tsx:1044
-#: src/components/settings/PluginsSettingsTab.tsx:1064
-#: src/components/settings/PluginsSettingsTab.tsx:1338
+#: src/components/settings/PluginsSettingsTab.tsx:849
+#: src/components/settings/PluginsSettingsTab.tsx:853
+#: src/components/settings/PluginsSettingsTab.tsx:1121
+#: src/components/settings/PluginsSettingsTab.tsx:1141
+#: src/components/settings/SideloadedPluginDialogs.tsx:95
 msgid "Remove plugin"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1045
+#: src/components/settings/PluginsSettingsTab.tsx:1122
 msgid "Remove Plugin?"
 msgstr "Remover plugin?"
 
@@ -8343,7 +8431,7 @@ msgstr "Remover plugin?"
 msgid "Remove saved printer"
 msgstr "Remover impressora salva"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1318
+#: src/components/settings/SideloadedPluginDialogs.tsx:75
 msgid "Remove sideloaded plugin"
 msgstr ""
 
@@ -8365,7 +8453,7 @@ msgstr "Remover grupos suportados"
 msgid "Remove the loop you're editing."
 msgstr "Remova o loop que você está editando."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1319
+#: src/components/settings/SideloadedPluginDialogs.tsx:76
 msgid "Remove this plugin?"
 msgstr ""
 
@@ -8401,7 +8489,7 @@ msgstr "Removendo faces internas do modelo"
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:381
 #: src/features/slicing/components/LutCurveEditor.tsx:1321
-#: src/supports/Settings/components/PresetSelector.tsx:603
+#: src/supports/Settings/components/PresetSelector.tsx:616
 msgid "Rename"
 msgstr "Renomear"
 
@@ -8419,11 +8507,11 @@ msgstr "Renomear mesa de impressão"
 msgid "Rename Curve Profile"
 msgstr "Renomear perfil de curva"
 
-#: src/components/settings/SettingsModal.tsx:1985
+#: src/components/settings/SettingsModal.tsx:1990
 msgid "Rename custom theme"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1986
+#: src/components/settings/SettingsModal.tsx:1991
 msgid "Rename Custom Theme"
 msgstr ""
 
@@ -8480,7 +8568,7 @@ msgstr "Opções de renderização"
 msgid "Reopen {0}"
 msgstr "Reabrir {0}"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:383
+#: src/components/organisms/modals/MeshRepairModals.tsx:390
 #: src/components/scene/MeshRepairConfirmModal.tsx:80
 #: src/components/ui/EditorContextMenu.tsx:125
 msgid "Repair"
@@ -8491,7 +8579,7 @@ msgctxt "Undo history entry"
 msgid "Repair {modelName}"
 msgstr "Reparar {modelName}"
 
-#: src/app/page.tsx:2942
+#: src/app/page.tsx:2946
 msgid "Repair Again"
 msgstr "Reparar novamente"
 
@@ -8518,7 +8606,7 @@ msgstr "Falha na reparação: {message}"
 msgid "Repair Incomplete"
 msgstr "Reparação incompleta"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:275
+#: src/components/organisms/modals/MeshRepairModals.tsx:282
 msgid "Repair Mesh"
 msgstr "Reparar malha"
 
@@ -8534,7 +8622,7 @@ msgstr "Reparar agora"
 msgid "Repair parts separately"
 msgstr "Reparar peças separadamente"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:97
+#: src/components/organisms/modals/MeshRepairModals.tsx:108
 msgid "Repair progress"
 msgstr "Progresso da reparação"
 
@@ -8560,12 +8648,12 @@ msgstr "{modelName} reparado."
 msgid "Repairing"
 msgstr "Reparando"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:275
-#: src/components/organisms/modals/MeshRepairModals.tsx:291
+#: src/components/organisms/modals/MeshRepairModals.tsx:282
+#: src/components/organisms/modals/MeshRepairModals.tsx:298
 msgid "Repairing Mesh"
 msgstr "Reparando malha"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:332
+#: src/components/organisms/modals/MeshRepairModals.tsx:339
 msgid "Repairs holes, broken surfaces, and other mesh problems."
 msgstr "Repara furos, superfícies rompidas e outros problemas na malha."
 
@@ -8587,8 +8675,8 @@ msgid "Replace supports"
 msgstr ""
 
 #: src/components/settings/BackupsSettingsTab.tsx:1133
-#: src/components/settings/PluginsSettingsTab.tsx:1013
-#: src/components/settings/PluginsSettingsTab.tsx:1454
+#: src/components/settings/PluginsSettingsTab.tsx:1090
+#: src/components/settings/PluginsSettingsTab.tsx:1535
 msgid "Repository"
 msgstr "Repositório"
 
@@ -8600,7 +8688,7 @@ msgstr "O repositório <0>{selectedBackupRepoName}</0> está pronto. Execute seu
 msgid "Required for self-compiled builds that do not ship with backup OAuth env values."
 msgstr "Necessário para compilações próprias que não incluem os valores de ambiente OAuth de backup."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1272
+#: src/components/settings/PluginsSettingsTab.tsx:1365
 msgid "Requires"
 msgstr ""
 
@@ -8644,7 +8732,7 @@ msgstr "Redefinir esvaziamento"
 msgid "Reset Layout"
 msgstr "Redefinir layout"
 
-#: src/app/page.tsx:9122
+#: src/app/page.tsx:9126
 #: src/components/controls/TransformControls.tsx:442
 msgid "Reset Rotation"
 msgstr "Redefinir rotação"
@@ -8653,7 +8741,7 @@ msgstr "Redefinir rotação"
 msgid "Reset saved window layout"
 msgstr "Redefinir layout de janela salvo"
 
-#: src/app/page.tsx:9122
+#: src/app/page.tsx:9126
 #: src/components/controls/TransformControls.tsx:592
 msgid "Reset Scale"
 msgstr "Redefinir escala"
@@ -8705,7 +8793,7 @@ msgstr "{resolvedSelfIntersections, plural, one {# autointerseção resolvida} o
 msgid "Resolving path…"
 msgstr ""
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:759
+#: src/components/settings/LocalBackupsSettingsTab.tsx:765
 msgid "Resolving..."
 msgstr "Resolvendo..."
 
@@ -8715,7 +8803,7 @@ msgstr "Reinicie o RayCraft e clique em <0>Eu configurei</0>."
 
 #: src/components/layout/TopBar.tsx:1162
 #: src/components/scene/SceneAutosaveRecoveryModal.tsx:175
-#: src/supports/Settings/components/PresetSelector.tsx:942
+#: src/supports/Settings/components/PresetSelector.tsx:955
 msgid "Restore"
 msgstr "Restaurar"
 
@@ -8728,23 +8816,23 @@ msgstr "Restaurar como atual"
 msgid "Restore defaults"
 msgstr "Restaurar padrões"
 
-#: src/components/settings/SettingsModal.tsx:1805
-#: src/components/settings/SettingsModal.tsx:1864
-#: src/supports/Settings/components/PresetSelector.tsx:652
+#: src/components/settings/SettingsModal.tsx:1810
+#: src/components/settings/SettingsModal.tsx:1869
+#: src/supports/Settings/components/PresetSelector.tsx:665
 msgid "Restore Defaults"
 msgstr "Restaurar Padrões"
 
-#: src/components/settings/SettingsModal.tsx:1840
+#: src/components/settings/SettingsModal.tsx:1845
 msgid "Restore Defaults?"
 msgstr ""
 
-#: src/supports/Settings/components/PresetSelector.tsx:906
-#: src/supports/Settings/components/PresetSelector.tsx:907
+#: src/supports/Settings/components/PresetSelector.tsx:919
+#: src/supports/Settings/components/PresetSelector.tsx:920
 msgid "Restore Factory Defaults?"
 msgstr "Restaurar padrões de fábrica?"
 
-#: src/app/page.tsx:4443
-#: src/app/page.tsx:4456
+#: src/app/page.tsx:4447
+#: src/app/page.tsx:4460
 msgid "Restore Failed"
 msgstr "Falha na restauração"
 
@@ -8752,11 +8840,11 @@ msgstr "Falha na restauração"
 msgid "Restore Remote"
 msgstr "Restaurar remoto"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1039
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1045
 msgid "Restore Snapshot"
 msgstr "Restaurar snapshot"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1112
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1118
 msgid "Restore to App"
 msgstr "Restaurar no aplicativo"
 
@@ -8767,6 +8855,10 @@ msgstr "Restaurar janela"
 #: src/features/scene/sceneImportMessages.ts:78
 msgid "Restored {modelName}"
 msgstr "{modelName} restaurado"
+
+#: src/components/controls/PluginAnalysisCard.tsx:36
+msgid "Result from {pluginName}"
+msgstr ""
 
 #: src/components/organisms/modals/PrintingModals.tsx:1871
 msgid "Resume"
@@ -8797,11 +8889,11 @@ msgstr "Tentar envio novamente"
 msgid "Reveal in file manager"
 msgstr ""
 
-#: src/supports/Settings/components/PresetSelector.tsx:611
+#: src/supports/Settings/components/PresetSelector.tsx:624
 msgid "Revert Changes"
 msgstr "Reverter alterações"
 
-#: src/components/settings/PluginsSettingsTab.tsx:932
+#: src/components/settings/PluginsSettingsTab.tsx:1009
 msgid "Review plugin before install"
 msgstr ""
 
@@ -8935,7 +9027,7 @@ msgstr "Amostras"
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:648
 #: src/features/slicing/components/LutCurveEditor.tsx:1482
-#: src/supports/Settings/components/PresetSelector.tsx:849
+#: src/supports/Settings/components/PresetSelector.tsx:862
 msgid "Save"
 msgstr "Salvar"
 
@@ -8947,7 +9039,7 @@ msgstr "Salvar e fechar"
 msgid "Save & New Scene"
 msgstr "Salvar e nova cena"
 
-#: src/supports/Settings/components/PresetSelector.tsx:610
+#: src/supports/Settings/components/PresetSelector.tsx:623
 msgid "Save Changes"
 msgstr "Salvar alterações"
 
@@ -8972,7 +9064,7 @@ msgid "Save Material"
 msgstr "Salvar material"
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:486
-#: src/components/settings/SettingsModal.tsx:2010
+#: src/components/settings/SettingsModal.tsx:2015
 #: src/features/slicing/components/LutCurveEditor.tsx:1660
 msgid "Save Name"
 msgstr "Salvar nome"
@@ -8997,15 +9089,15 @@ msgstr "Opções de salvamento de cena"
 msgid "Save settings"
 msgstr "Salvar configurações"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:840
+#: src/components/settings/LocalBackupsSettingsTab.tsx:846
 msgid "Save snapshots to your local backup folder, then review and restore any point-in-time snapshot in-app."
 msgstr "Salve snapshots na pasta de backup local e revise ou restaure qualquer snapshot a partir do aplicativo."
 
-#: src/components/settings/SettingsModal.tsx:1937
+#: src/components/settings/SettingsModal.tsx:1942
 msgid "Save Theme"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1914
+#: src/components/settings/SettingsModal.tsx:1919
 msgid "Save Theme Changes?"
 msgstr ""
 
@@ -9113,7 +9205,7 @@ msgstr "{modelName} escaneado."
 msgid "Scanning for Supports…"
 msgstr "Buscando suportes…"
 
-#: src/app/page.tsx:11488
+#: src/app/page.tsx:11493
 msgid "Scanning islands & minima…"
 msgstr "Escaneando ilhas e pontos mínimos…"
 
@@ -9142,8 +9234,13 @@ msgstr "Escaneando…"
 msgid "Scene"
 msgstr "Cena"
 
+#: src/components/settings/PluginsSettingsTab.tsx:151
+msgctxt "plugin capability"
+msgid "Scene"
+msgstr ""
+
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:180
-#: src/components/settings/SettingsModal.tsx:1294
+#: src/components/settings/SettingsModal.tsx:1299
 msgid "Scene Autosave"
 msgstr "Salvamento automático de cena"
 
@@ -9178,7 +9275,7 @@ msgstr "Decisão de esvaziamento ao importar a cena"
 msgid "Scene import placement decision"
 msgstr "Decisão de posicionamento ao importar a cena"
 
-#: src/app/page.tsx:4525
+#: src/app/page.tsx:4529
 msgid "Scene is too large to save"
 msgstr "A cena é grande demais para salvar"
 
@@ -9207,7 +9304,7 @@ msgstr "A cena foi esvaziada antes da exportação"
 msgid "Sculpt and smooth surface"
 msgstr "Esculpir e suavizar superfície"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1275
+#: src/components/settings/PluginsSettingsTab.tsx:1368
 msgid "Sealed"
 msgstr ""
 
@@ -9254,7 +9351,7 @@ msgstr "Buscar impressoras"
 msgid "sec"
 msgstr "s"
 
-#: src/components/settings/SettingsModal.tsx:2088
+#: src/components/settings/SettingsModal.tsx:2093
 msgid "Secondary branding"
 msgstr ""
 
@@ -9271,12 +9368,12 @@ msgid "Select a curve segment or joint in the viewport to adjust tension, bias, 
 msgstr "Selecione um segmento de curva ou articulação na viewport para ajustar a tensão, a inclinação e remover curvas."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1501
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1220
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1226
 msgid "Select a key"
 msgstr "Selecione uma chave"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1506
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1232
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1238
 msgid "Select a LocalStorage key from the left to view its value."
 msgstr "Selecione uma chave de LocalStorage à esquerda para visualizar seu valor."
 
@@ -9284,7 +9381,7 @@ msgstr "Selecione uma chave de LocalStorage à esquerda para visualizar seu valo
 msgid "Select a matching material during import instead."
 msgstr "Selecione um material correspondente durante a importação."
 
-#: src/app/page.tsx:5003
+#: src/app/page.tsx:5007
 msgid "Select a matching material profile before upload."
 msgstr "Selecione um perfil de material compatível antes de enviar."
 
@@ -9305,7 +9402,7 @@ msgid "Select a printer profile first."
 msgstr "Selecione um perfil de impressora primeiro."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1559
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1285
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1291
 msgid "Select a printer profile to view details."
 msgstr "Selecione um perfil de impressora para ver detalhes."
 
@@ -9371,7 +9468,7 @@ msgctxt "Tint intensity"
 msgid "Selected"
 msgstr "Selecionado"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:764
+#: src/components/settings/LocalBackupsSettingsTab.tsx:770
 msgid "Selected directory"
 msgstr "Diretório selecionado"
 
@@ -9379,7 +9476,7 @@ msgstr "Diretório selecionado"
 msgid "Selected material"
 msgstr "Material selecionado"
 
-#: src/app/page.tsx:543
+#: src/app/page.tsx:544
 msgid "Selected material on this printer does not match sliced layer height {layerHeight} mm."
 msgstr "O material selecionado nesta impressora não corresponde à altura de camada fatiada de {layerHeight} mm."
 
@@ -9445,7 +9542,7 @@ msgstr "Autointerseções"
 msgid "Self-Support Angle"
 msgstr "Ângulo de autossuporte"
 
-#: src/app/page.tsx:561
+#: src/app/page.tsx:562
 msgid "Send failed: {reason}"
 msgstr "Falha ao enviar: {reason}"
 
@@ -9457,11 +9554,11 @@ msgstr "Enviar arquivo de impressão gerado para a impressora conectada"
 msgid "Send generated print file to selected printer"
 msgstr "Enviar arquivo de impressão gerado para a impressora selecionada"
 
-#: src/components/settings/SettingsModal.tsx:1307
+#: src/components/settings/SettingsModal.tsx:1312
 msgid "Send sliced files to UVTools for analysis"
 msgstr "Enviar arquivos fatiados para o UVTools para análise"
 
-#: src/app/page.tsx:3847
+#: src/app/page.tsx:3851
 #: src/features/printing/components/PrintingPanel.tsx:76
 msgid "Send to Printer"
 msgstr "Enviar para a impressora"
@@ -9516,7 +9613,7 @@ msgstr "Defina o <0>Authorization callback URL</0> como <1>{oauthCallbackUrl}</1
 msgid "Set <0>Homepage URL</0> to <1>{oauthHomepageUrl}</1>."
 msgstr "Defina a <0>Homepage URL</0> como <1>{oauthHomepageUrl}</1>."
 
-#: src/components/modals/GpuPerformanceWarningModal.tsx:124
+#: src/components/modals/GpuPerformanceWarningModal.tsx:131
 msgid "Set it to <0>High performance</0>, then restart RayCraft."
 msgstr ""
 
@@ -9539,11 +9636,11 @@ msgstr ""
 
 #: src/components/layout/TopBar.tsx:1122
 #: src/components/layout/TopBar.tsx:1123
-#: src/components/settings/SettingsModal.tsx:1398
+#: src/components/settings/SettingsModal.tsx:1403
 msgid "Settings"
 msgstr "Configurações"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1022
+#: src/components/settings/PluginsSettingsTab.tsx:1099
 msgid "SHA-256"
 msgstr ""
 
@@ -9555,7 +9652,7 @@ msgstr "Shader e pré-visualização"
 msgid "Shader Type"
 msgstr "Tipo de shader"
 
-#: src/components/settings/SettingsModal.tsx:1241
+#: src/components/settings/SettingsModal.tsx:1246
 msgid "Shader, rendering options, and selection behavior"
 msgstr "Shader, opções de renderização e comportamento de seleção"
 
@@ -9620,7 +9717,7 @@ msgctxt "Undo history entry"
 msgid "Show {modelName}"
 msgstr "Mostrar {modelName}"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1500
+#: src/components/settings/PluginsSettingsTab.tsx:1581
 msgid "Show all capabilities"
 msgstr ""
 
@@ -9640,7 +9737,7 @@ msgstr "Mostrar ilhas já suportadas"
 msgid "Show child islands"
 msgstr "Mostrar ilhas secundárias"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1476
+#: src/components/settings/PluginsSettingsTab.tsx:1557
 msgid "Show fewer capabilities"
 msgstr ""
 
@@ -9688,7 +9785,7 @@ msgstr "Mostrar arquivos de impressão do armazenamento local"
 msgid "Show print files from USB storage"
 msgstr "Mostrar arquivos de impressão do armazenamento USB"
 
-#: src/app/page.tsx:2947
+#: src/app/page.tsx:2951
 msgid "Show Report"
 msgstr "Mostrar relatório"
 
@@ -9746,18 +9843,18 @@ msgstr "Envoltório concluído: {inputTriangles} → {outputTriangles} triângul
 msgid "Shrinkage {axisName} (+%)"
 msgstr "Contração {axisName} (+%)"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1417
+#: src/components/settings/PluginsSettingsTab.tsx:1498
 msgid "Sideloaded"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:797
-#: src/components/settings/PluginsSettingsTab.tsx:798
-#: src/components/settings/PluginsSettingsTab.tsx:1132
-#: src/components/settings/PluginsSettingsTab.tsx:1134
+#: src/components/settings/PluginsSettingsTab.tsx:874
+#: src/components/settings/PluginsSettingsTab.tsx:875
+#: src/components/settings/PluginsSettingsTab.tsx:1209
+#: src/components/settings/PluginsSettingsTab.tsx:1211
 msgid "Sideloaded packages"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1133
+#: src/components/settings/PluginsSettingsTab.tsx:1210
 msgid "Sideloading is on"
 msgstr ""
 
@@ -9765,7 +9862,7 @@ msgstr ""
 msgid "Signature OK – starting the installer…"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1186
+#: src/components/settings/PluginsSettingsTab.tsx:1263
 msgid "Signatures prove who built the package, not that it is safe. Only enable this for a publisher you trust."
 msgstr ""
 
@@ -9775,8 +9872,8 @@ msgctxt "Mesh analysis row"
 msgid "Signed volume"
 msgstr "Volume com sinal"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1260
-#: src/components/settings/PluginsSettingsTab.tsx:1424
+#: src/components/settings/PluginsSettingsTab.tsx:1353
+#: src/components/settings/PluginsSettingsTab.tsx:1505
 msgid "Signing key"
 msgstr ""
 
@@ -9852,18 +9949,18 @@ msgstr "Camadas fatiadas"
 msgid "Slicer (bottom tolerance)"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:114
+#: src/components/settings/PluginsSettingsTab.tsx:135
 msgid "Slicer encoder"
 msgstr ""
 
 #: src/components/scene/scanProgressMessages.ts:20
-#: src/components/settings/SettingsModal.tsx:1246
+#: src/components/settings/SettingsModal.tsx:1251
 #: src/features/slicing/components/SlicingPanel.tsx:2443
 #: src/features/slicing/components/SlicingPanel.tsx:2462
 msgid "Slicing"
 msgstr "Fatiamento"
 
-#: src/app/page.tsx:11476
+#: src/app/page.tsx:11481
 msgid "Slicing and analysis in progress..."
 msgstr "Fatiamento e análise em andamento..."
 
@@ -9934,21 +10031,21 @@ msgstr "Ajustar às arestas"
 
 #. placeholder {0}: new Date(Number(selectedHistoryId)).toLocaleString()
 #: src/components/settings/BackupsSettingsTab.tsx:1378
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1097
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1103
 msgid "Snapshot {0}"
 msgstr "Snapshot {0}"
 
-#. placeholder {0}: confirmRestoreId ? new Date(Number(confirmRestoreId)).toLocaleString() : ''
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1040
+#. placeholder {0}: p.when
+#: src/components/settings/LocalBackupsSettingsTab.tsx:344
 msgid "Snapshot from {0}"
 msgstr "Snapshot de {0}"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1450
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1169
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1175
 msgid "Snapshot ID"
 msgstr "ID do snapshot"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:590
+#: src/components/settings/LocalBackupsSettingsTab.tsx:596
 msgid "Snapshot restored to current local backup state."
 msgstr "Snapshot restaurado para o estado atual do backup local."
 
@@ -9967,16 +10064,16 @@ msgstr "Sólido"
 msgid "Solid Areas"
 msgstr "Áreas sólidas"
 
-#: src/app/page.tsx:8036
-#: src/app/page.tsx:8056
+#: src/app/page.tsx:8040
+#: src/app/page.tsx:8060
 msgid "Some models have unapplied hole punches"
 msgstr "Alguns modelos têm furos não aplicados"
 
-#: src/app/page.tsx:8035
+#: src/app/page.tsx:8039
 msgid "Some models have unapplied hole punches and hollowing"
 msgstr "Alguns modelos têm furos e esvaziamento não aplicados"
 
-#: src/app/page.tsx:8036
+#: src/app/page.tsx:8040
 msgid "Some models have unapplied hollowing"
 msgstr "Alguns modelos têm esvaziamento não aplicado"
 
@@ -9984,7 +10081,7 @@ msgstr "Alguns modelos têm esvaziamento não aplicado"
 msgid "Something other than its calibration cube lies within 2 mm of a foot calibration cube on the first layers (another part, supports or a raft). Move other parts away and print the calibration cubes without supports or raft."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1414
+#: src/components/settings/PluginsSettingsTab.tsx:1495
 msgid "Source"
 msgstr "Origem"
 
@@ -10094,10 +10191,10 @@ msgstr "Iniciar mesa #{plateId}"
 msgid "Start Print"
 msgstr "Iniciar impressão"
 
-#: src/app/page.tsx:5388
 #: src/app/page.tsx:5392
-#: src/app/page.tsx:5397
-#: src/app/page.tsx:5405
+#: src/app/page.tsx:5396
+#: src/app/page.tsx:5401
+#: src/app/page.tsx:5409
 msgid "Start print failed"
 msgstr "Falha ao iniciar impressão"
 
@@ -10120,11 +10217,11 @@ msgstr "Começar a usar o RayCraft"
 msgid "Starting"
 msgstr "Iniciando"
 
-#: src/app/page.tsx:4009
+#: src/app/page.tsx:4013
 msgid "Starting print"
 msgstr "Iniciando impressão"
 
-#: src/app/page.tsx:5364
+#: src/app/page.tsx:5368
 #: src/components/organisms/modals/PrintingModals.tsx:1004
 msgid "Starting print…"
 msgstr "Iniciando impressão…"
@@ -10132,6 +10229,10 @@ msgstr "Iniciando impressão…"
 #: src/components/organisms/modals/PrintingModals.tsx:1275
 msgid "Status unavailable"
 msgstr "Status indisponível"
+
+#: src/components/controls/PluginAnalysisCard.tsx:29
+msgid "Step {done} of {total}"
+msgstr ""
 
 #: src/components/scene/scanProgressMessages.ts:58
 msgid "Step {phaseNumber} of {phaseCount}"
@@ -10161,15 +10262,15 @@ msgstr "Malha STL (.stl)"
 msgid "STL size:"
 msgstr "Tamanho do STL:"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:372
+#: src/components/organisms/modals/MeshRepairModals.tsx:379
 msgid "Stop"
 msgstr "Parar"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:72
+#: src/components/organisms/modals/MeshRepairModals.tsx:83
 msgid "Stopping at the end of this step…"
 msgstr "Parando ao final desta etapa…"
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:371
+#: src/components/organisms/modals/MeshRepairModals.tsx:378
 #: src/components/organisms/modals/PrintingModals.tsx:1915
 msgid "Stopping…"
 msgstr "Parando…"
@@ -10253,20 +10354,20 @@ msgstr "O suporte colidiria com a geometria do modelo."
 msgid "Supported: {extensions}"
 msgstr "Compatíveis: {extensions}"
 
-#: src/app/page.tsx:2902
+#: src/app/page.tsx:2906
 #: src/components/ui/EditorContextMenu.tsx:138
 msgid "Supports"
 msgstr "Suportes"
 
-#: src/app/page.tsx:8038
+#: src/app/page.tsx:8042
 msgid "Supports are generated against the mesh as it stands. Hole punches are only baked in later, so a support generated now can land inside a hole that does not exist yet."
 msgstr "Os suportes são gerados com base na malha atual. Os furos só são aplicados mais tarde, então um suporte gerado agora pode cair dentro de um furo que ainda não existe."
 
-#: src/app/page.tsx:8041
+#: src/app/page.tsx:8045
 msgid "Supports are generated against the mesh as it stands. Holes and hollowing are only baked in later, so a support generated now can land inside a hole or a cavity that does not exist yet."
 msgstr "Os suportes são gerados com base na malha atual. Furos e esvaziamento só são aplicados mais tarde, então um suporte gerado agora pode cair dentro de um furo ou cavidade que ainda não existe."
 
-#: src/app/page.tsx:8040
+#: src/app/page.tsx:8044
 msgid "Supports are generated against the mesh as it stands. Hollowing is only baked in later, so a support generated now can land inside a cavity that does not exist yet."
 msgstr "Os suportes são gerados com base na malha atual. O esvaziamento só é aplicado mais tarde, então um suporte gerado agora pode cair dentro de uma cavidade que ainda não existe."
 
@@ -10298,7 +10399,7 @@ msgstr "Suspeitosamente vazio por aqui."
 msgid "Swap which cut half receives the tenon and which receives the mortise."
 msgstr "Inverter qual metade do corte recebe a espiga e qual recebe o encaixe."
 
-#: src/app/page.tsx:11499
+#: src/app/page.tsx:11504
 msgid "Sweeping orientations…"
 msgstr "Testando orientações…"
 
@@ -10322,7 +10423,7 @@ msgstr "Mudar para {recordedLabel}"
 msgid "Switch to <0>{recordedLabel}</0> before importing?"
 msgstr "Mudar para <0>{recordedLabel}</0> antes de importar?"
 
-#: src/app/page.tsx:11556
+#: src/app/page.tsx:11561
 msgid "Switch to a multi-material printer later and the assignments come back."
 msgstr ""
 
@@ -10335,7 +10436,7 @@ msgid "Switch to detailed single-printer view"
 msgstr "Alternar para a visualização detalhada de impressora única"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1268
-#: src/components/settings/LocalBackupsSettingsTab.tsx:899
+#: src/components/settings/LocalBackupsSettingsTab.tsx:905
 msgid "Sync interval"
 msgstr "Intervalo de sincronização"
 
@@ -10454,16 +10555,24 @@ msgstr ""
 msgid "The \"{pluginName}\" plugin is missing."
 msgstr ""
 
-#: src/app/page.tsx:4458
+#: src/components/controls/PluginAnalysisCard.tsx:56
+msgid "The analysis failed."
+msgstr ""
+
+#: src/components/controls/PluginAnalysisCard.tsx:92
+msgid "The analysis was cancelled."
+msgstr ""
+
+#: src/app/page.tsx:4462
 msgid "The autosave recovery file could not be found."
 msgstr "O arquivo de recuperação do salvamento automático não pôde ser encontrado."
 
-#: src/app/page.tsx:4444
-#: src/app/page.tsx:4459
+#: src/app/page.tsx:4448
+#: src/app/page.tsx:4463
 msgid "The autosaved recovery file is corrupted or unreadable."
 msgstr "O arquivo de recuperação salvo automaticamente está corrompido ou ilegível."
 
-#: src/app/page.tsx:1573
+#: src/app/page.tsx:1577
 msgid "The background recovery save failed repeatedly."
 msgstr "O salvamento de recuperação em segundo plano falhou repetidamente."
 
@@ -10559,7 +10668,7 @@ msgstr ""
 msgid "The minimum log level applies <0>immediately</0> and is also saved for next launch. The viewer filter and noise suppression are local-only — they do not affect what is written to disk."
 msgstr ""
 
-#: src/app/page.tsx:11615
+#: src/app/page.tsx:11620
 msgid "The models on this plate are deleted with it."
 msgstr "Os modelos nesta mesa são excluídos com ela."
 
@@ -10613,11 +10722,11 @@ msgstr "Não foi possível cortar a abertura. O modelo foi esvaziado fechado. Es
 msgid "The opening was cut flat: the model is {cutMm} mm shorter on the open face. An opening through the cavity ceiling alone would have left the rim thinner than the shell."
 msgstr "A abertura foi cortada plana: o modelo fica {cutMm} mm mais curto na face aberta. Uma abertura apenas pelo teto da cavidade teria deixado a borda mais fina que a casca."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1105
+#: src/components/settings/PluginsSettingsTab.tsx:1182
 msgid "The package is sealed. Enter the key your vendor gave you; it is kept locally so the plugin can load later."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1344
+#: src/components/settings/SideloadedPluginDialogs.tsx:101
 msgid "The package, its extracted payload and its stored key are deleted. Re-importing needs the passphrase again."
 msgstr ""
 
@@ -10629,11 +10738,43 @@ msgstr ""
 msgid "The passes after placement"
 msgstr "As etapas após o posicionamento"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1516
+#: src/components/controls/PluginAnalysisCard.tsx:50
+msgid "The plugin could not be started."
+msgstr ""
+
+#: src/components/controls/PluginAnalysisCard.tsx:52
+msgid "The plugin did not answer in time and was stopped."
+msgstr ""
+
+#: src/components/controls/PluginAnalysisCard.tsx:54
+msgid "The plugin did not follow the protocol and was stopped."
+msgstr ""
+
+#: src/components/controls/PluginAnalysisCard.tsx:51
+msgid "The plugin ended unexpectedly."
+msgstr ""
+
+#: src/components/settings/PluginsSettingsTab.tsx:1597
 msgid "The plugin list has changed, RayCraft has to reload."
 msgstr ""
 
-#: src/components/settings/SideloadedPluginDialogs.tsx:24
+#: src/components/controls/PluginAnalysisCard.tsx:243
+msgid "The plugin receives a description of the scene: models, positions, plates, printer and resin settings. No file paths and no printer network access."
+msgstr ""
+
+#: src/components/controls/PluginAnalysisCard.tsx:40
+msgid "The plugin reported an error RayCraft does not know ({code}). Its own description follows."
+msgstr ""
+
+#: src/components/controls/PluginAnalysisCard.tsx:128
+msgid "The plugin reports:"
+msgstr ""
+
+#: src/components/controls/PluginAnalysisCard.tsx:53
+msgid "The plugin stopped reading RayCraft's messages and was stopped."
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:26
 msgid "The plugin was removed, but its data could not be deleted and is still there: {detail}"
 msgstr ""
 
@@ -10674,7 +10815,7 @@ msgid "the printer could not open the file"
 msgstr ""
 
 #. fileName is the print file name including its extension.
-#: src/app/page.tsx:571
+#: src/app/page.tsx:572
 msgid "The printer did not confirm {fileName} while waiting. The upload is not confirmed."
 msgstr ""
 
@@ -10687,7 +10828,7 @@ msgstr ""
 msgid "The printer refused the file at byte {offset}: {reason}."
 msgstr ""
 
-#: src/app/page.tsx:585
+#: src/app/page.tsx:586
 msgid "The printer rejected the start (code {code})."
 msgstr ""
 
@@ -10712,7 +10853,7 @@ msgstr "A impressora selecionada no momento, <0>{currentPrinterName}</0>, tem um
 msgid "The printer selected now, <0>{currentPrinterName}</0>, has a build volume of {0} × {1} × {2} mm. A plate packed for the larger machine will not fit."
 msgstr "A impressora selecionada no momento, <0>{currentPrinterName}</0>, tem um volume de impressão de {0} × {1} × {2} mm. Uma mesa organizada para a máquina maior não caberá."
 
-#: src/components/modals/ScenePluginMissingModal.tsx:56
+#: src/components/modals/ScenePluginMissingModal.tsx:68
 #: src/components/modals/ScenePrinterMismatchModal.tsx:64
 msgid "the printer this scene was built for"
 msgstr "a impressora para a qual esta cena foi criada"
@@ -10734,11 +10875,11 @@ msgstr ""
 msgid "The red-striped areas in the viewport mark the parts that failed validation."
 msgstr "As áreas com listras vermelhas na viewport marcam as partes que falharam na validação."
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:348
+#: src/components/organisms/modals/MeshRepairModals.tsx:355
 msgid "The repaired result will replace this model in your current scene. Large or badly damaged meshes can take longer, and some files may still need manual cleanup afterward."
 msgstr "O resultado reparado substituirá este modelo na sua cena atual. Malhas grandes ou muito danificadas podem demorar mais, e alguns arquivos ainda podem precisar de limpeza manual posterior."
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:347
+#: src/components/organisms/modals/MeshRepairModals.tsx:354
 msgid "The repaired results will replace these models in your current scene. Large or badly damaged meshes can take longer, and some files may still need manual cleanup afterward."
 msgstr "Os resultados reparados substituirão estes modelos na sua cena atual. Malhas grandes ou muito danificadas podem demorar mais, e alguns arquivos ainda podem precisar de limpeza manual posterior."
 
@@ -10750,7 +10891,7 @@ msgstr "A resina está pronta. E você?"
 msgid "The saved run policy the settings below are. Selecting one applies it immediately; the rest of the dialog stays staged until you save."
 msgstr "A política de execução salva à qual pertencem as configurações abaixo. Selecionar uma a aplica imediatamente; o restante da caixa de diálogo permanece pendente até você salvar."
 
-#: src/app/page.tsx:4445
+#: src/app/page.tsx:4449
 msgid "The scene importer rejected or could not parse the autosave data."
 msgstr "O importador de cena rejeitou ou não conseguiu analisar os dados de salvamento automático."
 
@@ -10772,6 +10913,10 @@ msgstr "A predefinição selecionada é renomeada; suas configurações não sã
 
 #: src/components/modals/ScenePrinterMismatchModal.tsx:91
 msgid "The selected printer is missing the scene's materials"
+msgstr ""
+
+#: src/components/settings/PluginReadPermissionControl.tsx:21
+msgid "The setting could not be changed: {detail}"
 msgstr ""
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:351
@@ -10831,11 +10976,11 @@ msgstr "Não foi possível carregar a imagem da webcam."
 msgid "The window is too small for this scale. Currently limited to {uiScaleLimitLabel}; your setting applies again in a larger window."
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1265
+#: src/components/settings/SettingsModal.tsx:1270
 msgid "Theme and custom UI token customization"
 msgstr "Tema e personalização dos tokens de interface"
 
-#: src/components/settings/SettingsModal.tsx:2017
+#: src/components/settings/SettingsModal.tsx:2022
 msgid "Theme name"
 msgstr ""
 
@@ -10848,10 +10993,10 @@ msgid "Thickness"
 msgstr "Espessura"
 
 #: src/components/organisms/modals/PrintingModals.tsx:387
-#: src/components/settings/LocalBackupsSettingsTab.tsx:996
-#: src/components/settings/SettingsModal.tsx:1951
-#: src/supports/Settings/components/PresetSelector.tsx:864
-#: src/supports/Settings/components/PresetSelector.tsx:957
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1002
+#: src/components/settings/SettingsModal.tsx:1956
+#: src/supports/Settings/components/PresetSelector.tsx:877
+#: src/supports/Settings/components/PresetSelector.tsx:970
 msgid "This action cannot be undone."
 msgstr "Esta ação não pode ser desfeita."
 
@@ -10859,7 +11004,7 @@ msgstr "Esta ação não pode ser desfeita."
 msgid "This action cannot be undone. The selected LUT curve preset will be permanently removed."
 msgstr "Esta ação não pode ser desfeita. A predefinição de curva LUT selecionada será removida permanentemente."
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1032
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1038
 msgid "This backup snapshot will be permanently removed from disk."
 msgstr "Este snapshot de backup será removido permanentemente do disco."
 
@@ -10916,7 +11061,7 @@ msgstr ""
 msgid "This material is not available on <0>{newPrinterName}</0>."
 msgstr ""
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:225
+#: src/components/organisms/modals/MeshRepairModals.tsx:236
 msgid "This mesh contains too many self-intersecting triangles and non-manifold edges for boolean operations to succeed. The import repair pass reduced but could not fully resolve all issues in the geometry."
 msgstr "Esta malha contém muitos triângulos com autointerseção e arestas não-manifold para que as operações booleanas tenham êxito. A etapa de reparo na importação reduziu, mas não conseguiu resolver completamente todos os problemas na geometria."
 
@@ -10940,15 +11085,19 @@ msgstr "Este modelo já foi adicionado."
 msgid "this output format stores PNG layers."
 msgstr "este formato de saída armazena camadas PNG."
 
-#: src/components/settings/SideloadedPluginDialogs.tsx:166
+#: src/components/settings/SideloadedPluginDialogs.tsx:175
 msgid "This package is older than the installed plugin. Its stored data stays, but an older version may not be able to read it."
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:24
+msgid "This package needs host interface {needed}, but this RayCraft version offers up to {served}. Install a newer RayCraft to use it."
 msgstr ""
 
 #: src/components/settings/SideloadedPluginDialogs.tsx:20
 msgid "This package needs the capability \"{name}\", which this RayCraft version does not know. Install a newer RayCraft to use it."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1312
+#: src/components/settings/PluginsSettingsTab.tsx:1405
 msgid "This package runs native code with your user account. It can read your files and open network connections. Only install packages from a vendor you trust."
 msgstr ""
 
@@ -10960,7 +11109,15 @@ msgstr ""
 msgid "This Plate"
 msgstr "Esta mesa"
 
-#: src/components/settings/SideloadedPluginDialogs.tsx:99
+#: src/components/settings/PluginsSettingsTab.tsx:1339
+msgid "This plugin asks to read the scene. RayCraft hands nothing out until you turn on “May read the scene” for it in the plugin list; it is off after installing."
+msgstr ""
+
+#: src/components/settings/PluginReadPermissionControl.tsx:89
+msgid "This plugin cannot read the scene with this RayCraft version, so the switch stays off."
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:106
 msgid "This plugin has stored its own data, for example settings or history. If you keep it, a later reinstall picks it up again."
 msgstr ""
 
@@ -10981,11 +11138,11 @@ msgstr ""
 msgid "This printer works over the network only. Connect it to upload or print."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1070
+#: src/components/settings/PluginsSettingsTab.tsx:1147
 msgid "This removes the plugin from your profile library."
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1841
+#: src/components/settings/SettingsModal.tsx:1846
 msgid "This resets settings in this dialog to their default values."
 msgstr ""
 
@@ -10998,7 +11155,7 @@ msgstr "Esta cena está agressivamente desocupada."
 msgid "This scene is already saved."
 msgstr "Esta cena já está salva."
 
-#: src/app/page.tsx:11518
+#: src/app/page.tsx:11523
 #: src/components/modals/ScenePrinterMismatchModal.tsx:93
 msgid "This scene is made for a multi-material printer"
 msgstr ""
@@ -11012,9 +11169,9 @@ msgstr "Esta cena pode não caber na selecionada"
 msgid "This scene names materials from <0>{previousPrinterName}</0>."
 msgstr ""
 
-#. placeholder {0}: printerName || _(msg`the printer this scene was built for`)
-#. placeholder {1}: prompt?.pluginName
-#: src/components/modals/ScenePluginMissingModal.tsx:53
+#. placeholder {0}: p.printer
+#. placeholder {1}: p.plugin
+#: src/components/modals/ScenePluginMissingModal.tsx:15
 msgid "This scene was saved for <0>{0}</0>, whose printer and material profiles come from the <1>{1}</1> plugin. That plugin is not installed, so those profiles cannot be restored."
 msgstr ""
 
@@ -11026,15 +11183,19 @@ msgstr ""
 msgid "This self-compiled build needs your own GitHub OAuth app in .env before sign-in can work."
 msgstr "Esta versão autocompilada precisa do seu próprio aplicativo OAuth do GitHub no .env antes de poder fazer login."
 
-#: src/components/modals/GpuPerformanceWarningModal.tsx:130
+#: src/components/modals/GpuPerformanceWarningModal.tsx:137
 msgid "This setting applies to every app that uses WebView2."
+msgstr ""
+
+#: src/components/settings/PluginReadPermissionControl.tsx:33
+msgid "This switch only controls what RayCraft hands out: a description of the scene (models, positions, plates, printer and resin settings), never file paths or printer network access. It is not a sandbox. A plugin is a normal program with your user rights and can read your files without asking RayCraft."
 msgstr ""
 
 #: src/components/modals/DestructiveTransformModal.tsx:75
 msgid "This transform invalidates existing supports. If you continue, all supports for this model will be deleted."
 msgstr "Esta transformação invalida os suportes existentes. Se continuar, todos os suportes deste modelo serão excluídos."
 
-#: src/components/settings/SettingsModal.tsx:1915
+#: src/components/settings/SettingsModal.tsx:1920
 msgid "This updates the selected custom theme profile."
 msgstr ""
 
@@ -11042,12 +11203,12 @@ msgstr ""
 msgid "This will immediately halt the printer."
 msgstr "Isso interromperá a impressora imediatamente."
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1074
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1080
 msgid "This will overwrite your current app settings and profiles with the data from this snapshot, then reload the app. This action cannot be undone."
 msgstr "Isso substituirá suas configurações e perfis atuais pelos dados deste snapshot e recarregará o aplicativo. Esta ação não pode ser desfeita."
 
-#. placeholder {0}: deleteConfirmPreset ? translatePresetName(deleteConfirmPreset, _) : ''
-#: src/supports/Settings/components/PresetSelector.tsx:899
+#. placeholder {0}: p.name
+#: src/supports/Settings/components/PresetSelector.tsx:79
 msgid "This will permanently remove the preset <0>{0}</0> and all of its saved settings."
 msgstr "Isso removerá permanentemente a predefinição <0>{0}</0> e todas as suas configurações salvas."
 
@@ -11055,11 +11216,11 @@ msgstr "Isso removerá permanentemente a predefinição <0>{0}</0> e todas as su
 msgid "This will remove the file from the printer."
 msgstr "Isso removerá o arquivo da impressora."
 
-#: src/supports/Settings/components/PresetSelector.tsx:821
+#: src/supports/Settings/components/PresetSelector.tsx:834
 msgid "This will replace the preset with your current settings."
 msgstr "Isso substituirá a predefinição pelas suas configurações atuais."
 
-#: src/supports/Settings/components/PresetSelector.tsx:948
+#: src/supports/Settings/components/PresetSelector.tsx:82
 msgid "This will reset <0>Detail</0>, <1>Structure</1>, and <2>Anchor</2> to their factory settings and unpin all user presets. Your user presets will <3>not</3> be deleted."
 msgstr "Isso redefinirá <0>Detalhe</0>, <1>Estrutura</1> e <2>Âncora</2> para os padrões de fábrica e desafixará todas as predefinições do usuário. Suas predefinições de usuário <3>não</3> serão excluídas."
 
@@ -11091,7 +11252,7 @@ msgstr "Faixa de Ø da ponta"
 msgid "To recover it, open the scene in an older version and save it again — the re-saved scene will open here."
 msgstr ""
 
-#: src/app/page.tsx:2891
+#: src/app/page.tsx:2895
 msgid "Toggle curve"
 msgstr "Alternar curva"
 
@@ -11205,11 +11366,19 @@ msgstr "Triângulos:"
 msgid "Trunk Diameter"
 msgstr "Diâmetro do tronco"
 
-#: src/components/settings/PluginsSettingsTab.tsx:921
+#: src/components/settings/PluginsSettingsTab.tsx:998
 msgid "Trusted sources"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1264
+#: src/components/settings/PluginReadPermissionControl.tsx:99
+msgid "Turned off because an update asks for more access than you allowed."
+msgstr ""
+
+#: src/components/settings/PluginReadPermissionControl.tsx:94
+msgid "Turned off because the plugin is now signed with a different key."
+msgstr ""
+
+#: src/components/settings/SettingsModal.tsx:1269
 msgid "UI & Theme"
 msgstr "Interface e tema"
 
@@ -11217,11 +11386,11 @@ msgstr "Interface e tema"
 msgid "UI Scale"
 msgstr ""
 
-#: src/app/page.tsx:8043
+#: src/app/page.tsx:8047
 msgid "Unapplied Changes"
 msgstr "Alterações não aplicadas"
 
-#: src/app/page.tsx:8055
+#: src/app/page.tsx:8059
 msgid "Unapplied Holes"
 msgstr "Furos não aplicados"
 
@@ -11230,11 +11399,11 @@ msgstr "Furos não aplicados"
 msgid "Unavailable"
 msgstr "Indisponível"
 
-#: src/app/page.tsx:11571
+#: src/app/page.tsx:11576
 msgid "Undo brings the models back"
 msgstr "Desfazer traz os modelos de volta"
 
-#: src/app/page.tsx:2946
+#: src/app/page.tsx:2950
 msgid "Undo Repairs"
 msgstr "Desfazer reparos"
 
@@ -11266,12 +11435,12 @@ msgid "Unknown"
 msgstr "Desconhecido"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1599
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1325
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1331
 msgid "Unknown brand"
 msgstr "Marca desconhecida"
 
-#: src/app/page.tsx:5256
-#: src/app/page.tsx:5404
+#: src/app/page.tsx:5260
+#: src/app/page.tsx:5408
 msgid "Unknown error"
 msgstr "Erro desconhecido"
 
@@ -11281,8 +11450,8 @@ msgstr "Erro de exportação desconhecido"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1546
 #: src/components/settings/BackupsSettingsTab.tsx:1565
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1272
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1291
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1278
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1297
 msgid "Unknown manufacturer"
 msgstr "Fabricante desconhecido"
 
@@ -11312,7 +11481,7 @@ msgstr "Desvincular X e Y"
 msgid "Unlock build plate"
 msgstr "Desbloquear mesa de impressão"
 
-#: src/app/page.tsx:11638
+#: src/app/page.tsx:11643
 msgid "Unlock it to add or move models."
 msgstr "Desbloqueie-a para adicionar ou mover modelos."
 
@@ -11326,7 +11495,7 @@ msgstr "Desbloqueie a mesa para organizá-la"
 msgid "Unlock the plate to clear it"
 msgstr "Desbloqueie a mesa para limpá-la"
 
-#: src/supports/Settings/components/PresetSelector.tsx:616
+#: src/supports/Settings/components/PresetSelector.tsx:629
 msgid "Unpin"
 msgstr "Desafixar"
 
@@ -11342,11 +11511,11 @@ msgstr "Alterações não salvas na cena"
 msgid "Unsaved Scene Found"
 msgstr "Cena não salva encontrada"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1099
+#: src/components/settings/PluginsSettingsTab.tsx:1176
 msgid "Unseal and install"
 msgstr ""
 
-#: src/app/page.tsx:10869
+#: src/app/page.tsx:10874
 msgid "Unsupported file format"
 msgstr "Formato de arquivo não suportado"
 
@@ -11374,8 +11543,8 @@ msgstr "Versão de cena não suportada"
 msgid "Untitled Curve"
 msgstr "Curva sem título"
 
-#: src/components/settings/PluginsSettingsTab.tsx:739
-#: src/components/settings/PluginsSettingsTab.tsx:981
+#: src/components/settings/PluginsSettingsTab.tsx:793
+#: src/components/settings/PluginsSettingsTab.tsx:1058
 msgid "Unverified source"
 msgstr ""
 
@@ -11395,7 +11564,7 @@ msgstr "Atualização disponível!"
 msgid "Update installed. RayCraft will restart."
 msgstr "Atualização instalada. O RayCraft será reiniciado."
 
-#: src/components/settings/SettingsModal.tsx:1987
+#: src/components/settings/SettingsModal.tsx:1992
 msgid "Update the display name for this custom theme profile."
 msgstr ""
 
@@ -11403,7 +11572,7 @@ msgstr ""
 msgid "Update the display name for this LUT curve profile."
 msgstr "Atualize o nome de exibição para este perfil de curva LUT."
 
-#: src/components/settings/SettingsModal.tsx:1324
+#: src/components/settings/SettingsModal.tsx:1329
 msgid "Updates"
 msgstr "Atualizações"
 
@@ -11415,46 +11584,46 @@ msgstr ""
 msgid "Updating"
 msgstr "Atualizando"
 
-#: src/app/page.tsx:2208
+#: src/app/page.tsx:2212
 msgid "Updating model geometry."
 msgstr "Atualizando a geometria do modelo."
 
-#: src/app/page.tsx:2167
+#: src/app/page.tsx:2171
 msgid "Updating the hollowed mesh and preserving your hole punches afterward."
 msgstr "Atualizando a malha esvaziada e preservando seus furos depois."
 
-#: src/app/page.tsx:2199
+#: src/app/page.tsx:2203
 msgid "Updating the hollowing preview with your solid areas."
 msgstr "Atualizando a pré-visualização de esvaziamento com suas áreas sólidas."
 
-#: src/app/page.tsx:5260
+#: src/app/page.tsx:5264
 msgid "Upload canceled"
 msgstr "Envio cancelado"
 
-#: src/app/page.tsx:5259
+#: src/app/page.tsx:5263
 msgid "Upload canceled. You can retry when ready."
 msgstr "Envio cancelado. Você pode tentar novamente quando estiver pronto."
 
 #. Plate here is the file slot on the printer.
-#: src/app/page.tsx:552
+#: src/app/page.tsx:553
 msgid "Upload complete • Plate #{plateId}. Device is still processing metadata after waiting."
 msgstr ""
 
-#: src/app/page.tsx:547
+#: src/app/page.tsx:548
 msgid "Upload complete. {printer} is processing file metadata…"
 msgstr ""
 
-#: src/app/page.tsx:553
+#: src/app/page.tsx:554
 msgid "Upload complete. Device is still processing metadata after waiting."
 msgstr ""
 
-#: src/app/page.tsx:4011
-#: src/app/page.tsx:5132
-#: src/app/page.tsx:5263
+#: src/app/page.tsx:4015
+#: src/app/page.tsx:5136
+#: src/app/page.tsx:5267
 msgid "Upload failed"
 msgstr "Falha no envio"
 
-#: src/app/page.tsx:5241
+#: src/app/page.tsx:5245
 msgid "Upload not confirmed"
 msgstr ""
 
@@ -11464,7 +11633,7 @@ msgid "Upload to {0}"
 msgstr "Enviar para {0}"
 
 #. Send button label; {printer} is the target printer name, shortened when long.
-#: src/app/page.tsx:539
+#: src/app/page.tsx:540
 msgid "Upload to {printer}"
 msgstr "Enviar para {printer}"
 
@@ -11472,15 +11641,15 @@ msgstr "Enviar para {printer}"
 msgid "Upload to Selected Printer"
 msgstr "Enviar para a impressora selecionada"
 
-#: src/app/page.tsx:5042
+#: src/app/page.tsx:5046
 msgid "Uploading Print Job to Printer…"
 msgstr "Enviando trabalho de impressão para a impressora…"
 
-#: src/app/page.tsx:5041
+#: src/app/page.tsx:5045
 msgid "Uploading Print Job…"
 msgstr "Enviando trabalho de impressão…"
 
-#: src/app/page.tsx:4006
+#: src/app/page.tsx:4010
 msgid "Uploading to printer"
 msgstr "Enviando para a impressora"
 
@@ -11496,7 +11665,7 @@ msgstr "Use por sua conta e risco."
 msgid "Use auto-discover or enter the path to {executableLabel} manually."
 msgstr "Use a detecção automática ou insira o caminho para {executableLabel} manualmente."
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:796
+#: src/components/settings/LocalBackupsSettingsTab.tsx:802
 msgid "Use Default Path"
 msgstr "Usar caminho padrão"
 
@@ -11508,11 +11677,11 @@ msgstr "Usar repositório existente"
 msgid "Use on this printer"
 msgstr ""
 
-#: src/components/settings/SettingsModal.tsx:1319
+#: src/components/settings/SettingsModal.tsx:1324
 msgid "Use RayCraft from AI clients, without a window"
 msgstr ""
 
-#: src/components/modals/GpuPerformanceWarningModal.tsx:107
+#: src/components/modals/GpuPerformanceWarningModal.tsx:116
 msgid "Use the faster GPU"
 msgstr ""
 
@@ -11525,7 +11694,7 @@ msgstr "Usar as mesas que a cena já possui antes de adicionar mais"
 msgid "Use without printer"
 msgstr "Usar sem impressora"
 
-#: src/supports/Settings/components/PresetSelector.tsx:561
+#: src/supports/Settings/components/PresetSelector.tsx:574
 msgid "User custom preset"
 msgstr "Predefinição personalizada do usuário"
 
@@ -11533,7 +11702,7 @@ msgstr "Predefinição personalizada do usuário"
 msgid "Uses browser gamepad input from supported 3D mouse devices."
 msgstr "Usa a entrada de gamepad do navegador a partir de mouses 3D compatíveis."
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:494
+#: src/components/settings/LocalBackupsSettingsTab.tsx:500
 msgid "Using default local backup directory."
 msgstr "Usando o diretório de backup local padrão."
 
@@ -11549,7 +11718,7 @@ msgstr "Usando configurações de material"
 msgid "Using SAT-based 2.5D nesting to pack duplicates onto the plate."
 msgstr "Usando empacotamento 2.5D baseado em SAT para organizar duplicatas na mesa."
 
-#: src/components/settings/SettingsModal.tsx:1306
+#: src/components/settings/SettingsModal.tsx:1311
 msgid "UVTools"
 msgstr "UVTools"
 
@@ -11561,12 +11730,8 @@ msgstr "Caminho do executável do UVTools"
 msgid "UVTools Integration"
 msgstr "Integração com UVTools"
 
-#. placeholder {0}: detailsRow?.version
-#. placeholder {0}: pendingInstallPreview?.manifest.version
-#. placeholder {0}: pendingSideload?.info.manifest.version
-#: src/components/settings/PluginsSettingsTab.tsx:963
-#: src/components/settings/PluginsSettingsTab.tsx:1240
-#: src/components/settings/PluginsSettingsTab.tsx:1419
+#. placeholder {0}: p.version
+#: src/components/settings/PluginsSettingsTab.tsx:112
 msgid "v{0}"
 msgstr ""
 
@@ -11578,11 +11743,11 @@ msgstr ""
 msgid "Verify Repo"
 msgstr "Verificar repositório"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1419
+#: src/components/settings/PluginsSettingsTab.tsx:1500
 msgid "Version"
 msgstr "Versão"
 
-#: src/components/settings/SettingsModal.tsx:1678
+#: src/components/settings/SettingsModal.tsx:1683
 msgid "Version {DRAGONFRUIT_VERSION}"
 msgstr ""
 
@@ -11603,7 +11768,7 @@ msgstr "Versão {version} • atualização pronta"
 msgid "Version {version} is ready to install"
 msgstr "A versão {version} está pronta para instalar"
 
-#: src/components/settings/SettingsModal.tsx:1331
+#: src/components/settings/SettingsModal.tsx:1336
 msgid "Version info and project details"
 msgstr "Informações de versão e detalhes do projeto"
 
@@ -11648,7 +11813,7 @@ msgid "View privacy commitments"
 msgstr "Ver compromissos de privacidade"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1336
-#: src/components/settings/LocalBackupsSettingsTab.tsx:970
+#: src/components/settings/LocalBackupsSettingsTab.tsx:976
 msgid "View snapshot"
 msgstr "Ver snapshot"
 
@@ -11656,7 +11821,7 @@ msgstr "Ver snapshot"
 msgid "View type"
 msgstr "Tipo de visualização"
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:927
+#: src/components/settings/LocalBackupsSettingsTab.tsx:933
 msgid "View, restore, or delete older snapshots from disk."
 msgstr "Visualize, restaure ou exclua snapshots mais antigos do disco."
 
@@ -11769,6 +11934,10 @@ msgctxt "Log level"
 msgid "Warn"
 msgstr ""
 
+#: src/components/controls/PluginAnalysisCard.tsx:38
+msgid "Warnings ({count})"
+msgstr ""
+
 #: src/components/settings/LoggingSettingsTab.tsx:181
 msgid "Warnings and errors"
 msgstr ""
@@ -11801,7 +11970,7 @@ msgstr "Ponto de passagem (selecionado)"
 msgid "We found <0>{defaultRepoName}</0>. Choose whether to keep using it or create a fresh repository."
 msgstr "Encontramos <0>{defaultRepoName}</0>. Escolha se deseja continuar usando-o ou criar um novo repositório."
 
-#: src/components/organisms/modals/MeshRepairModals.tsx:233
+#: src/components/organisms/modals/MeshRepairModals.tsx:65
 msgid "We recommend repairing the mesh in a dedicated 3D modeling program such as <0>Blender</0> or <1>Netfabb</1> before importing it into RayCraft."
 msgstr "Recomendamos reparar a malha em um programa dedicado de modelagem 3D, como <0>Blender</0> ou <1>Netfabb</1>, antes de importá-la para o RayCraft."
 
@@ -11874,7 +12043,7 @@ msgstr "Menu de contexto da janela"
 msgid "Window controls"
 msgstr "Controles da janela"
 
-#: src/components/modals/GpuPerformanceWarningModal.tsx:92
+#: src/components/modals/GpuPerformanceWarningModal.tsx:101
 msgid "Windows is rendering RayCraft on an integrated or software GPU. If this computer also has a discrete graphics card, Windows may not be using it — the viewport can feel much slower than it should."
 msgstr ""
 
@@ -11888,11 +12057,11 @@ msgstr "Aramado"
 msgid "With great resin comes great responsibility."
 msgstr "Com grandes resinas vêm grandes responsabilidades."
 
-#: src/components/settings/SettingsModal.tsx:1252
+#: src/components/settings/SettingsModal.tsx:1257
 msgid "Workspace"
 msgstr "Espaço de trabalho"
 
-#: src/components/settings/SettingsModal.tsx:1229
+#: src/components/settings/SettingsModal.tsx:1234
 msgid "Workspace behavior and panel layout"
 msgstr "Comportamento do espaço de trabalho e layout dos painéis"
 
@@ -11904,7 +12073,7 @@ msgstr "Gravar estas configurações nas configurações de autosuporte"
 msgid "Write these settings, and overwrite the selected preset with them"
 msgstr "Gravar estas configurações e sobrescrever a predefinição selecionada com elas"
 
-#: src/app/page.tsx:11509
+#: src/app/page.tsx:11514
 msgid "Writing mesh geometry and support data to file…"
 msgstr "Gravando geometria da malha e dados de suporte no arquivo…"
 
@@ -11938,11 +12107,11 @@ msgstr "Y Mín"
 msgid "yes"
 msgstr "sim"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1276
+#: src/components/settings/PluginsSettingsTab.tsx:1369
 msgid "Yes"
 msgstr ""
 
-#: src/components/settings/LocalBackupsSettingsTab.tsx:1068
+#: src/components/settings/LocalBackupsSettingsTab.tsx:1074
 msgid "Yes, restore"
 msgstr "Sim, restaurar"
 

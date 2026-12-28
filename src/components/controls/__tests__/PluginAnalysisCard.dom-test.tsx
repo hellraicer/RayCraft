@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { act } from 'react';
+
+import { PluginAnalysisCard } from '@/components/controls/PluginAnalysisCard';
+import { describeSideloadError } from '@/components/settings/SideloadedPluginDialogs';
+import { i18n } from '@lingui/core';
+import { PluginReadPermissionControl, type ReadPermissionApi } from '@/components/settings/PluginReadPermissionControl';
+import { JOB_PROGRESS_EVENT, JOB_RESULT_EVENT, PluginAnalysisStore } from '@/features/plugins/pluginAnalysis';
+import type { PluginReadPermission } from '@/features/plugins/sideloadedPlugins';
+import { fakeHost, jobResult, readPlugin } from '@/features/plugins/__tests__/helpers/pluginAnalysisFakes';
+import { renderWithProviders, settle } from '@/utils/__tests__/helpers/renderDom';
+
+function buttonByText(text: string): HTMLButtonElement | undefined {
+  return Array.from(document.body.querySelectorAll('button'))
+    .find((candidate) => candidate.textContent?.trim() === text) as HTMLButtonElement | undefined;
+}
+
+async function click(button: HTMLElement | undefined) {
+  assert.ok(button, 'button exists');
+  await act(async () => { button.click(); });
+  await settle(0);
+}
+
+async function storeWith(granted: boolean, plugins = [readPlugin('r.one')]) {
+  const fake = fakeHost({
+    sideloaded_plugin_list: () => plugins,
+    plugin_read_permission_get: () => ({ pluginId: 'r.one', granted, applicable: true, capabilities: ['sceneRead'] }),
+    plugin_job_start: () => ({ jobId: 'job-1', hostSessionId: 'hs' }),
+    plugin_job_active: () => null,
+    plugin_job_cancel: () => true,
+  });
+  const store = new PluginAnalysisStore(fake.host);
+  await store.attach();
+  await store.refreshPlugins();
+  return { store, ...fake };
+}
+
+test('the card is absent without a plugin that reads the scene', async () => {
+  const { store } = await storeWith(true, []);
+  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  assert.equal(tree.container.textContent, '');
+  await tree.unmount();
+});
+
+test('without permission the button says why and starts nothing', async () => {
+  const { store, calls } = await storeWith(false);
+  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  await click(buttonByText('Analyze with plugin'));
+  const notice = document.body.querySelector('[data-testid="plugin-analysis-notice"]');
+  assert.ok(notice?.textContent?.includes('may not read the scene yet'), notice?.textContent ?? 'no notice');
+  assert.ok(!calls.some((call) => call.command === 'plugin_job_start'));
+  await tree.unmount();
+});
+
+test('several plugins get a choice', async () => {
+  const { store } = await storeWith(true, [readPlugin('r.one'), readPlugin('r.two')]);
+  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  const select = document.body.querySelector('select');
+  assert.ok(select);
+  assert.deepEqual(Array.from(select.querySelectorAll('option')).map((option) => option.value), ['r.one', 'r.two']);
+  await tree.unmount();
+});
+
+test('a running job shows progress and cancels; the result follows', async () => {
+  const { store, calls, fire } = await storeWith(true);
+  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  await click(buttonByText('Analyze with plugin'));
+  assert.ok(document.body.querySelector('[data-testid="plugin-analysis-running"]'));
+  assert.equal(buttonByText('Analyze with plugin'), undefined, 'no second start while running');
+  await act(async () => { fire(JOB_PROGRESS_EVENT, { jobId: 'job-1', done: 2, total: 5 }); });
+  assert.ok(document.body.textContent?.includes('Step 2 of 5'));
+  await click(buttonByText('Cancel'));
+  assert.ok(calls.some((call) => call.command === 'plugin_job_cancel'));
+  assert.ok(buttonByText('Cancelling…'));
+  await act(async () => { fire(JOB_RESULT_EVENT, jobResult('job-1', { outcome: 'cancelled', summary: undefined })); });
+  assert.ok(document.body.textContent?.includes('The analysis was cancelled.'));
+  assert.ok(buttonByText('Analyze with plugin'));
+  await tree.unmount();
+});
+
+test('the plugin\'s words stay text: HTML is shown, not rendered, and nothing is a link', async () => {
+  const { store, fire } = await storeWith(true);
+  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  await click(buttonByText('Analyze with plugin'));
+  const html = '<b>bold</b><a href="https://example.invalid">click</a><img src=x onerror="alert(1)">';
+  const base = jobResult('job-1');
+  await act(async () => {
+    fire(JOB_RESULT_EVENT, jobResult('job-1', {
+      stale: true,
+      summary: {
+        ...base.summary!,
+        title: html,
+        message: `see https://example.invalid ${html}`,
+        warnings: [{ code: 'x', message: html, modelId: null }],
+      },
+    }));
+  });
+  const statement = document.body.querySelector('[data-testid="plugin-analysis-statement"]');
+  assert.ok(statement);
+  assert.equal(statement.querySelector('b, a, img'), null, 'no element from plugin text');
+  assert.ok(statement.textContent?.includes('<b>bold</b>'));
+  assert.ok(statement.textContent?.includes('The plugin reports:'));
+  assert.equal(document.body.querySelector('[data-testid="plugin-analysis-result"] a'), null);
+  assert.equal(document.body.querySelector('[data-testid="plugin-analysis-status"]')?.textContent, 'Partial');
+  assert.ok(document.body.textContent?.includes('2 of 3 models processed'));
+  assert.ok(document.body.textContent?.includes('Warnings (1)'));
+  assert.ok(document.body.querySelector('[data-testid="plugin-analysis-stale"]'), 'stale hint');
+  await tree.unmount();
+});
+
+test('an unknown failure code is a general failure with the plugin\'s message', async () => {
+  const { store, fire } = await storeWith(true);
+  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  await click(buttonByText('Analyze with plugin'));
+  const base = jobResult('job-1');
+  await act(async () => {
+    fire(JOB_RESULT_EVENT, jobResult('job-1', {
+      summary: { ...base.summary!, status: 'failed', code: 'gpu-melted', codeKnown: false, message: 'my own reason' },
+    }));
+  });
+  assert.equal(document.body.querySelector('[data-testid="plugin-analysis-status"]')?.textContent, 'Failed');
+  assert.ok(document.body.textContent?.includes('does not know (gpu-melted)'));
+  assert.ok(document.body.textContent?.includes('my own reason'));
+  assert.equal(document.body.querySelector('[data-testid="plugin-analysis-stale"]'), null);
+  await tree.unmount();
+});
+
+function permissionApi(initial: PluginReadPermission) {
+  const sets: boolean[] = [];
+  let current = initial;
+  const api: ReadPermissionApi = {
+    get: async () => current,
+    set: async (_id, granted) => {
+      sets.push(granted);
+      current = { ...current, granted };
+      return current;
+    },
+  };
+  return { api, sets };
+}
+
+test('the read switch starts off, says what it controls, and turns on', async () => {
+  const { api, sets } = permissionApi({ pluginId: 'r.one', granted: false, applicable: true, capabilities: ['sceneRead'] });
+  const tree = await renderWithProviders(<PluginReadPermissionControl pluginId="r.one" pluginName="Reader" api={api} />);
+  await settle(0);
+  const toggle = document.body.querySelector('[role="switch"]') as HTMLButtonElement;
+  assert.ok(toggle);
+  assert.equal(toggle.getAttribute('aria-checked'), 'false');
+  assert.ok(document.body.textContent?.includes('not a sandbox'));
+  assert.ok(document.body.textContent?.includes('normal program with your user rights'));
+  await click(toggle);
+  assert.deepEqual(sets, [true]);
+  assert.equal(toggle.getAttribute('aria-checked'), 'true');
+  await tree.unmount();
+});
+
+test('a plugin that cannot read keeps the switch disabled and says so; a revoked one names the reason', async () => {
+  const blocked = permissionApi({ pluginId: 'r.one', granted: false, applicable: false, capabilities: ['sceneRead'] });
+  let tree = await renderWithProviders(<PluginReadPermissionControl pluginId="r.one" pluginName="Reader" api={blocked.api} />);
+  await settle(0);
+  assert.equal((document.body.querySelector('[role="switch"]') as HTMLButtonElement).disabled, true);
+  assert.ok(document.body.textContent?.includes('cannot read the scene with this RayCraft version'));
+  await tree.unmount();
+
+  const revoked = permissionApi({ pluginId: 'r.one', granted: false, applicable: true, capabilities: ['sceneRead'], revokedBecause: 'newCapability' });
+  tree = await renderWithProviders(<PluginReadPermissionControl pluginId="r.one" pluginName="Reader" api={revoked.api} />);
+  await settle(0);
+  assert.ok(document.body.textContent?.includes('asks for more access'));
+  await tree.unmount();
+});
+
+test('host reasons for unknown capabilities and a too-new hostApi read as sentences', () => {
+  const capability = describeSideloadError("unknown capability 'printFarm' (needs a newer RayCraft)");
+  assert.ok(capability);
+  assert.ok(i18n._(capability).includes('"printFarm", which this RayCraft version does not know'), i18n._(capability));
+  const hostApi = describeSideloadError('hostApi 2 (this RayCraft serves up to 1); the package needs a newer RayCraft');
+  assert.ok(hostApi);
+  assert.ok(i18n._(hostApi).includes('host interface 2') && i18n._(hostApi).includes('up to 1'), i18n._(hostApi));
+});

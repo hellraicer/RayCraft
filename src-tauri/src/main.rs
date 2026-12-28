@@ -86,6 +86,8 @@ mod plugin_sideload_encoder;
 #[cfg(test)]
 mod plugin_test_support;
 mod plugin_sideload_runtime;
+mod plugin_read_session;
+mod plugin_scene_bridge;
 mod webview_watchdog;
 mod window_icon;
 mod window_state;
@@ -4530,6 +4532,12 @@ fn main() {
             plugin_sideload::sideloaded_plugin_asset,
             plugin_sideload::sideloaded_plugin_remove,
             plugin_sideload::sideloaded_plugin_import_file,
+            plugin_sideload::plugin_read_permission_get,
+            plugin_sideload::plugin_read_permission_set,
+            plugin_read_session::plugin_job_start,
+            plugin_read_session::plugin_job_cancel,
+            plugin_read_session::plugin_job_active,
+            plugin_scene_bridge::plugin_scene_answer,
             network::ensure_rtsp_relay,
             mesh_repair::mesh_analyze_from_path,
             mesh_refine::refine_mesh_soup,
@@ -4599,6 +4607,7 @@ fn main() {
                 tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit
             ) {
                 window_state::save(app_handle);
+                plugin_read_session::cancel_all();
                 plugin_sideload_runtime::shutdown_all();
             }
             if matches!(event, tauri::RunEvent::Exit) {
@@ -4628,7 +4637,7 @@ mod raycraft_identity_tests {
     #[test]
     fn version_is_consistent_everywhere() {
         let v = conf()["version"].as_str().unwrap().to_string();
-        assert_eq!(v, "0.4.0-beta.9");
+        assert_eq!(v, "0.4.0-beta.10");
         assert_eq!(env!("CARGO_PKG_VERSION"), v);
         assert!(CARGO_TOML.contains(&format!("version = \"{v}\"")));
         let pkg: serde_json::Value = serde_json::from_str(PACKAGE_JSON).unwrap();

@@ -95,7 +95,9 @@ pub fn manifest(id: &str, capabilities: Vec<package::Capability>) -> package::Ma
         capabilities,
         entry: package::Entry {
             kind: package::EntryKind::Process,
-            proto: package::PROTOCOL_VERSION,
+            // Protocol 2, like every package built before beta.10 and like
+            // `pack` by default. Tests for protocol 3 say so.
+            proto: 2,
             transport: package::Transport::Shm,
         },
         publisher: package::Publisher {

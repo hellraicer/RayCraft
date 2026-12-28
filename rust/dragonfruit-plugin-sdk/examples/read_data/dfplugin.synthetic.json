@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "example.raycraft-read",
+  "name": "SYNTHETIC EXAMPLE - RayCraft read plugin",
+  "version": "0.1.0",
+  "vendor": {
+    "name": "Example Vendor",
+    "homepage": "https://example.invalid"
+  },
+  "minAppVersion": "0.4.0-beta.10",
+  "capabilities": [
+    "sceneRead"
+  ],
+  "entry": {
+    "kind": "process",
+    "proto": 3,
+    "transport": "pipe"
+  },
+  "publisher": {
+    "key": "<base64 Ed25519 public key, 32 bytes - set by the packer>"
+  },
+  "payload": {
+    "sha256": "<hex SHA-256 of payload.zip - set by the packer>",
+    "bytes": 0
+  },
+  "hostApi": 1
+}

@@ -7,7 +7,7 @@ crossing a shared byte ring rather than the pipe.
 
 Decision record: `docs/adr/0047-sideloaded-complex-plugins.md`.
 
-Read this page before changing anything in this tier. "Protocol v1" and
+Read this page before changing anything in this tier. "Protocol" and
 "Threat model" are the two sections whose mistakes are silent.
 
 ## Implemented so far
@@ -34,6 +34,7 @@ Read this page before changing anything in this tier. "Protocol v1" and
 | pipe transport | `entry.transport: "pipe"` | done: bulk frames, no ring, no shared memory |
 | imported scene modifiers | per-model `meshModifiers` / `skipClassification` in the container | done: hollowing and punches arrive with the model |
 | monitoring policy | `network.monitoring` | done: grace windows and webcam cooldowns per mode |
+| read job (protocol 3) | `src-tauri/src/plugin_read_session.rs`, `plugin_scene_bridge.rs`, `src/features/plugins/sceneReadSnapshot.ts` | done for `sceneRead` (`hostApi` 1); `meshRead` is not served yet; permission off by default |
 
 `cargo test` in the package crate and `cargo test --bin dragonfruit-desktop
 plugin_sideload` cover the verification matrix below except the process cases.
@@ -149,8 +150,8 @@ Rules the host enforces, in this order:
 
 1. `formatVersion` is a value this build knows, and `entry.proto` lies in the
    range this build speaks (`MIN_PROTOCOL_VERSION`..=`PROTOCOL_VERSION`, today
-   2..=2; protocol 1 had another ring layout). Anything else is refused, never
-   guessed. A capability this build does not know is refused by name (`Unsupported
+   2..=3; protocol 1 is no longer spoken, it had another ring layout). Anything
+   else is refused, never guessed. A capability this build does not know is refused by name (`Unsupported
    capability 'meshRead' …`), not as a JSON error. The `id` is checked by the one
    rule set in `package::check_plugin_id`: `a-z0-9._-`, 1..120 characters, not
    `.`/`..`, no leading or trailing dot, no `.staging`/`.old` suffix and no Windows
@@ -170,9 +171,20 @@ Rules the host enforces, in this order:
 
 Optional manifest fields that older hosts ignore:
 
-- `hostApi` (integer): lowest host interface level the package needs (read
-  contract v1 = 1). Carried through install and reported; not enforced yet. Left
-  out of the stored manifest when absent, so older manifests keep their bytes.
+- `hostApi` (integer): lowest host interface level the package needs: `1` = read
+  the scene (`sceneRead`), `2` = also meshes (`meshRead`). For `proto: 3` packages
+  RayCraft refuses a level above the one it serves (today 1) at import and before
+  every start, and the packer requires a level that covers the declared read
+  capabilities. A `proto: 2` manifest keeps any value without effect. Left out of
+  the stored manifest when absent, so older manifests keep their bytes.
+- `capabilities` may contain `sceneRead` and `meshRead` (only with `proto: 3`;
+  `meshRead` only together with `sceneRead`). The import sheet names them. Reading
+  is off after import and is switched on per plugin in Settings → Plugins; it is
+  stored in `settings.json` next to the plugin folders, with the publisher
+  fingerprint, and a changed key or a newly declared capability turns it off.
+  This is a release switch for what RayCraft hands out, not a sandbox (see "Threat
+  model"). An installed folder with a capability this build does not know stays in
+  the list with a `disabledReason` and is never started.
 
 Installed plugins are re-checked before every start. A plugin whose `entry.proto`
 is outside the range stays in the list with `disabledReason`, is not started and
@@ -327,7 +339,10 @@ executable. Treat the seal as distribution control, not DRM.
   shows is that key's SHA-256 fingerprint. The fingerprint is the identity pinned
   on first import; the publisher name is never verified by the signature.
 
-## Protocol v1
+## Protocol
+
+Protocols 2 and 3 are spoken (`rust/dragonfruit-plugin-sdk/src/lib.rs`). Protocol 3
+adds only the read job below; every other session behaves as in protocol 2.
 
 Two channels between host and plugin process. Control is text-shaped and easy
 to log; bulk is zero-copy and never parsed by the other side.
@@ -337,7 +352,8 @@ to log; bulk is zero-copy and never parsed by the other side.
 ```
 frame  := u32 length (LE) | u8 kind | payload[length-1]
 kind 0 := JSON (UTF-8)
-kind 1 := bulk bytes (reserved for the pipe transport, not implemented yet)
+kind 1 := bulk bytes (layer bytes in the pipe transport, preview PNGs, read chunks)
+length includes the kind byte; at most 64 MiB (MAX_FRAME_BYTES in frame.rs)
 ```
 
 Handshake, in order:
@@ -349,9 +365,11 @@ plugin → {"type":"ready","pluginId":"alphabeta.alphaprint","version":"1.0.0",
 ```
 
 `hello.proto` is the package's own `entry.proto`, not the host's newest protocol,
-so a later host keeps speaking protocol 2 to a protocol-2 plugin. `hello` and
-`ready` may carry an optional `features` string list (left out when empty, unknown
-names ignored); see `docs/dev/plugins-sdk/protocol.md`.
+so a later host keeps speaking protocol 2 to a protocol-2 plugin, byte for byte as
+before. `hello` and `ready` may carry an optional `features` string list (left out
+when empty, unknown names ignored). Only protocol 3 uses it: the host offers
+`sceneRead` when the manifest declares it and the user allowed reading. See
+`docs/dev/plugins-sdk/protocol.md`.
 
 A capability or format the manifest did not declare ends the session with
 `undeclared-capability`. The full message reference lives in
@@ -359,8 +377,18 @@ A capability or format the manifest did not declare ends the session with
 
 | Direction | Messages |
 | --- | --- |
-| host → plugin | hello, shutdown, network, encodeBegin, encodeLayer, encodeEnd, encodeCancel, import, preview |
-| plugin → host | ready, networkResult, slotFree, progress, encodeDone, importDone, previewPng, error |
+| host → plugin | hello, shutdown, network, encodeBegin, encodeLayer, encodeEnd, encodeCancel, import, preview; protocol 3: job, jobCancel, sceneReadResult, meshReadResult, readError |
+| plugin → host | ready, networkResult, slotFree, progress, encodeDone, importDone, previewPng, error; protocol 3: sceneRead, meshRead, jobDone, jobCancelled |
+
+**Read job (protocol 3).** The user starts it with "Analyze with plugin"; RayCraft
+runs one process per job and ends it with the job. The plugin may ask for the scene
+(models, positions, plates, printer and resin values, no geometry, no file paths, no
+printer network data) only inside a job, one request at a time; elsewhere a request
+ends the session. With the permission off the answer is `not-permitted` and the user
+interface is not asked. Limits: request 64 KiB, answer header 1 MiB, `sceneRead` 15 s,
+job 30 min, cancel 2 s; then the process tree is ended. Details, messages and error
+codes: `docs/dev/plugins-sdk/protocol.md` (Read job); contract and test host:
+`rust/dragonfruit-plugin-sdk/LESEVERTRAG_TESTHOST.md`.
 
 An encode session:
 
@@ -536,6 +564,9 @@ against; the guide is the [Plugin SDK](plugins-sdk/index.md) subsection. It cont
 
 - the frame codec and the ring-slot accessors,
 - the capability traits (`Encoder`, `Network`, `FileType`) the vendor implements,
+  and `PluginCapabilities::job` with `HostLink` for protocol-3 read jobs,
+- the examples `read_plugin` (reference plugin) and `test_host` (plays RayCraft's
+  side for any executable),
 - `run_plugin(...)`, which owns the handshake, the control loop and slot
   handback, so a vendor's binary is a `main` plus one impl.
 
@@ -639,6 +670,10 @@ turn a defensible arrangement into an argument.
      --format .mpf
    ```
 
+   The packer writes protocol 2 unless told `--proto 3`. A plugin that reads the scene
+   adds `--proto 3 --scene-read` (`--mesh-read` later; `--host-api N` is derived and
+   may be set explicitly); check the result with `cargo run --example inspect --
+   myformat.dfplugin --host-api 1`.
    A package must carry all three; the packer refuses anything less, and there is
    no host-default shortcut. macOS is a universal Mach-O, Linux a musl (or
    older-glibc) build.
@@ -655,7 +690,8 @@ Verification checklist for a change in this tier:
 - `cargo check --manifest-path src-tauri/Cargo.toml` and the engine crate
 - import a package built with the SDK example, confirm: bad signature refused,
   wrong passphrase refused, tampered payload refused, key change refused,
-  unknown protocol refused, undeclared capability refused
+  unknown protocol refused (also `proto: 1` and `proto: 4`), undeclared capability
+  refused, `hostApi` above what RayCraft serves refused
 - slice a job whose output format is provided only by the sideloaded encoder in
   both transports, and confirm the compiled-in formats still resolve
 - kill the plugin mid-job: the job fails, the app survives, the next job

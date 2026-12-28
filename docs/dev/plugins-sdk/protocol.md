@@ -5,17 +5,28 @@ designed (see the capability pages) and arrive with their host adapters.
 
 Version: `PROTOCOL_VERSION` in `rust/dragonfruit-plugin-sdk/src/lib.rs`. The
 package manifest declares it as `entry.proto`. The host accepts a range,
-`MIN_PROTOCOL_VERSION`..=`PROTOCOL_VERSION` (today 2..=2), at import and before
-every start, and sends the package's own `entry.proto` in `hello`; the SDK refuses
-a `hello` that is not its own version. Nothing is guessed.
+`MIN_PROTOCOL_VERSION`..=`PROTOCOL_VERSION` (today 2..=3), at import and before
+every start, and sends the package's own `entry.proto` in `hello`; the SDK serves
+the same range and refuses a `hello` outside it. Nothing is guessed.
 
 ## Protocol version
 
-`PROTOCOL_VERSION` is `2`. Version 2 adds the tank index to encode layers:
-`encodeLayer.tank` on the wire, and `tankIndex` in the ring slot header (offset 32,
-ring version 2). A host and plugin that disagree are refused at the handshake, so a
-version-1 plugin keeps working against a version-1 host and never silently prints a
-multi-tank job as one tank.
+`PROTOCOL_VERSION` is `3`, `MIN_PROTOCOL_VERSION` is `2`. Protocol 1 (another ring
+layout, no tank index) is gone; a package that declares `proto: 1` is refused at
+import. A host and plugin that disagree are refused at the handshake, and the host
+speaks the package's own version, so a protocol-2 plugin keeps working unchanged
+against a newer RayCraft.
+
+- **2** adds the tank index to encode layers: `encodeLayer.tank` on the wire, and
+  `tankIndex` in the ring slot header (offset 32, ring version 2). A protocol-2
+  session never carries `features`, jobs or read messages.
+- **3** adds the read job (see "Read job" below). Everything from protocol 2 is
+  unchanged. A package that declares `proto: 3` is refused by RayCraft beta.9 and
+  older with a clear message.
+
+`rust/dragonfruit-plugin-package/examples/pack.rs` writes protocol 2 unless given
+`--proto 3`, so rebuilding an old plugin against the new SDK does not change what
+its package claims.
 
 
 ## Two channels
@@ -37,9 +48,10 @@ frame := u32 length (LE, includes the kind byte) | u8 kind | payload[length - 1]
 - `kind 0` is JSON. `kind 1` is bulk: layer bytes in the `pipe` transport, and the
   preview PNG in either transport.
 - The length includes the kind byte, so a frame is never empty.
-- The cap is 160 MiB per frame, which covers a 12K raw mask. In the default `shm`
-  transport layer bytes travel through the ring instead, and the pipe carries
-  control only.
+- The cap is 64 MiB per frame, kind byte included (`MAX_FRAME_BYTES` in
+  `rust/dragonfruit-plugin-sdk/src/frame.rs`). In the default `shm` transport layer
+  bytes travel through the ring instead, and the pipe carries control only. Read
+  jobs (protocol 3) split meshes into chunks below this cap.
 - A reader that sees a length it cannot trust errors before allocating.
 - A clean end-of-stream between frames is **not** an error: the host is gone,
   exit quietly. A stream that ends mid-frame is a protocol error.
@@ -64,12 +76,16 @@ frame := u32 length (LE, includes the kind byte) | u8 kind | payload[length - 1]
 Both `hello` and `ready` may carry `features`, a list of names for optional
 protocol additions the sender understands. It is left out when empty, so the
 protocol-2 wire shape is unchanged, and a name the receiver does not know is
-ignored. An optional message is only sent to a side that named it. No feature is
-defined yet.
+ignored. An optional message is only sent to a side that named it. Protocol 3 has
+two names, `sceneRead` and `meshRead`, offered by the **host** in `hello`:
 
 ```json
-→ {"type":"hello","proto":2,"transport":"shm","appVersion":"0.4.0","features":["example"]}
+→ {"type":"hello","proto":3,"transport":"pipe","appVersion":"0.4.0-beta.10","features":["sceneRead"]}
 ```
+
+The host offers a name only when the manifest declares the capability **and** the
+user has switched reading on for this plugin. A plugin's `ready` in protocol 3
+carries no `features`; the host decides from the manifest.
 
 `shutdown` between operations ends the session; the process exits 0. The host
 also ends the session by closing stdin.
@@ -121,6 +137,54 @@ The host sends one request at a time per plugin and correlates the answer by
 read. A `networkResult` with a `5xx` status means the integration talked to the
 printer and failed. A protocol-level failure is an `error` frame, which ends the
 session and makes the host restart the process.
+
+### Read job (protocol 3)
+
+A plugin with the capability `sceneRead` (later `meshRead`) may read the loaded
+scene and the printer and resin profile. It never changes anything in RayCraft.
+The user starts a job with "Analyze with plugin" (the "Plugin Analysis" card in Prepare mode); RayCraft starts
+one process per job and it ends with the job. Requests are only valid inside a job;
+in encode, import, preview and network sessions they are protocol errors.
+
+```json
+→ {"type":"job","id":7,"jobId":"…","kind":"analyze","params":{"scope":{"kind":"all"},"includeHidden":false}}
+← {"type":"sceneRead","id":1,"contract":"raycraft.sceneRead","contractVersion":1}
+→ {"type":"sceneReadResult","id":1, …}        or  {"type":"readError","id":1,"code":"not-permitted", …}
+← {"type":"progress","id":7,"done":1,"total":3}
+← {"type":"jobDone","id":7,"sceneRevision":42,"summary":{"status":"partial", …}}
+→ {"type":"jobCancel","id":7}                    ← {"type":"jobCancelled","id":7}  (within 2 s)
+```
+
+- One open request at a time. `jobDone` comes exactly once, also after a technical
+  failure (`status: "failed"`). `meshRead` answers with a header plus bulk chunk
+  frames; in `hostApi` 1 (beta.10) RayCraft answers it with `not-permitted`.
+- Limits: request 64 KiB, answer header 1 MiB, chunk 67 108 863 bytes, mesh 2 GiB,
+  `jobDone` 64 KiB; `sceneRead` 15 s, `meshRead` 300 s, whole job 30 min. A plugin
+  that does not answer a cancel in time, crashes, hangs or stops reading its stdin
+  is ended and the job reports a failure; RayCraft stays usable.
+- Read error codes (nine, unchanged in `jobDone.code`): `unknown-model`,
+  `stale-revision`, `mesh-too-large`, `not-permitted`,
+  `unsupported-contract-version`, `no-scene`, `geometry-pending`,
+  `invalid-request`, `internal`. Plugins may add `unsupported-scope`, `no-models`,
+  `analysis-failed`.
+- `title`, `message` and warning texts of `jobDone` are the plugin's words: RayCraft
+  shows them as plain text, marked as coming from the plugin.
+
+**Permission.** Reading is **off by default** per plugin and switched on in
+Settings → Plugins. It is stored in `plugins-sideloaded/settings.json` with the
+publisher fingerprint, so a different key or a newly declared capability turns it
+off again. RayCraft checks it before every request; with the switch off the user
+interface is never asked. This regulates what RayCraft hands out. It is not a
+sandbox: the plugin is still a normal program with the user's rights.
+
+**`hostApi`.** The manifest field `hostApi` names the host interface a package
+needs: `1` = scene (`sceneRead`), `2` = also meshes (`meshRead`, not in beta.10).
+For `proto: 3` packages RayCraft refuses a `hostApi` above what it serves, at
+import and before every start. A protocol-2 manifest keeps any `hostApi` without
+effect.
+
+Contract text, data fields and test host: `rust/dragonfruit-plugin-sdk/LESEVERTRAG_TESTHOST.md`
+(`read_plugin` is the reference plugin, `test_host` plays RayCraft's side).
 
 ## Errors
 

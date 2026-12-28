@@ -1,0 +1,9 @@
+{
+  "type": "meshRead",
+  "id": 104,
+  "contract": "raycraft.meshRead",
+  "contractVersion": 2,
+  "modelId": "m-0001-box",
+  "sceneRevision": 42,
+  "space": "model"
+}

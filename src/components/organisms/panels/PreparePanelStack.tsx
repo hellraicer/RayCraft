@@ -7,6 +7,7 @@ import { ArrangePanel } from '@/components/controls/ArrangePanel';
 import { DuplicatePanel } from '@/components/controls/DuplicatePanel';
 import { MeshSmoothingSettingsPanel } from '@/features/mesh-smoothing/MeshSmoothingSettingsPanel';
 import { OrganicCutPanel, type OrganicCutSession } from '@/features/organicCut';
+import { PluginAnalysisCard } from '@/components/controls/PluginAnalysisCard';
 import type { useSceneCollectionManager } from '@/features/scene/useSceneCollectionManager';
 import type { useTransformManager } from '@/features/transform/useTransformManager';
 import type { useArrangeManager } from '@/features/scene/arrange/useArrangeManager';
@@ -77,9 +78,12 @@ export type PreparePanelStackProps = {
 
   arrangeSpacingMm: number;
   setArrangeSpacingMm: (value: number) => void;
+
+  /** A plugin that reads the scene is installed: show "Analyze with plugin" as the last card. */
+  pluginAnalysisAvailable?: boolean;
 };
 
-/** PREPARE-mode floating panel group: model manager, transform/smoothing/arrange tools. */
+/** PREPARE-mode floating panel group: model manager, transform/smoothing/arrange tools, plugin analysis. */
 export function PreparePanelStack({
   scene,
   transformMgr,
@@ -132,6 +136,7 @@ export function PreparePanelStack({
   setLocalTransformSpace,
   arrangeSpacingMm,
   setArrangeSpacingMm,
+  pluginAnalysisAvailable = false,
 }: PreparePanelStackProps) {
   // Called by FloatingPanelStack while it flattens its children (see registerPanelStack), not rendered as a component. 'use no memo' keeps React Compiler from injecting a useMemoCache hook: the call must stay hook-free.
   'use no memo';
@@ -389,6 +394,8 @@ export function PreparePanelStack({
           isApplying={isDuplicating || (isAutoArranging && activeArrangeOperation === 'high_precision_fill')}
         />
       )}
+
+      {pluginAnalysisAvailable ? <PluginAnalysisCard key="prepare-plugin-analysis" /> : null}
     </>
   );
 }

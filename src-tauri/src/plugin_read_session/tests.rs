@@ -1,0 +1,505 @@
+//! Job sessions against the SDK's real `read_plugin` and a fake scene source.
+
+use super::*;
+use crate::plugin_scene_bridge::{SceneBridge, Snapshot, SourceError};
+use crate::plugin_test_support::{install_reference_plugin, temp_dir};
+use std::sync::atomic::AtomicUsize;
+
+const PLUGIN: &str = "example.raycraft-read";
+
+fn sdk_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("rust").join("dragonfruit-plugin-sdk")
+}
+
+fn read_data(name: &str) -> Value {
+    let path = sdk_dir().join("examples").join("read_data").join(name);
+    serde_json::from_slice(&std::fs::read(&path).expect("fixture")).expect("fixture json")
+}
+
+/// The fixture scene as the renderer would send it: without the fields the
+/// host fills in.
+fn fixture_scene() -> Value {
+    let mut scene = read_data("scene_read_response.json");
+    let object = scene.as_object_mut().expect("object");
+    for key in ["type", "id", "contract", "contractVersion", "appVersion", "hostSessionId", "sceneRevision"] {
+        object.remove(key);
+    }
+    scene
+}
+
+fn read_manifest(proto: u32) -> package::Manifest {
+    let mut manifest = crate::plugin_test_support::manifest(PLUGIN, vec![package::Capability::SceneRead]);
+    manifest.entry.proto = proto;
+    manifest.host_api = Some(1);
+    manifest
+}
+
+/// `base/plugins-sideloaded` with `read_plugin` installed; data goes to `base/plugin-data`.
+fn installed(label: &str, manifest: &package::Manifest) -> (PathBuf, PathBuf) {
+    let base = temp_dir(label);
+    let root = base.join("plugins-sideloaded");
+    install_reference_plugin(&root, "read_plugin", manifest);
+    (base, root)
+}
+
+struct Fake {
+    scene: Value,
+    fingerprints: Mutex<Vec<&'static str>>,
+    delay: Duration,
+    silent: bool,
+    calls: AtomicUsize,
+}
+
+impl Fake {
+    fn new() -> Self {
+        Self {
+            scene: fixture_scene(),
+            fingerprints: Mutex::new(vec!["fp-a"]),
+            delay: Duration::ZERO,
+            silent: false,
+            calls: AtomicUsize::new(0),
+        }
+    }
+}
+
+impl SceneSource for Fake {
+    fn snapshot(&self, _job: &str, want: Want, timeout: Duration) -> Result<Snapshot, SourceError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        if self.silent {
+            std::thread::sleep(timeout);
+            return Err(SourceError::new(codes::INTERNAL, "no answer", true));
+        }
+        std::thread::sleep(self.delay);
+        let mut list = self.fingerprints.lock().unwrap();
+        let fingerprint = if list.len() > 1 { list.remove(0) } else { list[0] };
+        Ok(Snapshot {
+            fingerprint: fingerprint.to_string(),
+            scene: (want == Want::Scene).then(|| self.scene.clone()),
+        })
+    }
+}
+
+fn quick_limits() -> Limits {
+    Limits {
+        handshake: Duration::from_secs(10),
+        job: Duration::from_secs(60),
+        scene_read: Duration::from_secs(5),
+        write: Duration::from_secs(5),
+        cancel_grace: Duration::from_secs(2),
+        before_job: Duration::from_millis(200),
+    }
+}
+
+struct Run {
+    result: JobResult,
+    gone: bool,
+    progress: Vec<(u32, u32)>,
+    elapsed: Duration,
+}
+
+fn run_with(
+    root: &Path,
+    manifest: &package::Manifest,
+    args: &[&str],
+    source: Arc<dyn SceneSource>,
+    permitted: bool,
+    limits: Limits,
+    cancel: Arc<AtomicBool>,
+    cancel_after_progress: bool,
+) -> Run {
+    let progress = Arc::new(Mutex::new(Vec::new()));
+    let seen = progress.clone();
+    let cancel_on = cancel.clone();
+    let ctx = JobContext {
+        source,
+        revisions: Arc::new(Revisions::new()),
+        permitted: Box::new(move || permitted),
+        cancel,
+        on_progress: Box::new(move |done, total| {
+            seen.lock().unwrap().push((done, total));
+            if cancel_after_progress && done >= 1 {
+                cancel_on.store(true, Ordering::SeqCst);
+            }
+        }),
+        limits,
+    };
+    runtime::TEST_ARGS.with(|slot| *slot.borrow_mut() = args.iter().map(|arg| arg.to_string()).collect());
+    let started = Instant::now();
+    let (result, gone) = run_job_inner(root, PLUGIN, manifest, &new_job_id(), &ctx);
+    runtime::TEST_ARGS.with(|slot| slot.borrow_mut().clear());
+    let progress = progress.lock().unwrap().clone();
+    Run {
+        result,
+        gone,
+        progress,
+        elapsed: started.elapsed(),
+    }
+}
+
+fn run(root: &Path, manifest: &package::Manifest, args: &[&str], source: Arc<dyn SceneSource>, permitted: bool) -> Run {
+    run_with(root, manifest, args, source, permitted, quick_limits(), Arc::new(AtomicBool::new(false)), false)
+}
+
+fn failure(run: &Run) -> (FailureKind, String) {
+    let failure = run.result.failure.clone().unwrap_or_else(|| panic!("expected a failure, got {:?}", run.result));
+    (failure.kind, failure.message)
+}
+
+#[test]
+fn reads_the_scene_through_a_real_plugin_and_matches_the_expected_values() {
+    let manifest = read_manifest(3);
+    let (base, root) = installed("job-ok", &manifest);
+    let fake = Arc::new(Fake::new());
+    let run = run(&root, &manifest, &[], fake.clone(), true);
+
+    assert_eq!(run.result.outcome, Outcome::Done, "{:?}", run.result);
+    assert!(run.gone, "no process left");
+    let summary = run.result.summary.clone().expect("summary");
+    assert_eq!(summary.status, "partial", "beta.10 has no meshes");
+    assert_eq!(summary.code, None);
+    assert!(summary.code_known);
+    assert!(summary.warnings.iter().any(|w| w.code == codes::GEOMETRY_UNAVAILABLE), "{summary:?}");
+    assert_eq!(run.result.scene_revision, Some(1));
+    assert_eq!(run.result.stale, Some(false));
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 2, "scene, then the fingerprint at the end");
+    assert!(!run.progress.is_empty());
+
+    // The plugin's own result: the in-scope models (scope all, no hidden ones)
+    // with the values of expected_values.json.
+    let result_id = summary.result_id.expect("result id");
+    let written: Value = serde_json::from_slice(
+        &std::fs::read(base.join("plugin-data").join(PLUGIN).join("results").join(format!("{result_id}.json")))
+            .expect("result file"),
+    )
+    .expect("result json");
+    assert_eq!(written["hostSessionId"], json!(bridge::host_session_id()));
+    let expected = read_data("expected_values.json");
+    let expected_models = expected["models"].as_object().expect("models");
+    let written_models = written["models"].as_object().expect("written models");
+    let visible: Vec<&String> = expected_models
+        .iter()
+        .filter(|(_, model)| model["visible"] == json!(true))
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(written_models.keys().collect::<Vec<_>>(), visible, "hidden models are left out");
+    assert_eq!(summary.models_total, Some(visible.len() as u64));
+    for id in visible {
+        assert_eq!(written_models[id]["triangleCount"], expected_models[id]["triangleCount"], "{id}");
+        assert_eq!(written_models[id]["visible"], json!(true), "{id}");
+    }
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn permission_off_never_asks_the_ui() {
+    let manifest = read_manifest(3);
+    let (base, root) = installed("job-off", &manifest);
+    let fake = Arc::new(Fake::new());
+    let run = run(&root, &manifest, &[], fake.clone(), false);
+    assert_eq!(run.result.outcome, Outcome::Done, "{:?}", run.result);
+    let summary = run.result.summary.clone().expect("summary");
+    assert_eq!((summary.status.as_str(), summary.code.as_deref()), ("failed", Some(codes::NOT_PERMITTED)));
+    assert_eq!(run.result.scene_revision, None);
+    assert_eq!(run.result.stale, None, "revision null is not checked");
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 0);
+    assert!(run.gone);
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn a_crash_a_hang_and_a_plugin_that_reads_nothing_end_without_a_process() {
+    let manifest = read_manifest(3);
+    let (base, root) = installed("job-faults", &manifest);
+
+    let crash = run(&root, &manifest, &["--misbehave", "crash"], Arc::new(Fake::new()), true);
+    assert_eq!(failure(&crash).0, FailureKind::Crash, "{:?}", crash.result);
+    assert!(crash.gone);
+
+    let mut limits = quick_limits();
+    limits.job = Duration::from_secs(3);
+    let hang = run_with(&root, &manifest, &["--misbehave", "hang"], Arc::new(Fake::new()), true, limits, Arc::new(AtomicBool::new(false)), false);
+    assert_eq!(failure(&hang).0, FailureKind::Timeout, "{:?}", hang.result);
+    assert!(hang.gone && hang.elapsed < Duration::from_secs(10), "{:?}", hang.elapsed);
+
+    let mut limits = quick_limits();
+    limits.handshake = Duration::from_secs(2);
+    let deaf = run_with(&root, &manifest, &["--misbehave", "no-stdin"], Arc::new(Fake::new()), true, limits, Arc::new(AtomicBool::new(false)), false);
+    assert_eq!(failure(&deaf).0, FailureKind::Timeout, "{:?}", deaf.result);
+    assert!(deaf.gone && deaf.elapsed < Duration::from_secs(8));
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn a_write_to_a_plugin_that_does_not_read_has_a_deadline() {
+    let manifest = read_manifest(3);
+    let (base, root) = installed("job-deaf-write", &manifest);
+    runtime::TEST_ARGS.with(|slot| *slot.borrow_mut() = vec!["--misbehave".into(), "no-stdin".into()]);
+    let mut process = Process::spawn(&root, PLUGIN, &manifest).expect("spawn");
+    runtime::TEST_ARGS.with(|slot| slot.borrow_mut().clear());
+    let started = Instant::now();
+    let error = process
+        .writer
+        .send_json(vec![b' '; 16 * 1024 * 1024], Duration::from_secs(1))
+        .expect_err("pipe full");
+    assert_eq!(error.0, FailureKind::NotReading, "{error:?}");
+    assert!(started.elapsed() < Duration::from_secs(3));
+    let (_, gone) = process.close(false);
+    assert!(gone);
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn protocol_faults_are_named() {
+    let manifest = read_manifest(3);
+    let (base, root) = installed("job-protocol", &manifest);
+
+    // The fake answers slowly, so the second request is in while the first is open.
+    let mut slow = Fake::new();
+    slow.delay = Duration::from_millis(400);
+    let second = run(&root, &manifest, &["--misbehave", "second-request"], Arc::new(slow), true);
+    let (kind, message) = failure(&second);
+    assert_eq!(kind, FailureKind::Protocol);
+    assert!(message.contains("only one open request"), "{message}");
+    assert!(second.gone);
+
+    let early = run(&root, &manifest, &["--misbehave", "ask-unsolicited"], Arc::new(Fake::new()), true);
+    let (kind, message) = failure(&early);
+    assert_eq!(kind, FailureKind::Protocol);
+    assert!(message.contains("before the job"), "{message}");
+    assert!(early.gone);
+
+    let double = run(&root, &manifest, &["--misbehave", "double-done"], Arc::new(Fake::new()), true);
+    let (kind, message) = failure(&double);
+    assert_eq!(kind, FailureKind::Protocol);
+    assert!(message.contains("second jobDone"), "{message}");
+    assert!(double.gone);
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn a_wrong_contract_version_and_a_mesh_request_get_read_errors() {
+    let reply: Value = serde_json::from_slice(
+        &contract_mismatch(7, sdk::read::SCENE_READ_CONTRACT, 2, sdk::read::SCENE_READ_CONTRACT).expect("mismatch"),
+    )
+    .expect("json");
+    assert_eq!(reply["type"], "readError");
+    assert_eq!(reply["id"], 7);
+    assert_eq!(reply["code"], codes::UNSUPPORTED_CONTRACT_VERSION);
+    assert_eq!(reply["supportedVersions"], json!([1]));
+    assert!(contract_mismatch(7, "raycraft.other", 1, sdk::read::SCENE_READ_CONTRACT).is_some());
+    assert!(contract_mismatch(7, sdk::read::SCENE_READ_CONTRACT, 1, sdk::read::SCENE_READ_CONTRACT).is_none());
+
+    let mesh = mesh_read_reply(&sdk::read::MeshReadRequest::new(9, "m-0001-box", 1, None), true);
+    assert_eq!((mesh["type"].as_str(), mesh["id"].as_u64(), mesh["code"].as_str()), (Some("readError"), Some(9), Some(codes::NOT_PERMITTED)));
+}
+
+#[test]
+fn protocols_outside_jobs_are_refused_before_a_process_starts() {
+    let root = temp_dir("job-refused");
+    for (proto, needle) in [(4, "protocol 4"), (2, "no jobs"), (1, "protocol 1")] {
+        let run = run(&root, &read_manifest(proto), &[], Arc::new(Fake::new()), true);
+        let (kind, message) = failure(&run);
+        assert_eq!(kind, FailureKind::Refused, "proto {proto}");
+        assert!(message.contains(needle), "{message}");
+    }
+    let mut needs_meshes = read_manifest(3);
+    needs_meshes.capabilities.push(package::Capability::MeshRead);
+    needs_meshes.host_api = Some(2);
+    let (kind, message) = failure(&run(&root, &needs_meshes, &[], Arc::new(Fake::new()), true));
+    assert_eq!(kind, FailureKind::Refused);
+    assert!(message.contains("hostApi 2"), "{message}");
+    let mut no_read = read_manifest(3);
+    no_read.capabilities = vec![package::Capability::NetworkOperations];
+    assert_eq!(failure(&run(&root, &no_read, &[], Arc::new(Fake::new()), true)).0, FailureKind::Refused);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A plugin that asks outside a job, in an import session: a protocol error
+/// at once, no hang, for protocol 2 and 3 alike.
+#[test]
+fn a_request_in_an_import_session_is_a_protocol_error() {
+    for proto in [2, 3] {
+        let mut manifest = read_manifest(proto);
+        manifest.capabilities = vec![package::Capability::FileType];
+        if proto == 3 {
+            manifest.capabilities.push(package::Capability::SceneRead);
+        }
+        let (base, root) = installed(&format!("import-asks-{proto}"), &manifest);
+        runtime::TEST_ARGS.with(|slot| *slot.borrow_mut() = vec!["--misbehave".into(), "ask-unsolicited".into()]);
+        let started = Instant::now();
+        let error = runtime::import_with_plugin(&root, PLUGIN, &manifest, "a.echo", b"x").expect_err("refused");
+        runtime::TEST_ARGS.with(|slot| slot.borrow_mut().clear());
+        assert!(error.contains("unexpected import message"), "proto {proto}: {error}");
+        assert!(started.elapsed() < Duration::from_secs(5));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+}
+
+/// The renderer side through the real bridge: nobody answers, so the plugin
+/// gets `internal` and reports a failed job.
+#[test]
+fn a_silent_ui_gives_internal_and_the_job_still_ends() {
+    struct Silent(Arc<SceneBridge>);
+    impl SceneSource for Silent {
+        fn snapshot(&self, job: &str, want: Want, timeout: Duration) -> Result<Snapshot, SourceError> {
+            self.0.ask(job, want, timeout, &|_| Ok(()))
+        }
+    }
+    let manifest = read_manifest(3);
+    let (base, root) = installed("job-silent-ui", &manifest);
+    let bridge = Arc::new(SceneBridge::new());
+    let mut limits = quick_limits();
+    limits.scene_read = Duration::from_secs(1);
+    let run = run_with(&root, &manifest, &[], Arc::new(Silent(bridge.clone())), true, limits, Arc::new(AtomicBool::new(false)), false);
+    assert_eq!(run.result.outcome, Outcome::Done, "{:?}", run.result);
+    let summary = run.result.summary.clone().expect("summary");
+    assert_eq!((summary.status.as_str(), summary.code.as_deref()), ("failed", Some(codes::INTERNAL)));
+    assert_eq!(run.result.stale, None);
+    assert_eq!(bridge.pending_count(), 0);
+    assert!(run.gone && run.elapsed < Duration::from_secs(8));
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn cancel_is_confirmed_or_ends_the_process_after_the_grace() {
+    let manifest = read_manifest(3);
+    let (base, root) = installed("job-cancel", &manifest);
+
+    let clean = run_with(&root, &manifest, &["--slow-ms", "400"], Arc::new(Fake::new()), true, quick_limits(), Arc::new(AtomicBool::new(false)), true);
+    assert_eq!(clean.result.outcome, Outcome::Cancelled, "{:?}", clean.result);
+    assert!(clean.gone);
+
+    let cancel = Arc::new(AtomicBool::new(false));
+    let trigger = cancel.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(1500));
+        trigger.store(true, Ordering::SeqCst);
+    });
+    let stuck = run_with(&root, &manifest, &["--misbehave", "hang"], Arc::new(Fake::new()), true, quick_limits(), cancel, false);
+    assert_eq!(stuck.result.outcome, Outcome::Cancelled, "{:?}", stuck.result);
+    assert!(stuck.gone);
+    assert!(stuck.elapsed < Duration::from_secs(8), "{:?}", stuck.elapsed);
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn a_changed_scene_marks_the_result_stale() {
+    let manifest = read_manifest(3);
+    let (base, root) = installed("job-stale", &manifest);
+    let fake = Fake::new();
+    *fake.fingerprints.lock().unwrap() = vec!["fp-a", "fp-b"];
+    let run = run(&root, &manifest, &[], Arc::new(fake), true);
+    assert_eq!(run.result.outcome, Outcome::Done, "{:?}", run.result);
+    assert_eq!(run.result.stale, Some(true));
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn only_one_job_runs_at_a_time() {
+    {
+        let mut active = ACTIVE.lock().unwrap();
+        assert!(active.is_none());
+        *active = Some(ActiveJob {
+            job_id: "j-1".into(),
+            plugin_id: PLUGIN.into(),
+            cancel: Arc::new(AtomicBool::new(false)),
+        });
+    }
+    assert!(!plugin_job_cancel("j-other".into()));
+    assert_eq!(plugin_job_active().map(|job| job.job_id), Some("j-1".to_string()));
+    assert!(plugin_job_cancel("j-1".into()));
+    *ACTIVE.lock().unwrap() = None;
+}
+
+#[test]
+fn the_job_params_and_the_wire_shapes_stay_fixed() {
+    assert_eq!(job_params(), json!({"scope":{"kind":"all"},"includeHidden":false}));
+    let hello = serde_json::to_string(&runtime::hello_with_features(&read_manifest(3), vec!["sceneRead".into()])).unwrap();
+    assert_eq!(
+        hello,
+        format!(r#"{{"type":"hello","proto":3,"transport":"shm","appVersion":"{}","features":["sceneRead"]}}"#, env!("CARGO_PKG_VERSION"))
+    );
+    let result = JobResult::new("j", PLUGIN).failed(FailureKind::NotReading, "x");
+    let value = serde_json::to_value(&result).unwrap();
+    assert_eq!(value["outcome"], "failed");
+    assert_eq!(value["failure"]["kind"], "notReading");
+    assert_eq!(value["stale"], Value::Null);
+    assert!(new_job_id().starts_with(bridge::host_session_id()));
+}
+
+/// A child `cmd` that, after a second, starts a long `ping` (the grandchild)
+/// writing into the child's stdout. The pipe reaches end-of-file only once both
+/// are gone, so the read below tells whether the grandchild survived.
+#[cfg(windows)]
+fn spawn_child_with_grandchild(pings: u32) -> (std::process::Child, std::process::ChildStdout) {
+    let mut child = std::process::Command::new("cmd")
+        .args(["/c", &format!("ping -n 2 127.0.0.1 >nul & ping -n {pings} 127.0.0.1")])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("cmd starts");
+    let stdout = child.stdout.take().unwrap();
+    (child, stdout)
+}
+
+/// Reads until the grandchild has written, then hands back a channel that
+/// reports end-of-file.
+#[cfg(windows)]
+fn watch_pipe(mut stdout: std::process::ChildStdout) -> std::sync::mpsc::Receiver<()> {
+    use std::io::Read as _;
+    let (started_tx, started_rx) = std::sync::mpsc::channel();
+    let (eof_tx, eof_rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut buffer = [0u8; 256];
+        let mut started = false;
+        loop {
+            match stdout.read(&mut buffer) {
+                Ok(0) | Err(_) => break,
+                Ok(_) if !started => {
+                    started = true;
+                    let _ = started_tx.send(());
+                }
+                Ok(_) => {}
+            }
+        }
+        let _ = eof_tx.send(());
+    });
+    started_rx.recv_timeout(Duration::from_secs(10)).expect("the grandchild writes");
+    eof_rx
+}
+
+#[cfg(windows)]
+#[test]
+fn closing_raycraft_during_a_job_leaves_no_grandchild() {
+    // RayCraft ending mid-job = the job handle closes without kill().
+    let (mut child, stdout) = spawn_child_with_grandchild(30);
+    let tree = super::tree::ProcessTree::adopt(&child).expect("job object");
+    let eof = watch_pipe(stdout);
+    let closed = Instant::now();
+    drop(tree);
+    let gone = eof.recv_timeout(Duration::from_secs(10)).is_ok();
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(gone, "child and grandchild must end when the job handle closes");
+    assert!(closed.elapsed() < Duration::from_secs(10));
+    assert!(child.try_wait().unwrap().is_some(), "the child is gone");
+}
+
+#[cfg(windows)]
+#[test]
+fn after_a_clean_end_a_started_program_may_stay() {
+    // `release` keeps the S2 rule: after jobDone only the plugin itself ends.
+    let (mut child, stdout) = spawn_child_with_grandchild(4);
+    let tree = super::tree::ProcessTree::adopt(&child).expect("job object");
+    let eof = watch_pipe(stdout);
+    tree.release();
+    drop(tree);
+    assert!(
+        eof.recv_timeout(Duration::from_millis(1200)).is_err(),
+        "the grandchild keeps running after release"
+    );
+    // It ends on its own a few seconds later; wait so no process is left.
+    assert!(eof.recv_timeout(Duration::from_secs(15)).is_ok());
+    let _ = child.wait();
+}

@@ -1,0 +1,212 @@
+{
+  "_comment": "Berechnet von make_read_data.py (unabhaengig vom Rust-Code), gegen die Handwerte des alten Satzes geprueft. Toleranz 1e-4. Weltvolumen mit korrigiertem Umlaufsinn (mirrored: Index 2/3 tauschen). plateLocal = Welt minus offsetMm.",
+  "tolerance": 0.0001,
+  "sceneRevision": 42,
+  "models": {
+    "m-0001-box": {
+      "vertexCount": 8,
+      "triangleCount": 12,
+      "visible": true,
+      "bboxModelMm": {
+        "min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max": [
+          20.0,
+          10.0,
+          4.0
+        ]
+      },
+      "signedVolumeModelMm3": 800.0,
+      "bboxWorldMm": {
+        "min": [
+          -0.660254038,
+          -13.464101617,
+          7.0
+        ],
+        "max": [
+          20.660254042,
+          3.464101615,
+          17.0
+        ]
+      },
+      "bboxPlateLocalMm": {
+        "min": [
+          -0.660254038,
+          -13.464101617,
+          7.0
+        ],
+        "max": [
+          20.660254042,
+          3.464101615,
+          17.0
+        ]
+      },
+      "signedVolumeWorldMm3": 1600.0000005974,
+      "boundaryEdges": 0,
+      "boundaryLoops": 0,
+      "nonManifoldEdges": 0,
+      "inconsistentWindingEdges": 0,
+      "connectedComponents": 1,
+      "isWatertight": true,
+      "insidePlate": true,
+      "chunkCount": 1
+    },
+    "m-0002-openbox": {
+      "vertexCount": 8,
+      "triangleCount": 11,
+      "visible": true,
+      "bboxModelMm": {
+        "min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max": [
+          10.0,
+          10.0,
+          10.0
+        ]
+      },
+      "signedVolumeModelMm3": 833.3333333333,
+      "bboxWorldMm": {
+        "min": [
+          -45.0,
+          5.0,
+          0.0
+        ],
+        "max": [
+          -35.0,
+          15.0,
+          10.0
+        ]
+      },
+      "bboxPlateLocalMm": {
+        "min": [
+          -45.0,
+          5.0,
+          0.0
+        ],
+        "max": [
+          -35.0,
+          15.0,
+          10.0
+        ]
+      },
+      "signedVolumeWorldMm3": 833.3333333333,
+      "boundaryEdges": 3,
+      "boundaryLoops": 1,
+      "nonManifoldEdges": 0,
+      "inconsistentWindingEdges": 0,
+      "connectedComponents": 1,
+      "isWatertight": false,
+      "insidePlate": true,
+      "chunkCount": 2
+    },
+    "m-0003-mirrored": {
+      "vertexCount": 8,
+      "triangleCount": 12,
+      "visible": true,
+      "bboxModelMm": {
+        "min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max": [
+          6.0,
+          4.0,
+          2.0
+        ]
+      },
+      "signedVolumeModelMm3": 48.0,
+      "bboxWorldMm": {
+        "min": [
+          178.0,
+          17.0,
+          0.0
+        ],
+        "max": [
+          182.0,
+          23.0,
+          2.0
+        ]
+      },
+      "bboxPlateLocalMm": {
+        "min": [
+          28.0,
+          17.0,
+          0.0
+        ],
+        "max": [
+          32.0,
+          23.0,
+          2.0
+        ]
+      },
+      "signedVolumeWorldMm3": 48.0,
+      "boundaryEdges": 0,
+      "boundaryLoops": 0,
+      "nonManifoldEdges": 0,
+      "inconsistentWindingEdges": 0,
+      "connectedComponents": 1,
+      "isWatertight": true,
+      "insidePlate": true,
+      "chunkCount": 1,
+      "signedVolumeWorldRawIndicesMm3": -48.0
+    },
+    "m-0004-hidden": {
+      "vertexCount": 4,
+      "triangleCount": 4,
+      "visible": false,
+      "bboxModelMm": {
+        "min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max": [
+          6.0,
+          6.0,
+          6.0
+        ]
+      },
+      "signedVolumeModelMm3": 36.0,
+      "bboxWorldMm": {
+        "min": [
+          158.5,
+          -21.5,
+          0.0
+        ],
+        "max": [
+          164.5,
+          -15.5,
+          6.0
+        ]
+      },
+      "bboxPlateLocalMm": {
+        "min": [
+          8.5,
+          -21.5,
+          0.0
+        ],
+        "max": [
+          14.5,
+          -15.5,
+          6.0
+        ]
+      },
+      "signedVolumeWorldMm3": 36.0,
+      "boundaryEdges": 0,
+      "boundaryLoops": 0,
+      "nonManifoldEdges": 0,
+      "inconsistentWindingEdges": 0,
+      "connectedComponents": 1,
+      "isWatertight": true,
+      "insidePlate": true,
+      "chunkCount": 1
+    }
+  }
+}

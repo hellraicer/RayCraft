@@ -31,13 +31,20 @@
 
 pub mod frame;
 pub mod harness;
+pub mod link;
 pub mod protocol;
+pub mod read;
 pub mod ring;
 pub mod runs;
+pub mod sha256;
 
-/// Wire protocol this crate speaks. The host refuses a package built against a
-/// version it does not know, so this and the host's copy must move together.
-pub const PROTOCOL_VERSION: u32 = 2;
+/// Newest wire protocol this crate speaks (3 = jobs and the read contract).
+/// The host offers a package its own manifest protocol, and [`serve`] answers
+/// any version from [`MIN_PROTOCOL_VERSION`] up to this one, so a plugin
+/// rebuilt with this SDK still runs as protocol 2 when its manifest says 2.
+pub const PROTOCOL_VERSION: u32 = 3;
+/// Oldest wire protocol this crate still speaks.
+pub const MIN_PROTOCOL_VERSION: u32 = 2;
 
 /// Environment variable the host sets to this plugin's own data directory.
 pub const DATA_DIR_ENV: &str = "DF_PLUGIN_DATA";
@@ -59,8 +66,13 @@ fn data_dir_from(value: Option<std::ffi::OsString>) -> Option<std::path::PathBuf
 
 pub use frame::{read_frame, write_frame, Frame, FrameError, FrameKind, MAX_FRAME_BYTES};
 pub use harness::{
-    serve, EncodeStart, Encoder, Importer, LayerRef, NoCapabilities, PluginCapabilities,
-    PluginIdentity, PreviewTank,
+    serve, serve_stdio, serve_threaded, EncodeStart, Encoder, Importer, LayerRef, NoCapabilities,
+    PluginCapabilities, PluginIdentity, PreviewTank,
+};
+pub use link::{HostLink, ReadFailure};
+pub use read::{
+    JobOutcome, JobRequest, JobScope, JobStatus, JobSummary, JobWarning, MeshData,
+    MeshReadResult, ReadError, SceneModel, SceneReadResult,
 };
 pub use protocol::{
     Capability, FormatDecl, HostMessage, PluginMessage, PreviewTankEntry, Transport,

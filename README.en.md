@@ -7,7 +7,7 @@ RayCraft is a modified version of [DragonFruit](https://github.com/Open-Resin-Al
 and is neither published nor supported by the Open Resin Alliance. Please report RayCraft questions and bugs
 only here: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** version `0.4.0-beta.9`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
+> **Beta:** version `0.4.0-beta.10`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
 > Hive infill) are covered by tests and file comparisons but have **not yet been tried in real prints**.
 > Please start with a test part.
 
@@ -34,6 +34,10 @@ only here: <https://github.com/hellraicer/RayCraft/issues>.
   with the reason; stricter plugin-id checks; fix: some dialogs showed codes instead of text (already in beta.8), the plugin
   dialogs are translated into German. Slicing and file formats are unchanged; GOO V3.0 and the new print start are still not
   tried in a finished print on a device.
+- New in `0.4.0-beta.10`: an installed plugin can read the scene on request (models, placement, printer and resin values; no
+  meshes yet). This is **off by default** and is switched on per plugin under *Settings → Plugins*. In *Prepare* mode a
+  "Plugin Analysis" card then offers progress and cancel. Plugins do **not run in a sandbox**: only install plugins you trust.
+  Slicing and file formats are unchanged.
 - Log with bug report (*Settings → Logging*): the report is only saved as a local file, nothing is sent; paths,
   addresses and names are masked automatically, but the masking is not complete – look at the file before you share it.
 - All changes: `git log 968a73d9..HEAD`; origin and licences: [NOTICE.md](NOTICE.md).

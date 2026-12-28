@@ -1,0 +1,6 @@
+{
+  "type": "sceneRead",
+  "id": 1,
+  "contract": "raycraft.sceneRead",
+  "contractVersion": 1
+}

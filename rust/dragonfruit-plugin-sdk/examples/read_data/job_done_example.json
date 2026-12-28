@@ -1,0 +1,21 @@
+{
+  "type": "jobDone",
+  "id": 7,
+  "sceneRevision": 42,
+  "summary": {
+    "status": "partial",
+    "code": null,
+    "title": "3 von 3 Modellen geprüft (nur Szene)",
+    "message": "Ohne Netze nur Lage und Transformation geprüft.",
+    "modelsTotal": 3,
+    "modelsProcessed": 3,
+    "warnings": [
+      {
+        "code": "geometry-unavailable",
+        "message": "RayCraft liefert noch keine Netze.",
+        "modelId": null
+      }
+    ],
+    "resultId": "job-2026-12-28-0001"
+  }
+}

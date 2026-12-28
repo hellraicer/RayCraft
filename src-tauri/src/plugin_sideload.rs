@@ -37,19 +37,39 @@ fn dir_lock() -> &'static std::sync::Mutex<()> {
     &LOCK
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Settings {
     #[serde(default)]
     allow_sideloaded_complex_plugins: bool,
+    /// Per plugin: may RayCraft hand out scene data (`sceneRead`, later
+    /// `meshRead`)? Absent means no. Kept here, not in the plugin's own
+    /// directory (an update replaces it) and not in `plugin-data` (the plugin
+    /// writes there).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    read_permissions: std::collections::BTreeMap<String, ReadPermission>,
 }
 
-impl Default for Settings {
-    fn default() -> Self {
-        Self {
-            allow_sideloaded_complex_plugins: false,
-        }
-    }
+/// A read permission as granted: for this publisher key and exactly these
+/// capabilities. A different key, or a capability added by an update, turns it
+/// off until the user agrees again.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReadPermission {
+    publisher_fingerprint: String,
+    capabilities: Vec<String>,
+    #[serde(default)]
+    granted_at: String,
+}
+
+/// `hostApi` level this build serves: 1 = scene only (beta.10).
+pub const HOST_API_LEVEL: u32 = 1;
+
+/// Serializes read-modify-write of `settings.json`.
+fn settings_lock() -> &'static std::sync::Mutex<()> {
+    static LOCK: std::sync::LazyLock<std::sync::Mutex<()>> =
+        std::sync::LazyLock::new(|| std::sync::Mutex::new(()));
+    &LOCK
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -113,7 +133,19 @@ pub fn startup_block(manifest: &package::Manifest) -> Option<String> {
 /// [`startup_block`] with explicit protocol bounds, so a test can stand in for a
 /// later host.
 pub(crate) fn startup_block_within(manifest: &package::Manifest, min: u32, max: u32) -> Option<String> {
-    package::check_protocol_within(manifest.entry.proto, min, max)
+    if let Err(err) = package::check_protocol_within(manifest.entry.proto, min, max) {
+        return Some(err.to_string());
+    }
+    host_api_block(manifest)
+}
+
+/// `hostApi` above what this build serves. Only for protocol 3 and later: a
+/// protocol-2 manifest that beta.9 accepted with any `hostApi` stays usable.
+pub(crate) fn host_api_block(manifest: &package::Manifest) -> Option<String> {
+    if manifest.entry.proto < 3 {
+        return None;
+    }
+    package::check_host_api(manifest, HOST_API_LEVEL)
         .err()
         .map(|err| err.to_string())
 }
@@ -168,11 +200,144 @@ fn read_settings(root: &Path) -> Settings {
         .unwrap_or_default()
 }
 
+/// Writes `settings.json` through a temporary file and a rename, so a crash
+/// mid-write leaves the old file or the new one, never half of one.
 fn write_settings(root: &Path, settings: &Settings) -> Result<(), String> {
     let path = root.join(SETTINGS_FILE);
+    let temp = root.join(format!("{SETTINGS_FILE}.tmp"));
     let text = serde_json::to_string_pretty(settings)
         .map_err(|err| format!("Failed serializing plugin settings: {err}"))?;
-    write_private_file(&path, text.as_bytes())
+    write_private_file(&temp, text.as_bytes())?;
+    std::fs::rename(&temp, &path).map_err(|err| {
+        let _ = std::fs::remove_file(&temp);
+        format!("Failed writing '{}': {err}", path.display())
+    })
+}
+
+/// Read capabilities a manifest asks for, by their wire names.
+pub(crate) fn read_capability_names(manifest: &package::Manifest) -> Vec<String> {
+    let mut out = Vec::new();
+    if manifest.capabilities.contains(&package::Capability::SceneRead) {
+        out.push(dragonfruit_plugin_sdk::read::FEATURE_SCENE_READ.to_string());
+    }
+    if manifest.capabilities.contains(&package::Capability::MeshRead) {
+        out.push(dragonfruit_plugin_sdk::read::FEATURE_MESH_READ.to_string());
+    }
+    out
+}
+
+fn installed_fingerprint(root: &Path, id: &str) -> Option<String> {
+    let dir = installed_dir(root, id).ok()?;
+    std::fs::read_to_string(dir.join(STATE_FILE))
+        .ok()
+        .and_then(|text| serde_json::from_str::<InstalledState>(&text).ok())
+        .map(|state| state.publisher_fingerprint)
+}
+
+/// The read permission as the UI shows it.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadPermissionView {
+    pub plugin_id: String,
+    /// RayCraft hands out scene data to this plugin right now.
+    pub granted: bool,
+    /// The plugin can ask at all (protocol 3, declares `sceneRead`, `hostApi`
+    /// this build serves). False means the switch has nothing to control.
+    pub applicable: bool,
+    /// Read capabilities the installed manifest declares (`sceneRead`, `meshRead`).
+    pub capabilities: Vec<String>,
+    /// Why `granted` is false although a permission was stored: `keyChanged`
+    /// or `newCapability`. Absent otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revoked_because: Option<String>,
+}
+
+/// Evaluates plugin `id`'s read permission from disk. Anything unreadable or
+/// missing (settings, manifest, install state) means off.
+pub(crate) fn read_permission(root: &Path, id: &str) -> ReadPermissionView {
+    let mut view = ReadPermissionView {
+        plugin_id: id.to_string(),
+        granted: false,
+        applicable: false,
+        capabilities: Vec::new(),
+        revoked_because: None,
+    };
+    let Some(manifest) = installed_manifest(root, id) else {
+        return view;
+    };
+    view.capabilities = read_capability_names(&manifest);
+    view.applicable = manifest.entry.proto >= 3
+        && !view.capabilities.is_empty()
+        && startup_block(&manifest).is_none();
+    let Some(stored) = read_settings(root).read_permissions.get(id).cloned() else {
+        return view;
+    };
+    let Some(fingerprint) = installed_fingerprint(root, id) else {
+        return view;
+    };
+    if stored.publisher_fingerprint != fingerprint {
+        view.revoked_because = Some("keyChanged".to_string());
+    } else if !view.capabilities.iter().all(|name| stored.capabilities.contains(name)) {
+        view.revoked_because = Some("newCapability".to_string());
+    } else {
+        view.granted = view.applicable;
+    }
+    view
+}
+
+/// True when RayCraft may answer a read request from plugin `id` now. Checked
+/// before every request; off never reaches the UI.
+pub fn read_permitted(root: &Path, id: &str) -> bool {
+    read_permission(root, id).granted
+}
+
+/// Grants or withdraws plugin `id`'s read permission. Granting records the
+/// current key and capabilities; withdrawing deletes the entry.
+pub(crate) fn set_read_permission(root: &Path, id: &str, granted: bool) -> Result<ReadPermissionView, String> {
+    let _guard = settings_lock()
+        .lock()
+        .map_err(|_| "Plugin settings lock poisoned.".to_string())?;
+    let mut settings = read_settings(root);
+    if granted {
+        let manifest = installed_manifest(root, id).ok_or_else(|| format!("plugin '{id}' is not installed"))?;
+        let capabilities = read_capability_names(&manifest);
+        if capabilities.is_empty() || manifest.entry.proto < 3 {
+            return Err(format!("plugin '{id}' does not read scene data"));
+        }
+        if let Some(reason) = startup_block(&manifest) {
+            return Err(format!("plugin '{id}' is not started: {reason}"));
+        }
+        let publisher_fingerprint =
+            installed_fingerprint(root, id).ok_or_else(|| format!("plugin '{id}' has no readable install state"))?;
+        let granted_at = time::OffsetDateTime::now_utc()
+            .format(&time::format_description::well_known::Rfc3339)
+            .unwrap_or_default();
+        settings.read_permissions.insert(
+            id.to_string(),
+            ReadPermission {
+                publisher_fingerprint,
+                capabilities,
+                granted_at,
+            },
+        );
+    } else {
+        settings.read_permissions.remove(id);
+    }
+    write_settings(root, &settings)?;
+    Ok(read_permission(root, id))
+}
+
+/// Drops plugin `id`'s read permission, if any. Used on removal.
+fn forget_read_permission(root: &Path, id: &str) {
+    let Ok(_guard) = settings_lock().lock() else {
+        return;
+    };
+    let mut settings = read_settings(root);
+    if settings.read_permissions.remove(id).is_some() {
+        if let Err(error) = write_settings(root, &settings) {
+            log::warn!("[plugin-sideload] {id}: read permission not removed: {error}");
+        }
+    }
 }
 
 /// Writes a file that only the current user should read. On Unix that means
@@ -248,13 +413,48 @@ fn is_downgrade(candidate: &str, installed: &str) -> bool {
     }
 }
 
+/// An installed manifest for the list. One that names a capability this build
+/// does not know still shows up, without that capability and with the reason;
+/// the runtime reads manifests strictly ([`installed_manifest`]) and never
+/// starts it.
+fn listable_manifest(bytes: &[u8]) -> Option<(package::Manifest, Option<String>)> {
+    if let Ok(manifest) = serde_json::from_slice::<package::Manifest>(bytes) {
+        return Some((manifest, None));
+    }
+    let mut raw: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    let list = raw.get_mut("capabilities")?.as_array_mut()?;
+    let mut unknown = Vec::new();
+    list.retain(|entry| {
+        let known = serde_json::from_value::<package::Capability>(entry.clone()).is_ok();
+        if !known {
+            unknown.push(entry.as_str().unwrap_or("?").to_string());
+        }
+        known
+    });
+    if unknown.is_empty() {
+        return None;
+    }
+    let manifest = serde_json::from_value::<package::Manifest>(raw).ok()?;
+    Some((
+        manifest,
+        Some(format!(
+            "unknown capability {} (needs a newer RayCraft)",
+            unknown
+                .iter()
+                .map(|name| format!("'{name}'"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+    ))
+}
+
 fn read_installed(dir: &Path) -> Option<InstalledSideloadedPlugin> {
     let manifest_bytes = std::fs::read(dir.join(MANIFEST_FILE)).ok()?;
-    let manifest: package::Manifest = serde_json::from_slice(&manifest_bytes).ok()?;
+    let (manifest, unknown_reason) = listable_manifest(&manifest_bytes)?;
     let state: InstalledState = std::fs::read_to_string(dir.join(STATE_FILE))
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())?;
-    let disabled_reason = startup_block(&manifest);
+    let disabled_reason = unknown_reason.or_else(|| startup_block(&manifest));
     let has_data = dir
         .parent()
         .and_then(|root| data_dir(root, &manifest.id).ok())
@@ -364,6 +564,9 @@ fn list_installed(root: &Path) -> Vec<InstalledSideloadedPlugin> {
 fn inspect_file(path: &Path, root: &Path) -> Result<(Vec<u8>, package::Inspected, bool), String> {
     let bytes = std::fs::read(path).map_err(|err| format!("Failed reading '{}': {err}", path.display()))?;
     let inspected = package::inspect(&bytes).map_err(|err| err.to_string())?;
+    if let Some(reason) = host_api_block(&inspected.manifest) {
+        return Err(format!("This package cannot be used with this RayCraft: {reason}."));
+    }
 
     let existing = installed_dir(root, &inspected.manifest.id)?;
     let replaces_existing = match read_installed(&existing) {
@@ -524,6 +727,9 @@ pub async fn sideloaded_plugin_set_allowance<R: tauri::Runtime>(
     allow: bool,
 ) -> Result<bool, String> {
     let root = root_dir(&app)?;
+    let _guard = settings_lock()
+        .lock()
+        .map_err(|_| "Plugin settings lock poisoned.".to_string())?;
     let mut settings = read_settings(&root);
     settings.allow_sideloaded_complex_plugins = allow;
     write_settings(&root, &settings)?;
@@ -727,6 +933,29 @@ fn image_mime(path: &Path) -> Option<&'static str> {
     })
 }
 
+/// The read permission of one installed plugin (Settings → Plugins switch).
+#[tauri::command]
+pub async fn plugin_read_permission_get<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    plugin_id: String,
+) -> Result<ReadPermissionView, String> {
+    let root = root_dir(&app)?;
+    installed_dir(&root, &plugin_id)?;
+    Ok(read_permission(&root, &plugin_id))
+}
+
+/// Turns one plugin's read permission on or off. Off takes effect at the
+/// plugin's next request, also inside a running job.
+#[tauri::command]
+pub async fn plugin_read_permission_set<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    plugin_id: String,
+    granted: bool,
+) -> Result<ReadPermissionView, String> {
+    let root = root_dir(&app)?;
+    set_read_permission(&root, &plugin_id, granted)
+}
+
 #[tauri::command]
 pub async fn sideloaded_plugin_list<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
@@ -752,6 +981,7 @@ pub async fn sideloaded_plugin_remove<R: tauri::Runtime>(
 /// `delete_data`; a failure there leaves the plugin removed and says why.
 fn remove_plugin(root: &Path, id: &str, delete_data: bool) -> Result<SideloadedRemoval, String> {
     remove_installed(root, id)?;
+    forget_read_permission(root, id);
     if !delete_data {
         return Ok(SideloadedRemoval::default());
     }
@@ -1168,6 +1398,132 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// An installed read plugin without running anything: manifest and state.
+    fn fake_installed(root: &Path, id: &str, capabilities: &[&str], proto: u32, fingerprint: &str) {
+        let dir = root.join(id);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let mut manifest = crate::plugin_test_support::manifest(id, Vec::new());
+        manifest.entry.proto = proto;
+        manifest.host_api = Some(1);
+        let mut json = serde_json::to_value(&manifest).expect("json");
+        json["capabilities"] = serde_json::json!(capabilities);
+        std::fs::write(dir.join(MANIFEST_FILE), serde_json::to_vec_pretty(&json).expect("bytes")).expect("manifest");
+        let state = InstalledState {
+            publisher_fingerprint: fingerprint.to_string(),
+            imported_at: String::new(),
+            version: "1.0.0".to_string(),
+            sealed: false,
+        };
+        std::fs::write(dir.join(STATE_FILE), serde_json::to_vec(&state).expect("state")).expect("state");
+    }
+
+    #[test]
+    fn read_permission_is_off_by_default_and_bound_to_key_and_capabilities() {
+        let root = temp_root("read-permission");
+        fake_installed(&root, "a.reader", &["sceneRead"], 3, "fp-1");
+        assert!(!read_permitted(&root, "a.reader"), "off by default");
+        let view = read_permission(&root, "a.reader");
+        assert!(view.applicable && !view.granted && view.capabilities == ["sceneRead"]);
+
+        let view = set_read_permission(&root, "a.reader", true).expect("grant");
+        assert!(view.granted);
+        assert!(read_permitted(&root, "a.reader"));
+        let stored = std::fs::read_to_string(root.join(SETTINGS_FILE)).expect("settings");
+        assert!(stored.contains("fp-1") && stored.contains("readPermissions"), "{stored}");
+        assert!(!root.join("a.reader").join(SETTINGS_FILE).exists(), "nothing in the plugin folder");
+        assert!(!root.join(format!("{SETTINGS_FILE}.tmp")).exists(), "temporary file renamed");
+
+        // The allowance switch keeps the permission.
+        {
+            let mut settings = read_settings(&root);
+            settings.allow_sideloaded_complex_plugins = true;
+            write_settings(&root, &settings).expect("write");
+        }
+        assert!(read_permitted(&root, "a.reader"));
+
+        // Another key: off.
+        fake_installed(&root, "a.reader", &["sceneRead"], 3, "fp-2");
+        let view = read_permission(&root, "a.reader");
+        assert_eq!((view.granted, view.revoked_because.as_deref()), (false, Some("keyChanged")));
+
+        // Same key, new capability after an update: off.
+        fake_installed(&root, "a.reader", &["sceneRead"], 3, "fp-1");
+        assert!(read_permitted(&root, "a.reader"));
+        fake_installed(&root, "a.reader", &["sceneRead", "meshRead"], 3, "fp-1");
+        let view = read_permission(&root, "a.reader");
+        assert!(!view.granted, "meshRead needs hostApi 2 and a new yes");
+
+        // Withdraw deletes the entry; removal deletes it too.
+        fake_installed(&root, "a.reader", &["sceneRead"], 3, "fp-1");
+        set_read_permission(&root, "a.reader", false).expect("withdraw");
+        assert!(read_settings(&root).read_permissions.is_empty());
+        set_read_permission(&root, "a.reader", true).expect("grant");
+        remove_plugin(&root, "a.reader", false).expect("remove");
+        assert!(read_settings(&root).read_permissions.is_empty());
+        assert!(!read_permitted(&root, "a.reader"));
+
+        // A broken file is "everything off", never a panic.
+        fake_installed(&root, "a.reader", &["sceneRead"], 3, "fp-1");
+        set_read_permission(&root, "a.reader", true).expect("grant");
+        std::fs::write(root.join(SETTINGS_FILE), b"{ not json").expect("break");
+        assert!(!read_permitted(&root, "a.reader"));
+        assert!(!read_settings(&root).allow_sideloaded_complex_plugins);
+
+        // Nothing to switch for a plugin that does not read.
+        fake_installed(&root, "a.encoder", &["slicerEncoder"], 2, "fp-1");
+        assert!(!read_permission(&root, "a.encoder").applicable);
+        assert!(set_read_permission(&root, "a.encoder", true).is_err());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn host_api_is_enforced_for_protocol_3_only() {
+        let key = test_key(5);
+        let mut manifest = test_manifest(&key, "0.1.0");
+        manifest.entry.proto = 3;
+        manifest.capabilities = vec![package::Capability::SceneRead, package::Capability::MeshRead];
+        manifest.host_api = Some(2);
+        let reason = startup_block(&manifest).expect("hostApi 2 refused");
+        assert!(reason.contains("hostApi 2") && reason.contains("newer RayCraft"), "{reason}");
+        manifest.capabilities = vec![package::Capability::SceneRead];
+        manifest.host_api = Some(1);
+        assert_eq!(startup_block(&manifest), None);
+        // beta.9 accepted protocol-2 manifests with any hostApi; they stay usable.
+        manifest.entry.proto = 2;
+        manifest.capabilities = vec![package::Capability::SlicerEncoder];
+        manifest.host_api = Some(7);
+        assert_eq!(startup_block(&manifest), None);
+
+        // At import: a hostApi-2 package is refused with a clear message.
+        let root = temp_root("host-api-import");
+        let bytes = package_with(5, |m| {
+            m.entry.proto = 3;
+            m.capabilities = vec![package::Capability::SceneRead, package::Capability::MeshRead];
+            m.host_api = Some(2);
+        });
+        let error = inspect_path(&root, &bytes).expect_err("refused");
+        assert!(error.contains("cannot be used with this RayCraft") && error.contains("hostApi 2"), "{error}");
+        let old = package_with(5, |m| {
+            m.entry.proto = 2;
+            m.host_api = Some(7);
+        });
+        inspect_path(&root, &old).expect("old manifest still importable");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn an_installed_folder_with_an_unknown_capability_stays_listed_with_a_reason() {
+        let root = temp_root("unknown-capability");
+        fake_installed(&root, "a.future", &["sceneRead", "printFarm"], 3, "fp-1");
+        let listed = list_installed(&root);
+        assert_eq!(listed.len(), 1);
+        let reason = listed[0].disabled_reason.clone().expect("reason");
+        assert!(reason.contains("'printFarm'"), "{reason}");
+        assert!(installed_manifest(&root, "a.future").is_none(), "the runtime never starts it");
+        assert!(!read_permitted(&root, "a.future"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn min_app_version_compares_pre_releases_only_when_it_names_one() {
         // Without a pre-release part: today's rule, every 0.4.0 beta qualifies.
@@ -1499,6 +1855,7 @@ mod tests {
             &root,
             &Settings {
                 allow_sideloaded_complex_plugins: true,
+                ..Default::default()
             },
         )
         .expect("write");

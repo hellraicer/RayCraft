@@ -20,6 +20,7 @@ import {
   removeSideloadedPlugin,
   setSideloadAllowance,
   shortFingerprint,
+  declaresReadCapability,
   type InstalledSideloadedPlugin,
   type SideloadedCapability,
   type SideloadedInspect,
@@ -37,6 +38,7 @@ import {
 import type { PluginManifest } from '@/features/plugins/pluginRegistry';
 import { requestPluginManifest } from '@/features/plugins/pluginManifestClient';
 import { PluginStudioModal } from './PluginStudioModal';
+import { PluginReadPermissionControl, ReadPermissionExplanation } from './PluginReadPermissionControl';
 import {
   describeDataError,
   describeSideloadError,
@@ -133,6 +135,8 @@ const SIDELOAD_CAPABILITY_MESSAGES: Record<SideloadedCapability, MessageDescript
   slicerEncoder: msg`Slicer encoder`,
   networkOperations: msg`Network operations`,
   fileType: msg`File-type import`,
+  sceneRead: msg`Read the scene`,
+  meshRead: msg`Read model meshes`,
 };
 
 /**
@@ -144,6 +148,8 @@ const SIDELOAD_CAPABILITY_SHORT_MESSAGES: Record<SideloadedCapability, MessageDe
   slicerEncoder: msg({ message: 'Encoder', context: 'plugin capability' }),
   networkOperations: msg({ message: 'Network', context: 'plugin capability' }),
   fileType: msg({ message: 'Import', context: 'plugin capability' }),
+  sceneRead: msg({ message: 'Scene', context: 'plugin capability' }),
+  meshRead: msg({ message: 'Meshes', context: 'plugin capability' }),
 };
 
 /** One row in the installed list, whichever tier the plugin came from. */
@@ -813,6 +819,9 @@ export function PluginsSettingsTab() {
                 })()}
               </div>
             )}
+            {row.source === 'sideloaded' && declaresReadCapability(row.capabilities) && (
+              <PluginReadPermissionControl pluginId={row.id} pluginName={row.name} />
+            )}
           </div>
     
           <div className="flex shrink-0 items-center gap-1.5 self-center">
@@ -1313,10 +1322,26 @@ export function PluginsSettingsTab() {
               className="text-[11px] rounded-full border px-1.5 py-0.5"
               style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-strong)' }}
             >
-              {_(SIDELOAD_CAPABILITY_MESSAGES[capability])}
+              {SIDELOAD_CAPABILITY_MESSAGES[capability] ? _(SIDELOAD_CAPABILITY_MESSAGES[capability]) : capability}
             </span>
           ))}
         </div>
+
+        {declaresReadCapability(pendingSideload?.info.manifest.capabilities) && (
+          <div
+            className="flex items-start gap-2 rounded-md border px-2.5 py-2 text-xs leading-snug"
+            style={{ borderColor: 'color-mix(in srgb, #d97706, var(--border-subtle) 45%)', background: 'var(--surface-1)' }}
+            data-testid="sideload-read-capability-notice"
+          >
+            <InfoIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: '#d97706' }} />
+            <div className="space-y-1">
+              <p style={{ color: 'var(--text-strong)' }}>
+                <Trans>This plugin asks to read the scene. RayCraft hands nothing out until you turn on “May read the scene” for it in the plugin list; it is off after installing.</Trans>
+              </p>
+              <p style={{ color: 'var(--text-muted)' }}><ReadPermissionExplanation /></p>
+            </div>
+          </div>
+        )}
 
         <div
           className="overflow-hidden rounded-md border"
@@ -1525,7 +1550,7 @@ export function PluginsSettingsTab() {
               {capabilitiesExpanded ? (
                 <span className="flex flex-col items-start gap-1">
                   {detailsRow.capabilities.map((capability) => (
-                    <span key={capability} className="text-xs">{_(SIDELOAD_CAPABILITY_MESSAGES[capability])}</span>
+                    <span key={capability} className="text-xs">{SIDELOAD_CAPABILITY_MESSAGES[capability] ? _(SIDELOAD_CAPABILITY_MESSAGES[capability]) : capability}</span>
                   ))}
                   <button
                     type="button"
@@ -1541,12 +1566,12 @@ export function PluginsSettingsTab() {
               ) : (
                 <span className="inline-flex items-center gap-1">
                   {detailsRow.capabilities.map((capability) => (
-                    <Tooltip key={capability} content={_(SIDELOAD_CAPABILITY_MESSAGES[capability])} wrapperClassName="inline-flex">
+                    <Tooltip key={capability} content={SIDELOAD_CAPABILITY_MESSAGES[capability] ? _(SIDELOAD_CAPABILITY_MESSAGES[capability]) : capability} wrapperClassName="inline-flex">
                       <span
                         className="rounded-full border px-1.5 py-0.5 text-[11px]"
                         style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
                       >
-                        {_(SIDELOAD_CAPABILITY_SHORT_MESSAGES[capability])}
+                        {SIDELOAD_CAPABILITY_SHORT_MESSAGES[capability] ? _(SIDELOAD_CAPABILITY_SHORT_MESSAGES[capability]) : capability}
                       </span>
                     </Tooltip>
                   ))}

@@ -9,7 +9,14 @@ import { invoke } from '@tauri-apps/api/core';
  * verifies, extracts and records what the host installed.
  */
 
-export type SideloadedCapability = 'slicerEncoder' | 'networkOperations' | 'fileType';
+export type SideloadedCapability = 'slicerEncoder' | 'networkOperations' | 'fileType' | 'sceneRead' | 'meshRead';
+
+/** Capabilities that let a plugin ask RayCraft for scene data (proto 3, `20_lesevertrag_v1.md`). */
+export const READ_CAPABILITIES: readonly SideloadedCapability[] = ['sceneRead', 'meshRead'];
+
+export function declaresReadCapability(capabilities: readonly string[] | undefined): boolean {
+  return (capabilities ?? []).some((capability) => (READ_CAPABILITIES as readonly string[]).includes(capability));
+}
 
 export type SideloadedFormat = {
   id: string;
@@ -66,7 +73,7 @@ export type SideloadedManifest = {
   printerPresets?: unknown[];
   /** Material templates the package contributes. */
   materialTemplates?: unknown[];
-  /** Lowest host interface level the package needs (read contract v1 = 1). Carried, not enforced yet. */
+  /** Lowest host interface level the package needs (read contract v1 = 1). Enforced for proto 3 and later. */
   hostApi?: number;
 };
 
@@ -169,4 +176,28 @@ export function importSideloadedFile(
  */
 export function shortFingerprint(fingerprint: string): string {
   return fingerprint.slice(0, 16).replace(/(.{4})(?=.)/g, '$1 ');
+}
+
+/** The user's read permission for one plugin, as the host stores it (`plugin_sideload.rs`). */
+export type PluginReadPermission = {
+  pluginId: string;
+  granted: boolean;
+  /** The plugin can ask at all: proto 3, declares a read capability, not blocked. */
+  applicable: boolean;
+  capabilities: string[];
+  /** Why an earlier permission no longer holds. */
+  revokedBecause?: 'keyChanged' | 'newCapability';
+};
+
+export function getPluginReadPermission(pluginId: string): Promise<PluginReadPermission> {
+  return invoke<PluginReadPermission>('plugin_read_permission_get', { pluginId });
+}
+
+export function setPluginReadPermission(pluginId: string, granted: boolean): Promise<PluginReadPermission> {
+  return invoke<PluginReadPermission>('plugin_read_permission_set', { pluginId, granted });
+}
+
+/** A plugin that can run "Analyze with plugin": proto 3 and `sceneRead`. */
+export function isSceneReadPlugin(plugin: InstalledSideloadedPlugin): boolean {
+  return plugin.manifest.entry.proto >= 3 && plugin.manifest.capabilities.includes('sceneRead');
 }

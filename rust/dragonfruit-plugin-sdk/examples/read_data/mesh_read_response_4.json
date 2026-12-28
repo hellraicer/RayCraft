@@ -1,0 +1,81 @@
+{
+  "type": "meshReadResult",
+  "id": 103,
+  "contract": "raycraft.meshRead",
+  "contractVersion": 1,
+  "modelId": "m-0004-hidden",
+  "sceneRevision": 42,
+  "geometryRevision": 2,
+  "space": "model",
+  "units": "mm",
+  "byteOrder": "little-endian",
+  "vertexCount": 4,
+  "triangleCount": 4,
+  "positions": {
+    "dtype": "f32",
+    "components": 3,
+    "byteOffset": 0,
+    "byteLength": 48
+  },
+  "indices": {
+    "dtype": "u32",
+    "components": 3,
+    "byteOffset": 48,
+    "byteLength": 48
+  },
+  "bulkBytes": 96,
+  "bulkSha256": "9bd45f98a5a8a1ddd3c2dc3a6c09235e82af7c96ee72cf4f792d03a9599ffa49",
+  "chunkCount": 1,
+  "chunks": [
+    {
+      "chunkIndex": 0,
+      "byteOffset": 0,
+      "byteLength": 96,
+      "sha256": "9bd45f98a5a8a1ddd3c2dc3a6c09235e82af7c96ee72cf4f792d03a9599ffa49",
+      "bulkFile": "tetra_hidden.chunk0.bin"
+    }
+  ],
+  "transform": {
+    "positionMm": [
+      160.0,
+      -20.0,
+      1.5
+    ],
+    "rotationRad": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rotationConvention": "extrinsic-xyz",
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "centerOffsetMm": [
+      1.5,
+      1.5,
+      1.5
+    ],
+    "modelToWorld": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      158.5,
+      -21.5,
+      0.0,
+      1.0
+    ],
+    "matrixOrder": "column-major",
+    "mirrored": false
+  }
+}

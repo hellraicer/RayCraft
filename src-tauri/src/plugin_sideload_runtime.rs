@@ -24,7 +24,7 @@ use serde_json::{json, Value};
 use crate::plugin_registry::PluginNetworkResponse;
 use crate::plugin_sideload;
 
-const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
+pub(crate) const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 /// A plugin that has answered nothing for this long is stopped; the next request
 /// starts a fresh process. Connectors hold sockets, so they should not live
@@ -39,7 +39,7 @@ const PREVIEW_TIMEOUT: Duration = Duration::from_secs(30);
 /// First bytes of the v1 scene container a plugin writes.
 pub const SCENE_CONTAINER_MAGIC: &[u8; 9] = b"DFIMPORT1";
 
-type FrameStream = Receiver<Result<Option<sdk::Frame>, String>>;
+pub(crate) type FrameStream = Receiver<Result<Option<sdk::Frame>, String>>;
 
 struct RunningPlugin {
     child: Child,
@@ -240,6 +240,10 @@ fn start_with_ring(
     let executable = resolve_executable(&plugin_dir.join("payload"))?;
 
     let mut command = Command::new(&executable);
+    #[cfg(test)]
+    TEST_ARGS.with(|args| {
+        command.args(args.borrow().iter());
+    });
     if let Some(ring_path) = ring_path {
         command.env("DF_PLUGIN_RING", ring_path);
     }
@@ -296,7 +300,7 @@ fn start_with_ring(
 /// The plugin's directory, once the plugin may be started at all: its id must
 /// name a directory under `root` and its protocol must be one this build
 /// speaks. A refused plugin never spawns, so it cannot hold up another encoder.
-fn startable_dir(root: &Path, plugin_id: &str, manifest: &package::Manifest) -> Result<PathBuf, String> {
+pub(crate) fn startable_dir(root: &Path, plugin_id: &str, manifest: &package::Manifest) -> Result<PathBuf, String> {
     let plugin_dir = plugin_sideload::installed_dir(root, plugin_id)?;
     if let Some(reason) = plugin_sideload::startup_block(manifest) {
         return Err(format!("plugin '{plugin_id}' is not started: {reason}"));
@@ -309,15 +313,29 @@ fn startable_dir(root: &Path, plugin_id: &str, manifest: &package::Manifest) -> 
 /// protocol-2 plugin. No optional features are offered yet; an empty list is
 /// left off the wire.
 fn hello_for(manifest: &package::Manifest) -> sdk::HostMessage {
+    hello_with_features(manifest, Vec::new())
+}
+
+/// [`hello_for`] with optional features. Only a job session passes any, and only
+/// to a protocol-3 package (`plugin_read_session`).
+pub(crate) fn hello_with_features(manifest: &package::Manifest, features: Vec<String>) -> sdk::HostMessage {
     sdk::HostMessage::Hello {
         proto: manifest.entry.proto,
         transport: manifest.entry.transport,
         app_version: env!("CARGO_PKG_VERSION").to_string(),
-        features: Vec::new(),
+        features,
     }
 }
 
-fn validate_ready(ready: &sdk::PluginMessage, manifest: &package::Manifest) -> Result<(), String> {
+// Extra command-line arguments for plugins started on this thread. Lets a
+// test drive the SDK's example plugins into their fault modes; RayCraft itself
+// never passes arguments.
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_ARGS: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+pub(crate) fn validate_ready(ready: &sdk::PluginMessage, manifest: &package::Manifest) -> Result<(), String> {
     let sdk::PluginMessage::Ready {
         plugin_id,
         capabilities,
@@ -353,7 +371,7 @@ fn validate_ready(ready: &sdk::PluginMessage, manifest: &package::Manifest) -> R
 
 /// The payload layout is `bin/<platform>/<executable>`; the manifest does not
 /// carry the file name, so the directory decides.
-fn resolve_executable(payload_dir: &Path) -> Result<PathBuf, String> {
+pub(crate) fn resolve_executable(payload_dir: &Path) -> Result<PathBuf, String> {
     let platform_dir = payload_dir.join("bin").join(platform_name());
     let entries = std::fs::read_dir(&platform_dir).map_err(|error| {
         format!(
@@ -387,7 +405,7 @@ fn platform_name() -> &'static str {
     }
 }
 
-fn spawn_reader(stdout: ChildStdout) -> FrameStream {
+pub(crate) fn spawn_reader(stdout: ChildStdout) -> FrameStream {
     let (sender, receiver) = mpsc::channel();
     std::thread::spawn(move || {
         let mut reader = BufReader::new(stdout);
@@ -412,7 +430,7 @@ fn spawn_reader(stdout: ChildStdout) -> FrameStream {
     receiver
 }
 
-fn forward_stderr(stderr: std::process::ChildStderr, plugin_id: String) {
+pub(crate) fn forward_stderr(stderr: std::process::ChildStderr, plugin_id: String) {
     std::thread::spawn(move || {
         for line in BufReader::new(stderr).lines().map_while(Result::ok) {
             log::info!("[plugin-runtime] {plugin_id}: {line}");
