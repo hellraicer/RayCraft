@@ -200,6 +200,43 @@ export function reportAutoRepaired(translate: Translate): string {
   return translate(msg`Auto-repaired. Click for details.`);
 }
 
+/** One large STL that was reduced on import: triangles in the file vs. triangles loaded. */
+export type ReducedStlImport = { name: string; originalTriangleCount: number; loadedTriangleCount: number };
+
+/** The import entry for a loaded file, or null when it was not reduced (no `nativePreview`). */
+export function reducedStlImportFrom(
+  name: string,
+  nativePreview: { originalTriangleCount: number; previewTriangleCount: number } | null | undefined,
+): ReducedStlImport | null {
+  if (!nativePreview) return null;
+  return {
+    name,
+    originalTriangleCount: nativePreview.originalTriangleCount,
+    loadedTriangleCount: nativePreview.previewTriangleCount,
+  };
+}
+
+/** The notice for one import run, or null when nothing was reduced. */
+export function reducedLargeStlNotice(items: readonly ReducedStlImport[], translate: Translate): string | null {
+  return items.length > 0 ? reportReducedLargeStl(items, translate) : null;
+}
+
+/** Shown once per import run, bundled when several files were reduced. Slicing uses the reduced mesh. */
+export function reportReducedLargeStl(items: readonly ReducedStlImport[], translate: Translate): string {
+  if (items.length === 1) {
+    const [item] = items;
+    const name = item.name;
+    const original = item.originalTriangleCount.toLocaleString();
+    const loaded = item.loadedTriangleCount.toLocaleString();
+    return translate(msg`${name} is very large: ${original} triangles in the file, ${loaded} loaded. Slicing and export also use the reduced mesh.`);
+  }
+  const count = items.length;
+  const list = items
+    .map((item) => `${item.name} (${item.originalTriangleCount.toLocaleString()} → ${item.loadedTriangleCount.toLocaleString()})`)
+    .join(', ');
+  return translate(msg`${count} very large STL files were reduced on import: ${list}. Slicing and export also use the reduced meshes.`);
+}
+
 export function reportSplitSupportsFailed(translate: Translate): string {
   return translate(msg`Failed to split supports`);
 }

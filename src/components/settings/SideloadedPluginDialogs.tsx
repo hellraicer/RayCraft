@@ -9,6 +9,7 @@ import { AlertTriangle, PackagePlus, Trash2 } from 'lucide-react';
 import { Button, SegmentedControl } from '@/components/atoms';
 import { StructuredDialogModal } from '@/components/ui/StructuredDialogModal';
 import type { InstalledSideloadedPlugin } from '@/features/plugins/sideloadedPlugins';
+import type { PluginChangeSceneState } from '@/features/plugins/pluginReloadSceneGuard';
 
 /*
  * Dialogs for sideloaded packages that the plugin data dir and the downgrade
@@ -117,6 +118,59 @@ export function SideloadRemoveDialog({ plugin, onCancel, onConfirm }: {
           />
         </div>
       )}
+    </StructuredDialogModal>
+  );
+}
+
+const SCENE_RISK_REASON_MESSAGES: Record<SceneRiskReason, MessageDescriptor> = {
+  'not-written': msg`The scene could not be autosaved: autosave is turned off or writing failed.`,
+  'recovery-prompt-off': msg`The restore prompt is turned off in the autosave settings, so the scene would not be offered after the reload.`,
+  'launched-with-file': msg`RayCraft was started with a scene file and opens that file again after the reload instead of offering the autosave.`,
+};
+
+export type SceneRiskReason = Extract<PluginChangeSceneState, { kind: 'unsaved' }>['reason'];
+
+/**
+ * Asked before a plugin import or removal when the open scene has unsaved
+ * changes that could not be secured for the reload. Cancel is the default and
+ * leaves the plugin unchanged.
+ */
+export function PluginSceneLossDialog({ reason, onCancel, onContinue }: {
+  reason: SceneRiskReason | null;
+  onCancel: () => void;
+  onContinue: () => void;
+}) {
+  const { _ } = useLingui();
+  return (
+    <StructuredDialogModal
+      open={reason !== null}
+      ariaLabel={_(msg`Unsaved scene changes`)}
+      title={<Trans>Unsaved scene changes will be lost</Trans>}
+      icon={<AlertTriangle className="h-4 w-4" />}
+      iconTone="warning"
+      maxWidthClassName="max-w-md"
+      zIndexClassName="z-[150]"
+      closeAriaLabel={_(msg`Close modal`)}
+      onClose={onCancel}
+      onBackdropClick={onCancel}
+      actionsClassName="grid grid-cols-[auto_minmax(0,1fr)] gap-2 pt-1"
+      actions={(
+        <>
+          <Button variant="secondary" autoFocus onClick={onCancel}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button variant="tinted-warning" className="whitespace-nowrap" onClick={onContinue}>
+            <Trans>Continue anyway</Trans>
+          </Button>
+        </>
+      )}
+    >
+      <p className="text-sm leading-relaxed" style={{ color: 'var(--text-strong)' }}>
+        <Trans>Changing plugins reloads RayCraft. Unsaved changes to the current scene will be lost.</Trans>
+      </p>
+      <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+        {reason ? _(SCENE_RISK_REASON_MESSAGES[reason]) : null}
+      </p>
     </StructuredDialogModal>
   );
 }

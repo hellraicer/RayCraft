@@ -10,7 +10,7 @@ use md5::{Digest, Md5};
 use super::goo_encoder::compute_print_time_seconds;
 use super::goo_layout::{push_crlf, push_str_fixed, push_u8};
 use super::goo_metadata::{
-    parse_goo_build_model_from_job, parse_goo_v5_settings_from_job, parse_timing_model_from_job,
+    metadata_is_tilting_mode, parse_goo_build_model_from_job, parse_goo_v5_settings_from_job, parse_timing_model_from_job,
     parse_v5_software_version_from_metadata,
 };
 use super::goo_preview::build_goo_previews;
@@ -180,7 +180,11 @@ pub(super) fn build_goo_v5_container_bytes_with_progress(
     let previews = build_goo_previews(job.export_thumbnail_png_base64.as_deref())?;
 
     let layer_count = prepared.len() as u32;
-    let print_time_sec = compute_print_time_seconds(prepared.len(), &timing);
+    let print_time_sec = compute_print_time_seconds(
+        prepared.len(),
+        &timing,
+        !metadata_is_tilting_mode(&job.metadata_json),
+    );
     let is_grayscale = job.produces_grayscale_output();
 
     let l = layer_count as u64;

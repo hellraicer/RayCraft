@@ -412,6 +412,7 @@ import type { Segment, SupportMode } from '@/supports/types';
 import { VoxlSizeLimitError } from '@/features/scene/voxl';
 import {
   useSceneAutosave,
+  resolveSceneAutosaveEnablement,
   suppressSceneAutosave,
   resolveAutosaveRecovery,
   readAutosaveRecoveryBytes,
@@ -1489,9 +1490,11 @@ export default function Home() {
   const preferredOverwriteScenePathRef = React.useRef<string | null>(null);
   const [isSlicingBusy, setIsSlicingBusy] = React.useState(false);
 
-  const sceneAutosaveEnabled = sceneAutosaveSettings.enabled
-    && !isSlicingBusy
-    && scene.mode !== 'printing';
+  const { enabled: sceneAutosaveEnabled, flushEnabled: sceneAutosaveFlushEnabled } = resolveSceneAutosaveEnablement({
+    settingEnabled: sceneAutosaveSettings.enabled,
+    slicingBusy: isSlicingBusy,
+    printingMode: scene.mode === 'printing',
+  });
   const sceneImportAutosaveSuppressMs = Math.min(
     Math.max(sceneAutosaveSettings.debounceMs + 5_000, 15_000),
     45_000,
@@ -1508,6 +1511,7 @@ export default function Home() {
     plateOrdering: scene.plateOrdering,
     plateOriginMode: scene.view3dSettings.originMode,
     enabled: sceneAutosaveEnabled,
+    flushEnabled: sceneAutosaveFlushEnabled,
     debounceMs: sceneAutosaveSettings.debounceMs,
     cooldownMs: sceneAutosaveSettings.cooldownMs,
     capMs: sceneAutosaveSettings.capMs,

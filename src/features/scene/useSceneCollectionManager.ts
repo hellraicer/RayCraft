@@ -102,6 +102,9 @@ import {
   alertSceneImportFailed,
   reportAutoRepaired,
   reportImportedScene,
+  reducedLargeStlNotice,
+  reducedStlImportFrom,
+  type ReducedStlImport,
   reportMergeSupportsFailed,
   reportNoSceneImportHandler,
   reportRestoredModel,
@@ -3478,6 +3481,7 @@ export function useSceneCollectionManager(options?: {
       model.plateId = plate.id;
     };
     const repairReports: MeshRepairReportEntry[] = [];
+    const reducedStlImports: ReducedStlImport[] = [];
     const hadActiveModelAtStart = Boolean(activeModelIdRef.current);
     let firstLoadedModelId: string | null = null;
 
@@ -3678,6 +3682,8 @@ export function useSceneCollectionManager(options?: {
               polygonCount: geom.nativePreview?.originalTriangleCount
                 ?? countTriangles(geom.geometry),
             };
+            const reducedImport = reducedStlImportFrom(file.name, geom.nativePreview);
+            if (reducedImport) reducedStlImports.push(reducedImport);
 
             const assignedCenter = findFreeSpotCentersForModels([...stagedNewModels, model], 5).at(-1);
             if (assignedCenter) {
@@ -3736,19 +3742,25 @@ export function useSceneCollectionManager(options?: {
           setSelectedModelIds([firstLoadedModelId]);
         }
 
+        const reducedNotice = reducedLargeStlNotice(reducedStlImports, _);
+        let repairToastShown = false;
         if (repairReports.length > 0) {
           const attentionReports = repairReports.filter(({ report }) => repairReportNeedsAttention(report));
           if (attentionReports.length > 0) {
             const anyResidual = attentionReports.some(({ report }) => !report.fully_repaired);
             setPendingMeshRepairReports(attentionReports);
+            repairToastShown = true;
             emitSceneImportReport(
-              reportAutoRepaired(_),
-              anyResidual ? 'warning' : 'success',
+              reducedNotice ? `${reportAutoRepaired(_)} ${reducedNotice}` : reportAutoRepaired(_),
+              anyResidual || reducedNotice ? 'warning' : 'success',
               { durationMs: 10_000, clickAction: 'openMeshRepairReport' },
             );
           } else {
             setPendingMeshRepairReports([]);
           }
+        }
+        if (reducedNotice && !repairToastShown) {
+          emitSceneImportReport(reducedNotice, 'warning', { durationMs: 12_000 });
         }
       }
     }, () => {

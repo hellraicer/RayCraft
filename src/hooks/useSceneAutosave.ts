@@ -218,6 +218,24 @@ export type AutosaveGateInput = {
   lastPersistedRevision: number;
 };
 
+/**
+ * RayCraft (beta.11 S6): automatic ticks pause while slicing and in the print
+ * view, but an explicit flush (plugin reload, update restart) must still write
+ * there. Before, the flush was gated on the paused flag, returned false right
+ * after a slice, and the plugin guard warned "could not be secured" although
+ * autosave was on (handtest S5, A1). Slicing itself still blocks the flush.
+ */
+export function resolveSceneAutosaveEnablement(input: {
+  settingEnabled: boolean;
+  slicingBusy: boolean;
+  printingMode: boolean;
+}): { enabled: boolean; flushEnabled: boolean } {
+  return {
+    enabled: input.settingEnabled && !input.slicingBusy && !input.printingMode,
+    flushEnabled: input.settingEnabled && !input.slicingBusy,
+  };
+}
+
 export type AutosaveGateDecision =
   | { action: 'run' }
   | { action: 'defer'; reason: 'navigation' | 'suppressed' | 'cooldown'; retainDirty: true }
@@ -358,6 +376,8 @@ export type UseSceneAutosaveOptions = {
   /** The origin the beds are laid out with, saved with the file. */
   plateOriginMode?: PlateOriginMode;
   enabled?: boolean;
+  /** Gate for an explicit flush; defaults to `enabled`. See `resolveSceneAutosaveEnablement`. */
+  flushEnabled?: boolean;
   debounceMs?: number;
   cooldownMs?: number;
   capMs?: number;
@@ -405,6 +425,7 @@ export function useSceneAutosave({
   plateOrdering,
   plateOriginMode,
   enabled = true,
+  flushEnabled,
   debounceMs = AUTOSAVE_DEBOUNCE_MS,
   cooldownMs = AUTOSAVE_COOLDOWN_MS,
   capMs = AUTOSAVE_CAP_MS,
@@ -428,6 +449,7 @@ export function useSceneAutosave({
   const plateOrderingRef = React.useRef(plateOrdering);
   const plateOriginModeRef = React.useRef(plateOriginMode);
   const enabledRef = React.useRef(enabled);
+  const flushEnabledRef = React.useRef(flushEnabled ?? enabled);
   const debounceMsRef = React.useRef(debounceMs);
   const cooldownMsRef = React.useRef(cooldownMs);
   const capMsRef = React.useRef(capMs);
@@ -448,6 +470,7 @@ export function useSceneAutosave({
     plateOrderingRef.current = plateOrdering;
     plateOriginModeRef.current = plateOriginMode;
     enabledRef.current = enabled;
+    flushEnabledRef.current = flushEnabled ?? enabled;
     debounceMsRef.current = debounceMs;
     cooldownMsRef.current = cooldownMs;
     capMsRef.current = capMs;
@@ -533,7 +556,7 @@ export function useSceneAutosave({
       // One explicit policy decision instead of five early returns, so
       // "does the dirtiness survive this?" is answerable by reading it (D4).
       const decision = decideAutosaveGate({
-        enabled: enabledRef.current,
+        enabled: options?.force === true ? flushEnabledRef.current : enabledRef.current,
         desktop: isDesktopRuntime(),
         suppressedUntil: sceneAutosaveSuppressRef.current,
         cooldownUntil: cooldownUntilRef.current,
@@ -915,7 +938,7 @@ export function useSceneAutosave({
   // performAutosave records failures instead of throwing, so the updater would
   // otherwise close the app believing the work was saved.
   const flushAutosave = React.useCallback(async (): Promise<boolean> => {
-    if (!enabledRef.current || !isDesktopRuntime()) return false;
+    if (!flushEnabledRef.current || !isDesktopRuntime()) return false;
 
     if (debounceRef.current !== null) {
       clearTimeout(debounceRef.current);

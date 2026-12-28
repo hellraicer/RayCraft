@@ -17,24 +17,37 @@ use super::goo_types::{
     GOO_LAYER_DEF_SIZE, GOO_V30_FIXED_SEC, GOO_V30_TILT_PER_LAYER_SEC,
 };
 
-pub(super) fn compute_print_time_seconds(total_layers: usize, timing: &GooTimingModel) -> u32 {
+/// Print-time estimate from exposure, waits and lift/retract travel.
+/// `second_stage`: also count the second lift and retract stage (every mode
+/// but tilting; simple mode has no second stage, its heights are 0). The
+/// tilting path keeps the first stage only, as before.
+pub(super) fn compute_print_time_seconds(
+    total_layers: usize,
+    timing: &GooTimingModel,
+    second_stage: bool,
+) -> u32 {
     let bottom_count = timing.bottom_layer_count as usize;
     let normal_count = total_layers.saturating_sub(bottom_count);
 
     let lift_mm_s = |mm_min: f32| if mm_min > 0.0 { mm_min / 60.0 } else { 1.0 };
     let travel_sec = |dist: f32, speed: f32| dist / lift_mm_s(speed);
+    let stage2 = |dist: f32, speed: f32| if second_stage { travel_sec(dist, speed) } else { 0.0 };
 
     let bottom_per_layer = timing.bottom_exposure_sec
         + travel_sec(timing.bottom_lift_distance_mm, timing.bottom_lift_speed_mm_min)
+        + stage2(timing.bottom_lift_distance2_mm, timing.bottom_lift_speed2_mm_min)
         + timing.bottom_wait_time_after_lift_sec
         + travel_sec(timing.bottom_retract_distance_mm, timing.bottom_retract_speed_mm_min)
+        + stage2(timing.bottom_retract_distance2_mm, timing.bottom_retract_speed2_mm_min)
         + timing.bottom_wait_time_before_cure_sec
         + timing.bottom_wait_time_after_cure_sec;
 
     let normal_per_layer = timing.normal_exposure_sec
         + travel_sec(timing.lift_distance_mm, timing.lift_speed_mm_min)
+        + stage2(timing.lift_distance2_mm, timing.lift_speed2_mm_min)
         + timing.wait_time_after_lift_sec
         + travel_sec(timing.retract_distance_mm, timing.retract_speed_mm_min)
+        + stage2(timing.retract_distance2_mm, timing.retract_speed2_mm_min)
         + timing.wait_time_before_cure_sec
         + timing.wait_time_after_cure_sec;
 
@@ -82,10 +95,11 @@ pub(super) fn build_goo_container_bytes_with_progress(
     let layer_count = prepared.len() as u32;
     // The tilt-cycle estimate only fits a tilting vat; V3.0 in another mode
     // still moves the plate by its lift/retract travel.
-    let print_time_sec = if job_requests_v30(job) && metadata_is_tilting_mode(&job.metadata_json) {
+    let tilting = metadata_is_tilting_mode(&job.metadata_json);
+    let print_time_sec = if job_requests_v30(job) && tilting {
         compute_print_time_seconds_v30(prepared.len(), &timing)
     } else {
-        compute_print_time_seconds(prepared.len(), &timing)
+        compute_print_time_seconds(prepared.len(), &timing, !tilting)
     };
     let is_grayscale = job.produces_grayscale_output();
 

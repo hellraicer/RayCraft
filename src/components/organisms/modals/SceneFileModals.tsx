@@ -694,7 +694,7 @@ export function SceneFileModals({
                   className="whitespace-nowrap"
                   onClick={() => resolveSceneSaveChoice('save_as')}
                 >
-                  Save as New Scene
+                  {_(msg`Save as New Scene`)}
                 </Button>
                 <Button
                   variant="tinted-accent"

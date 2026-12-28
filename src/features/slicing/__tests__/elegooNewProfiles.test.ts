@@ -192,6 +192,42 @@ for (const { id, mode, ctb } of NEW_GOO) {
   });
 }
 
+// beta.11: V3.0 profiles for Saturn 4 and Mars 5 next to the V1.2 profiles, which stay as they are.
+const NEW_GOO_V30 = [
+  { id: 'elegoo-saturn-4-goo-v30', v12: 'elegoo-saturn-4-goo', name: 'Saturn 4 · GOO V3.0' },
+  { id: 'elegoo-mars-5-goo-v30', v12: 'elegoo-mars-5-goo', name: 'Mars 5 · GOO V3.0' },
+];
+
+test('the V3.0 profiles for Saturn 4 and Mars 5 copy the V1.2 profile and only add formatVersion v3.0', () => {
+  const entries = allCurrent();
+  const ids = entries.map((entry) => entry.presetId);
+  for (const { id, v12, name } of NEW_GOO_V30) {
+    assert.equal(ids.filter((entry) => entry === id).length, 1, id);
+    const v30 = entries.find((e) => e.presetId === id)!;
+    const base = entries.find((e) => e.presetId === v12)!;
+    assert.equal(v30.name, name);
+    assert.equal(v30.profileVersion, 1);
+    const { display: v30Display, presetId: _a, name: _b, profileVersion: _c, ...v30Rest } = v30;
+    const { display: baseDisplay, presetId: _d, name: _e, profileVersion: _f, ...baseRest } = base;
+    assert.deepEqual(v30Rest, baseRest, `${id} device data`);
+    assert.equal(baseDisplay.formatVersion, undefined, `${v12} stays V1.2`);
+    assert.deepEqual(v30Display, { ...baseDisplay, formatVersion: 'v3.0' });
+  }
+});
+
+for (const { id, v12 } of NEW_GOO_V30) {
+  test(`${id} produces a V3.0 twostage GOO job, ${v12} stays V1.2`, async () => {
+    const { job } = await captureJob(id);
+    assert.equal(job.output_format, '.goo');
+    assert.equal(job.format_version, 'v3.0');
+    assert.equal(modeOf(job), 'twostage');
+    assert.equal(job.mirror_x, false);
+    assert.equal(job.mirror_y, true);
+    const { job: old } = await captureJob(v12);
+    assert.notEqual(old.format_version, 'v3.0');
+  });
+}
+
 for (const { id, height, mirrorX, mirrorY } of NEW_LUMEN) {
   test(`${id} produces a LUMEN job without network upload`, async () => {
     const { job, printerProfile } = await captureJob(id);

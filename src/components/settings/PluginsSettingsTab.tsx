@@ -42,12 +42,22 @@ import { PluginReadPermissionControl, ReadPermissionExplanation } from './Plugin
 import {
   describeDataError,
   describeSideloadError,
+  PluginSceneLossDialog,
+  type SceneRiskReason,
   SideloadDowngradeDialog,
   SideloadRemoveDialog,
   type PendingDowngrade,
 } from './SideloadedPluginDialogs';
 import { repositoryLabel } from '@/features/plugins/repositoryLabel';
 import { attempt, attemptAsync, withCleanup, withCleanupAsync } from '@/utils/compilerControlFlow';
+import { subscribeHistory } from '@/history/historyStore';
+import {
+  defaultPluginChangeSceneDeps,
+  PLUGIN_RELOAD_FLUSH_TIMEOUT_MS,
+  prepareReloadAfterPluginChange,
+  secureSceneBeforePluginChange,
+  type PluginChangeSceneState,
+} from '@/features/plugins/pluginReloadSceneGuard';
 
 async function openExternalUrl(url: string) {
   try {
@@ -266,6 +276,61 @@ export function PluginsSettingsTab() {
   const [capabilitiesExpanded, setCapabilitiesExpanded] = React.useState(false);
   const [reloadRequired, setReloadRequired] = React.useState(false);
   const [reloadSecondsLeft, setReloadSecondsLeft] = React.useState(PLUGIN_RELOAD_SECONDS);
+  // Scene guard (beta.11): what the check before the plugin change found, whether
+  // the scene changed since, and the change waiting on the scene-loss warning.
+  const [sceneSecured, setSceneSecured] = React.useState(false);
+  // Empty or unchanged scene at the check: the reload window has nothing to warn about.
+  const [sceneClean, setSceneClean] = React.useState(false);
+  const [sceneRisk, setSceneRisk] = React.useState<{ reason: SceneRiskReason; run: () => Promise<void>; afterChange?: boolean } | null>(null);
+  const sceneStateRef = React.useRef<PluginChangeSceneState | null>(null);
+  const sceneChangedSinceCheckRef = React.useRef(false);
+  const reloadingRef = React.useRef(false);
+
+  React.useEffect(() => {
+    const unsubscribe = subscribeHistory(() => {
+      sceneChangedSinceCheckRef.current = true;
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  /** Runs `run` once the scene is secured or clean; otherwise asks first. True when it ran. */
+  const runWithSceneGuard = React.useCallback(async (run: () => Promise<void>): Promise<boolean> => {
+    sceneChangedSinceCheckRef.current = false;
+    const state = await secureSceneBeforePluginChange(defaultPluginChangeSceneDeps);
+    if (state.kind === 'unsaved') {
+      setSceneRisk({ reason: state.reason, run });
+      return false;
+    }
+    sceneStateRef.current = state;
+    setSceneSecured(state.kind === 'saved');
+    setSceneClean(state.kind === 'clean');
+    await run();
+    return true;
+  }, []);
+
+  const reloadAfterPluginChange = React.useCallback(async () => {
+    if (reloadingRef.current) return;
+    reloadingRef.current = true;
+    const decision = await prepareReloadAfterPluginChange(
+      sceneStateRef.current,
+      sceneChangedSinceCheckRef.current,
+      defaultPluginChangeSceneDeps,
+      PLUGIN_RELOAD_FLUSH_TIMEOUT_MS,
+    );
+    if (decision === 'reload') {
+      reloadDragonFruit();
+      return;
+    }
+    // The scene changed behind the reload window and the last write failed: do
+    // not drop it silently. Close the reload window and ask; Cancel reopens it.
+    reloadingRef.current = false;
+    setSceneSecured(false);
+    setSceneClean(false);
+    setReloadRequired(false);
+    setSceneRisk({ reason: 'not-written', run: async () => { reloadDragonFruit(); }, afterChange: true });
+  }, []);
 
   React.useEffect(() => {
     if (!reloadRequired) return;
@@ -278,9 +343,9 @@ export function PluginsSettingsTab() {
 
   React.useEffect(() => {
     if (reloadRequired && reloadSecondsLeft <= 0) {
-      reloadDragonFruit();
+      void reloadAfterPluginChange();
     }
-  }, [reloadRequired, reloadSecondsLeft]);
+  }, [reloadAfterPluginChange, reloadRequired, reloadSecondsLeft]);
   React.useSyncExternalStore(subscribeToProfileStore, getProfileStoreSnapshot, getProfileStoreServerSnapshot);
 
   const [isLightTheme, setIsLightTheme] = React.useState(false);
@@ -412,7 +477,7 @@ export function PluginsSettingsTab() {
     setPassphraseError(null);
   }, []);
 
-  const handleConfirmSideloadInstall = React.useCallback(async () => {
+  const runSideloadInstall = React.useCallback(async () => {
     if (!pendingSideload) return;
     const sealed = pendingSideload.info.sealed;
     setSideloadBusy(true);
@@ -445,10 +510,13 @@ export function PluginsSettingsTab() {
     });
   }, [closePassphraseDialog, highlightInstalledRow, pendingSideload, refreshSideloaded, sideloadPassphrase]);
 
-  const handleConfirmRemoveSideload = React.useCallback(async (deleteData: boolean) => {
-    if (!pendingRemoveSideload) return;
-    const target = pendingRemoveSideload;
-    setPendingRemoveSideload(null);
+  const handleConfirmSideloadInstall = React.useCallback(async () => {
+    if (!pendingSideload) return;
+    setSideloadBusy(true);
+    if (!(await runWithSceneGuard(runSideloadInstall))) setSideloadBusy(false);
+  }, [pendingSideload, runSideloadInstall, runWithSceneGuard]);
+
+  const runRemoveSideload = React.useCallback(async (target: InstalledSideloadedPlugin, deleteData: boolean) => {
     setSideloadBusy(true);
     await withCleanupAsync(async () => {
       const attempted = await attemptAsync(async () => {
@@ -476,7 +544,40 @@ export function PluginsSettingsTab() {
     }, () => {
       setSideloadBusy(false);
     });
-  }, [_, pendingRemoveSideload, refreshSideloaded]);
+  }, [_, refreshSideloaded]);
+
+  const handleConfirmRemoveSideload = React.useCallback(async (deleteData: boolean) => {
+    if (!pendingRemoveSideload) return;
+    const target = pendingRemoveSideload;
+    setPendingRemoveSideload(null);
+    setSideloadBusy(true);
+    if (!(await runWithSceneGuard(() => runRemoveSideload(target, deleteData)))) setSideloadBusy(false);
+  }, [pendingRemoveSideload, runRemoveSideload, runWithSceneGuard]);
+
+  const continueDespiteSceneRisk = React.useCallback(() => {
+    const pending = sceneRisk;
+    setSceneRisk(null);
+    if (!pending) return;
+    sceneStateRef.current = { kind: 'unsaved', reason: pending.reason };
+    setSceneSecured(false);
+    setSceneClean(false);
+    void pending.run();
+  }, [sceneRisk]);
+
+  const cancelSceneRisk = React.useCallback(() => {
+    const pending = sceneRisk;
+    setSceneRisk(null);
+    if (pending?.afterChange) {
+      // The plugin already changed: back to the reload window, fresh countdown
+      // (set first, so the zero check does not fire on the stale 0).
+      setReloadSecondsLeft(PLUGIN_RELOAD_SECONDS);
+      setReloadRequired(true);
+      return;
+    }
+    // Nothing changed: Cancel ends the whole import, not only the warning.
+    setPendingSideload(null);
+    closePassphraseDialog();
+  }, [closePassphraseDialog, sceneRisk]);
 
   // Read fresh list on every render; avoids stale memo behavior when external store
   // updates don't change snapshot identity but still emit notifications.
@@ -1426,6 +1527,12 @@ export function PluginsSettingsTab() {
         }}
       />
 
+      <PluginSceneLossDialog
+        reason={sceneRisk?.reason ?? null}
+        onCancel={cancelSceneRisk}
+        onContinue={continueDespiteSceneRisk}
+      />
+
       <section className="rounded-md border p-3" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
         <div className="flex items-start gap-2.5">
           <span
@@ -1600,8 +1707,8 @@ export function PluginsSettingsTab() {
         zIndexClassName="z-[200]"
         maxWidthClassName="max-w-md"
         closeAriaLabel={_(msg`Reload RayCraft now`)}
-        onClose={reloadDragonFruit}
-        onBackdropClick={reloadDragonFruit}
+        onClose={() => { void reloadAfterPluginChange(); }}
+        onBackdropClick={() => { void reloadAfterPluginChange(); }}
         actions={(
           // The button is the countdown: the fill drains over the remaining
           // seconds, so the wait is visible without a second progress element.
@@ -1612,7 +1719,7 @@ export function PluginsSettingsTab() {
             // The fill is dark enough to sit under the label: the accent text the
             // tinted variant uses is unreadable on a bright accent bar.
             style={{ color: 'var(--accent-contrast)' }}
-            onClick={reloadDragonFruit}
+            onClick={() => { void reloadAfterPluginChange(); }}
           >
             <span
               aria-hidden="true"
@@ -1628,7 +1735,11 @@ export function PluginsSettingsTab() {
         )}
       >
         <p className="text-xs leading-snug" style={{ color: 'var(--text-muted)' }}>
-          <Trans>Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types. Unsaved changes to the current scene are lost.</Trans>
+          {sceneSecured
+            ? <Trans>Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types. Your scene was autosaved and will be offered for restore after the reload.</Trans>
+            : sceneClean
+            ? <Trans>Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types.</Trans>
+            : <Trans>Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types. Unsaved changes to the current scene are lost.</Trans>}
         </p>
       </StructuredDialogModal>
 

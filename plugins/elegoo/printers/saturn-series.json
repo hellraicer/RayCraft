@@ -251,6 +251,36 @@
     }
   },
   {
+    "presetId": "elegoo-saturn-4-goo-v30",
+    "profileVersion": 1,
+    "manufacturer": "ELEGOO",
+    "family": "Saturn",
+    "name": "Saturn 4 · GOO V3.0",
+    "imageAssetPath": "./assets/saturn/saturn-4.png",
+    "antiAliasing": true,
+    "hasCamera": false,
+    "networkSupport": null,
+    "networkFilter": "Saturn 4",
+    "buildVolumeMm": {
+      "width": null,
+      "depth": null,
+      "height": 220
+    },
+    "pixelSize": {
+      "x": 19,
+      "y": 24
+    },
+    "display": {
+      "resolutionX": 11520,
+      "resolutionY": 5120,
+      "outputFormat": ".goo",
+      "formatVersion": "v3.0",
+      "settingsMode": "twostage",
+      "mirrorX": false,
+      "mirrorY": true
+    }
+  },
+  {
     "presetId": "elegoo-saturn-3-ultra-ctb",
     "profileVersion": 1,
     "manufacturer": "ELEGOO",

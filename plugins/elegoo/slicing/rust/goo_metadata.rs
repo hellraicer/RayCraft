@@ -179,16 +179,17 @@ pub(super) fn parse_timing_model_from_metadata_versioned(
     metadata_json: &str,
     v30: bool,
 ) -> GooTimingModel {
-    parse_timing_model_with_options(metadata_json, v30, true)
+    parse_timing_model_with_options(metadata_json, v30, None)
 }
 
-/// `derive_twostage_retract`: in two-stage mode let retract total = lift total
-/// (RayCraft, 27.12.2026). Off only for GOO V5.1, whose output
-/// stays as it was.
+/// `v51_layer_height_mm`: `None` = V1.2/V3.0 two-stage rule (retract total =
+/// lift total, RayCraft 27.12.2026). `Some(layer height)` = GOO V5.1 rule
+/// (retract total = lift total minus layer height, CHITUBOX Jupiter 2 file,
+/// 28.12.2026).
 fn parse_timing_model_with_options(
     metadata_json: &str,
     v30: bool,
-    derive_twostage_retract: bool,
+    v51_layer_height_mm: Option<f32>,
 ) -> GooTimingModel {
     let Some(meta) = parse_json(metadata_json) else {
         return GooTimingModel {
@@ -374,7 +375,69 @@ fn parse_timing_model_with_options(
         timing.bottom_retract_speed_mm_min = timing.retract_speed_mm_min;
     }
 
-    if derive_twostage_retract && !is_simple_mode && !is_tilting_mode {
+    if let (Some(layer_height), false, false) = (v51_layer_height_mm, is_simple_mode, is_tilting_mode) {
+        // GOO V5.1 two-stage (Jupiter 2). CHITUBOX writes, in the header and in
+        // every layer, bottom and normal: retract total = lift total minus the
+        // layer height (lift 4.5+4.5 = 9.0, retract 4.45+4.5 = 8.95 at 0.05 mm).
+        // Retract 2 comes from the form (default 1.5), capped to the retract
+        // total and 0 without a second retract speed; retract 1 takes the rest.
+        // An explicitly set retract 1 wins as in V1.2/V3.0. Guards: never
+        // negative, never more retract than lift, no travel at speed 0 when the
+        // heights are derived.
+        let layer_height = if layer_height.is_finite() && layer_height > 0.0 { layer_height } else { 0.0 };
+        let positive = |key: &str| read_f32_opt(key).filter(|v| v.is_finite() && *v > 0.0);
+        let derive = |r1_key: &str, r2_key: &str, lift_total: f32, speed1: f32, speed2: f32, r1: &mut f32, r2: &mut f32| {
+            let lift_total = lift_total.max(0.0);
+            let retract_total = (lift_total - layer_height).max(0.0);
+            let explicit_r1 = positive(r1_key);
+            let explicit_r2 = read_f32_opt(r2_key).filter(|v| v.is_finite());
+            if let (Some(v), None) = (explicit_r1, explicit_r2) {
+                // Only the first height given: keep it, no second stage added.
+                *r1 = v.min(lift_total);
+                *r2 = 0.0;
+                return;
+            }
+            *r2 = if speed2 > 0.0 {
+                explicit_r2.unwrap_or(GOO_V30_TWOSTAGE_RETRACT2_MM).clamp(0.0, retract_total)
+            } else {
+                0.0
+            };
+            match explicit_r1 {
+                Some(v) => {
+                    *r1 = v.min(lift_total);
+                    *r2 = r2.min((lift_total - *r1).max(0.0));
+                }
+                None => {
+                    *r1 = (retract_total - *r2).max(0.0);
+                    if speed1 <= 0.0 && speed2 > 0.0 {
+                        // No first retract speed: the whole retract at speed 2.
+                        *r2 = retract_total;
+                        *r1 = 0.0;
+                    }
+                }
+            }
+        };
+        let lift_total = timing.lift_distance_mm + timing.lift_distance2_mm;
+        let bottom_lift_total = timing.bottom_lift_distance_mm + timing.bottom_lift_distance2_mm;
+        derive(
+            "retractDistanceMm",
+            "retractDistance2Mm",
+            lift_total,
+            timing.retract_speed_mm_min,
+            timing.retract_speed2_mm_min,
+            &mut timing.retract_distance_mm,
+            &mut timing.retract_distance2_mm,
+        );
+        derive(
+            "bottomRetractDistanceMm",
+            "bottomRetractDistance2Mm",
+            bottom_lift_total,
+            timing.bottom_retract_speed_mm_min,
+            timing.bottom_retract_speed2_mm_min,
+            &mut timing.bottom_retract_distance_mm,
+            &mut timing.bottom_retract_distance2_mm,
+        );
+    } else if v51_layer_height_mm.is_none() && !is_simple_mode && !is_tilting_mode {
         // Two-stage (V1.2 and V3.0): CHITUBOX (Saturn 3 Ultra, Saturn 4, Mars 5)
         // retracts the whole lift, the last part (1.5 mm, Mars 5: 2 mm) at the
         // second retract speed. When the job carries no retract heights, derive
@@ -424,11 +487,6 @@ fn parse_timing_model_with_options(
             &mut timing.bottom_retract_distance_mm,
             &mut timing.bottom_retract_distance2_mm,
         );
-    } else if !is_simple_mode && !is_tilting_mode {
-        // GOO V5.1 (Jupiter 2) stays as it was: the two-stage form's
-        // "Retract Distance 2" (default 1.5) is not applied there.
-        timing.retract_distance2_mm = 0.0;
-        timing.bottom_retract_distance2_mm = 0.0;
     }
 
     if is_simple_mode {
@@ -755,7 +813,8 @@ pub(super) fn header_aa_level_from_job(job: &SliceJobV3) -> u16 {
 
 pub(super) fn parse_timing_model_from_job(job: &SliceJobV3) -> GooTimingModel {
     let v51 = parse_goo_format_version_hint_from_job(job) == Some(GooFormatVersion::V51);
-    parse_timing_model_with_options(&job.metadata_json, job_requests_v30(job), !v51)
+    let v51_layer_height = v51.then_some(job.layer_height_mm);
+    parse_timing_model_with_options(&job.metadata_json, job_requests_v30(job), v51_layer_height)
 }
 
 pub(super) fn parse_threshold_from_job(job: &SliceJobV3) -> u8 {

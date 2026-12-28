@@ -4637,7 +4637,7 @@ mod raycraft_identity_tests {
     #[test]
     fn version_is_consistent_everywhere() {
         let v = conf()["version"].as_str().unwrap().to_string();
-        assert_eq!(v, "0.4.0-beta.10");
+        assert_eq!(v, "0.4.0-beta.11");
         assert_eq!(env!("CARGO_PKG_VERSION"), v);
         assert!(CARGO_TOML.contains(&format!("version = \"{v}\"")));
         let pkg: serde_json::Value = serde_json::from_str(PACKAGE_JSON).unwrap();

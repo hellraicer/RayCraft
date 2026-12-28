@@ -1956,7 +1956,7 @@ mod tests {
             job.metadata_json = meta.clone();
             let bytes = build_goo_container_bytes(&job, &prepared(&job, 9, 4)).expect("container");
             let timing = parse_timing_model_from_metadata_versioned(&meta, true);
-            let want = compute_print_time_seconds(9, &timing);
+            let want = compute_print_time_seconds(9, &timing, true);
             assert_eq!(header_print_time(&bytes), want, "{mode}");
             assert_ne!(want, compute_print_time_seconds_v30(9, &timing), "{mode}");
         }
@@ -2117,17 +2117,120 @@ mod tests {
         assert_eq!(t.bottom_retract_distance2_mm, 5.0);
     }
 
-    #[test]
-    fn goo_v51_twostage_retract_unchanged() {
+    /// Jupiter 2 job with the CHITUBOX reference values (lift 4.5@60 + 4.5@280,
+    /// retract speeds 280/60, form retract 2 = 4.5), bottom and normal.
+    const JUPITER2_CHITUBOX: &str = r#"{"printer":{"formatVersion":"v5.1"},
+        "export":{"goo":{"settingsMode":"twostage"}},
+        "goo":{"liftDistanceMm":4.5,"liftSpeedMmMin":60,"liftDistance2Mm":4.5,"liftSpeed2MmMin":280,
+        "retractSpeedMmMin":280,"retractSpeed2MmMin":60,"retractDistance2Mm":4.5,
+        "bottomLiftDistanceMm":4.5,"bottomLiftSpeedMmMin":60,"bottomLiftDistance2Mm":4.5,
+        "bottomLiftSpeed2MmMin":280,"bottomRetractSpeedMmMin":280,"bottomRetractSpeed2MmMin":60,
+        "bottomRetractDistance2Mm":4.5}}"#;
+
+    fn v51_job(meta: &str) -> SliceJobV3 {
         let mut job = make_test_job();
         job.format_version = Some("v5.1".to_string());
-        job.metadata_json = TWOSTAGE_NO_RETRACT.replace(r#""formatVersion":"v3.0""#, r#""formatVersion":"v5.1""#);
-        let t = super::goo_metadata::parse_timing_model_from_job(&job);
-        assert_eq!(retracts(&t), [3.0, 0.0, 3.0, 0.0]);
-        // The form's retract distance 2 (default 1.5) does not reach V5.1.
-        job.metadata_json = job.metadata_json.replace(r#""retractSpeedMmMin":320"#, r#""retractSpeedMmMin":320,"retractDistance2Mm":1.5,"bottomRetractDistance2Mm":1.5"#);
-        let t = super::goo_metadata::parse_timing_model_from_job(&job);
-        assert_eq!(retracts(&t), [3.0, 0.0, 3.0, 0.0]);
+        job.layer_height_mm = 0.05;
+        job.metadata_json = meta.to_string();
+        job
+    }
+
+    #[test]
+    fn goo_v51_twostage_retract_is_lift_minus_layer_height() {
+        // CHITUBOX reference: retract 4.45@280 + 4.5@60, bottom and normal.
+        let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(JUPITER2_CHITUBOX));
+        assert_eq!(retracts(&t), [4.45, 4.5, 4.45, 4.5]);
+        assert_eq!((t.retract_speed_mm_min, t.retract_speed2_mm_min), (280.0, 60.0));
+        assert_eq!((t.lift_distance_mm, t.lift_distance2_mm), (4.5, 4.5), "lift unchanged");
+        // App defaults (lift 1+4 / 3+4, form retract 2 = 1.5): 3.45+1.5 / 5.45+1.5.
+        let app = TWOSTAGE_NO_RETRACT
+            .replace(r#""formatVersion":"v3.0""#, r#""formatVersion":"v5.1""#)
+            .replace(r#""liftDistanceMm":3"#, r#""liftDistanceMm":1"#)
+            .replace(r#""retractSpeedMmMin":320"#, r#""retractSpeedMmMin":320,"retractDistance2Mm":1.5,"bottomRetractDistance2Mm":1.5"#);
+        let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(&app));
+        let r = retracts(&t);
+        assert!((r[0] - 3.45).abs() < 1e-5 && r[1] == 1.5, "{r:?}");
+        assert!((r[2] - 5.45).abs() < 1e-5 && r[3] == 1.5, "{r:?}");
+        // No form value: default 1.5.
+        let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(
+            &TWOSTAGE_NO_RETRACT.replace(r#""formatVersion":"v3.0""#, r#""formatVersion":"v5.1""#),
+        ));
+        let r = retracts(&t);
+        assert!((r[0] - 5.45).abs() < 1e-5 && r[1] == 1.5 && (r[2] - 5.45).abs() < 1e-5 && r[3] == 1.5, "{r:?}");
+        // Explicit retract 1 wins (with and without retract 2).
+        let r1 = JUPITER2_CHITUBOX.replace(r#""retractDistance2Mm":4.5"#, r#""retractDistance2Mm":4.5,"retractDistanceMm":2"#);
+        let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(&r1));
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (2.0, 4.5));
+        let r1_only = r1.replace(r#""retractDistance2Mm":4.5,"#, "");
+        let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(&r1_only));
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (2.0, 0.0));
+    }
+
+    #[test]
+    fn goo_v51_twostage_retract_guards() {
+        let total = |t: &super::goo_types::GooTimingModel| {
+            (t.retract_distance_mm + t.retract_distance2_mm, t.lift_distance_mm + t.lift_distance2_mm)
+        };
+        // Retract 2 above the retract total: capped, retract 1 = 0.
+        let big = JUPITER2_CHITUBOX.replace(r#""retractDistance2Mm":4.5"#, r#""retractDistance2Mm":20"#);
+        let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(&big));
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (0.0, 8.95));
+        // Second retract speed 0: retract 2 = 0, retract 1 = whole retract.
+        let no_speed2 = JUPITER2_CHITUBOX.replace(r#""retractSpeed2MmMin":60"#, r#""retractSpeed2MmMin":0"#);
+        let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(&no_speed2));
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (8.95, 0.0));
+        assert_eq!(t.bottom_retract_distance2_mm, 4.5, "bottom resolved separately");
+        // First retract speed 0: the whole retract at speed 2, no travel at 0.
+        let no_speed1 = JUPITER2_CHITUBOX
+            .replace(r#""retractSpeedMmMin":280"#, r#""retractSpeedMmMin":0"#)
+            .replace(r#""bottomRetractSpeedMmMin":280"#, r#""bottomRetractSpeedMmMin":0"#);
+        let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(&no_speed1));
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (0.0, 8.95));
+        // Explicit retract 1 above the lift: capped to the lift, retract 2 to the rest.
+        let r1_big = JUPITER2_CHITUBOX.replace(r#""retractDistance2Mm":4.5"#, r#""retractDistance2Mm":4.5,"retractDistanceMm":30"#);
+        let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(&r1_big));
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (9.0, 0.0));
+        let r1_part = JUPITER2_CHITUBOX.replace(r#""retractDistance2Mm":4.5"#, r#""retractDistance2Mm":4.5,"retractDistanceMm":7"#);
+        let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(&r1_part));
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (7.0, 2.0));
+        // Lift below the layer height: nothing negative.
+        let tiny = r#"{"printer":{"formatVersion":"v5.1"},"export":{"goo":{"settingsMode":"twostage"}},
+            "goo":{"liftDistanceMm":0.02,"retractSpeedMmMin":100,"retractSpeed2MmMin":60,"retractDistance2Mm":1.5}}"#;
+        let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(tiny));
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (0.0, 0.0));
+        // Never more retract than lift, in any of the cases above.
+        for meta in [JUPITER2_CHITUBOX, &big, &no_speed2, &no_speed1, &r1_big, &r1_part, tiny] {
+            let t = super::goo_metadata::parse_timing_model_from_job(&v51_job(meta));
+            let (r, l) = total(&t);
+            assert!(r <= l + 1e-6 && t.retract_distance_mm >= 0.0 && t.retract_distance2_mm >= 0.0, "{meta}");
+        }
+    }
+
+    #[test]
+    fn goo_twostage_print_time_counts_second_stage() {
+        // Saturn 3 Ultra V3.0 twostage: lift 3@90 + 4@320, retract 5.5@320 + 1.5@90.
+        let t = parse_timing_model_from_metadata_versioned(TWOSTAGE_NO_RETRACT, true);
+        let first = 3.0 / 1.5 + 5.5 / (320.0 / 60.0);
+        let second = 4.0 / (320.0 / 60.0) + 1.5 / 1.5;
+        assert_eq!(compute_print_time_seconds(100, &t, false), (100.0f32 * first).round() as u32);
+        assert_eq!(compute_print_time_seconds(100, &t, true), (100.0f32 * (first + second)).round() as u32);
+        // Header of a V3.0 twostage container counts both stages.
+        let mut job = make_test_job();
+        job.format_version = Some("v3.0".to_string());
+        job.metadata_json = TWOSTAGE_NO_RETRACT.to_string();
+        let bytes = build_goo_container_bytes(&job, &prepared(&job, 9, 0)).expect("container");
+        assert_eq!(header_print_time(&bytes), compute_print_time_seconds(9, &t, true));
+        // Simple: no second stage, both variants equal.
+        let simple = TWOSTAGE_NO_RETRACT.replace("twostage", "simple");
+        let t = parse_timing_model_from_metadata_versioned(&simple, true);
+        assert_eq!(compute_print_time_seconds(100, &t, true), compute_print_time_seconds(100, &t, false));
+        // V1.2 tilting keeps the first stage only (second-stage lift stays in the model).
+        let tilting = TWOSTAGE_NO_RETRACT.replace(r#""formatVersion":"v3.0""#, r#""formatVersion":"v1.2""#).replace("twostage", "tilting");
+        let t = parse_timing_model_from_metadata_versioned(&tilting, false);
+        let mut job = make_test_job();
+        job.metadata_json = tilting.clone();
+        let bytes = build_goo_container_bytes(&job, &prepared(&job, 9, 0)).expect("container");
+        assert_eq!(header_print_time(&bytes), compute_print_time_seconds(9, &t, false));
     }
 
     #[test]
