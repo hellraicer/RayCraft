@@ -4,8 +4,10 @@ Status: **shipped** for frames, handshake and the ring. Capability messages are
 designed (see the capability pages) and arrive with their host adapters.
 
 Version: `PROTOCOL_VERSION` in `rust/dragonfruit-plugin-sdk/src/lib.rs`. The
-package manifest declares it as `entry.proto`; a mismatch is refused on both
-sides rather than guessed.
+package manifest declares it as `entry.proto`. The host accepts a range,
+`MIN_PROTOCOL_VERSION`..=`PROTOCOL_VERSION` (today 2..=2), at import and before
+every start, and sends the package's own `entry.proto` in `hello`; the SDK refuses
+a `hello` that is not its own version. Nothing is guessed.
 
 ## Protocol version
 
@@ -45,7 +47,7 @@ frame := u32 length (LE, includes the kind byte) | u8 kind | payload[length - 1]
 ## Handshake
 
 ```json
-→ {"type":"hello","proto":1,"transport":"shm","appVersion":"0.4.0"}
+→ {"type":"hello","proto":2,"transport":"shm","appVersion":"0.4.0"}
 ← {"type":"ready","pluginId":"alphabeta.alphaprint","version":"1.0.0",
    "capabilities":["slicerEncoder","networkOperations"],
    "formats":[{"ext":".apf"}]}
@@ -58,6 +60,16 @@ frame := u32 length (LE, includes the kind byte) | u8 kind | payload[length - 1]
 - every capability and format in `ready` must be declared by the manifest;
 - the host records the negotiated `transport` and ignores a plugin that answers
   with one it did not offer.
+
+Both `hello` and `ready` may carry `features`, a list of names for optional
+protocol additions the sender understands. It is left out when empty, so the
+protocol-2 wire shape is unchanged, and a name the receiver does not know is
+ignored. An optional message is only sent to a side that named it. No feature is
+defined yet.
+
+```json
+→ {"type":"hello","proto":2,"transport":"shm","appVersion":"0.4.0","features":["example"]}
+```
 
 `shutdown` between operations ends the session; the process exits 0. The host
 also ends the session by closing stdin.

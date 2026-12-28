@@ -3212,6 +3212,10 @@ msgctxt "Undo history entry"
 msgid "Delete cut point"
 msgstr ""
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:108
+msgid "Delete data too"
+msgstr ""
+
 #: src/features/scene/sceneHistoryLabels.ts:32
 msgctxt "Undo history entry"
 msgid "Delete hole"
@@ -5059,12 +5063,24 @@ msgstr ""
 msgid "Install"
 msgstr ""
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:136
+msgid "Install an older version"
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:137
+msgid "Install an older version?"
+msgstr ""
+
 #: src/components/settings/PluginsSettingsTab.tsx:878
 msgid "Install an unverified plugin?"
 msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:902
 msgid "Install anyway"
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:157
+msgid "Install older version"
 msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:822
@@ -5094,6 +5110,10 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1357
 msgid "Installed plugins"
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:26
+msgid "Installed: {installed} · This package: {next}"
 msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:844
@@ -5248,6 +5268,10 @@ msgstr ""
 #: src/components/layout/TopBar.tsx:1212
 msgid "Keep current profiles"
 msgstr "Conserver les profils actuels"
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:107
+msgid "Keep data"
+msgstr ""
 
 #: src/components/controls/AutoSupportPanel.tsx:534
 #: src/features/slicing/components/LutCurveEditor.tsx:1706
@@ -6727,6 +6751,10 @@ msgstr ""
 msgid "Not selected"
 msgstr ""
 
+#: src/components/settings/PluginsSettingsTab.tsx:772
+msgid "Not usable"
+msgstr ""
+
 #: src/components/scene/MeshRepairReportModal.tsx:142
 msgctxt "Mesh repair summary"
 msgid "not watertight"
@@ -7490,6 +7518,10 @@ msgstr ""
 
 #: src/components/modals/UvToolsLaunchingModal.tsx:98
 msgid "Please wait…"
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:102
+msgid "Plugin data"
 msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:751
@@ -10599,6 +10631,10 @@ msgstr ""
 msgid "The plugin list has changed, RayCraft has to reload."
 msgstr ""
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:24
+msgid "The plugin was removed, but its data could not be deleted and is still there: {detail}"
+msgstr ""
+
 #: src/features/organicCut/OrganicCutColorsSection.tsx:31
 msgid "The point being dragged."
 msgstr ""
@@ -10902,12 +10938,28 @@ msgstr ""
 msgid "this output format stores PNG layers."
 msgstr "ce format de sortie enregistre des couches PNG."
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:166
+msgid "This package is older than the installed plugin. Its stored data stays, but an older version may not be able to read it."
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:20
+msgid "This package needs the capability \"{name}\", which this RayCraft version does not know. Install a newer RayCraft to use it."
+msgstr ""
+
 #: src/components/settings/PluginsSettingsTab.tsx:1312
 msgid "This package runs native code with your user account. It can read your files and open network connections. Only install packages from a vendor you trust."
 msgstr ""
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:22
+msgid "This package uses plugin protocol {proto}, but this RayCraft version supports protocol {known}. Ask the vendor for a matching package or use a matching RayCraft version."
+msgstr ""
+
 #: src/components/controls/ArrangePanel.tsx:205
 msgid "This Plate"
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:99
+msgid "This plugin has stored its own data, for example settings or history. If you keep it, a later reinstall picks it up again."
 msgstr ""
 
 #: src/components/printers/PrinterVariantPickerModal.tsx:504

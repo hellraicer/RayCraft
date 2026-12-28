@@ -45,6 +45,11 @@ impl PluginCapabilities for Echo {
                 serde_json::json!({ "state": "printing", "layer": 312, "total": 740 }),
             ),
             "echo" => (200, serde_json::json!({ "echoed": request })),
+            // Where the host lets this plugin keep data across updates.
+            "data-dir" => (
+                200,
+                serde_json::json!({ "dataDir": dragonfruit_plugin_sdk::data_dir() }),
+            ),
             other => (
                 404,
                 serde_json::json!({ "error": format!("unknown operation: {other}") }),

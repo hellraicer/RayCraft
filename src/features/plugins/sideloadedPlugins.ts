@@ -66,6 +66,8 @@ export type SideloadedManifest = {
   printerPresets?: unknown[];
   /** Material templates the package contributes. */
   materialTemplates?: unknown[];
+  /** Lowest host interface level the package needs (read contract v1 = 1). Carried, not enforced yet. */
+  hostApi?: number;
 };
 
 export type SideloadedInspect = {
@@ -73,6 +75,10 @@ export type SideloadedInspect = {
   publisherFingerprint: string;
   sealed: boolean;
   replacesExisting: boolean;
+  /** Version of the installed package this import would replace. */
+  installedVersion?: string;
+  /** The package is older than the installed one; reported, not refused. */
+  downgrade?: boolean;
 };
 
 export type InstalledSideloadedPlugin = {
@@ -80,6 +86,17 @@ export type InstalledSideloadedPlugin = {
   publisherFingerprint: string;
   importedAt: string;
   sealed: boolean;
+  /** Why the host does not start this plugin (for example an unsupported protocol). Absent when it runs. */
+  disabledReason?: string;
+  /** The plugin's data dir (`plugin-data/<id>`) exists and is not empty; removing asks about it. */
+  hasData?: boolean;
+};
+
+/** What a removal did. The plugin itself is gone whenever the promise resolves. */
+export type SideloadedRemoval = {
+  dataDeleted: boolean;
+  /** The data was asked to go but is still there, and why. */
+  dataError?: string;
 };
 
 export function getSideloadAllowance(): Promise<boolean> {
@@ -113,8 +130,17 @@ export function listSideloadedPlugins(): Promise<InstalledSideloadedPlugin[]> {
   return invoke<InstalledSideloadedPlugin[]>('sideloaded_plugin_list');
 }
 
-export function removeSideloadedPlugin(id: string): Promise<void> {
-  return invoke<void>('sideloaded_plugin_remove', { id });
+/** Removes a plugin. Its data is kept unless `deleteData` is true. */
+export function removeSideloadedPlugin(
+  id: string,
+  deleteData = false,
+): Promise<SideloadedRemoval | null> {
+  return invoke<SideloadedRemoval | null>('sideloaded_plugin_remove', { id, deleteData });
+}
+
+/** Installed plugins the host does not start contribute nothing to the registries. */
+export function startablePlugins(plugins: InstalledSideloadedPlugin[]): InstalledSideloadedPlugin[] {
+  return plugins.filter((plugin) => !plugin.disabledReason);
 }
 
 /**

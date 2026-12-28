@@ -144,6 +144,11 @@ import { Button, ColorSwatchInput, IconButton } from '@/components/atoms';
 import { attemptAsync } from '@/utils/compilerControlFlow';
 
 // Dynamic imports live outside components: the React Compiler cannot lower `import()`.
+// Module scope on purpose: inside a component the React Compiler hoists these
+// expressions into temporaries before the Lingui macro runs, and the message id
+// no longer matches the catalog (scripts/check-lingui-bundle-ids.mjs).
+const themeImportFailedMessage = (message: string) => msg`Failed to import theme profile. ${message}`;
+
 const loadCore = () => import('@tauri-apps/api/core');
 
 const DEFAULT_MESH_COLOR = '#a3a3a3';
@@ -748,7 +753,7 @@ export function SettingsModal({
     const message = error instanceof Error ? error.message : 'Unknown import error';
     if (message.toLowerCase().includes('cancel')) return;
     if (typeof window !== 'undefined') {
-      window.alert(_(msg`Failed to import theme profile. ${message}`));
+      window.alert(_(themeImportFailedMessage(message)));
     }
   }, [draftThemeProfiles, setThemeDraftFromProfile]);
 

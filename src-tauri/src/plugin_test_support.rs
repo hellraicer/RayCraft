@@ -43,10 +43,13 @@ pub fn build_reference_plugin(example: &str) -> PathBuf {
         .unwrap_or_else(|error| panic!("build {example}: {error}"));
     assert!(status.success(), "{example} failed to build");
 
-    let built = sdk_manifest
-        .parent()
-        .expect("sdk dir")
-        .join("target")
+    // A set CARGO_TARGET_DIR moves the build; looking in the SDK's own target
+    // dir would then pick up a stale binary.
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute())
+        .unwrap_or_else(|| sdk_manifest.parent().expect("sdk dir").join("target"));
+    let built = target_dir
         .join("debug")
         .join("examples")
         .join(if cfg!(windows) {
@@ -110,5 +113,6 @@ pub fn manifest(id: &str, capabilities: Vec<package::Capability>) -> package::Ma
         material_templates: Vec::new(),
         material_settings: Default::default(),
         job_metadata_payloads: Vec::new(),
+        host_api: None,
     }
 }

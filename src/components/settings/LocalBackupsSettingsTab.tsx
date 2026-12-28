@@ -337,6 +337,12 @@ function formatHistoryDate(item: LocalBackupHistoryEntry): string {
   return item.id;
 }
 
+// Module scope on purpose: inside a component the React Compiler hoists these
+// expressions into temporaries before the Lingui macro runs, and the message id
+// no longer matches the catalog (scripts/check-lingui-bundle-ids.mjs).
+const lastLocalSyncText = (p: { when: string }) => <Trans>Last local sync: {p.when}</Trans>;
+const snapshotFromText = (p: { when: string }) => <Trans>Snapshot from {p.when}</Trans>;
+
 export function LocalBackupsSettingsTab() {
   const { _ } = useLingui();
   const [desktopAvailable] = React.useState<boolean>(() => isDesktopRuntime());
@@ -916,7 +922,7 @@ export function LocalBackupsSettingsTab() {
           </div>
 
           <div className="mt-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-            <Trans>Last local sync: {lastLocalSyncAt ? new Date(lastLocalSyncAt).toLocaleString() : _(msg`never`)}</Trans>
+            {lastLocalSyncText({ when: lastLocalSyncAt ? new Date(lastLocalSyncAt).toLocaleString() : _(msg`never`) })}
           </div>
         </div>
 
@@ -1037,7 +1043,7 @@ export function LocalBackupsSettingsTab() {
         open={Boolean(confirmRestoreId)}
         ariaLabel={_(msg`Confirm restore snapshot`)}
         title={<Trans>Restore Snapshot</Trans>}
-        subtitle={<Trans>Snapshot from {confirmRestoreId ? new Date(Number(confirmRestoreId)).toLocaleString() : ''}</Trans>}
+        subtitle={snapshotFromText({ when: confirmRestoreId ? new Date(Number(confirmRestoreId)).toLocaleString() : '' })}
         icon={<AlertTriangle className="h-4 w-4" />}
         iconTone="warning"
         closeAriaLabel={_(msg`Cancel restore`)}

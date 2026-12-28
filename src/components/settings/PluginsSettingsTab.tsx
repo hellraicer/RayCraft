@@ -23,6 +23,7 @@ import {
   type InstalledSideloadedPlugin,
   type SideloadedCapability,
   type SideloadedInspect,
+  type SideloadedRemoval,
 } from '@/features/plugins/sideloadedPlugins';
 import {
   getInstalledPlugins,
@@ -36,6 +37,13 @@ import {
 import type { PluginManifest } from '@/features/plugins/pluginRegistry';
 import { requestPluginManifest } from '@/features/plugins/pluginManifestClient';
 import { PluginStudioModal } from './PluginStudioModal';
+import {
+  describeDataError,
+  describeSideloadError,
+  SideloadDowngradeDialog,
+  SideloadRemoveDialog,
+  type PendingDowngrade,
+} from './SideloadedPluginDialogs';
 import { repositoryLabel } from '@/features/plugins/repositoryLabel';
 import { attempt, attemptAsync, withCleanup, withCleanupAsync } from '@/utils/compilerControlFlow';
 
@@ -96,6 +104,17 @@ const PLUGIN_RELOAD_SECONDS = 15;
  * locals inside components, which desyncs the message id from the catalog.
  */
 const reloadCountdownLabel = (seconds: number) => msg`Reload Now (${seconds}s)`;
+// Same reason for <Trans>/<Plural> with expressions: the compiler hoists them into
+// temporaries (`t206`), and the macro then hashes "v{t206}" instead of "v{0}".
+// `p.x` keeps the positional placeholder, so ids and translations stay as they are.
+const versionText = (p: { version: React.ReactNode }) => <Trans>v{p.version}</Trans>;
+const minAppVersionText = (p: { version: React.ReactNode }) => <Trans>RayCraft {p.version} or newer</Trans>;
+const printerPresetCountText = (p: { count: number }) => (
+  <Plural value={p.count} one="# printer preset" other="# printer presets" />
+);
+const materialTemplateCountText = (p: { count: number }) => (
+  <Plural value={p.count} one="# material template" other="# material templates" />
+);
 
 function reloadDragonFruit() {
   if (typeof window !== 'undefined') {
@@ -141,6 +160,8 @@ type InstalledPluginRow = {
   capabilities?: SideloadedCapability[];
   unverified: boolean;
   acceptedAt?: string;
+  /** Installed but not started by the host; shown with the reason, still removable. */
+  disabledReason?: string;
   remove?: () => void;
 };
 
@@ -216,6 +237,22 @@ function normalizePluginManifest(input: GithubManifestResponse['manifest']): Plu
   };
 }
 
+function readableSideloadMessage(text: string, translate: (descriptor: MessageDescriptor) => string): string {
+  const readable = describeSideloadError(text);
+  return readable ? translate(readable) : text;
+}
+
+function isDowngradeToConfirm(info: SideloadedInspect): boolean {
+  return Boolean(info.downgrade && info.installedVersion);
+}
+
+function removalDataMessage(
+  removal: SideloadedRemoval | null,
+  translate: (descriptor: MessageDescriptor) => string,
+): string | null {
+  return removal?.dataError ? translate(describeDataError(removal.dataError)) : null;
+}
+
 export function PluginsSettingsTab() {
   const { _ } = useLingui();
   const [detailsRow, setDetailsRow] = React.useState<InstalledPluginRow | null>(null);
@@ -277,6 +314,8 @@ export function PluginsSettingsTab() {
   const [passphraseOpen, setPassphraseOpen] = React.useState(false);
   const [passphraseError, setPassphraseError] = React.useState<string | null>(null);
   const [pendingRemoveSideload, setPendingRemoveSideload] = React.useState<InstalledSideloadedPlugin | null>(null);
+  // An older package than the installed one is confirmed before the review opens.
+  const [pendingDowngrade, setPendingDowngrade] = React.useState<{ path: string; info: SideloadedInspect } | null>(null);
   // A fresh install is announced by the row itself, not by a green line above the
   // list: one glow that fades after three seconds.
   const [recentlyInstalledKey, setRecentlyInstalledKey] = React.useState<string | null>(null);
@@ -351,11 +390,15 @@ export function PluginsSettingsTab() {
       if (!path) return;
       const info = await inspectSideloadPackage(path);
       setSideloadPassphrase('');
-      setPendingSideload({ path, info });
+      if (isDowngradeToConfirm(info)) {
+        setPendingDowngrade({ path, info });
+      } else {
+        setPendingSideload({ path, info });
+      }
     } catch (error) {
-      setStatus({ kind: 'error', message: String(error) });
+      setStatus({ kind: 'error', message: readableSideloadMessage(String(error), _) });
     }
-  }, []);
+  }, [_]);
 
   const closePassphraseDialog = React.useCallback(() => {
     setPassphraseOpen(false);
@@ -396,7 +439,7 @@ export function PluginsSettingsTab() {
     });
   }, [closePassphraseDialog, highlightInstalledRow, pendingSideload, refreshSideloaded, sideloadPassphrase]);
 
-  const handleConfirmRemoveSideload = React.useCallback(async () => {
+  const handleConfirmRemoveSideload = React.useCallback(async (deleteData: boolean) => {
     if (!pendingRemoveSideload) return;
     const target = pendingRemoveSideload;
     setPendingRemoveSideload(null);
@@ -410,11 +453,15 @@ export function PluginsSettingsTab() {
             ? String((preset as { presetId: string }).presetId)
             : ''))
           .filter((presetId) => presetId.length > 0);
-        await removeSideloadedPlugin(target.manifest.id);
+        const removal = await removeSideloadedPlugin(target.manifest.id, deleteData);
         await refreshSideloaded();
         await refreshSideloadedContributions();
         markPrinterProfilesMissingPlugin(target.manifest.id, target.manifest.name, presetIds);
         setReloadRequired(true);
+        const dataMessage = removalDataMessage(removal, _);
+        if (dataMessage) {
+          setStatus({ kind: 'error', message: dataMessage });
+        }
       });
       if (!attempted.ok) {
         const error = attempted.error;
@@ -423,7 +470,7 @@ export function PluginsSettingsTab() {
     }, () => {
       setSideloadBusy(false);
     });
-  }, [pendingRemoveSideload, refreshSideloaded]);
+  }, [_, pendingRemoveSideload, refreshSideloaded]);
 
   // Read fresh list on every render; avoids stale memo behavior when external store
   // updates don't change snapshot identity but still emit notifications.
@@ -676,6 +723,7 @@ export function PluginsSettingsTab() {
       signingKeyFingerprint: plugin.publisherFingerprint,
       capabilities: plugin.manifest.capabilities,
       unverified: false,
+      disabledReason: plugin.disabledReason,
       remove: () => setPendingRemoveSideload(plugin),
     });
   }
@@ -739,10 +787,30 @@ export function PluginsSettingsTab() {
                   <Trans>Unverified source</Trans>
                 </span>
               )}
+              {row.disabledReason && (
+                <span
+                  className="inline-flex items-center rounded-full border px-1.5 py-0.5 text-[11px]"
+                  style={{
+                    borderColor: 'color-mix(in srgb, #fca5a5, var(--border-subtle) 35%)',
+                    color: '#fca5a5',
+                    background: 'color-mix(in srgb, #fca5a5, var(--surface-2) 90%)',
+                  }}
+                >
+                  <Trans>Not usable</Trans>
+                </span>
+              )}
             </div>
             {row.description && (
               <div className="mt-0.5 text-xs leading-snug" style={{ color: 'var(--text-muted)' }}>
                 {row.description}
+              </div>
+            )}
+            {row.disabledReason && (
+              <div className="mt-0.5 text-xs leading-snug" style={{ color: '#fca5a5' }}>
+                {(() => {
+                  const readable = describeSideloadError(row.disabledReason);
+                  return readable ? _(readable) : row.disabledReason;
+                })()}
               </div>
             )}
           </div>
@@ -960,7 +1028,7 @@ export function PluginsSettingsTab() {
       >
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] rounded-full border px-1.5 py-0.5" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-            <Trans>v{pendingInstallPreview?.manifest.version}</Trans>
+            {versionText({ version: pendingInstallPreview?.manifest.version })}
           </span>
           <span
             className="text-[11px] rounded-full border px-1.5 py-0.5 font-semibold"
@@ -998,8 +1066,8 @@ export function PluginsSettingsTab() {
               )}
               <div>
                 <span style={{ color: 'var(--text-strong)' }}><Trans>Contents</Trans>:</span>{' '}
-                <Plural value={pendingInstallPreview?.manifest.printerPresets?.length ?? 0} one="# printer preset" other="# printer presets" />,{' '}
-                <Plural value={pendingInstallPreview?.manifest.materialTemplates?.length ?? 0} one="# material template" other="# material templates" />
+                {printerPresetCountText({ count: pendingInstallPreview?.manifest.printerPresets?.length ?? 0 })},{' '}
+                {materialTemplateCountText({ count: pendingInstallPreview?.manifest.materialTemplates?.length ?? 0 })}
               </div>
             </div>
           </div>
@@ -1237,7 +1305,7 @@ export function PluginsSettingsTab() {
       >
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] rounded-full border px-1.5 py-0.5" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-            <Trans>v{pendingSideload?.info.manifest.version}</Trans>
+            {versionText({ version: pendingSideload?.info.manifest.version })}
           </span>
           {pendingSideload?.info.manifest.capabilities.map((capability) => (
             <span
@@ -1270,7 +1338,7 @@ export function PluginsSettingsTab() {
             {pendingSideload?.info.manifest.id}
           </ReviewFact>
           <ReviewFact label={<Trans>Requires</Trans>}>
-            <Trans>RayCraft {pendingSideload?.info.manifest.minAppVersion} or newer</Trans>
+            {minAppVersionText({ version: pendingSideload?.info.manifest.minAppVersion })}
           </ReviewFact>
           <ReviewFact label={<Trans>Sealed</Trans>}>
             {pendingSideload?.info.sealed ? <Trans>Yes</Trans> : <Trans>No</Trans>}
@@ -1313,37 +1381,25 @@ export function PluginsSettingsTab() {
         </p>
       </StructuredDialogModal>
 
-      <StructuredDialogModal
-        open={pendingRemoveSideload !== null}
-        ariaLabel={_(msg`Remove sideloaded plugin`)}
-        title={<Trans>Remove this plugin?</Trans>}
-        subtitle={pendingRemoveSideload?.manifest.name}
-        icon={<Trash2 className="h-4 w-4" />}
-        iconTone="danger"
-        zIndexClassName="z-[130]"
-        closeAriaLabel={_(msg`Close modal`)}
-        onClose={() => setPendingRemoveSideload(null)}
-        onBackdropClick={() => setPendingRemoveSideload(null)}
-        actions={(
-          <>
-            <Button variant="secondary" onClick={() => setPendingRemoveSideload(null)}>
-              <Trans>Cancel</Trans>
-            </Button>
-            <Button
-              variant="tinted-danger"
-              className="inline-flex items-center justify-center gap-1.5"
-              onClick={() => { void handleConfirmRemoveSideload(); }}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <Trans>Remove plugin</Trans>
-            </Button>
-          </>
-        )}
-      >
-        <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          <Trans>The package, its extracted payload and its stored key are deleted. Re-importing needs the passphrase again.</Trans>
-        </p>
-      </StructuredDialogModal>
+      <SideloadRemoveDialog
+        plugin={pendingRemoveSideload}
+        onCancel={() => setPendingRemoveSideload(null)}
+        onConfirm={(deleteData) => { void handleConfirmRemoveSideload(deleteData); }}
+      />
+
+      <SideloadDowngradeDialog
+        pending={pendingDowngrade ? {
+          name: pendingDowngrade.info.manifest.name,
+          installedVersion: pendingDowngrade.info.installedVersion ?? '',
+          version: pendingDowngrade.info.manifest.version,
+        } satisfies PendingDowngrade : null}
+        onCancel={() => setPendingDowngrade(null)}
+        onContinue={() => {
+          const next = pendingDowngrade;
+          setPendingDowngrade(null);
+          if (next) setPendingSideload(next);
+        }}
+      />
 
       <section className="rounded-md border p-3" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
         <div className="flex items-start gap-2.5">
@@ -1416,7 +1472,7 @@ export function PluginsSettingsTab() {
               ? <Trans>Built-in</Trans>
               : detailsRow?.source === 'github' ? <Trans>GitHub</Trans> : <Trans>Sideloaded</Trans>}
           </ReviewFact>
-          <ReviewFact label={<Trans>Version</Trans>}><Trans>v{detailsRow?.version}</Trans></ReviewFact>
+          <ReviewFact label={<Trans>Version</Trans>}>{versionText({ version: detailsRow?.version })}</ReviewFact>
           {detailsRow?.publisher && (
             <ReviewFact label={<Trans>Publisher</Trans>}>{detailsRow.publisher}</ReviewFact>
           )}

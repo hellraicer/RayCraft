@@ -2,7 +2,7 @@ import type {
   PluginFileTypeHandler,
   PluginFileTypeImportResult,
 } from '@/features/plugins/pluginFileTypeBridge';
-import { importSideloadedFile, listSideloadedPlugins, type InstalledSideloadedPlugin } from '@/features/plugins/sideloadedPlugins';
+import { importSideloadedFile, listSideloadedPlugins, startablePlugins, type InstalledSideloadedPlugin } from '@/features/plugins/sideloadedPlugins';
 import { getInstalledProfilePlugins } from '@/features/plugins/pluginRegistry';
 import { inlineSideloadedPresetAssets } from '@/features/plugins/pluginAssets';
 import {
@@ -118,7 +118,9 @@ export function refreshSideloadedContributions(): Promise<void> {
   if (inFlight) return inFlight;
   inFlight = (async () => {
     try {
-      const plugins = await listSideloadedPlugins();
+      // A plugin the host will not start (disabledReason) registers nothing:
+      // no network mode, file type, output format or preset.
+      const plugins = startablePlugins(await listSideloadedPlugins());
       const fileTypes: SideloadedFileType[] = [];
       const formats: SideloadedOutputFormat[] = [];
       for (const plugin of plugins) {

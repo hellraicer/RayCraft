@@ -56,6 +56,14 @@ fn main() -> std::io::Result<()> {
 `capabilities` is what the host will allow you to answer. Declaring less than
 you implement is fine; declaring more refuses the plugin.
 
+**Stored data.** Keep anything that must outlive an update (settings, history,
+trained models) in `dragonfruit_plugin_sdk::data_dir()`, the directory the host
+passes as `DF_PLUGIN_DATA` (`plugin-data/<id>/`). Updates and downgrades leave
+it alone; removing the plugin keeps it unless the user chooses to delete it.
+Everything in the install directory is replaced on update. `data_dir()` returns
+`None` on hosts before 0.4.0-beta.9 or when the directory could not be created;
+handle that by running without stored data.
+
 ## 3. Manifest
 
 `dfplugin.json` ships beside your binary, in plaintext, so the import sheet can
@@ -70,7 +78,7 @@ show it before anyone is asked for a key:
   "vendor": { "name": "AlphaBeta", "homepage": "https://example.invalid" },
   "minAppVersion": "0.4.0",
   "capabilities": ["slicerEncoder", "networkOperations"],
-  "entry": { "kind": "process", "proto": 1, "transport": "shm" },
+  "entry": { "kind": "process", "proto": 2, "transport": "shm" },
   "publisher": { "key": "<base64 Ed25519 public key>" },
   "payload": { "sha256": "<hex>", "bytes": 0, "seal": null },
   "formats": [
@@ -216,6 +224,7 @@ cargo run -p dragonfruit-plugin-package --example pack -- \
 | `--job-metadata` | JSON array of `{ settingPath, payloadPath, payload }` declarations |
 | `--network-monitoring` | JSON monitoring policy for the declared mode |
 | `--min-app-version` | manifest `minAppVersion` (default `0.1.0`) |
+| `--host-api <n>` | optional manifest `hostApi` (read contract v1 = 1); carried, not enforced yet |
 | `--passphrase` | seals the payload; omit (or pass an empty value) for an unsealed test package |
 | `--seed` | 32 bytes of hex for a deterministic publisher key (default: the fixed dev seed) |
 

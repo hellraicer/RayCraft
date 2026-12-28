@@ -58,6 +58,17 @@ function formatElapsed(ms: number): string {
 }
 
 /** The bar, the stage it is on, and how long it has been going. */
+// Module scope on purpose: inside a component the React Compiler hoists these
+// expressions into temporaries before the Lingui macro runs, and the message id
+// no longer matches the catalog (scripts/check-lingui-bundle-ids.mjs).
+const repairElsewhereText = () => (
+  <Trans>
+    We recommend repairing the mesh in a dedicated 3D modeling
+    program such as <strong>Blender</strong> or{' '}
+    <strong>Netfabb</strong> before importing it into RayCraft.
+  </Trans>
+);
+
 function RepairProgressPanel({
   state,
   elapsedMs,
@@ -230,11 +241,7 @@ export function MeshRepairModals({
             </Trans>
           </p>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            <Trans>
-              We recommend repairing the mesh in a dedicated 3D modeling
-              program such as <strong>Blender</strong> or{' '}
-              <strong>Netfabb</strong> before importing it into RayCraft.
-            </Trans>
+            {repairElsewhereText()}
           </p>
         </div>
       </StructuredDialogModal>

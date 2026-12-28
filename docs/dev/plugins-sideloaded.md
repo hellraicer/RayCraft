@@ -97,7 +97,7 @@ README.md                    optional
   "vendor": { "name": "AlphaBeta", "homepage": "https://example.invalid" },
   "minAppVersion": "0.4.0",
   "capabilities": ["slicerEncoder", "networkOperations", "fileType"],
-  "entry": { "kind": "process", "proto": 1, "transport": "shm" },
+  "entry": { "kind": "process", "proto": 2, "transport": "shm" },
   "publisher": { "key": "<base64 Ed25519 public key>" },
   "payload": {
     "sha256": "<hex of payload.zip plaintext>",
@@ -131,6 +131,7 @@ README.md                    optional
   "materialTemplates": [
     { "name": "Alpha Standard Resin", "brand": "AlphaBeta", "layerHeightMm": 0.05 }
   ],
+  "hostApi": 1,
   "materialSettings": {
     "byOutput": {
       ".apf": {
@@ -146,17 +147,40 @@ README.md                    optional
 
 Rules the host enforces, in this order:
 
-1. `formatVersion` and `entry.proto` are values this build knows; an unknown
-   protocol version is refused, never guessed.
+1. `formatVersion` is a value this build knows, and `entry.proto` lies in the
+   range this build speaks (`MIN_PROTOCOL_VERSION`..=`PROTOCOL_VERSION`, today
+   2..=2; protocol 1 had another ring layout). Anything else is refused, never
+   guessed. A capability this build does not know is refused by name (`Unsupported
+   capability 'meshRead' …`), not as a JSON error. The `id` is checked by the one
+   rule set in `package::check_plugin_id`: `a-z0-9._-`, 1..120 characters, not
+   `.`/`..`, no leading or trailing dot, no `.staging`/`.old` suffix and no Windows
+   device name (`con`, `nul`, `com1`, also with an extension).
 2. `signature.ed25519` verifies against `publisher.key` over the manifest bytes.
 3. `publisher.key` matches the fingerprint stored for this `id` on an earlier
    import; a key change is a hard failure that requires removing the plugin
    first. (First import shows the fingerprint for the user to compare.)
-4. `minAppVersion` is satisfied.
+4. `minAppVersion` is satisfied. Without a pre-release part (`0.4.0`) it is compared
+   numerically and every 0.4.0 pre-release qualifies, as before; with one
+   (`0.4.0-beta.9`) the comparison is semver, so `0.4.0-beta.8` is refused. A value
+   semver cannot read falls back to the numeric rule.
 5. The user enabled sideloading, confirmed the capability sheet, and — when
    `seal` is present — supplied the passphrase.
 6. Decrypt, then `payload.sha256` must match the plaintext byte-for-byte.
 7. The handshake advertises no capability the manifest did not declare.
+
+Optional manifest fields that older hosts ignore:
+
+- `hostApi` (integer): lowest host interface level the package needs (read
+  contract v1 = 1). Carried through install and reported; not enforced yet. Left
+  out of the stored manifest when absent, so older manifests keep their bytes.
+
+Installed plugins are re-checked before every start. A plugin whose `entry.proto`
+is outside the range stays in the list with `disabledReason`, is not started and
+registers no encoder. Inspecting a package that replaces an installed one reports
+`installedVersion` and `downgrade` (older version); the host does not refuse a
+downgrade itself. Removal only deletes a real directory directly under the plugin
+root; an already installed id that is unusual but harmless (leading dot, `.old`)
+stays listed and removable.
 
 `formats` is required for a package with the encoder capability: the engine
 looks encoders up by exact output extension, so the package has to declare
@@ -319,10 +343,15 @@ kind 1 := bulk bytes (reserved for the pipe transport, not implemented yet)
 Handshake, in order:
 
 ```json
-host   → {"type":"hello","proto":1,"transport":"shm","appVersion":"0.4.0"}
+host   → {"type":"hello","proto":2,"transport":"shm","appVersion":"0.4.0"}
 plugin → {"type":"ready","pluginId":"alphabeta.alphaprint","version":"1.0.0",
           "capabilities":["slicerEncoder"],"formats":[{"ext":".apf"}]}
 ```
+
+`hello.proto` is the package's own `entry.proto`, not the host's newest protocol,
+so a later host keeps speaking protocol 2 to a protocol-2 plugin. `hello` and
+`ready` may carry an optional `features` string list (left out when empty, unknown
+names ignored); see `docs/dev/plugins-sdk/protocol.md`.
 
 A capability or format the manifest did not declare ends the session with
 `undeclared-capability`. The full message reference lives in
@@ -419,8 +448,8 @@ package that asks for it today is refused rather than quietly given a ring.
 ### Compatibility rules
 
 - Major bump for any frame shape or slot-layout change; minor for appending
-  fields that older readers can ignore. The host refuses a `proto` it does not
-  know.
+  fields that older readers can ignore. The host refuses a `proto` outside its
+  range, at import and before every start.
 - An unknown frame type is an error, not a skip.
 - The plugin must treat every JSON field it does not recognise as absent.
 
@@ -454,6 +483,23 @@ package that asks for it today is refused rather than quietly given a ring.
   date and enabled flag. App updates replace the install directory only, so this
   survives updates. Uninstalling means killing the process, deleting the
   directory and unregistering from the engine.
+- **Plugin data.** A plugin's own data lives in `plugin-data/<id>/`, next to
+  `plugins-sideloaded/` in the same app data dir (portable: `<root>\data\plugin-data`).
+  The host creates it when it starts the plugin and passes the absolute path as
+  `DF_PLUGIN_DATA`; the rest of the environment is unchanged. If it cannot be
+  created, the plugin starts without the variable and the host logs a warning.
+  SDK: `dragonfruit_plugin_sdk::data_dir() -> Option<PathBuf>`. Import, update,
+  reinstall and downgrade never touch it. `sideloaded_plugin_remove` takes
+  `deleteData` (default and when missing: keep); deleting removes exactly that
+  directory and refuses when it is itself a link or junction (links inside it are
+  removed as links, their targets stay). A failed data deletion still removes the
+  plugin and returns `dataError`. The list reports `hasData` (present and not
+  empty) so the remove dialog only then offers "Keep data" (default) / "Delete
+  data too". A package older than the installed one (`downgrade`) is confirmed
+  before the review sheet, with Cancel as the default. An installed plugin with
+  `disabledReason` stays listed as not usable with its reason and stays
+  removable; its network mode, file types, output formats and presets are not
+  registered (`startablePlugins`).
 - **UI.** Settings → Plugins gains: the advanced "Allow sideloaded complex
   plugins" switch (default off); "Import plugin file…"; a review sheet showing
   publisher fingerprint, capabilities, formats, version and app range; a

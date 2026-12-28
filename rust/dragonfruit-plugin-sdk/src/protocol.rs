@@ -3,12 +3,16 @@
 //! Wire shape is JSON with a `type` tag, camelCase fields:
 //!
 //! ```json
-//! {"type":"hello","proto":1,"transport":"shm","appVersion":"0.4.0"}
+//! {"type":"hello","proto":2,"transport":"shm","appVersion":"0.4.0"}
 //! {"type":"ready","pluginId":"printbio.multimaterial","version":"0.1.0-p0",
 //!  "capabilities":["slicerEncoder"],"formats":[{"ext":".pbm"}]}
 //! {"type":"shutdown"}
 //! {"type":"error","code":"unsupported-protocol","message":"…"}
 //! ```
+//!
+//! `hello` and `ready` may carry an optional `features` string list; it is left
+//! out when empty, and names a side does not know are ignored:
+//! `{"type":"hello","proto":2,"transport":"shm","appVersion":"0.4.0","features":["x"]}`.
 
 use serde::{Deserialize, Serialize};
 
@@ -46,6 +50,11 @@ pub enum HostMessage {
         proto: u32,
         transport: Transport,
         app_version: String,
+        /// Optional protocol additions the host understands. Absent (and not
+        /// sent) when empty, so an older plugin sees the protocol-2 wire shape;
+        /// names a side does not know are ignored.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        features: Vec<String>,
     },
     Shutdown,
     /// One network operation. `id` is the host's correlation id; the answer is a
@@ -130,6 +139,11 @@ pub enum PluginMessage {
         version: String,
         capabilities: Vec<Capability>,
         formats: Vec<FormatDecl>,
+        /// Optional protocol additions the plugin understands; same rules as
+        /// `hello.features`. The host only sends an optional message to a plugin
+        /// that names it here.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        features: Vec<String>,
     },
     #[serde(rename_all = "camelCase")]
     NetworkResult {
@@ -169,6 +183,7 @@ mod tests {
             proto: 1,
             transport: Transport::Shm,
             app_version: "0.4.0".to_string(),
+            features: Vec::new(),
         };
         let json = serde_json::to_string(&hello).expect("serialize");
         assert_eq!(
@@ -255,12 +270,45 @@ mod tests {
             formats: vec![FormatDecl {
                 ext: ".pbm".to_string(),
             }],
+            features: Vec::new(),
         };
         let json = serde_json::to_string(&ready).expect("serialize");
         assert_eq!(
             json,
             r#"{"type":"ready","pluginId":"printbio.multimaterial","version":"0.1.0-p0","capabilities":["slicerEncoder"],"formats":[{"ext":".pbm"}]}"#
         );
+    }
+
+    #[test]
+    fn hello_and_ready_carry_features_only_when_present() {
+        let hello = HostMessage::Hello {
+            proto: 2,
+            transport: Transport::Pipe,
+            app_version: "0.4.0-beta.9".to_string(),
+            features: vec!["sceneRead".to_string()],
+        };
+        let json = serde_json::to_string(&hello).expect("serialize");
+        assert_eq!(
+            json,
+            r#"{"type":"hello","proto":2,"transport":"pipe","appVersion":"0.4.0-beta.9","features":["sceneRead"]}"#
+        );
+        assert_eq!(serde_json::from_str::<HostMessage>(&json).unwrap(), hello);
+
+        // A protocol-2 hello without the field still parses, with no features.
+        let old: HostMessage = serde_json::from_str(
+            r#"{"type":"hello","proto":2,"transport":"shm","appVersion":"0.4.0"}"#,
+        )
+        .expect("old hello");
+        assert!(matches!(old, HostMessage::Hello { ref features, .. } if features.is_empty()));
+
+        let ready: PluginMessage = serde_json::from_str(
+            r#"{"type":"ready","pluginId":"a.b","version":"1","capabilities":[],"formats":[],"features":["fromTheFuture","x"]}"#,
+        )
+        .expect("ready with unknown features");
+        let PluginMessage::Ready { features, .. } = ready else {
+            panic!("ready");
+        };
+        assert_eq!(features, vec!["fromTheFuture".to_string(), "x".to_string()]);
     }
 
     #[test]

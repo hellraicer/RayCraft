@@ -3212,6 +3212,10 @@ msgctxt "Undo history entry"
 msgid "Delete cut point"
 msgstr "Eliminar punto de corte"
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:108
+msgid "Delete data too"
+msgstr ""
+
 #: src/features/scene/sceneHistoryLabels.ts:32
 msgctxt "Undo history entry"
 msgid "Delete hole"
@@ -5059,6 +5063,14 @@ msgstr "Inspeccionando mallas…"
 msgid "Install"
 msgstr "Instalar"
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:136
+msgid "Install an older version"
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:137
+msgid "Install an older version?"
+msgstr ""
+
 #: src/components/settings/PluginsSettingsTab.tsx:878
 msgid "Install an unverified plugin?"
 msgstr "¿Instalar un complemento sin verificar?"
@@ -5066,6 +5078,10 @@ msgstr "¿Instalar un complemento sin verificar?"
 #: src/components/settings/PluginsSettingsTab.tsx:902
 msgid "Install anyway"
 msgstr "Instalar igualmente"
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:157
+msgid "Install older version"
+msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:822
 msgid "Install profile pack"
@@ -5095,6 +5111,10 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:1357
 msgid "Installed plugins"
 msgstr "Complementos instalados"
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:26
+msgid "Installed: {installed} · This package: {next}"
+msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:844
 #: src/components/settings/PluginsSettingsTab.tsx:902
@@ -5248,6 +5268,10 @@ msgstr ""
 #: src/components/layout/TopBar.tsx:1212
 msgid "Keep current profiles"
 msgstr "Mantener perfiles actuales"
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:107
+msgid "Keep data"
+msgstr ""
 
 #: src/components/controls/AutoSupportPanel.tsx:534
 #: src/features/slicing/components/LutCurveEditor.tsx:1706
@@ -6728,6 +6752,10 @@ msgstr ""
 msgid "Not selected"
 msgstr "Sin seleccionar"
 
+#: src/components/settings/PluginsSettingsTab.tsx:772
+msgid "Not usable"
+msgstr ""
+
 #: src/components/scene/MeshRepairReportModal.tsx:142
 msgctxt "Mesh repair summary"
 msgid "not watertight"
@@ -7492,6 +7520,10 @@ msgstr "Espera, por favor."
 #: src/components/modals/UvToolsLaunchingModal.tsx:98
 msgid "Please wait…"
 msgstr "Espera, por favor…"
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:102
+msgid "Plugin data"
+msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:751
 #: src/components/settings/PluginsSettingsTab.tsx:755
@@ -10601,6 +10633,10 @@ msgstr "Las pasadas posteriores a la colocación"
 msgid "The plugin list has changed, RayCraft has to reload."
 msgstr "La lista de complementos ha cambiado; RayCraft tiene que recargarse."
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:24
+msgid "The plugin was removed, but its data could not be deleted and is still there: {detail}"
+msgstr ""
+
 #: src/features/organicCut/OrganicCutColorsSection.tsx:31
 msgid "The point being dragged."
 msgstr "El punto que se está arrastrando."
@@ -10904,13 +10940,29 @@ msgstr "Este modelo ya está añadido."
 msgid "this output format stores PNG layers."
 msgstr "este formato de salida guarda capas PNG."
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:166
+msgid "This package is older than the installed plugin. Its stored data stays, but an older version may not be able to read it."
+msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:20
+msgid "This package needs the capability \"{name}\", which this RayCraft version does not know. Install a newer RayCraft to use it."
+msgstr ""
+
 #: src/components/settings/PluginsSettingsTab.tsx:1312
 msgid "This package runs native code with your user account. It can read your files and open network connections. Only install packages from a vendor you trust."
 msgstr "Este paquete ejecuta código nativo con tu cuenta de usuario. Puede leer tus archivos y abrir conexiones de red. Instala solo paquetes de un proveedor de confianza."
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:22
+msgid "This package uses plugin protocol {proto}, but this RayCraft version supports protocol {known}. Ask the vendor for a matching package or use a matching RayCraft version."
+msgstr ""
+
 #: src/components/controls/ArrangePanel.tsx:205
 msgid "This Plate"
 msgstr "Esta placa"
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:99
+msgid "This plugin has stored its own data, for example settings or history. If you keep it, a later reinstall picks it up again."
+msgstr ""
 
 #: src/components/printers/PrinterVariantPickerModal.tsx:504
 msgid "This printer can only be used over the network, and the plugin that provides it offers no network setup."

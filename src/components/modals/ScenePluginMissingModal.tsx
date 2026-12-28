@@ -8,6 +8,21 @@ import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/atoms';
 import { StructuredDialogModal } from '@/components/ui/StructuredDialogModal';
 
+// Module scope on purpose: inside a component the React Compiler hoists these
+// expressions into temporaries before the Lingui macro runs, and the message id
+// no longer matches the catalog (scripts/check-lingui-bundle-ids.mjs).
+const sceneSavedForText = (p: { printer: string; plugin: string | undefined }) => (
+  <Trans>
+    This scene was saved for{' '}
+    <strong className="text-sm font-medium" style={{ color: 'var(--text-strong)' }}>
+      {p.printer}
+    </strong>
+    , whose printer and material profiles come from the{' '}
+    <strong className="text-sm font-medium" style={{ color: 'var(--text-strong)' }}>{p.plugin}</strong>{' '}
+    plugin. That plugin is not installed, so those profiles cannot be restored.
+  </Trans>
+);
+
 type ScenePluginMissingModalProps = {
   /** Set while the prompt is open. */
   prompt: { printerName?: string; pluginName: string } | null;
@@ -50,15 +65,7 @@ export function ScenePluginMissingModal({ prompt, onImportGeometry, onManagePlug
       }
     >
       <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-        <Trans>
-          This scene was saved for{' '}
-          <strong className="text-sm font-medium" style={{ color: 'var(--text-strong)' }}>
-            {printerName || _(msg`the printer this scene was built for`)}
-          </strong>
-          , whose printer and material profiles come from the{' '}
-          <strong className="text-sm font-medium" style={{ color: 'var(--text-strong)' }}>{prompt?.pluginName}</strong>{' '}
-          plugin. That plugin is not installed, so those profiles cannot be restored.
-        </Trans>
+        {sceneSavedForText({ printer: printerName || _(msg`the printer this scene was built for`), plugin: prompt?.pluginName })}
       </p>
       <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
         <Trans>Install the plugin, then reopen the scene, to restore its printer and materials.</Trans>

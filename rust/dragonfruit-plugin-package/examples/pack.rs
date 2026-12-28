@@ -224,6 +224,11 @@ fn main() {
         job_metadata_payloads: job_metadata_path
             .map(|path| read_job_metadata(&path))
             .unwrap_or_default(),
+        host_api: arg("--host-api").map(|value| {
+            value
+                .parse()
+                .expect("--host-api must be a whole number (read contract v1 = 1)")
+        }),
         network: network.then(|| package::NetworkDecl {
             plugin_id: id.clone(),
             mode: network_mode.clone().unwrap_or_else(|| {

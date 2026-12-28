@@ -236,12 +236,20 @@ fn start_with_ring(
     manifest: &package::Manifest,
     ring_path: Option<&Path>,
 ) -> Result<RunningPlugin, String> {
-    let plugin_dir = root.join(plugin_id);
+    let plugin_dir = startable_dir(root, plugin_id, manifest)?;
     let executable = resolve_executable(&plugin_dir.join("payload"))?;
 
     let mut command = Command::new(&executable);
     if let Some(ring_path) = ring_path {
         command.env("DF_PLUGIN_RING", ring_path);
+    }
+    // Data that outlives updates. Without it the plugin still starts, as it did
+    // on hosts that never offered one.
+    match plugin_sideload::ensure_data_dir(root, plugin_id) {
+        Ok(data_dir) => {
+            command.env(plugin_sideload::DATA_DIR_ENV, data_dir);
+        }
+        Err(error) => log::warn!("[plugin-runtime] {plugin_id}: no data dir, starting without {}: {error}", plugin_sideload::DATA_DIR_ENV),
     }
     let mut child = command
         .stdin(Stdio::piped())
@@ -263,11 +271,7 @@ fn start_with_ring(
     }
     let frames = spawn_reader(stdout);
 
-    let hello = sdk::HostMessage::Hello {
-        proto: package::PROTOCOL_VERSION,
-        transport: manifest.entry.transport,
-        app_version: env!("CARGO_PKG_VERSION").to_string(),
-    };
+    let hello = hello_for(manifest);
     let payload = serde_json::to_vec(&hello).map_err(|error| format!("encode failed: {error}"))?;
     sdk::write_frame(&mut stdin, sdk::FrameKind::Json, &payload)
         .map_err(|error| format!("handshake write failed: {error}"))?;
@@ -287,6 +291,30 @@ fn start_with_ring(
         frames,
         last_used: Instant::now(),
     })
+}
+
+/// The plugin's directory, once the plugin may be started at all: its id must
+/// name a directory under `root` and its protocol must be one this build
+/// speaks. A refused plugin never spawns, so it cannot hold up another encoder.
+fn startable_dir(root: &Path, plugin_id: &str, manifest: &package::Manifest) -> Result<PathBuf, String> {
+    let plugin_dir = plugin_sideload::installed_dir(root, plugin_id)?;
+    if let Some(reason) = plugin_sideload::startup_block(manifest) {
+        return Err(format!("plugin '{plugin_id}' is not started: {reason}"));
+    }
+    Ok(plugin_dir)
+}
+
+/// The handshake the host opens with. `proto` is the package's own protocol,
+/// not the host's newest, so a later host keeps talking protocol 2 to a
+/// protocol-2 plugin. No optional features are offered yet; an empty list is
+/// left off the wire.
+fn hello_for(manifest: &package::Manifest) -> sdk::HostMessage {
+    sdk::HostMessage::Hello {
+        proto: manifest.entry.proto,
+        transport: manifest.entry.transport,
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
+        features: Vec::new(),
+    }
 }
 
 fn validate_ready(ready: &sdk::PluginMessage, manifest: &package::Manifest) -> Result<(), String> {
@@ -550,9 +578,7 @@ pub fn import_with_plugin(
     bytes: &[u8],
 ) -> Result<Vec<u8>, String> {
     let session_id = NEXT_REQUEST_ID.fetch_add(1, Ordering::Relaxed);
-    let work_dir = root
-        .join(plugin_id)
-        .join(format!("import-{session_id}"));
+    let work_dir = startable_dir(root, plugin_id, manifest)?.join(format!("import-{session_id}"));
     std::fs::create_dir_all(&work_dir)
         .map_err(|error| format!("failed to prepare the import directory: {error}"))?;
 
@@ -659,7 +685,7 @@ impl EncodeSession {
         total_layers: u32,
         slot_bytes: u32,
     ) -> Result<Self, String> {
-        let plugin_dir = root.join(plugin_id);
+        let plugin_dir = startable_dir(root, plugin_id, manifest)?;
         let session_id = NEXT_REQUEST_ID.fetch_add(1, Ordering::Relaxed);
         let transport = manifest.entry.transport;
 
@@ -945,6 +971,7 @@ mod tests {
                     ext: ext.to_string(),
                 })
                 .collect(),
+            features: Vec::new(),
         }
     }
 
@@ -973,6 +1000,61 @@ mod tests {
     }
 
     #[test]
+    fn hello_carries_the_package_protocol_and_keeps_the_old_wire_shape() {
+        let manifest = manifest(vec![package::Capability::NetworkOperations]);
+        let json = serde_json::to_string(&hello_for(&manifest)).expect("json");
+        assert_eq!(
+            json,
+            format!(
+                r#"{{"type":"hello","proto":2,"transport":"shm","appVersion":"{}"}}"#,
+                env!("CARGO_PKG_VERSION")
+            ),
+            "no features key while the list is empty"
+        );
+        // What a protocol-3 host would do with this protocol-2 package: accept it
+        // and still say 2 in hello.
+        assert!(plugin_sideload::startup_block_within(&manifest, package::MIN_PROTOCOL_VERSION, 3).is_none());
+        assert!(matches!(hello_for(&manifest), sdk::HostMessage::Hello { proto: 2, .. }));
+    }
+
+    #[test]
+    fn a_ready_with_unknown_features_is_accepted() {
+        let manifest = manifest(vec![package::Capability::NetworkOperations]);
+        let ready: sdk::PluginMessage = serde_json::from_str(
+            r#"{"type":"ready","pluginId":"example.echo","version":"1.0.0","capabilities":["networkOperations"],"formats":[],"features":["somethingNew"]}"#,
+        )
+        .expect("ready");
+        validate_ready(&ready, &manifest).expect("unknown features are ignored");
+    }
+
+    #[test]
+    fn a_plugin_outside_the_protocol_range_is_never_spawned() {
+        let root = temp_dir("proto-block");
+        let mut blocked = manifest(vec![package::Capability::NetworkOperations]);
+        blocked.entry.proto = 1;
+        // A binary that would fail loudly if it were ever run.
+        let bin = root.join("example.echo").join("payload").join("bin").join(platform_name());
+        std::fs::create_dir_all(&bin).expect("bin");
+        std::fs::write(bin.join("plugin"), b"not a program").expect("binary");
+
+        let error = start(&root, "example.echo", &blocked).err().expect("refused");
+        assert!(error.contains("not started") && error.contains("protocol 1"), "{error}");
+        let error = import_with_plugin(&root, "example.echo", &blocked, "a.echo", b"x").expect_err("import");
+        assert!(error.contains("not started"), "{error}");
+        let error = EncodeSession::start(&root, "example.echo", &blocked, ".exf", json!({}), 1, 4096)
+            .err()
+            .expect("encode");
+        assert!(error.contains("not started"), "{error}");
+        let leftovers: Vec<_> = std::fs::read_dir(root.join("example.echo"))
+            .expect("dir")
+            .flatten()
+            .map(|entry| entry.file_name())
+            .collect();
+        assert_eq!(leftovers.len(), 1, "no ring or import directory left: {leftovers:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn refuses_a_foreign_plugin_id() {
         let manifest = manifest(vec![package::Capability::NetworkOperations]);
         let mut ready = ready(vec![], vec![]);
@@ -997,6 +1079,38 @@ mod tests {
 
     /// Drives the SDK's reference network plugin through the real process
     /// boundary: spawn, handshake, request, answer, shutdown.
+    /// Asks a running echo plugin where its data dir is.
+    fn reported_data_dir(root: &Path) -> Value {
+        let mut plugin = start(root, "example.echo", &manifest(vec![package::Capability::NetworkOperations]))
+            .expect("start");
+        let (status, body) = exchange(&mut plugin, 1, json!({ "operation": "data-dir" })).expect("answer");
+        stop(&mut plugin);
+        assert_eq!(status, 200, "body: {body}");
+        body["dataDir"].clone()
+    }
+
+    #[test]
+    fn a_real_plugin_process_gets_its_data_dir() {
+        let base = temp_dir("data-env");
+        let root = base.join("plugins-sideloaded");
+        install_reference_plugin(
+            &root,
+            "echo_plugin",
+            &manifest(vec![package::Capability::NetworkOperations]),
+        );
+
+        let expected = base.join("plugin-data").join("example.echo");
+        let reported = reported_data_dir(&root);
+        assert_eq!(reported.as_str().map(PathBuf::from), Some(expected.clone()), "{reported}");
+        assert!(expected.is_dir(), "created at start");
+
+        // Cannot be created: the plugin still starts, just without the variable.
+        std::fs::remove_dir_all(base.join("plugin-data")).expect("clear");
+        std::fs::write(base.join("plugin-data"), b"in the way").expect("blocker");
+        assert_eq!(reported_data_dir(&root), Value::Null);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
     #[test]
     fn round_trips_a_network_request_through_a_real_plugin_process() {
         let root = temp_dir("e2e");

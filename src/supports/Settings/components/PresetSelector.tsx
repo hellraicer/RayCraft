@@ -69,6 +69,19 @@ const PRESET_DROP_TARGET_STYLE: React.CSSProperties = {
     outlineOffset: '1px',
 };
 
+// Module scope on purpose: inside a component the React Compiler hoists these
+// expressions into temporaries before the Lingui macro runs, and the message id
+// no longer matches the catalog (scripts/check-lingui-bundle-ids.mjs).
+const overwritePresetText = (p: { name: string }) => (
+    <Trans>Overwrite the preset <strong style={{ color: 'var(--text-strong)' }}>{p.name}</strong> with the current scene settings?</Trans>
+);
+const deletePresetText = (p: { name: string }) => (
+    <Trans>This will permanently remove the preset <strong style={{ color: 'var(--text-strong)' }}>{p.name}</strong> and all of its saved settings.</Trans>
+);
+const resetBuiltinPresetsText = () => (
+    <Trans>This will reset <strong style={{ color: 'var(--text-strong)' }}>Detail</strong>, <strong style={{ color: 'var(--text-strong)' }}>Structure</strong>, and <strong style={{ color: 'var(--text-strong)' }}>Anchor</strong> to their factory settings and unpin all user presets. Your user presets will <strong style={{ color: 'var(--text-strong)' }}>not</strong> be deleted.</Trans>
+);
+
 export function PresetSelector({
     selectedPresetIdOverride,
     onPresetSelected,
@@ -852,7 +865,7 @@ export function PresetSelector({
                 )}
             >
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                    <Trans>Overwrite the preset <strong style={{ color: 'var(--text-strong)' }}>{confirmPreset ? translatePresetName(confirmPreset, _) : ''}</strong> with the current scene settings?</Trans>
+                    {overwritePresetText({ name: confirmPreset ? translatePresetName(confirmPreset, _) : '' })}
                 </p>
             </StructuredDialogModal>
 
@@ -896,7 +909,7 @@ export function PresetSelector({
                 )}
             >
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                    <Trans>This will permanently remove the preset <strong style={{ color: 'var(--text-strong)' }}>{deleteConfirmPreset ? translatePresetName(deleteConfirmPreset, _) : ''}</strong> and all of its saved settings.</Trans>
+                    {deletePresetText({ name: deleteConfirmPreset ? translatePresetName(deleteConfirmPreset, _) : '' })}
                 </p>
             </StructuredDialogModal>
 
@@ -945,7 +958,7 @@ export function PresetSelector({
                 )}
             >
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                    <Trans>This will reset <strong style={{ color: 'var(--text-strong)' }}>Detail</strong>, <strong style={{ color: 'var(--text-strong)' }}>Structure</strong>, and <strong style={{ color: 'var(--text-strong)' }}>Anchor</strong> to their factory settings and unpin all user presets. Your user presets will <strong style={{ color: 'var(--text-strong)' }}>not</strong> be deleted.</Trans>
+                    {resetBuiltinPresetsText()}
                 </p>
             </StructuredDialogModal>
 

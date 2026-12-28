@@ -329,16 +329,29 @@ impl FormatEncoder for SideloadedEncoder {
     }
 }
 
+/// The installed packages that may contribute encoders: they declare the
+/// capability and this build can start them. A plugin outside the protocol range
+/// must not claim an extension: it would only fail at slice time, and it must not
+/// take a format from another package.
+fn encoder_packages(root: &std::path::Path) -> Vec<package::Manifest> {
+    plugin_sideload::installed_packages(root)
+        .into_iter()
+        .filter(|manifest| {
+            if let Some(reason) = plugin_sideload::startup_block(manifest) {
+                log::warn!("[plugin-encoder] {} is not registered: {reason}", manifest.id);
+                return false;
+            }
+            manifest
+                .capabilities
+                .contains(&package::Capability::SlicerEncoder)
+        })
+        .collect()
+}
+
 /// Registers an adapter for every installed package that declares the encoder
 /// capability. Called once at startup, before the first slice builds the registry.
 pub fn register_installed_encoders(root: &std::path::Path) {
-    for manifest in plugin_sideload::installed_packages(root) {
-        if !manifest
-            .capabilities
-            .contains(&package::Capability::SlicerEncoder)
-        {
-            continue;
-        }
+    for manifest in encoder_packages(root) {
         for format in &manifest.formats {
             for extension in &format.extensions {
                 let encoder = Box::new(SideloadedEncoder::new(
@@ -471,6 +484,39 @@ mod tests {
             "an RLE package must not be asked for PNG layers"
         );
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A package this build cannot start does not take its extension, and the
+    /// package next to it still registers.
+    #[test]
+    fn a_plugin_outside_the_protocol_range_registers_no_encoder() {
+        let root = temp_dir("registry-proto");
+        let format = |ext: &str| package::FormatDecl {
+            id: "x".to_string(),
+            extensions: vec![ext.to_string()],
+            display_name: None,
+            layers: Some(package::LayerKind::Rle),
+            requires_area_stats: false,
+            multi_tank: false,
+            format_versions: Vec::new(),
+            file_extension_from_version: false,
+        };
+        for (id, proto, ext) in [("example.oldproto", 1u32, ".r17old"), ("example.okproto", 2, ".r17ok")] {
+            let mut manifest =
+                crate::plugin_test_support::manifest(id, vec![package::Capability::SlicerEncoder]);
+            manifest.entry.proto = proto;
+            manifest.formats = vec![format(ext)];
+            let dir = root.join(id);
+            std::fs::create_dir_all(&dir).expect("dir");
+            std::fs::write(dir.join("manifest.json"), serde_json::to_vec_pretty(&manifest).expect("json"))
+                .expect("manifest");
+        }
+
+        // Checked on the list the registry is fed from: the engine registry itself
+        // is process-wide and frozen by the first lookup of any test.
+        let ids: Vec<String> = encoder_packages(&root).into_iter().map(|m| m.id).collect();
+        assert_eq!(ids, vec!["example.okproto".to_string()], "only the startable package registers");
         let _ = std::fs::remove_dir_all(&root);
     }
 

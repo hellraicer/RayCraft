@@ -7,7 +7,7 @@ RayCraft ist eine geänderte Fassung von [DragonFruit](https://github.com/Open-R
 und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Fragen und Fehler zu RayCraft
 bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** Version `0.4.0-beta.8`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
+> **Beta:** Version `0.4.0-beta.9`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
 > sind mit Tests und Dateivergleichen geprüft, aber **noch nicht im echten Druck erprobt**. Bitte zuerst mit
 > einem Testteil drucken.
 
@@ -28,6 +28,11 @@ bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
   **Ehrlich zum Stand:** Der Saturn 4 Ultra 16K nimmt GOO V3.0 per Netzwerk an, ein **fertiger Druck** mit dieser Version
   steht noch aus. Der neue Druckstart ist nur gegen einen simulierten Drucker getestet. Die anderen Drucker und LUMEN
   sind am Gerät **nicht geprüft**. Einzelheiten: Release-Text.
+- Neu in `0.4.0-beta.9`: Plugins bekommen einen eigenen Datenordner, der bei Plugin-Updates erhalten bleibt (beim Entfernen
+  wird gefragt, ob die Daten behalten oder gelöscht werden); Nachfrage beim Import einer älteren Plugin-Version; Plugins, die
+  RayCraft nicht starten kann, bleiben mit Grund in der Liste; strengere Prüfung von Plugin-Kennungen; Korrektur: In einigen
+  Dialogen standen Kürzel statt Text (schon in beta.8), die Plugin-Dialoge sind auf Deutsch. Slicing und Dateiformate sind
+  unverändert; GOO V3.0 und der neue Druckstart sind weiterhin in keinem fertigen Druck am Gerät erprobt.
 - Protokoll mit Fehlerbericht (*Einstellungen → Protokoll*): Der Bericht wird nur lokal als Datei gespeichert,
   nichts wird gesendet; Pfade, Adressen und Namen werden dabei automatisch unkenntlich gemacht, die Ersetzung ist aber
   nicht vollständig – die Datei vor dem Weitergeben ansehen.
@@ -56,7 +61,7 @@ RayCraft selbst neu startete, wurde nicht festgehalten.
 Bekannte Probleme: Bei der Installation von Hand reagiert „Weiter“ vereinzelt nicht auf den ersten Klick (dann
 noch einmal klicken). Bis `0.4.0-beta.3` blieb nach der Deinstallation ein leerer Registry-Schlüssel der
 Dateizuordnung (`VoxlFile`) zurück; ab `0.4.0-beta.4` räumt der Installer ihn mit auf (auf einem echten Windows-System
-geprüft). Der SDCP-Netzwerk-Upload ist am Saturn 4 Ultra 16K getestet, andere SDCP-Drucker sind ungetestet; der neue Druckstart (beta.8) ist nur simuliert getestet, nicht am Drucker; die neuen Profile und LUMEN sind am Gerät ungeprüft;
+geprüft). Der SDCP-Netzwerk-Upload ist am Saturn 4 Ultra 16K getestet, andere SDCP-Drucker sind ungetestet; der neue Druckstart (seit beta.8) ist nur simuliert getestet, nicht am Drucker; die neuen Profile und LUMEN sind am Gerät ungeprüft;
 eine gleichnamige ältere Datei auf dem Drucker gilt als Bestätigung. Das automatische Entfernen privater Daten im Protokoll und im Fehlerbericht ist nicht vollständig.
 
 ## MCP und API (ohne Fenster)

@@ -196,6 +196,7 @@ pub fn serve<R: Read, W: Write, C: PluginCapabilities>(
         version: identity.version().to_string(),
         capabilities: identity.capabilities(),
         formats: identity.formats(),
+        features: Vec::new(),
     };
     write_json(&mut output, &ready).map_err(to_io)?;
 
@@ -628,6 +629,7 @@ mod tests {
                 proto,
                 transport: Transport::Shm,
                 app_version: "0.4.0".to_string(),
+                features: Vec::new(),
             },
         )
         .expect("hello");
@@ -696,6 +698,7 @@ mod tests {
                 proto: PROTOCOL_VERSION,
                 transport: Transport::Pipe,
                 app_version: "0.4.0".to_string(),
+                features: Vec::new(),
             },
         );
         input
@@ -814,6 +817,7 @@ mod tests {
                 version,
                 capabilities,
                 formats,
+                ..
             } => {
                 assert_eq!(plugin_id, "printbio.multimaterial");
                 assert_eq!(version, "0.1.0-p0");

@@ -47,6 +47,15 @@ function detectSlowRenderer(): string | null {
 
 const subscribeNever = () => () => {};
 
+// Module scope on purpose: inside a component the React Compiler hoists these
+// expressions into temporaries before the Lingui macro runs, and the message id
+// no longer matches the catalog (scripts/check-lingui-bundle-ids.mjs).
+const addWebViewStepText = () => (
+  <Trans>
+    Add <code>msedgewebview2.exe</code> as a <strong>Desktop app</strong>.
+  </Trans>
+);
+
 export function GpuPerformanceWarningModal() {
   const { _ } = useLingui();
   // Server snapshot is null, so prerender and hydration show nothing.
@@ -116,9 +125,7 @@ export function GpuPerformanceWarningModal() {
             </Trans>
           </li>
           <li>
-            <Trans>
-              Add <code>msedgewebview2.exe</code> as a <strong>Desktop app</strong>.
-            </Trans>
+            {addWebViewStepText()}
           </li>
           <li>
             <Trans>

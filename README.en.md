@@ -7,7 +7,7 @@ RayCraft is a modified version of [DragonFruit](https://github.com/Open-Resin-Al
 and is neither published nor supported by the Open Resin Alliance. Please report RayCraft questions and bugs
 only here: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** version `0.4.0-beta.8`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
+> **Beta:** version `0.4.0-beta.9`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
 > Hive infill) are covered by tests and file comparisons but have **not yet been tried in real prints**.
 > Please start with a test part.
 
@@ -29,6 +29,11 @@ only here: <https://github.com/hellraicer/RayCraft/issues>.
   **Honest status:** the Saturn 4 Ultra 16K accepts GOO V3.0 over the network, a **finished print** with this version is
   still pending. The new print start has only been tested against a simulated printer. The other printers and LUMEN are
   **not verified** on the device. Details: release notes.
+- New in `0.4.0-beta.9`: plugins get their own data folder that survives plugin updates (removing a plugin asks whether to
+  keep or delete the data); prompt when importing an older plugin version; plugins RayCraft cannot start stay in the list
+  with the reason; stricter plugin-id checks; fix: some dialogs showed codes instead of text (already in beta.8), the plugin
+  dialogs are translated into German. Slicing and file formats are unchanged; GOO V3.0 and the new print start are still not
+  tried in a finished print on a device.
 - Log with bug report (*Settings → Logging*): the report is only saved as a local file, nothing is sent; paths,
   addresses and names are masked automatically, but the masking is not complete – look at the file before you share it.
 - All changes: `git log 968a73d9..HEAD`; origin and licences: [NOTICE.md](NOTICE.md).
@@ -56,7 +61,7 @@ itself was not recorded.
 
 Known issues: during a manual installation "Next" occasionally does not react to the first click (click again).
 Up to `0.4.0-beta.3`, uninstalling left an empty registry key of the file association (`VoxlFile`) behind; from
-`0.4.0-beta.4` the installer removes it as well (checked on a real Windows system). The SDCP network upload has been tested on the Saturn 4 Ultra 16K, other SDCP printers are untested; the new print start (beta.8) was only tested in simulation, not on a printer; the new profiles and LUMEN are unverified on the device;
+`0.4.0-beta.4` the installer removes it as well (checked on a real Windows system). The SDCP network upload has been tested on the Saturn 4 Ultra 16K, other SDCP printers are untested; the new print start (since beta.8) was only tested in simulation, not on a printer; the new profiles and LUMEN are unverified on the device;
 an older file of the same name on the printer counts as
 confirmation. The automatic removal of private data in the log and in the bug report is not complete.
 

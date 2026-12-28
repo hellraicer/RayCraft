@@ -28,6 +28,9 @@ pub const FORMAT_VERSION: u32 = 1;
 /// Wire protocol the host speaks to the plugin process. Owned by the SDK so the
 /// two cannot drift; re-exported here because the manifest validates against it.
 pub use dragonfruit_plugin_sdk::PROTOCOL_VERSION;
+/// Oldest wire protocol the host still speaks. Protocol 1 had another ring
+/// layout, so a protocol-1 package cannot run on this host.
+pub const MIN_PROTOCOL_VERSION: u32 = 2;
 /// The manifest and the wire must name the same capabilities and transports, so
 /// they are one definition rather than two that drift.
 pub use dragonfruit_plugin_sdk::{Capability, Transport};
@@ -385,6 +388,11 @@ pub struct Manifest {
     /// Scene data the host bakes into a job when a settings path asks for it.
     #[serde(default)]
     pub job_metadata_payloads: Vec<JobMetadataPayloadDecl>,
+    /// Lowest host interface level the package needs (read contract v1 = 1).
+    /// Optional and, in this build, only carried and reported, not enforced.
+    /// Left out of the JSON when absent, so older manifests keep their bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host_api: Option<u32>,
 }
 
 /// A package whose manifest parsed and whose signature verified. The payload is
@@ -405,6 +413,8 @@ pub enum PackageError {
     Json(String),
     Unsupported(String),
     Invalid(String),
+    /// The manifest asks for a capability this build does not know.
+    UnknownCapability(String),
     SignatureInvalid,
     Sealed,
     WrongKey,
@@ -419,6 +429,10 @@ impl std::fmt::Display for PackageError {
             Self::Json(detail) => write!(f, "Manifest is not valid JSON: {detail}"),
             Self::Unsupported(detail) => write!(f, "Unsupported: {detail}"),
             Self::Invalid(detail) => write!(f, "Invalid package: {detail}"),
+            Self::UnknownCapability(name) => write!(
+                f,
+                "Unsupported capability '{name}': this RayCraft build does not know it; the package needs a newer RayCraft"
+            ),
             Self::SignatureInvalid => write!(f, "Manifest signature does not verify"),
             Self::Sealed => write!(f, "Package is sealed; a passphrase is required"),
             Self::WrongKey => write!(f, "Passphrase does not unseal this package"),
@@ -502,26 +516,62 @@ fn validate_material_settings_entry(
     Ok(())
 }
 
-fn validate(manifest: &Manifest) -> Result<(), PackageError> {
-    if manifest.format_version != FORMAT_VERSION {
-        return Err(PackageError::Unsupported(format!(
-            "formatVersion {} (this build knows {FORMAT_VERSION})",
-            manifest.format_version
-        )));
+/// `proto` lies in `min..=max`. Takes the bounds so a test can show what a
+/// later host (say protocol 3) would accept.
+pub fn protocol_in_range(proto: u32, min: u32, max: u32) -> bool {
+    (min..=max).contains(&proto)
+}
+
+/// The protocol check the host applies at import and before every start.
+pub fn check_protocol(proto: u32) -> Result<(), PackageError> {
+    check_protocol_within(proto, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION)
+}
+
+/// [`check_protocol`] with explicit bounds.
+pub fn check_protocol_within(proto: u32, min: u32, max: u32) -> Result<(), PackageError> {
+    if protocol_in_range(proto, min, max) {
+        return Ok(());
     }
-    if manifest.entry.proto != PROTOCOL_VERSION {
-        return Err(PackageError::Unsupported(format!(
-            "protocol {} (this build knows {PROTOCOL_VERSION})",
-            manifest.entry.proto
-        )));
-    }
-    if manifest.id.trim().is_empty() || manifest.id.len() > 120 {
+    let known = if min == max {
+        format!("{max}")
+    } else {
+        format!("{min} to {max}")
+    };
+    Err(PackageError::Unsupported(format!(
+        "protocol {proto} (this build speaks protocol {known})"
+    )))
+}
+
+/// Where a plugin id is being checked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IdUse {
+    /// A package being imported: every rule applies.
+    Import,
+    /// An id that is already installed, or one that is about to become a path
+    /// under the plugin root. Only the rules that keep the path inside its own
+    /// directory apply, so an older install with an unusual but harmless id
+    /// (a leading dot, a `.old` suffix) stays visible and removable.
+    Installed,
+}
+
+/// Windows device names, reserved with or without an extension.
+const RESERVED_DEVICE_NAMES: &[&str] = &["con", "prn", "aux", "nul", "conin$", "conout$"];
+
+/// The one plugin id check: used at import, at removal and wherever an id
+/// becomes a path.
+///
+/// Always: 1..120 characters of `a-z`, `0-9`, `.`, `_`, `-`; not `.` or `..`; no
+/// trailing dot (Windows drops it and would name another directory); no Windows
+/// device name, also not with an extension (`con`, `com1.x`). At import also: no
+/// leading dot and no `.staging` / `.old` suffix, which name the installer's own
+/// working directories.
+pub fn check_plugin_id(id: &str, usage: IdUse) -> Result<(), PackageError> {
+    if id.is_empty() || id.len() > 120 {
         return Err(PackageError::Invalid(
             "id must be 1..120 characters".to_string(),
         ));
     }
-    if !manifest
-        .id
+    if !id
         .chars()
         .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || matches!(ch, '.' | '_' | '-'))
     {
@@ -529,6 +579,48 @@ fn validate(manifest: &Manifest) -> Result<(), PackageError> {
             "id may only contain a-z, 0-9, '.', '_' and '-'".to_string(),
         ));
     }
+    if id == "." || id == ".." {
+        return Err(PackageError::Invalid(format!("id '{id}' is not a name")));
+    }
+    if id.ends_with('.') {
+        return Err(PackageError::Invalid(format!(
+            "id '{id}' must not end with '.'"
+        )));
+    }
+    let stem = id.split('.').next().unwrap_or(id);
+    let device = RESERVED_DEVICE_NAMES.contains(&stem)
+        || (stem.len() == 4
+            && (stem.starts_with("com") || stem.starts_with("lpt"))
+            && stem.as_bytes()[3].is_ascii_digit());
+    if device {
+        return Err(PackageError::Invalid(format!(
+            "id '{id}' is a reserved Windows device name"
+        )));
+    }
+    if usage == IdUse::Import {
+        if id.starts_with('.') {
+            return Err(PackageError::Invalid(format!(
+                "id '{id}' must not start with '.'"
+            )));
+        }
+        if id.ends_with(".staging") || id.ends_with(".old") {
+            return Err(PackageError::Invalid(format!(
+                "id '{id}' must not end with '.staging' or '.old'"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn validate(manifest: &Manifest) -> Result<(), PackageError> {
+    if manifest.format_version != FORMAT_VERSION {
+        return Err(PackageError::Unsupported(format!(
+            "formatVersion {} (this build knows {FORMAT_VERSION})",
+            manifest.format_version
+        )));
+    }
+    check_protocol(manifest.entry.proto)?;
+    check_plugin_id(&manifest.id, IdUse::Import)?;
     if manifest.name.trim().is_empty() || manifest.name.len() > 120 {
         return Err(PackageError::Invalid(
             "name must be 1..120 characters".to_string(),
@@ -812,12 +904,35 @@ fn validate(manifest: &Manifest) -> Result<(), PackageError> {
     Ok(())
 }
 
+/// Names a capability this build does not know, before the typed parse would
+/// fail with a generic JSON error. Only the import path calls this: installed
+/// manifests are read with the plain struct, which is not made any stricter.
+fn check_capability_names(manifest_bytes: &[u8]) -> Result<(), PackageError> {
+    let raw: serde_json::Value = serde_json::from_slice(manifest_bytes)
+        .map_err(|err| PackageError::Json(err.to_string()))?;
+    let Some(list) = raw
+        .get("capabilities")
+        .and_then(serde_json::Value::as_array)
+    else {
+        return Ok(());
+    };
+    for entry in list {
+        if let Some(name) = entry.as_str() {
+            if serde_json::from_value::<Capability>(entry.clone()).is_err() {
+                return Err(PackageError::UnknownCapability(name.to_string()));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Parse and verify a package without touching the payload.
 pub fn inspect(bytes: &[u8]) -> Result<Inspected, PackageError> {
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(zip_err)?;
     let manifest_bytes = read_entry(&mut archive, MANIFEST_ENTRY, MAX_MANIFEST_BYTES)?;
     let signature_bytes = read_entry(&mut archive, SIGNATURE_ENTRY, 1024)?;
 
+    check_capability_names(&manifest_bytes)?;
     let manifest: Manifest = serde_json::from_slice(&manifest_bytes)
         .map_err(|err| PackageError::Json(err.to_string()))?;
     validate(&manifest)?;
@@ -1159,7 +1274,181 @@ mod tests {
             material_templates: Vec::new(),
             material_settings: MaterialSettingsDecl::default(),
             job_metadata_payloads: Vec::new(),
+            host_api: None,
         }
+    }
+
+    /// Signs `manifest_bytes` as they are and wraps them in a package, so a test
+    /// can hand `inspect` JSON the typed struct could not produce.
+    fn package_from_manifest_bytes(key: &SigningKey, manifest_bytes: &[u8]) -> Vec<u8> {
+        let signature = key.sign(manifest_bytes);
+        let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default();
+        for (name, data) in [
+            (MANIFEST_ENTRY, manifest_bytes),
+            (SIGNATURE_ENTRY, signature.to_bytes().as_slice()),
+            (PAYLOAD_ENTRY, payload().as_slice()),
+        ] {
+            writer.start_file(name, options).expect("start");
+            writer.write_all(data).expect("write");
+        }
+        writer.finish().expect("finish").into_inner()
+    }
+
+    #[test]
+    fn refuses_protocol_1_and_99_and_accepts_2() {
+        let key = signing_key();
+        for (proto, accepted) in [(1u32, false), (2, true), (99, false), (0, false)] {
+            let mut manifest = manifest_for(&key);
+            manifest.entry.proto = proto;
+            let bytes = package_from_manifest_bytes(
+                &key,
+                &serde_json::to_vec_pretty(&manifest).expect("json"),
+            );
+            let result = inspect(&bytes);
+            if accepted {
+                result.expect("protocol 2 is accepted");
+            } else {
+                let error = result.expect_err("refused");
+                assert!(matches!(error, PackageError::Unsupported(_)), "{error}");
+                assert!(
+                    error.to_string().contains(&format!("protocol {proto}")),
+                    "{error}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_protocol_range_is_a_function_of_its_bounds() {
+        assert!(protocol_in_range(2, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION));
+        assert!(!protocol_in_range(
+            1,
+            MIN_PROTOCOL_VERSION,
+            PROTOCOL_VERSION
+        ));
+        assert!(!protocol_in_range(
+            3,
+            MIN_PROTOCOL_VERSION,
+            PROTOCOL_VERSION
+        ));
+        // A later host speaking protocol 3 still takes a protocol-2 package.
+        assert!(protocol_in_range(2, MIN_PROTOCOL_VERSION, 3));
+        assert!(protocol_in_range(3, MIN_PROTOCOL_VERSION, 3));
+        assert!(check_protocol_within(2, 2, 3).is_ok());
+        assert!(check_protocol_within(4, 2, 3)
+            .expect_err("4")
+            .to_string()
+            .contains("2 to 3"));
+        assert_eq!((MIN_PROTOCOL_VERSION, PROTOCOL_VERSION), (2, 2));
+    }
+
+    #[test]
+    fn an_unknown_capability_is_refused_by_name() {
+        let key = signing_key();
+        let mut value = serde_json::to_value(manifest_for(&key)).expect("value");
+        value["capabilities"] = serde_json::json!(["slicerEncoder", "meshRead"]);
+        let bytes =
+            package_from_manifest_bytes(&key, &serde_json::to_vec_pretty(&value).expect("json"));
+        match inspect(&bytes) {
+            Err(PackageError::UnknownCapability(name)) => assert_eq!(name, "meshRead"),
+            other => panic!("expected UnknownCapability, got {other:?}"),
+        }
+        let message = PackageError::UnknownCapability("meshRead".to_string()).to_string();
+        assert!(
+            message.contains("'meshRead'") && message.contains("newer RayCraft"),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn plugin_ids_that_name_paths_are_refused() {
+        for id in [
+            ".",
+            "..",
+            "x.old",
+            "x.staging",
+            ".hidden",
+            "trailing.",
+            "con",
+            "con.txt",
+            "nul",
+            "aux.plugin",
+            "prn",
+            "com1",
+            "lpt9.x",
+            "a/b",
+            "a\\b",
+            "Upper",
+            "",
+            "a b",
+        ] {
+            assert!(
+                check_plugin_id(id, IdUse::Import).is_err(),
+                "'{id}' must be refused at import"
+            );
+        }
+        for id in [
+            "alphabeta.test",
+            "example.full",
+            "a",
+            "a-b_c.d",
+            "com",
+            "com10",
+            "console",
+            "a..b",
+        ] {
+            check_plugin_id(id, IdUse::Import).unwrap_or_else(|err| panic!("'{id}': {err}"));
+        }
+        // Already installed: unusual but harmless ids stay usable.
+        for id in [".hidden", "x.old", "x.staging"] {
+            check_plugin_id(id, IdUse::Installed).unwrap_or_else(|err| panic!("'{id}': {err}"));
+        }
+        for id in [".", "..", "trailing.", "con", "com1.x", "a/b", ""] {
+            assert!(
+                check_plugin_id(id, IdUse::Installed).is_err(),
+                "'{id}' must stay refused"
+            );
+        }
+
+        let key = signing_key();
+        let mut manifest = manifest_for(&key);
+        manifest.id = "..".to_string();
+        let bytes =
+            package_from_manifest_bytes(&key, &serde_json::to_vec_pretty(&manifest).expect("json"));
+        assert!(matches!(inspect(&bytes), Err(PackageError::Invalid(_))));
+    }
+
+    #[test]
+    fn host_api_is_optional_and_absent_from_old_manifests() {
+        let key = signing_key();
+        let manifest = manifest_for(&key);
+        let old_bytes = serde_json::to_vec_pretty(&manifest).expect("json");
+        assert!(!String::from_utf8_lossy(&old_bytes).contains("hostApi"));
+        let reparsed: Manifest = serde_json::from_slice(&old_bytes).expect("parse");
+        assert_eq!(reparsed.host_api, None);
+        assert_eq!(
+            serde_json::to_vec_pretty(&reparsed).expect("json"),
+            old_bytes
+        );
+
+        let with = Manifest {
+            host_api: Some(1),
+            ..manifest_for(&key)
+        };
+        let bytes = build_package(
+            &with,
+            &payload(),
+            None,
+            [1u8; NONCE_BYTES],
+            [2u8; SALT_BYTES],
+            &key,
+        )
+        .expect("package");
+        let inspected = inspect(&bytes).expect("inspect");
+        assert_eq!(inspected.manifest.host_api, Some(1));
+        let text = serde_json::to_string(&inspected.manifest).expect("json");
+        assert!(text.contains("\"hostApi\":1"), "{text}");
     }
 
     fn payload() -> Vec<u8> {

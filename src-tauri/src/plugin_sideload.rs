@@ -15,6 +15,11 @@ use dragonfruit_plugin_package as package;
 use serde::{Deserialize, Serialize};
 
 const DIR_NAME: &str = "plugins-sideloaded";
+/// Per-plugin data, next to [`DIR_NAME`] in the same app data dir. Install,
+/// update and downgrade never touch it; only a removal that asks for it does.
+const DATA_DIR_NAME: &str = "plugin-data";
+/// Environment variable carrying the absolute path of a plugin's data dir.
+pub const DATA_DIR_ENV: &str = "DF_PLUGIN_DATA";
 const SETTINGS_FILE: &str = "settings.json";
 const PACKAGE_FILE: &str = "package.dfplugin";
 const MANIFEST_FILE: &str = "manifest.json";
@@ -65,6 +70,12 @@ pub struct SideloadedInspect {
     /// True when a package with this id is already installed with the same
     /// publisher; the install will replace it.
     pub replaces_existing: bool,
+    /// Version of the installed package this import would replace.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub installed_version: Option<String>,
+    /// The package is older than the installed one. Reported, not refused: the
+    /// UI decides whether to ask.
+    pub downgrade: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -74,6 +85,37 @@ pub struct InstalledSideloadedPlugin {
     pub publisher_fingerprint: String,
     pub imported_at: String,
     pub sealed: bool,
+    /// Why this installed plugin is not started (for example a protocol this
+    /// build no longer speaks). Absent when it runs normally.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disabled_reason: Option<String>,
+    /// The plugin's data dir exists and is not empty, so removing the plugin
+    /// should ask whether to keep it.
+    pub has_data: bool,
+}
+
+/// Outcome of a removal. The plugin itself is gone whenever this is returned.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SideloadedRemoval {
+    pub data_deleted: bool,
+    /// Why the data dir was asked to go but is still there.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data_error: Option<String>,
+}
+
+/// Why an installed plugin must not be started, or `None` when it may run. The
+/// list shows the reason; the runtime and the encoder registry skip the plugin.
+pub fn startup_block(manifest: &package::Manifest) -> Option<String> {
+    startup_block_within(manifest, package::MIN_PROTOCOL_VERSION, package::PROTOCOL_VERSION)
+}
+
+/// [`startup_block`] with explicit protocol bounds, so a test can stand in for a
+/// later host.
+pub(crate) fn startup_block_within(manifest: &package::Manifest, min: u32, max: u32) -> Option<String> {
+    package::check_protocol_within(manifest.entry.proto, min, max)
+        .err()
+        .map(|err| err.to_string())
 }
 
 /// Directory holding every installed package, ready for the runtime to scan.
@@ -105,7 +147,7 @@ pub fn installed_packages(root: &Path) -> Vec<package::Manifest> {
 /// Reads `manifest.json` alone: routing only needs identity and capabilities, and
 /// a plugin whose state file is unreadable is still the owner of its id.
 pub fn installed_manifest(root: &Path, id: &str) -> Option<package::Manifest> {
-    let bytes = std::fs::read(installed_dir(root, id).join(MANIFEST_FILE)).ok()?;
+    let bytes = std::fs::read(installed_dir(root, id).ok()?.join(MANIFEST_FILE)).ok()?;
     serde_json::from_slice(&bytes).ok()
 }
 
@@ -175,22 +217,131 @@ fn version_at_least(current: &str, required: &str) -> bool {
     true
 }
 
+/// `minAppVersion` against this build. Without a pre-release part (`0.4.0`)
+/// exactly the old numeric rule, so every 0.4.0 beta still qualifies; with one
+/// (`0.4.0-beta.9`) a semver comparison, so beta.8 is refused. Anything semver
+/// cannot read falls back to the old rule.
+fn app_version_satisfies(current: &str, required: &str) -> bool {
+    let parse = |text: &str| {
+        semver::Version::parse(text.trim()).ok().map(|mut version| {
+            version.build = semver::BuildMetadata::EMPTY;
+            version
+        })
+    };
+    if let (Some(current), Some(required)) = (parse(current), parse(required)) {
+        if !required.pre.is_empty() {
+            return current >= required;
+        }
+    }
+    version_at_least(current, required)
+}
+
+/// `candidate` is older than `installed`: semver when both read as semver,
+/// the numeric rule otherwise.
+fn is_downgrade(candidate: &str, installed: &str) -> bool {
+    match (
+        semver::Version::parse(candidate.trim()),
+        semver::Version::parse(installed.trim()),
+    ) {
+        (Ok(candidate), Ok(installed)) => candidate.cmp_precedence(&installed).is_lt(),
+        _ => !version_at_least(candidate, installed),
+    }
+}
+
 fn read_installed(dir: &Path) -> Option<InstalledSideloadedPlugin> {
     let manifest_bytes = std::fs::read(dir.join(MANIFEST_FILE)).ok()?;
     let manifest: package::Manifest = serde_json::from_slice(&manifest_bytes).ok()?;
     let state: InstalledState = std::fs::read_to_string(dir.join(STATE_FILE))
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())?;
+    let disabled_reason = startup_block(&manifest);
+    let has_data = dir
+        .parent()
+        .and_then(|root| data_dir(root, &manifest.id).ok())
+        .map(|data| dir_has_entries(&data))
+        .unwrap_or(false);
     Some(InstalledSideloadedPlugin {
         manifest,
         publisher_fingerprint: state.publisher_fingerprint,
         imported_at: state.imported_at,
         sealed: state.sealed,
+        disabled_reason,
+        has_data,
     })
 }
 
-fn installed_dir(root: &Path, id: &str) -> PathBuf {
-    root.join(id)
+/// `plugin-data/<id>`, the sibling of the plugin root `root`. Only for an id
+/// [`installed_dir`] accepts, so it is always a direct child of `plugin-data`.
+pub(crate) fn data_dir(root: &Path, id: &str) -> Result<PathBuf, String> {
+    package::check_plugin_id(id, package::IdUse::Installed).map_err(|err| err.to_string())?;
+    let base = root
+        .parent()
+        .ok_or_else(|| format!("'{}' has no parent directory", root.display()))?;
+    Ok(base.join(DATA_DIR_NAME).join(id))
+}
+
+/// Creates plugin `id`'s data dir if needed and returns its absolute path, for
+/// the plugin's environment. An error means: start the plugin without it.
+pub fn ensure_data_dir(root: &Path, id: &str) -> Result<PathBuf, String> {
+    let dir = data_dir(root, id)?;
+    std::fs::create_dir_all(&dir)
+        .map_err(|err| format!("Failed creating '{}': {err}", dir.display()))?;
+    if !dir.is_dir() {
+        return Err(format!("'{}' is not a directory", dir.display()));
+    }
+    std::path::absolute(&dir).map_err(|err| format!("Failed resolving '{}': {err}", dir.display()))
+}
+
+/// Present and not empty. Follows a link only to look, never to change.
+fn dir_has_entries(dir: &Path) -> bool {
+    std::fs::read_dir(dir)
+        .map(|mut entries| entries.next().is_some())
+        .unwrap_or(false)
+}
+
+/// Deletes plugin `id`'s data dir: exactly that directory, and only when it is
+/// a real directory (not a link or junction) directly under `plugin-data`.
+/// Links inside it are removed as links; their targets stay. Missing is fine.
+fn remove_data(root: &Path, id: &str) -> Result<bool, String> {
+    let dir = data_dir(root, id)?;
+    let Ok(metadata) = std::fs::symlink_metadata(&dir) else {
+        return Ok(false);
+    };
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        return Err(format!(
+            "'{}' is a link or not a directory, so it was not deleted.",
+            dir.display()
+        ));
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt as _;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+        if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return Err(format!("'{}' is a junction, so it was not deleted.", dir.display()));
+        }
+    }
+    let parent = dir.parent().ok_or("data dir has no parent")?;
+    let canonical_parent = parent
+        .canonicalize()
+        .map_err(|err| format!("Failed resolving '{}': {err}", parent.display()))?;
+    let canonical_dir = dir
+        .canonicalize()
+        .map_err(|err| format!("Failed resolving '{}': {err}", dir.display()))?;
+    if canonical_dir.parent() != Some(canonical_parent.as_path()) {
+        return Err(format!("'{}' is not inside the plugin data directory; nothing was deleted.", dir.display()));
+    }
+    // remove_dir_all does not follow symlinks or junctions inside the tree.
+    std::fs::remove_dir_all(&dir).map_err(|err| format!("Failed deleting '{}': {err}", dir.display()))?;
+    Ok(true)
+}
+
+/// The directory of plugin `id`: always a direct child of `root`, and only for
+/// an id that cannot name anything else (see [`package::check_plugin_id`]).
+/// Every path built from an id goes through here.
+pub(crate) fn installed_dir(root: &Path, id: &str) -> Result<PathBuf, String> {
+    package::check_plugin_id(id, package::IdUse::Installed).map_err(|err| err.to_string())?;
+    Ok(root.join(id))
 }
 
 fn list_installed(root: &Path) -> Vec<InstalledSideloadedPlugin> {
@@ -214,7 +365,7 @@ fn inspect_file(path: &Path, root: &Path) -> Result<(Vec<u8>, package::Inspected
     let bytes = std::fs::read(path).map_err(|err| format!("Failed reading '{}': {err}", path.display()))?;
     let inspected = package::inspect(&bytes).map_err(|err| err.to_string())?;
 
-    let existing = installed_dir(root, &inspected.manifest.id);
+    let existing = installed_dir(root, &inspected.manifest.id)?;
     let replaces_existing = match read_installed(&existing) {
         Some(installed) => {
             if installed.publisher_fingerprint != inspected.publisher_fingerprint {
@@ -228,7 +379,7 @@ fn inspect_file(path: &Path, root: &Path) -> Result<(Vec<u8>, package::Inspected
         None => false,
     };
 
-    if !version_at_least(env!("CARGO_PKG_VERSION"), &inspected.manifest.min_app_version) {
+    if !app_version_satisfies(env!("CARGO_PKG_VERSION"), &inspected.manifest.min_app_version) {
         return Err(format!(
             "This package needs RayCraft {} or newer; this build is {}.",
             inspected.manifest.min_app_version,
@@ -237,6 +388,25 @@ fn inspect_file(path: &Path, root: &Path) -> Result<(Vec<u8>, package::Inspected
     }
 
     Ok((bytes, inspected, replaces_existing))
+}
+
+/// The installed version an import of `manifest` would replace, and whether the
+/// import goes backwards. Reads the install state's version, which is what the
+/// installer recorded, falling back to the installed manifest.
+fn downgrade_info(root: &Path, manifest: &package::Manifest) -> (Option<String>, bool) {
+    let Ok(dir) = installed_dir(root, &manifest.id) else {
+        return (None, false);
+    };
+    let installed_version = std::fs::read_to_string(dir.join(STATE_FILE))
+        .ok()
+        .and_then(|text| serde_json::from_str::<InstalledState>(&text).ok())
+        .map(|state| state.version)
+        .or_else(|| installed_manifest(root, &manifest.id).map(|installed| installed.version));
+    let downgrade = installed_version
+        .as_deref()
+        .map(|installed| is_downgrade(&manifest.version, installed))
+        .unwrap_or(false);
+    (installed_version, downgrade)
 }
 
 fn install_from_bytes(
@@ -308,7 +478,7 @@ fn install_from_bytes(
         return Err(err);
     }
 
-    let target = installed_dir(root, &manifest.id);
+    let target = installed_dir(root, &manifest.id)?;
     let backup = root.join(format!("{}.old", manifest.id));
     if backup.exists() {
         let _ = std::fs::remove_dir_all(&backup);
@@ -381,12 +551,27 @@ pub async fn sideloaded_plugin_inspect<R: tauri::Runtime>(
 ) -> Result<SideloadedInspect, String> {
     let root = root_dir(&app)?;
     let (_bytes, inspected, replaces_existing) = inspect_file(Path::new(&path), &root)?;
-    Ok(SideloadedInspect {
+    Ok(inspect_result(&root, inspected, replaces_existing))
+}
+
+fn inspect_result(
+    root: &Path,
+    inspected: package::Inspected,
+    replaces_existing: bool,
+) -> SideloadedInspect {
+    let (installed_version, downgrade) = if replaces_existing {
+        downgrade_info(root, &inspected.manifest)
+    } else {
+        (None, false)
+    };
+    SideloadedInspect {
         manifest: inspected.manifest,
         publisher_fingerprint: inspected.publisher_fingerprint,
         sealed: inspected.sealed,
         replaces_existing,
-    })
+        installed_version,
+        downgrade,
+    }
 }
 
 #[tauri::command]
@@ -485,7 +670,7 @@ pub async fn sideloaded_plugin_asset<R: tauri::Runtime>(
 
 fn read_asset(root: &Path, id: &str, asset_path: &str) -> Result<SideloadedAsset, String> {
     let relative = sanitize_asset_path(asset_path)?;
-    let base = installed_dir(root, id).join(PAYLOAD_DIR).join("assets");
+    let base = installed_dir(root, id)?.join(PAYLOAD_DIR).join("assets");
     let base = base
         .canonicalize()
         .map_err(|_| format!("plugin '{id}' has no assets"))?;
@@ -554,14 +739,56 @@ pub async fn sideloaded_plugin_list<R: tauri::Runtime>(
 pub async fn sideloaded_plugin_remove<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     id: String,
-) -> Result<(), String> {
+    delete_data: Option<bool>,
+) -> Result<SideloadedRemoval, String> {
     let root = root_dir(&app)?;
     let _guard = dir_lock()
         .lock()
         .map_err(|_| "Plugin install lock poisoned.".to_string())?;
-    let dir = installed_dir(&root, &id);
-    if !dir.exists() {
+    remove_plugin(&root, &id, delete_data.unwrap_or(false))
+}
+
+/// Removes the plugin, then (only when asked) its data. Data is kept unless
+/// `delete_data`; a failure there leaves the plugin removed and says why.
+fn remove_plugin(root: &Path, id: &str, delete_data: bool) -> Result<SideloadedRemoval, String> {
+    remove_installed(root, id)?;
+    if !delete_data {
+        return Ok(SideloadedRemoval::default());
+    }
+    Ok(match remove_data(root, id) {
+        Ok(data_deleted) => SideloadedRemoval {
+            data_deleted,
+            data_error: None,
+        },
+        Err(error) => {
+            log::warn!("[plugin-sideload] {id}: plugin removed, data kept: {error}");
+            SideloadedRemoval {
+                data_deleted: false,
+                data_error: Some(error),
+            }
+        }
+    })
+}
+
+/// Deletes plugin `id`'s directory, and only when that is a real directory
+/// directly under `root`: not a link or junction, and not anything an odd id
+/// could resolve to outside the root.
+fn remove_installed(root: &Path, id: &str) -> Result<(), String> {
+    let dir = installed_dir(root, id)?;
+    let Ok(metadata) = std::fs::symlink_metadata(&dir) else {
         return Ok(());
+    };
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        return Err(format!("'{}' is not a plugin directory; nothing was removed.", dir.display()));
+    }
+    let canonical_root = root
+        .canonicalize()
+        .map_err(|err| format!("Failed resolving '{}': {err}", root.display()))?;
+    let canonical_dir = dir
+        .canonicalize()
+        .map_err(|err| format!("Failed resolving '{}': {err}", dir.display()))?;
+    if canonical_dir.parent() != Some(canonical_root.as_path()) {
+        return Err(format!("'{}' is not inside the plugin directory; nothing was removed.", dir.display()));
     }
     std::fs::remove_dir_all(&dir).map_err(|err| format!("Failed removing '{}': {err}", dir.display()))
 }
@@ -631,6 +858,7 @@ mod tests {
             material_templates: Vec::new(),
             material_settings: Default::default(),
             job_metadata_payloads: Vec::new(),
+            host_api: None,
         }
     }
 
@@ -719,7 +947,7 @@ mod tests {
         let root = temp_root("replace");
         let first = test_package(5, None, "0.1.0");
         install(&root, &first, None).expect("first install");
-        let marker = installed_dir(&root, "alphabeta.test").join("stale-marker");
+        let marker = installed_dir(&root, "alphabeta.test").expect("dir").join("stale-marker");
         std::fs::write(&marker, b"x").expect("marker");
 
         install(&root, &first, None).expect("second install");
@@ -804,6 +1032,462 @@ mod tests {
         install_asset(&root, "alphabeta.test", "notes.txt", b"hello");
         assert!(read_asset(&root, "alphabeta.test", "notes.txt").is_err());
         assert!(read_asset(&root, "alphabeta.test", "missing.png").is_err());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn copy_tree(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).expect("copy target");
+        for entry in std::fs::read_dir(from).expect("copy source").flatten() {
+            let target = to.join(entry.file_name());
+            if entry.file_type().expect("file type").is_dir() {
+                copy_tree(&entry.path(), &target);
+            } else {
+                std::fs::copy(entry.path(), &target).expect("copy file");
+            }
+        }
+    }
+
+    /// Starts the echo plugin for a network request and encodes two fixed RLE
+    /// layers with the full plugin, both from installed folders under `root`.
+    /// Writes `echo_network.json` and `kodiert/full_two_layers.exf` to `output`.
+    fn start_echo_and_encode_full(root: &Path, output: &Path) {
+        use crate::plugin_sideload_runtime as runtime;
+        use dragonfruit_plugin_sdk as sdk;
+
+        runtime::initialize(root.to_path_buf());
+        let echo = runtime::handle_network_request(r#"{"pluginId":"example.echo","operation":"printer/status"}"#)
+            .expect("echo routed");
+        assert_eq!(echo.status, 200, "echo body: {}", echo.body);
+        std::fs::write(output.join("echo_network.json"), echo.body.to_string()).expect("echo out");
+        runtime::shutdown_all();
+
+        let manifest = installed_manifest(root, "example.full").expect("full installed");
+        let job = serde_json::to_value(dragonfruit_slicing_engine::types::SliceJobV3 {
+            output_format: ".exf".to_string(),
+            width_px: 4096,
+            height_px: 2560,
+            total_layers: 2,
+            ..Default::default()
+        })
+        .expect("job json");
+        let mut session =
+            runtime::EncodeSession::start(root, "example.full", &manifest, ".exf", job, 2, 1024 * 1024)
+                .expect("encode session");
+        let layers: [&[(u32, u8)]; 2] = [&[(4096, 0), (12, 255)], &[(4108, 0)]];
+        for (index, runs) in layers.iter().enumerate() {
+            let mut wire = Vec::new();
+            sdk::write_runs(runs.iter().copied(), &mut wire);
+            session
+                .send_layer(sdk::SlotKind::Rle, 0, index as u32, &wire)
+                .expect("send layer");
+        }
+        let encoded_dir = output.join("kodiert");
+        std::fs::create_dir_all(&encoded_dir).expect("encoded dir");
+        let encoded = encoded_dir.join("full_two_layers.exf");
+        session.finish(&encoded).expect("finish");
+        let bytes = std::fs::read(&encoded).expect("read encoded");
+        assert!(bytes.ends_with(b"layers=2"), "footer");
+
+    }
+
+    /// Release gate against frozen packages from an older build: every
+    /// `*.dfplugin` in `DF_ALT_HOST_IN` goes through the real import path
+    /// (`inspect_file` + `install_from_bytes`) into a temporary root, then the
+    /// echo plugin answers a network request and the full plugin encodes two
+    /// fixed RLE layers. The install directories and the encoded container are
+    /// copied to `DF_ALT_HOST_OUT` so a script can hash and compare them across
+    /// host versions. `DF_ALT_HOST_PASSPHRASE` unseals the packages.
+    ///
+    /// Ignored by default (it needs the frozen files); run it alone, because it
+    /// points the process-wide runtime root at its temporary directory.
+    #[test]
+    #[ignore]
+    fn alt_host_packages_install_start_and_encode() {
+        use crate::plugin_sideload_runtime as runtime;
+        use dragonfruit_plugin_sdk as sdk;
+
+        let input = PathBuf::from(std::env::var("DF_ALT_HOST_IN").expect("DF_ALT_HOST_IN"));
+        let output = PathBuf::from(std::env::var("DF_ALT_HOST_OUT").expect("DF_ALT_HOST_OUT"));
+        let passphrase = std::env::var("DF_ALT_HOST_PASSPHRASE").ok();
+        let _ = std::fs::remove_dir_all(&output);
+        std::fs::create_dir_all(&output).expect("output dir");
+
+        let root = temp_root("alt-host");
+        let mut packages: Vec<PathBuf> = std::fs::read_dir(&input)
+            .expect("input dir")
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| path.extension().map(|ext| ext == "dfplugin").unwrap_or(false))
+            .collect();
+        packages.sort();
+        assert!(!packages.is_empty(), "no .dfplugin in {}", input.display());
+
+        let mut ids = Vec::new();
+        for path in &packages {
+            let (bytes, inspected, _) = inspect_file(path, &root).expect("inspect");
+            let installed = install_from_bytes(&root, &bytes, &inspected, passphrase.as_deref())
+                .unwrap_or_else(|err| panic!("install {}: {err}", path.display()));
+            ids.push(installed.manifest.id.clone());
+        }
+        let listed: Vec<String> = list_installed(&root).into_iter().map(|p| p.manifest.id).collect();
+        for id in &ids {
+            assert!(listed.contains(id), "{id} missing from the list");
+            copy_tree(&installed_dir(&root, id).expect("dir"), &output.join("installordner").join(id));
+        }
+
+        start_echo_and_encode_full(&root, &output);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Release gate for plugins that are already installed: copies an install
+    /// folder of an older build (`DF_ALT_INSTALL_IN`, one subfolder per plugin
+    /// id) into a temporary root, lists every plugin without a disabled reason,
+    /// then starts echo and encodes with full. Results go to `DF_ALT_HOST_OUT`.
+    ///
+    /// Ignored by default (it needs the old install folder); run it alone, because
+    /// it points the process-wide runtime root at its temporary directory.
+    #[test]
+    #[ignore]
+    fn alt_install_folder_is_listed_startable_and_encodes() {
+        let input = PathBuf::from(std::env::var("DF_ALT_INSTALL_IN").expect("DF_ALT_INSTALL_IN"));
+        let output = PathBuf::from(std::env::var("DF_ALT_HOST_OUT").expect("DF_ALT_HOST_OUT"));
+        let _ = std::fs::remove_dir_all(&output);
+        std::fs::create_dir_all(&output).expect("output dir");
+
+        let root = temp_root("alt-install");
+        copy_tree(&input, &root);
+        let listed = list_installed(&root);
+        let mut ids: Vec<String> = listed.iter().map(|p| p.manifest.id.clone()).collect();
+        ids.sort();
+        assert_eq!(ids, ["example.echo", "example.full"], "both plugins listed");
+        for plugin in &listed {
+            assert_eq!(plugin.disabled_reason, None, "{} is disabled", plugin.manifest.id);
+        }
+
+        start_echo_and_encode_full(&root, &output);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn min_app_version_compares_pre_releases_only_when_it_names_one() {
+        // Without a pre-release part: today's rule, every 0.4.0 beta qualifies.
+        assert!(app_version_satisfies("0.4.0-beta.8", "0.4.0"));
+        assert!(app_version_satisfies("0.4.0-beta.1", "0.4.0"));
+        assert!(!app_version_satisfies("0.3.9", "0.4.0"));
+        // With one: semver, numeric identifiers compared as numbers.
+        assert!(!app_version_satisfies("0.4.0-beta.8", "0.4.0-beta.9"));
+        assert!(app_version_satisfies("0.4.0-beta.9", "0.4.0-beta.9"));
+        assert!(app_version_satisfies("0.4.0-beta.10", "0.4.0-beta.9"));
+        assert!(app_version_satisfies("0.4.0", "0.4.0-beta.9"));
+        assert!(app_version_satisfies("0.4.1-beta.1", "0.4.0-beta.9"));
+        assert!(!app_version_satisfies("0.3.9", "0.4.0-beta.1"));
+        // Unreadable: the old rule.
+        assert_eq!(app_version_satisfies("0.4.0-beta.8", "0.4"), version_at_least("0.4.0-beta.8", "0.4"));
+        assert_eq!(app_version_satisfies("0.4.0-beta.8", "x"), version_at_least("0.4.0-beta.8", "x"));
+    }
+
+    fn package_with(seed: u8, edit: impl FnOnce(&mut package::Manifest)) -> Vec<u8> {
+        let key = test_key(seed);
+        let mut files = BTreeMap::new();
+        files.insert("bin/test/plugin".to_string(), b"#!/bin/sh\n".to_vec());
+        let payload = package::build_payload_zip(&files).expect("payload");
+        let mut manifest = test_manifest(&key, "0.1.0");
+        edit(&mut manifest);
+        package::build_package(&manifest, &payload, None, [9u8; 24], [8u8; 16], &key).expect("package")
+    }
+
+    fn inspect_path(root: &Path, bytes: &[u8]) -> Result<SideloadedInspect, String> {
+        let temp_file = root.join("candidate.dfplugin");
+        std::fs::write(&temp_file, bytes).expect("write");
+        let (_bytes, inspected, replaces) = inspect_file(&temp_file, root)?;
+        Ok(inspect_result(root, inspected, replaces))
+    }
+
+    #[test]
+    fn inspect_reports_the_installed_version_and_a_downgrade() {
+        let root = temp_root("downgrade");
+        let fresh = inspect_path(&root, &package_with(5, |_| {})).expect("inspect");
+        assert!(!fresh.replaces_existing && !fresh.downgrade && fresh.installed_version.is_none());
+
+        install(&root, &package_with(5, |m| m.version = "1.2.0".to_string()), None).expect("install");
+        let older = inspect_path(&root, &package_with(5, |m| m.version = "1.1.9".to_string())).expect("older");
+        assert_eq!(older.installed_version.as_deref(), Some("1.2.0"));
+        assert!(older.replaces_existing && older.downgrade);
+        let same = inspect_path(&root, &package_with(5, |m| m.version = "1.2.0".to_string())).expect("same");
+        assert!(!same.downgrade);
+        let newer = inspect_path(&root, &package_with(5, |m| m.version = "1.3.0-rc.1".to_string())).expect("newer");
+        assert!(!newer.downgrade);
+        let pre = inspect_path(&root, &package_with(5, |m| m.version = "1.2.0-rc.1".to_string())).expect("pre");
+        assert!(pre.downgrade, "1.2.0-rc.1 is older than 1.2.0");
+
+        let json = serde_json::to_value(&older).expect("json");
+        assert_eq!(json["installedVersion"], "1.2.0");
+        assert_eq!(json["downgrade"], true);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn host_api_survives_install_and_an_old_manifest_keeps_its_bytes() {
+        let root = temp_root("host-api");
+        install(&root, &package_with(5, |m| m.host_api = Some(1)), None).expect("install");
+        let installed = installed_manifest(&root, "alphabeta.test").expect("manifest");
+        assert_eq!(installed.host_api, Some(1));
+        let text = std::fs::read_to_string(root.join("alphabeta.test").join(MANIFEST_FILE)).expect("read");
+        assert!(text.contains("\"hostApi\": 1"), "{text}");
+
+        let plain = package_with(5, |_| {});
+        let inspected = package::inspect(&plain).expect("inspect");
+        install(&root, &plain, None).expect("reinstall");
+        let written = std::fs::read(root.join("alphabeta.test").join(MANIFEST_FILE)).expect("read");
+        assert_eq!(written, serde_json::to_vec_pretty(&inspected.manifest).expect("json"));
+        assert!(!String::from_utf8_lossy(&written).contains("hostApi"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// An installed manifest the import would refuse today: written by hand, as a
+    /// beta.8 host might have left it.
+    fn place_installed(root: &Path, dir_name: &str, edit: impl FnOnce(&mut package::Manifest)) {
+        let key = test_key(5);
+        let mut manifest = test_manifest(&key, "0.1.0");
+        manifest.id = dir_name.to_string();
+        edit(&mut manifest);
+        let dir = root.join(dir_name);
+        std::fs::create_dir_all(&dir).expect("dir");
+        std::fs::write(dir.join(MANIFEST_FILE), serde_json::to_vec_pretty(&manifest).expect("json")).expect("manifest");
+        let state = InstalledState {
+            publisher_fingerprint: "ab".to_string(),
+            imported_at: "2026-12-01T00:00:00Z".to_string(),
+            version: manifest.version.clone(),
+            sealed: false,
+        };
+        std::fs::write(dir.join(STATE_FILE), serde_json::to_string_pretty(&state).expect("state")).expect("state");
+    }
+
+    #[test]
+    fn an_installed_plugin_outside_the_protocol_range_stays_listed_with_a_reason() {
+        let root = temp_root("proto-range");
+        place_installed(&root, "old.proto", |m| m.entry.proto = 1);
+        place_installed(&root, "new.proto", |m| m.entry.proto = 99);
+        place_installed(&root, "fine.proto", |_| {});
+
+        let listed = list_installed(&root);
+        assert_eq!(listed.len(), 3, "every installed plugin stays visible");
+        for plugin in &listed {
+            let reason = plugin.disabled_reason.as_deref();
+            match plugin.manifest.id.as_str() {
+                "fine.proto" => assert_eq!(reason, None),
+                "old.proto" => assert!(reason.expect("reason").contains("protocol 1"), "{reason:?}"),
+                "new.proto" => assert!(reason.expect("reason").contains("protocol 99"), "{reason:?}"),
+                other => panic!("unexpected {other}"),
+            }
+        }
+        let fine = serde_json::to_value(listed.iter().find(|p| p.manifest.id == "fine.proto").expect("fine"))
+            .expect("json");
+        assert!(fine.get("disabledReason").is_none(), "absent when the plugin runs");
+
+        // A later host speaking protocol 3 would start a protocol-2 plugin.
+        let fine_manifest = installed_manifest(&root, "fine.proto").expect("manifest");
+        assert_eq!(startup_block_within(&fine_manifest, package::MIN_PROTOCOL_VERSION, 3), None);
+        let old_manifest = installed_manifest(&root, "old.proto").expect("manifest");
+        assert!(startup_block_within(&old_manifest, package::MIN_PROTOCOL_VERSION, 3).is_some());
+
+        assert!(remove_installed(&root, "old.proto").is_ok());
+        assert!(!root.join("old.proto").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn removal_only_deletes_a_direct_plugin_directory() {
+        let base = temp_root("remove");
+        let root = base.join("plugins-sideloaded");
+        std::fs::create_dir_all(&root).expect("root");
+        std::fs::write(base.join("keep.txt"), b"app data").expect("sibling");
+        place_installed(&root, "alphabeta.test", |_| {});
+
+        for id in ["..", ".", "", "con", "nul.x", "a/b", "..\\", "trailing."] {
+            assert!(remove_installed(&root, id).is_err(), "'{id}' must be refused");
+        }
+        assert!(root.exists() && base.join("keep.txt").exists(), "nothing above the plugin root goes");
+        assert!(root.join("alphabeta.test").exists());
+
+        // A file where a plugin directory would be is not removed either.
+        std::fs::write(root.join("stray"), b"x").expect("stray");
+        assert!(remove_installed(&root, "stray").is_err());
+        assert!(root.join("stray").exists());
+
+        // Unusual but harmless ids an older build may have installed stay usable.
+        for id in [".hidden", "x.old", "x.staging"] {
+            place_installed(&root, id, |_| {});
+        }
+        let listed: Vec<String> = list_installed(&root).into_iter().map(|p| p.manifest.id).collect();
+        for id in [".hidden", "x.old", "x.staging", "alphabeta.test"] {
+            assert!(listed.iter().any(|l| l == id), "{id} must be listed: {listed:?}");
+            remove_installed(&root, id).unwrap_or_else(|err| panic!("remove {id}: {err}"));
+            assert!(!root.join(id).exists(), "{id} removed");
+        }
+        assert!(remove_installed(&root, "not.installed").is_ok(), "missing is not an error");
+        assert!(base.join("keep.txt").exists());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// `<base>/plugins-sideloaded` and `<base>/plugin-data`, as in the app data dir.
+    fn app_data_layout(label: &str) -> (PathBuf, PathBuf) {
+        let base = temp_root(label);
+        let root = base.join(DIR_NAME);
+        std::fs::create_dir_all(&root).expect("root");
+        (base, root)
+    }
+
+    fn write_data(root: &Path, id: &str) -> PathBuf {
+        let dir = ensure_data_dir(root, id).expect("data dir");
+        std::fs::write(dir.join("history.json"), b"[1,2,3]").expect("data file");
+        dir
+    }
+
+    fn listed_has_data(root: &Path, id: &str) -> bool {
+        list_installed(root)
+            .into_iter()
+            .find(|plugin| plugin.manifest.id == id)
+            .map(|plugin| plugin.has_data)
+            .expect("listed")
+    }
+
+    #[test]
+    fn plugin_data_survives_update_reinstall_and_downgrade() {
+        let (base, root) = app_data_layout("data-update");
+        install(&root, &package_with(5, |m| m.version = "1.0.0".into()), None).expect("install");
+        assert!(!listed_has_data(&root, "alphabeta.test"), "no data yet");
+        let data = write_data(&root, "alphabeta.test");
+        assert_eq!(data, base.join(DATA_DIR_NAME).join("alphabeta.test"));
+        assert!(data.is_absolute());
+        assert!(listed_has_data(&root, "alphabeta.test"));
+
+        for version in ["1.1.0", "1.1.0", "0.9.0"] {
+            install(&root, &package_with(5, |m| m.version = version.into()), None).expect("reinstall");
+            assert_eq!(std::fs::read(data.join("history.json")).expect("data kept"), b"[1,2,3]", "{version}");
+        }
+        let json = serde_json::to_value(&list_installed(&root)[0]).expect("json");
+        assert_eq!(json["hasData"], true);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn removal_keeps_data_unless_asked_and_deletes_only_that_dir() {
+        let (base, root) = app_data_layout("data-remove");
+        let bytes = package_with(5, |_| {});
+        install(&root, &bytes, None).expect("install");
+        let data = write_data(&root, "alphabeta.test");
+        let other = write_data(&root, "other.plugin");
+        std::fs::write(base.join("keep.txt"), b"app data").expect("sibling");
+
+        let kept = remove_plugin(&root, "alphabeta.test", false).expect("remove");
+        assert!(!kept.data_deleted && kept.data_error.is_none());
+        assert!(!root.join("alphabeta.test").exists());
+        assert!(data.join("history.json").exists(), "kept by default");
+
+        install(&root, &bytes, None).expect("install again");
+        assert!(listed_has_data(&root, "alphabeta.test"), "data is found again after reinstall");
+        let deleted = remove_plugin(&root, "alphabeta.test", true).expect("remove");
+        assert!(deleted.data_deleted && deleted.data_error.is_none(), "{deleted:?}");
+        assert!(!data.exists() && !root.join("alphabeta.test").exists());
+        assert!(other.join("history.json").exists() && base.join("keep.txt").exists());
+        assert!(base.join(DATA_DIR_NAME).is_dir() && root.is_dir());
+
+        // Nothing installed and no data: still fine.
+        let none = remove_plugin(&root, "alphabeta.test", true).expect("remove missing");
+        assert!(!none.data_deleted && none.data_error.is_none());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn dangerous_ids_never_reach_the_data_dir() {
+        let (base, root) = app_data_layout("data-ids");
+        write_data(&root, "alphabeta.test");
+        std::fs::write(base.join("keep.txt"), b"app data").expect("sibling");
+        for id in ["..", ".", "", "con", "a/b", "..\\", "trailing.", "../plugins-sideloaded"] {
+            assert!(data_dir(&root, id).is_err(), "'{id}' must be refused");
+            assert!(ensure_data_dir(&root, id).is_err(), "'{id}' must be refused");
+            assert!(remove_plugin(&root, id, true).is_err(), "'{id}' must be refused");
+        }
+        assert!(base.join("keep.txt").exists() && root.is_dir());
+        assert!(base.join(DATA_DIR_NAME).join("alphabeta.test").join("history.json").exists());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// A directory link: a junction on Windows (no admin rights needed), a
+    /// symlink elsewhere.
+    fn link_dir(link: &Path, target: &Path) {
+        #[cfg(windows)]
+        {
+            let status = std::process::Command::new("cmd")
+                .args(["/C", "mklink", "/J"])
+                .arg(link)
+                .arg(target)
+                .stdout(std::process::Stdio::null())
+                .status()
+                .expect("mklink");
+            assert!(status.success(), "mklink /J failed");
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(target, link).expect("symlink");
+    }
+
+    #[test]
+    fn deleting_data_follows_no_link_or_junction() {
+        let (base, root) = app_data_layout("data-junction");
+        let outside = base.join("outside");
+        std::fs::create_dir_all(outside.join("deep")).expect("outside");
+        std::fs::write(outside.join("precious.txt"), b"keep me").expect("file");
+        std::fs::write(outside.join("deep").join("more.txt"), b"keep me too").expect("file");
+
+        // A junction inside the data dir goes as a link; its target stays whole.
+        install(&root, &package_with(5, |_| {}), None).expect("install");
+        let data = write_data(&root, "alphabeta.test");
+        link_dir(&data.join("linked"), &outside);
+        assert!(data.join("linked").join("precious.txt").exists(), "link works");
+        let removal = remove_plugin(&root, "alphabeta.test", true).expect("remove");
+        assert!(removal.data_deleted, "{removal:?}");
+        assert!(!data.exists());
+        assert_eq!(std::fs::read(outside.join("precious.txt")).expect("target kept"), b"keep me");
+        assert_eq!(std::fs::read(outside.join("deep").join("more.txt")).expect("target kept"), b"keep me too");
+
+        // The data dir itself a junction: not deleted, the plugin still removed.
+        install(&root, &package_with(5, |_| {}), None).expect("install");
+        link_dir(&data, &outside);
+        assert!(listed_has_data(&root, "alphabeta.test"));
+        let removal = remove_plugin(&root, "alphabeta.test", true).expect("plugin removed");
+        assert!(!removal.data_deleted);
+        assert!(removal.data_error.as_deref().unwrap_or("").contains("not deleted"), "{removal:?}");
+        assert!(!root.join("alphabeta.test").exists(), "plugin is gone");
+        assert!(outside.join("precious.txt").exists() && outside.join("deep").join("more.txt").exists());
+        // Unlink only (remove_dir on a junction removes the link), then clean up.
+        std::fs::remove_dir(&data).expect("unlink");
+        assert!(outside.join("precious.txt").exists());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn a_data_dir_that_cannot_be_created_is_reported_not_fatal() {
+        let (base, root) = app_data_layout("data-blocked");
+        // A file where plugin-data should be.
+        std::fs::write(base.join(DATA_DIR_NAME), b"in the way").expect("blocker");
+        assert!(ensure_data_dir(&root, "alphabeta.test").is_err());
+        install(&root, &package_with(5, |_| {}), None).expect("install unaffected");
+        assert!(!listed_has_data(&root, "alphabeta.test"));
+        // No data dir to delete: the removal just succeeds.
+        let removal = remove_plugin(&root, "alphabeta.test", true).expect("removed");
+        assert!(!removal.data_deleted && removal.data_error.is_none(), "{removal:?}");
+        assert!(base.join(DATA_DIR_NAME).is_file());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn paths_are_only_built_from_safe_ids() {
+        let root = temp_root("id-paths");
+        assert!(installed_dir(&root, "..").is_err());
+        assert!(installed_dir(&root, "x.old").is_ok());
+        assert!(installed_manifest(&root, "..").is_none());
+        assert!(read_asset(&root, "..", "a.png").is_err());
         let _ = std::fs::remove_dir_all(&root);
     }
 

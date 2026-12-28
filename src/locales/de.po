@@ -25,12 +25,12 @@ msgstr ""
 #. placeholder {0}: pendingInstallPreview?.manifest.materialTemplates?.length ?? 0
 #: src/components/settings/PluginsSettingsTab.tsx:1002
 msgid "{0, plural, one {# material template} other {# material templates}}"
-msgstr ""
+msgstr "{0, plural, one {# Materialvorlage} other {# Materialvorlagen}}"
 
 #. placeholder {0}: installedRows.length
 #: src/components/settings/PluginsSettingsTab.tsx:1359
 msgid "{0, plural, one {# plugin in this profile.} other {# plugins in this profile.}}"
-msgstr ""
+msgstr "{0, plural, one {# Plugin in diesem Profil.} other {# Plugins in diesem Profil.}}"
 
 #. placeholder {0}: model.polygonCount
 #: src/components/controls/ModelManagerPanel.tsx:53
@@ -40,7 +40,7 @@ msgstr ""
 #. placeholder {0}: pendingInstallPreview?.manifest.printerPresets?.length ?? 0
 #: src/components/settings/PluginsSettingsTab.tsx:1001
 msgid "{0, plural, one {# printer preset} other {# printer presets}}"
-msgstr ""
+msgstr "{0, plural, one {# Druckervorgabe} other {# Druckervorgaben}}"
 
 #. placeholder {0}: selectedLibraryPresetIds.size
 #: src/components/settings/ProfileSettingsModal.tsx:5466
@@ -661,7 +661,7 @@ msgstr "Neues Token: die Datei löschen, der nächste Start legt eines an. RAYCR
 
 #: src/components/settings/PluginsSettingsTab.tsx:912
 msgid "A profile pack is data only — presets and material templates — so installing it cannot add code. The values it declares are still yours to check."
-msgstr ""
+msgstr "Ein Profilpaket enthält nur Daten – Vorgaben und Materialvorlagen –, die Installation kann also keinen Code hinzufügen. Die enthaltenen Werte sollten Sie trotzdem selbst prüfen."
 
 #. <name> is a literal placeholder in the filename, not markup — leave it as-is.
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:380
@@ -670,7 +670,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1169
 msgid "A sideloaded package is a native program, not a profile pack."
-msgstr ""
+msgstr "Ein Sideload-Paket ist ein natives Programm, kein Profilpaket."
 
 #: src/components/settings/profileFormAtoms.tsx:1138
 msgid "A value is stored and the slice will be refused; set it to 0."
@@ -857,7 +857,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:823
 msgid "Adds presets and materials from a repository. Contains no code."
-msgstr ""
+msgstr "Fügt Vorgaben und Materialien aus einem Repository hinzu. Enthält keinen Code."
 
 #: src/supports/history/supportHistoryLabels.ts:166
 msgctxt "Undo history entry"
@@ -914,7 +914,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1133
 msgid "Allow untrusted plugins?"
-msgstr ""
+msgstr "Nicht vertrauenswürdige Plugins erlauben?"
 
 #: src/components/controls/ArrangePanel.tsx:329
 msgid "Allow Z-rotation"
@@ -922,7 +922,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:980
 msgid "Allowlisted source"
-msgstr ""
+msgstr "Freigegebene Quelle"
 
 #: src/features/slicing/components/LutCurveEditor.tsx:1395
 msgid "Alpha"
@@ -946,7 +946,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1307
 msgid "An older install with this ID and publisher is replaced."
-msgstr ""
+msgstr "Eine ältere Installation mit dieser ID und diesem Herausgeber wird ersetzt."
 
 #: src/components/scene/scanProgressMessages.ts:34
 msgid "Analysing supports"
@@ -1164,7 +1164,7 @@ msgstr "Beim Start und alle paar Stunden liest RayCraft seine Update-Liste auf G
 
 #: src/components/settings/PluginsSettingsTab.tsx:996
 msgid "Author"
-msgstr ""
+msgstr "Autor"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1018
 msgid "Authorize RayCraft so backups can be saved into your private repository."
@@ -1725,7 +1725,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:762
 msgid "Built-in plugin"
-msgstr ""
+msgstr "Eingebautes Plugin"
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:611
 msgid "Built-in presets cannot be deleted"
@@ -1880,7 +1880,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1468
 msgid "Capabilities"
-msgstr ""
+msgstr "Fähigkeiten"
 
 #: src/features/hollowing/HollowingPanel.tsx:135
 #: src/features/hollowing/HollowingPanel.tsx:170
@@ -1975,7 +1975,7 @@ msgstr "Datei wird auf dem Drucker geprüft…"
 
 #: src/components/settings/PluginsSettingsTab.tsx:853
 msgid "Checks the publisher signature, then unseals and installs the .dfplugin file."
-msgstr ""
+msgstr "Prüft die Signatur des Herausgebers, entsiegelt dann die .dfplugin-Datei und installiert sie."
 
 #: src/features/experiments/experimentMessages.ts:18
 msgid "Chitubox File Import"
@@ -1999,7 +1999,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:862
 msgid "Choose file…"
-msgstr ""
+msgstr "Datei wählen…"
 
 #: src/components/settings/LocalBackupsSettingsTab.tsx:808
 msgid "Choose Folder"
@@ -2705,7 +2705,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1000
 msgid "Contents"
-msgstr ""
+msgstr "Inhalt"
 
 #. Confirms proceeding with the profile change despite the re-slice warning above (paired with "Keep current profiles", which cancels).
 #: src/app/page.tsx:11542
@@ -2782,7 +2782,7 @@ msgstr "Pfad kopieren"
 #: src/components/settings/PluginsSettingsTab.tsx:1427
 #: src/components/settings/PluginsSettingsTab.tsx:1431
 msgid "Copy signing key"
-msgstr ""
+msgstr "Signaturschlüssel kopieren"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1695
 msgid "Copy template"
@@ -3212,6 +3212,10 @@ msgctxt "Undo history entry"
 msgid "Delete cut point"
 msgstr ""
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:108
+msgid "Delete data too"
+msgstr "Daten auch löschen"
+
 #: src/features/scene/sceneHistoryLabels.ts:32
 msgctxt "Undo history entry"
 msgid "Delete hole"
@@ -3337,7 +3341,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1033
 msgid "Description"
-msgstr ""
+msgstr "Beschreibung"
 
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:319
 msgid "Desktop-only diagnostics for autosave files and recovery state."
@@ -3411,7 +3415,7 @@ msgstr "Maßausgleich"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1157
 msgid "Disable Sideloading"
-msgstr ""
+msgstr "Sideloading ausschalten"
 
 #: src/features/slicing/components/SlicingPanel.tsx:790
 msgid "Disabled"
@@ -3750,7 +3754,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1157
 msgid "Enable Sideloading"
-msgstr ""
+msgstr "Sideloading einschalten"
 
 #: src/components/settings/UvToolsSettingsTab.tsx:133
 #: src/components/settings/UvToolsSettingsTab.tsx:137
@@ -3772,7 +3776,7 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:125
 msgctxt "plugin capability"
 msgid "Encoder"
-msgstr ""
+msgstr "Encoder"
 
 #: src/features/slicing/components/SlicingPanel.tsx:196
 msgid "Encoding"
@@ -3788,7 +3792,7 @@ msgstr "Vergrößert {axisName} vor dem Slicen um diesen Prozentsatz: 0,25 druck
 
 #: src/components/settings/PluginsSettingsTab.tsx:1077
 msgid "Enter the passphrase"
-msgstr ""
+msgstr "Passphrase eingeben"
 
 #: src/components/printers/SetupMethodChooser.tsx:88
 msgid "Enter your printer's IP address"
@@ -4135,7 +4139,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:116
 msgid "File-type import"
-msgstr ""
+msgstr "Dateityp-Import"
 
 #: src/features/slicing/components/SlicingPanel.tsx:3315
 msgid "Files will be overwritten"
@@ -4384,7 +4388,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1417
 msgid "GitHub"
-msgstr ""
+msgstr "GitHub"
 
 #: src/components/settings/BackupsSettingsTab.tsx:604
 msgid "GitHub OAuth popup opened."
@@ -4748,7 +4752,7 @@ msgstr "HTTP-API (standardmäßig aus)"
 
 #: src/components/settings/PluginsSettingsTab.tsx:833
 msgid "https://github.com/owner/repo"
-msgstr ""
+msgstr "https://github.com/owner/repo"
 
 #: src/components/controls/ArrangePanel.tsx:236
 msgid "Hull-based SAT packing for tighter fit"
@@ -4786,7 +4790,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:988
 msgid "Identity"
-msgstr ""
+msgstr "Identität"
 
 #: src/components/settings/MeshSettingsTab.tsx:633
 msgctxt "Preview state"
@@ -4832,7 +4836,7 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:127
 msgctxt "plugin capability"
 msgid "Import"
-msgstr ""
+msgstr "Import"
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:425
 msgid "Import a preset from a JSON file, and apply it"
@@ -4858,7 +4862,7 @@ msgstr "Mesh importieren…"
 
 #: src/components/settings/PluginsSettingsTab.tsx:852
 msgid "Import package"
-msgstr ""
+msgstr "Paket importieren"
 
 #: src/components/layout/EmptySceneState.tsx:621
 msgid "Import Scene"
@@ -5057,23 +5061,35 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:956
 #: src/components/settings/PluginsSettingsTab.tsx:1232
 msgid "Install"
-msgstr ""
+msgstr "Installieren"
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:136
+msgid "Install an older version"
+msgstr "Ältere Version installieren"
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:137
+msgid "Install an older version?"
+msgstr "Ältere Version installieren?"
 
 #: src/components/settings/PluginsSettingsTab.tsx:878
 msgid "Install an unverified plugin?"
-msgstr ""
+msgstr "Nicht verifiziertes Plugin installieren?"
 
 #: src/components/settings/PluginsSettingsTab.tsx:902
 msgid "Install anyway"
-msgstr ""
+msgstr "Trotzdem installieren"
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:157
+msgid "Install older version"
+msgstr "Ältere Version installieren"
 
 #: src/components/settings/PluginsSettingsTab.tsx:822
 msgid "Install profile pack"
-msgstr ""
+msgstr "Profilpaket installieren"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1194
 msgid "Install sideloaded plugin"
-msgstr ""
+msgstr "Sideload-Plugin installieren"
 
 #: src/components/modals/ScenePluginMissingModal.tsx:64
 msgid "Install the plugin, then reopen the scene, to restore its printer and materials."
@@ -5082,11 +5098,11 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:933
 #: src/components/settings/PluginsSettingsTab.tsx:1195
 msgid "Install this plugin?"
-msgstr ""
+msgstr "Dieses Plugin installieren?"
 
 #: src/components/settings/PluginsSettingsTab.tsx:877
 msgid "Install unverified plugin"
-msgstr ""
+msgstr "Nicht verifiziertes Plugin installieren"
 
 #: src/features/updater/UpdateCheckerSection.tsx:243
 msgid "Install…"
@@ -5094,7 +5110,11 @@ msgstr "Installieren …"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1357
 msgid "Installed plugins"
-msgstr ""
+msgstr "Installierte Plugins"
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:26
+msgid "Installed: {installed} · This package: {next}"
+msgstr "Installiert: {installed} · Dieses Paket: {next}"
 
 #: src/components/settings/PluginsSettingsTab.tsx:844
 #: src/components/settings/PluginsSettingsTab.tsx:902
@@ -5102,7 +5122,7 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:1099
 #: src/components/settings/PluginsSettingsTab.tsx:1232
 msgid "Installing…"
-msgstr ""
+msgstr "Wird installiert…"
 
 #: src/components/settings/GeneralSettingsTab.tsx:179
 msgid "Interface language"
@@ -5248,6 +5268,10 @@ msgstr "Aktuelle behalten"
 #: src/components/layout/TopBar.tsx:1212
 msgid "Keep current profiles"
 msgstr "Aktuelle Profile behalten"
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:107
+msgid "Keep data"
+msgstr "Daten behalten"
 
 #: src/components/controls/AutoSupportPanel.tsx:534
 #: src/features/slicing/components/LutCurveEditor.tsx:1706
@@ -5485,7 +5509,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1482
 msgid "Less"
-msgstr ""
+msgstr "Weniger"
 
 #: src/app/page.tsx:8394
 msgid "Letting RayCraft finish its startup animation before loading your scene."
@@ -5493,7 +5517,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1451
 msgid "Liability accepted"
-msgstr ""
+msgstr "Haftung akzeptiert"
 
 #: src/components/settings/RayCraftLicenseSection.tsx:64
 #: src/components/settings/RayCraftLicenseSection.tsx:69
@@ -5837,7 +5861,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1017
 msgid "Manifest"
-msgstr ""
+msgstr "Manifest"
 
 #. Tool rail label in Support mode. Short for the manual support settings panel (tip, shaft, roots, bracing).
 #: src/components/controls/ArrangePanel.tsx:176
@@ -6342,11 +6366,11 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:126
 msgctxt "plugin capability"
 msgid "Network"
-msgstr ""
+msgstr "Netzwerk"
 
 #: src/components/settings/PluginsSettingsTab.tsx:115
 msgid "Network operations"
-msgstr ""
+msgstr "Netzwerkfunktionen"
 
 #: src/components/printers/PrinterVariantPickerModal.tsx:241
 #: src/components/printers/PrinterVariantPickerModal.tsx:268
@@ -6427,7 +6451,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1276
 msgid "No"
-msgstr ""
+msgstr "Nein"
 
 #. {groupLabel} is a support type name (Trunks, Branches, Knots, …), lowercased by the caller in English.
 #: src/components/modals/ModelSupportsModal.tsx:51
@@ -6727,6 +6751,10 @@ msgstr "Jetzt nicht"
 msgid "Not selected"
 msgstr ""
 
+#: src/components/settings/PluginsSettingsTab.tsx:772
+msgid "Not usable"
+msgstr "Nicht nutzbar"
+
 #: src/components/scene/MeshRepairReportModal.tsx:142
 msgctxt "Mesh repair summary"
 msgid "not watertight"
@@ -6811,7 +6839,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:767
 msgid "Officially verified by ORA"
-msgstr ""
+msgstr "Offiziell von ORA verifiziert"
 
 #: src/components/layout/TopBar.tsx:555
 #: src/components/layout/TopBar.tsx:974
@@ -6908,7 +6936,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1172
 msgid "Once imported it runs with your permissions: it can read any file you can read, open network connections, and crash the app if it misbehaves."
-msgstr ""
+msgstr "Nach dem Import läuft es mit Ihren Rechten: Es kann jede Datei lesen, die Sie lesen können, Netzwerkverbindungen öffnen und bei Fehlverhalten die App abstürzen lassen."
 
 #. Paraphrase of Boromir's line from The Lord of the Rings: The Fellowship of the Ring (2001): "One does not simply walk into Mordor."
 #: src/components/layout/EmptySceneState.tsx:96
@@ -7119,7 +7147,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1009
 msgid "Origin"
-msgstr ""
+msgstr "Herkunft"
 
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:198
 msgid "Origin Colors"
@@ -7148,7 +7176,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1279
 msgid "Output formats"
-msgstr ""
+msgstr "Ausgabeformate"
 
 #. Name of the automatic folder collecting models that sit outside the build plate.
 #. Name of the automatic folder collecting models that sit outside the build plate.
@@ -7219,16 +7247,16 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:1269
 #: src/components/settings/PluginsSettingsTab.tsx:1413
 msgid "Package ID"
-msgstr ""
+msgstr "Paket-ID"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1076
 #: src/components/settings/PluginsSettingsTab.tsx:1121
 msgid "Package passphrase"
-msgstr ""
+msgstr "Paket-Passphrase"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1164
 msgid "Packages you import run with your permissions and can read any file you can read, open network connections, and crash the app if they misbehave. Disabling this stops new imports; packages already installed stay on disk."
-msgstr ""
+msgstr "Importierte Pakete laufen mit Ihren Rechten und können jede Datei lesen, die Sie lesen können, Netzwerkverbindungen öffnen und bei Fehlverhalten die App abstürzen lassen. Ausschalten verhindert neue Importe; bereits installierte Pakete bleiben auf dem Datenträger."
 
 #: src/components/controls/AutoRotationPanel.tsx:75
 msgid "Paint areas to keep support-free. Orientation avoids them."
@@ -7267,7 +7295,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:109
 msgid "Passphrase for {pluginName}"
-msgstr ""
+msgstr "Passphrase für {pluginName}"
 
 #: src/components/ui/EditorContextMenu.tsx:119
 msgid "Paste"
@@ -7492,11 +7520,15 @@ msgstr ""
 msgid "Please wait…"
 msgstr ""
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:102
+msgid "Plugin data"
+msgstr "Plugin-Daten"
+
 #: src/components/settings/PluginsSettingsTab.tsx:751
 #: src/components/settings/PluginsSettingsTab.tsx:755
 #: src/components/settings/PluginsSettingsTab.tsx:1393
 msgid "Plugin details"
-msgstr ""
+msgstr "Plugin-Details"
 
 #: src/components/organisms/modals/SceneFileModals.tsx:495
 msgid "Plugin import experimental warning"
@@ -7508,7 +7540,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:835
 msgid "Plugin repository URL"
-msgstr ""
+msgstr "URL des Plugin-Repositorys"
 
 #: src/components/settings/PluginsSettingsTab.tsx:812
 #: src/components/settings/SettingsModal.tsx:1282
@@ -7844,7 +7876,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:814
 msgid "Profile packs add presets and material profiles. A sideloaded package adds code and needs a publisher you trust."
-msgstr ""
+msgstr "Profilpakete fügen Vorgaben und Materialprofile hinzu. Ein Sideload-Paket fügt Code hinzu und braucht einen Herausgeber, dem Sie vertrauen."
 
 #: src/components/settings/BackupsSettingsTab.tsx:1421
 #: src/components/settings/LocalBackupsSettingsTab.tsx:1140
@@ -7870,7 +7902,7 @@ msgstr "Projektion und Navigation"
 #: src/components/settings/PluginsSettingsTab.tsx:1257
 #: src/components/settings/PluginsSettingsTab.tsx:1421
 msgid "Publisher"
-msgstr ""
+msgstr "Herausgeber"
 
 #: src/features/hole-punching/HolePunchPanel.tsx:142
 msgid "Punch Depth"
@@ -7932,7 +7964,7 @@ msgstr "RayCraft kann Modelle ohne Fenster prüfen, reparieren, aushöhlen und s
 
 #: src/components/settings/PluginsSettingsTab.tsx:909
 msgid "RayCraft cannot confirm who published this repository."
-msgstr ""
+msgstr "RayCraft kann nicht bestätigen, wer dieses Repository veröffentlicht hat."
 
 #: src/features/updater/UpdateCheckerSection.tsx:440
 msgid "RayCraft closes now. Follow the steps in the installer window."
@@ -8169,11 +8201,11 @@ msgstr "Jetzt neu laden"
 
 #: src/components/settings/PluginsSettingsTab.tsx:98
 msgid "Reload Now ({seconds}s)"
-msgstr ""
+msgstr "Jetzt neu laden ({seconds} s)"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1521
 msgid "Reload RayCraft now"
-msgstr ""
+msgstr "RayCraft jetzt neu laden"
 
 #: src/components/settings/SettingsModal.tsx:1907
 msgid "Reload RayCraft now to apply your experiment changes? Any unsaved changes to the current scene will be lost."
@@ -8181,15 +8213,15 @@ msgstr "RayCraft jetzt neu laden, um die Änderungen an den Experimenten anzuwen
 
 #: src/components/settings/PluginsSettingsTab.tsx:1514
 msgid "Reload required"
-msgstr ""
+msgstr "Neu laden erforderlich"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1515
 msgid "Reload Required"
-msgstr ""
+msgstr "Neu laden erforderlich"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1550
 msgid "Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types. Unsaved changes to the current scene are lost."
-msgstr ""
+msgstr "Beim Neuladen wird der Code eines installierten Plugins geladen bzw. werden Formate, Netzwerkmodus und Dateitypen eines entfernten Plugins freigegeben. Nicht gespeicherte Änderungen an der aktuellen Szene gehen verloren."
 
 #: src/components/organisms/modals/PrintingModals.tsx:913
 msgid "Remaining"
@@ -8300,11 +8332,11 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:1064
 #: src/components/settings/PluginsSettingsTab.tsx:1338
 msgid "Remove plugin"
-msgstr ""
+msgstr "Plugin entfernen"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1045
 msgid "Remove Plugin?"
-msgstr ""
+msgstr "Plugin entfernen?"
 
 #: src/components/settings/FleetManagement.tsx:241
 msgid "Remove saved printer"
@@ -8312,7 +8344,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1318
 msgid "Remove sideloaded plugin"
-msgstr ""
+msgstr "Sideload-Plugin entfernen"
 
 #: src/supports/history/supportHistoryLabels.ts:26
 msgctxt "Undo history entry"
@@ -8334,7 +8366,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1319
 msgid "Remove this plugin?"
-msgstr ""
+msgstr "Dieses Plugin entfernen?"
 
 #: src/supports/history/supportHistoryLabels.ts:22
 msgctxt "Undo history entry"
@@ -8569,7 +8601,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1272
 msgid "Requires"
-msgstr ""
+msgstr "Benötigt"
 
 #: src/features/printing/components/PrintingPanel.tsx:228
 #: src/features/printing/components/PrintingPanel.tsx:270
@@ -8770,7 +8802,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:932
 msgid "Review plugin before install"
-msgstr ""
+msgstr "Plugin vor der Installation prüfen"
 
 #. View cube face, rendered uppercase inside a small 3D cube. Keep it as short as possible.
 #: src/components/scene/SceneCanvas/SceneCanvas.tsx:1995
@@ -9175,7 +9207,7 @@ msgstr "Oberfläche modellieren und glätten"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1275
 msgid "Sealed"
-msgstr ""
+msgstr "Versiegelt"
 
 #: src/features/organicCut/OrganicCutColorsSection.tsx:16
 msgid "Seam"
@@ -9511,7 +9543,7 @@ msgstr "Einstellungen"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1022
 msgid "SHA-256"
-msgstr ""
+msgstr "SHA-256"
 
 #: src/components/settings/MeshSettingsTab.tsx:203
 msgid "Shader & Preview"
@@ -9588,7 +9620,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1500
 msgid "Show all capabilities"
-msgstr ""
+msgstr "Alle Fähigkeiten anzeigen"
 
 #: src/features/slicing/components/LutCurveEditor.tsx:1235
 msgid "Show alpha as 0-100%"
@@ -9608,7 +9640,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1476
 msgid "Show fewer capabilities"
-msgstr ""
+msgstr "Weniger Fähigkeiten anzeigen"
 
 #: src/components/controls/autoSupport/AutoSupportRunDiagnostics.tsx:89
 msgid "Show Forest Report"
@@ -9714,18 +9746,18 @@ msgstr "Schrumpfung {axisName} (+%)"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1417
 msgid "Sideloaded"
-msgstr ""
+msgstr "Sideload"
 
 #: src/components/settings/PluginsSettingsTab.tsx:797
 #: src/components/settings/PluginsSettingsTab.tsx:798
 #: src/components/settings/PluginsSettingsTab.tsx:1132
 #: src/components/settings/PluginsSettingsTab.tsx:1134
 msgid "Sideloaded packages"
-msgstr ""
+msgstr "Sideload-Pakete"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1133
 msgid "Sideloading is on"
-msgstr ""
+msgstr "Sideloading ist eingeschaltet"
 
 #: src/features/updater/UpdateCheckerSection.tsx:437
 msgid "Signature OK – starting the installer…"
@@ -9733,7 +9765,7 @@ msgstr "Signatur in Ordnung – Installationsprogramm wird gestartet …"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1186
 msgid "Signatures prove who built the package, not that it is safe. Only enable this for a publisher you trust."
-msgstr ""
+msgstr "Signaturen belegen, wer das Paket gebaut hat, nicht dass es sicher ist. Schalten Sie das nur für einen Herausgeber ein, dem Sie vertrauen."
 
 #: src/components/scene/MeshRepairReportModal.tsx:766
 #: src/components/scene/MeshRepairReportModal.tsx:807
@@ -9744,7 +9776,7 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:1260
 #: src/components/settings/PluginsSettingsTab.tsx:1424
 msgid "Signing key"
-msgstr ""
+msgstr "Signaturschlüssel"
 
 #: src/components/controls/autoSupport/AutoSupportSettingsBody.tsx:208
 msgid "Simplified"
@@ -9820,7 +9852,7 @@ msgstr "Slicer (Bodentoleranz)"
 
 #: src/components/settings/PluginsSettingsTab.tsx:114
 msgid "Slicer encoder"
-msgstr ""
+msgstr "Slicer-Encoder"
 
 #: src/components/scene/scanProgressMessages.ts:20
 #: src/components/settings/SettingsModal.tsx:1246
@@ -9952,7 +9984,7 @@ msgstr "Neben einem Kalibrierwürfel liegt in den ersten Schichten mit weniger a
 
 #: src/components/settings/PluginsSettingsTab.tsx:1414
 msgid "Source"
-msgstr ""
+msgstr "Quelle"
 
 #: src/components/settings/RayCraftLicenseSection.tsx:82
 msgid "Source code of this version"
@@ -10581,11 +10613,11 @@ msgstr "Die Öffnung wurde eben geschnitten: Das Modell ist an der offenen Seite
 
 #: src/components/settings/PluginsSettingsTab.tsx:1105
 msgid "The package is sealed. Enter the key your vendor gave you; it is kept locally so the plugin can load later."
-msgstr ""
+msgstr "Das Paket ist versiegelt. Geben Sie den Schlüssel Ihres Anbieters ein; er wird lokal gespeichert, damit das Plugin später laden kann."
 
 #: src/components/settings/PluginsSettingsTab.tsx:1344
 msgid "The package, its extracted payload and its stored key are deleted. Re-importing needs the passphrase again."
-msgstr ""
+msgstr "Das Paket, sein entpackter Inhalt und sein gespeicherter Schlüssel werden gelöscht. Für einen erneuten Import ist die Passphrase wieder nötig."
 
 #: src/features/plugins/uploadRejection.ts:7
 msgid "the part does not continue the file the printer is holding"
@@ -10597,7 +10629,11 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1516
 msgid "The plugin list has changed, RayCraft has to reload."
-msgstr ""
+msgstr "Die Plugin-Liste hat sich geändert, RayCraft muss neu laden."
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:24
+msgid "The plugin was removed, but its data could not be deleted and is still there: {detail}"
+msgstr "Das Plugin wurde entfernt, aber seine Daten konnten nicht gelöscht werden und sind noch vorhanden: {detail}"
 
 #: src/features/organicCut/OrganicCutColorsSection.tsx:31
 msgid "The point being dragged."
@@ -10902,13 +10938,29 @@ msgstr ""
 msgid "this output format stores PNG layers."
 msgstr "dieses Ausgabeformat speichert PNG-Schichten."
 
+#: src/components/settings/SideloadedPluginDialogs.tsx:166
+msgid "This package is older than the installed plugin. Its stored data stays, but an older version may not be able to read it."
+msgstr "Dieses Paket ist älter als das installierte Plugin. Seine gespeicherten Daten bleiben erhalten, aber eine ältere Version kann sie unter Umständen nicht lesen."
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:20
+msgid "This package needs the capability \"{name}\", which this RayCraft version does not know. Install a newer RayCraft to use it."
+msgstr "Dieses Paket braucht die Fähigkeit „{name}“, die diese RayCraft-Version nicht kennt. Installieren Sie eine neuere RayCraft-Version, um es zu nutzen."
+
 #: src/components/settings/PluginsSettingsTab.tsx:1312
 msgid "This package runs native code with your user account. It can read your files and open network connections. Only install packages from a vendor you trust."
-msgstr ""
+msgstr "Dieses Paket führt nativen Code mit Ihrem Benutzerkonto aus. Es kann Ihre Dateien lesen und Netzwerkverbindungen öffnen. Installieren Sie nur Pakete von einem Anbieter, dem Sie vertrauen."
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:22
+msgid "This package uses plugin protocol {proto}, but this RayCraft version supports protocol {known}. Ask the vendor for a matching package or use a matching RayCraft version."
+msgstr "Dieses Paket nutzt das Plugin-Protokoll {proto}, diese RayCraft-Version unterstützt aber Protokoll {known}. Fragen Sie den Hersteller nach einem passenden Paket oder nutzen Sie eine passende RayCraft-Version."
 
 #: src/components/controls/ArrangePanel.tsx:205
 msgid "This Plate"
 msgstr ""
+
+#: src/components/settings/SideloadedPluginDialogs.tsx:99
+msgid "This plugin has stored its own data, for example settings or history. If you keep it, a later reinstall picks it up again."
+msgstr "Dieses Plugin hat eigene Daten gespeichert, zum Beispiel Einstellungen oder einen Verlauf. Wenn Sie sie behalten, findet eine spätere Neuinstallation sie wieder."
 
 #: src/components/printers/PrinterVariantPickerModal.tsx:504
 msgid "This printer can only be used over the network, and the plugin that provides it offers no network setup."
@@ -10929,7 +10981,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1070
 msgid "This removes the plugin from your profile library."
-msgstr ""
+msgstr "Dadurch wird das Plugin aus Ihrer Profilbibliothek entfernt."
 
 #: src/components/settings/SettingsModal.tsx:1841
 msgid "This resets settings in this dialog to their default values."
@@ -11153,7 +11205,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:921
 msgid "Trusted sources"
-msgstr ""
+msgstr "Vertrauenswürdige Quellen"
 
 #: src/components/settings/SettingsModal.tsx:1264
 msgid "UI & Theme"
@@ -11290,7 +11342,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1099
 msgid "Unseal and install"
-msgstr ""
+msgstr "Entsiegeln und installieren"
 
 #: src/app/page.tsx:10869
 msgid "Unsupported file format"
@@ -11323,7 +11375,7 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:739
 #: src/components/settings/PluginsSettingsTab.tsx:981
 msgid "Unverified source"
-msgstr ""
+msgstr "Nicht verifizierte Quelle"
 
 #: src/features/updater/UpdateCheckerSection.tsx:132
 msgid "Up to date"
@@ -11514,7 +11566,7 @@ msgstr ""
 #: src/components/settings/PluginsSettingsTab.tsx:1240
 #: src/components/settings/PluginsSettingsTab.tsx:1419
 msgid "v{0}"
-msgstr ""
+msgstr "v{0}"
 
 #: src/components/settings/LoggingSettingsTab.tsx:191
 msgid "Verbose internal state"
@@ -11526,7 +11578,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1419
 msgid "Version"
-msgstr ""
+msgstr "Version"
 
 #: src/components/settings/SettingsModal.tsx:1678
 msgid "Version {DRAGONFRUIT_VERSION}"
@@ -11886,7 +11938,7 @@ msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1276
 msgid "Yes"
-msgstr ""
+msgstr "Ja"
 
 #: src/components/settings/LocalBackupsSettingsTab.tsx:1068
 msgid "Yes, restore"
