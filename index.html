@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RayCraft — Slicer für Resin-3D-Drucker (v0.4.0-beta.8)</title>
+  <title>RayCraft — Slicer für Resin-3D-Drucker (v0.4.0-beta.11)</title>
   <style>
     :root {
       --bg: #070a0f;
@@ -138,7 +138,7 @@
       -webkit-text-fill-color: transparent;
     }
     .hero p {
-      max-width: 720px;
+      max-width: 740px;
       margin: 0 auto 32px;
       font-size: 1.1rem;
       color: var(--text-muted);
@@ -359,7 +359,7 @@
     <div class="container nav-inner">
       <div class="brand">
         <span>RayCraft</span>
-        <span class="brand-badge">0.4.0-beta.8</span>
+        <span class="brand-badge">0.4.0-beta.11</span>
       </div>
       <div class="nav-right">
         <nav class="nav-links">
@@ -383,8 +383,8 @@
         <h1 id="hero-title"><span>RayCraft</span> — Slicer für Resin-3D-Drucker</h1>
         <p id="hero-desc">
           Eine geänderte Fassung von DragonFruit (Open Resin Alliance, Basis 0.3.3 / Commit <code>968a73d9</code>).
-          Mit eigener Kennung, signierten Updates, GOO/CTB-Export-Korrekturen, Fußausgleich,
-          Hive-Infill, SDCP-Netzwerk-Upload und lokalem MCP-/API-Server.
+          Mit eigener Kennung, signierten Updates, GOO/CTB-Export-Korrekturen, Fußausgleich, Hive-Infill,
+          Plugin-System mit Szenen-Analyse, SDCP-Netzwerk-Upload und lokalem MCP-/API-Server.
         </p>
         <div class="btn-group">
           <a class="btn btn-primary" href="https://github.com/hellraicer/RayCraft/releases" target="_blank" rel="noopener" id="btn-download">
@@ -404,7 +404,7 @@
             <h4 data-i18n="beta-h">Beta-Hinweis & Abgrenzung</h4>
             <p data-i18n="beta-p">
               RayCraft ist nicht das Original und wird von der Open Resin Alliance weder herausgegeben noch unterstützt.
-              Version 0.4.0-beta.8 ist per Tests und Dateivergleichen geprüft, aber noch nicht im echten Druck erprobt —
+              Version 0.4.0-beta.11 ist per Tests und Dateivergleichen geprüft, aber noch nicht im echten Druck erprobt —
               bitte zuerst mit einem Testteil drucken.
             </p>
           </div>
@@ -416,7 +416,7 @@
       <div class="container">
         <div class="section-header">
           <h2 data-i18n="feat-title">Was RayCraft bietet</h2>
-          <p data-i18n="feat-desc">Eigenständige Installation neben dem Original, gezielte Export-Korrekturen und neue Funktionen bis 0.4.0-beta.8.</p>
+          <p data-i18n="feat-desc">Eigenständige Installation neben dem Original, gezielte Export-Korrekturen und neue Funktionen bis 0.4.0-beta.11.</p>
         </div>
 
         <div class="grid">
@@ -430,47 +430,49 @@
           </div>
 
           <div class="card">
-            <span class="card-tag gold">Neu in beta.8</span>
-            <h3 data-i18n="f2-h">Elegoo-Profile, GOO V3.0 & LUMEN</h3>
+            <span class="card-tag gold">Neu in beta.11</span>
+            <h3 data-i18n="f2-h">Jupiter 2 & neue GOO V3.0-Profile</h3>
             <p data-i18n="f2-p">
-              GOO V3.0 für Saturn 3 Ultra, Saturn 4 Ultra & Mars 5 Ultra; experimentelle LUMEN-Profile ohne Netzwerk-Upload;
-              Mars 5 (GOO) Bauhöhe 150 mm; GOO-Rückzug V1.2 mit „Retract Distance 2“; Balanced-Anti-Aliasing ohne Z-Blur (≤ 20 µm).
+              Jupiter 2 (GOO V5.1) fährt beim Rückzug fast den ganzen Hub zurück (wie CHITUBOX). Neue Profile „Saturn 4 · GOO V3.0“ und
+              „Mars 5 · GOO V3.0“ (Retract Distance 2 manuell auf 2,0 mm stellen). Genauere Druckzeit bei zweistufigem Hub (etwa 6–13 % unter CHITUBOX).
             </p>
           </div>
 
           <div class="card">
-            <span class="card-tag">Export & Geometrie</span>
-            <h3 data-i18n="f3-h">GOO/CTB, Ausgleich & Hive-Infill</h3>
+            <span class="card-tag green">Neu in beta.9 – beta.11</span>
+            <h3 data-i18n="f7-h">Plugins & Szenen-Analyse</h3>
+            <p data-i18n="f7-p">
+              Eigener Datenordner je Plugin, Sicherung und Wiederherstellung der Szene beim Import/Entfernen, deutsche Plugin-Dialoge.
+              Optionaler Lesezugriff auf die Szene (standardmäßig aus) mit Karte „Plugin-Analyse“ im Modus <em>Vorbereiten</em>.
+              Hinweis: kein Sandboxing — nur vertrauenswürdige Plugins installieren.
+            </p>
+          </div>
+
+          <div class="card">
+            <span class="card-tag gold">beta.8 & Export</span>
+            <h3 data-i18n="f3-h">GOO/CTB, LUMEN & Hive-Infill</h3>
             <p data-i18n="f3-p">
-              Export-Korrekturen für GOO/CTB, Maßausgleich, Fuß-/Erosionsausgleich und Hive-Infill (aus Encrust, standardmäßig aus).
-              Harz-Import behält Bodentoleranz, Verlauf, Fußausgleich und Farbe.
+              GOO V3.0 (Saturn 3/4 Ultra, Mars 5 Ultra), experimentelle LUMEN-Profile, Mars 5 (GOO) Bauhöhe 150 mm,
+              Balanced-AA ohne Z-Blur (≤ 20 µm), Maß- & Fußausgleich, Hive-Infill (Encrust, standardmäßig aus).
+              Hinweis bei verkleinerten sehr großen STL-Dateien.
             </p>
           </div>
 
           <div class="card">
-            <span class="card-tag green">Neu in beta.7 / beta.8</span>
+            <span class="card-tag green">beta.7 / beta.8</span>
             <h3 data-i18n="f4-h">SDCP-Netzwerk-Upload & UI-Skalierung</h3>
             <p data-i18n="f4-p">
               Netzwerk-Upload an SDCP-Drucker mit MD5-Prüfung, Dateilisten-Bestätigung und schnellerem, genau einmal gesendetem Druckstart.
-              Zusätzlich Oberflächengröße 80–200 % unter Einstellungen → Allgemein.
+              Oberflächengröße 80–200 % unter <em>Einstellungen → Allgemein</em>.
             </p>
           </div>
 
           <div class="card">
-            <span class="card-tag">Kompatibilität</span>
-            <h3 data-i18n="f5-h">VOXL-Szenen kompatibel</h3>
+            <span class="card-tag">Kompatibilität & Schutz</span>
+            <h3 data-i18n="f5-h">VOXL-Format & lokaler Fehlerbericht</h3>
             <p data-i18n="f5-p">
-              Liest und schreibt <code>.voxl</code>-Szenen im gleichen Format (<code>application/vnd.dragonfruit.voxl+json</code>) in beide Richtungen.
-              Der Installer übernimmt die Dateizuordnung und stellt sie beim Deinstallieren wieder her.
-            </p>
-          </div>
-
-          <div class="card">
-            <span class="card-tag">Datenschutz</span>
-            <h3 data-i18n="f6-h">Lokaler Fehlerbericht</h3>
-            <p data-i18n="f6-p">
-              Unter Einstellungen → Protokoll wird der Bericht ausschließlich lokal gespeichert — nichts wird automatisch gesendet.
-              Pfade, Adressen und Namen werden automatisch maskiert (vor dem Weitergeben dennoch kurz prüfen).
+              Liest und schreibt <code>.voxl</code>-Szenen (<code>application/vnd.dragonfruit.voxl+json</code>) in beide Richtungen.
+              Fehlerberichte unter <em>Einstellungen → Protokoll</em> bleiben lokal und maskieren Pfade, Adressen und Namen automatisch (vor dem Weitergeben kurz prüfen).
             </p>
           </div>
         </div>
@@ -486,11 +488,12 @@
 
         <div class="grid">
           <div class="card">
-            <span class="card-tag warn">SmartScreen</span>
+            <span class="card-tag warn">SmartScreen & Updates</span>
             <h3 data-i18n="i1-h">Nicht signierter Installer</h3>
             <p data-i18n="i1-p">
               Ohne Code-Signing-Zertifikat zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“.
               Prüfe die SHA-256-Prüfsumme aus dem Release-Text und wähle dann „Weitere Informationen → Trotzdem ausführen“.
+              Ab <code>0.4.0-beta.3</code> zeigt ein In-App-Update nur den Fortschritt und startet neu (von beta.3 auf beta.4 am 27.12.2026 getestet).
             </p>
             <div class="code-container" style="margin-top: 12px;">
               <pre>Get-FileHash .\RayCraft_<version>_x64-setup.exe</pre>
@@ -503,10 +506,10 @@
             <h3 data-i18n="i2-h">Was derzeit getestet ist</h3>
             <ul>
               <li data-i18n="i2-l1">Saturn 4 Ultra 16K nimmt GOO V3.0 per Netzwerk an; ein fertiger Druck steht noch aus.</li>
-              <li data-i18n="i2-l2">Der neue SDCP-Druckstart (beta.8) ist nur gegen einen simulierten Drucker getestet.</li>
-              <li data-i18n="i2-l3">Andere SDCP-Drucker, neue Profile und LUMEN sind am Gerät noch ungeprüft.</li>
+              <li data-i18n="i2-l2">Der neue SDCP-Druckstart (seit beta.8) ist nur gegen einen simulierten Drucker getestet.</li>
+              <li data-i18n="i2-l3">Jupiter 2, die neuen V3.0-Profile, LUMEN und andere SDCP-Drucker sind am Gerät noch ungeprüft.</li>
               <li data-i18n="i2-l4">Eine gleichnamige ältere Datei auf dem Drucker gilt als Bestätigung.</li>
-              <li data-i18n="i2-l5">Bei manueller Installation reagiert „Weiter“ vereinzelt erst beim zweiten Klick.</li>
+              <li data-i18n="i2-l5">Ab beta.4 räumt der Installer den Registry-Schlüssel <code>VoxlFile</code> bei der Deinstallation auf. Bei manueller Installation reagiert „Weiter“ vereinzelt erst beim zweiten Klick.</li>
             </ul>
           </div>
         </div>
@@ -600,7 +603,7 @@ npm run dev</pre>
   <footer>
     <div class="container">
       <p id="footer-license">
-        <strong>RayCraft</strong> (v0.4.0-beta.8) · Lizenz: <strong>AGPL-3.0-only</strong> (eigener Code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) ·
+        <strong>RayCraft</strong> (v0.4.0-beta.11) · Lizenz: <strong>AGPL-3.0-only</strong> (eigener Code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) ·
         <a href="https://github.com/hellraicer/RayCraft" target="_blank" rel="noopener">GitHub</a>
       </p>
       <p id="footer-notice">
@@ -617,36 +620,36 @@ npm run dev</pre>
         "nav-mcp": "MCP & API",
         "nav-build": "Selbst bauen",
         "hero-title": "<span>RayCraft</span> — Slicer für Resin-3D-Drucker",
-        "hero-desc": "Eine geänderte Fassung von DragonFruit (Open Resin Alliance, Basis 0.3.3 / Commit <code>968a73d9</code>). Mit eigener Kennung, signierten Updates, GOO/CTB-Export-Korrekturen, Fußausgleich, Hive-Infill, SDCP-Netzwerk-Upload und lokalem MCP-/API-Server.",
+        "hero-desc": "Eine geänderte Fassung von DragonFruit (Open Resin Alliance, Basis 0.3.3 / Commit <code>968a73d9</code>). Mit eigener Kennung, signierten Updates, GOO/CTB-Export-Korrekturen, Fußausgleich, Hive-Infill, Plugin-System mit Szenen-Analyse, SDCP-Netzwerk-Upload und lokalem MCP-/API-Server.",
         "btn-download": "Releases & Installer",
         "btn-github": "GitHub Repository",
         "btn-issues": "Fehler melden",
         "beta-h": "Beta-Hinweis & Abgrenzung",
-        "beta-p": "RayCraft ist nicht das Original und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Version 0.4.0-beta.8 ist per Tests und Dateivergleichen geprüft, aber noch nicht im echten Druck erprobt — bitte zuerst mit einem Testteil drucken.",
+        "beta-p": "RayCraft ist nicht das Original und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Version 0.4.0-beta.11 ist per Tests und Dateivergleichen geprüft, aber noch nicht im echten Druck erprobt — bitte zuerst mit einem Testteil drucken.",
         "feat-title": "Was RayCraft bietet",
-        "feat-desc": "Eigenständige Installation neben dem Original, gezielte Export-Korrekturen und neue Funktionen bis 0.4.0-beta.8.",
+        "feat-desc": "Eigenständige Installation neben dem Original, gezielte Export-Korrekturen und neue Funktionen bis 0.4.0-beta.11.",
         "f1-h": "Eigene Kennung & Updater",
         "f1-p": "Läuft unter <code>io.github.hellraicer.raycraft</code> mit eigenem Daten-/Einstellungsordner und eigenem Eintrag unter „Programme und Features“. Das Original bleibt unberührt. Signierte Updates kommen nur nach Zustimmung aus diesem Repo.",
-        "f2-h": "Elegoo-Profile, GOO V3.0 & LUMEN",
-        "f2-p": "GOO V3.0 für Saturn 3 Ultra, Saturn 4 Ultra & Mars 5 Ultra; experimentelle LUMEN-Profile ohne Netzwerk-Upload; Mars 5 (GOO) Bauhöhe 150 mm; GOO-Rückzug V1.2 mit „Retract Distance 2“; Balanced-Anti-Aliasing ohne Z-Blur (≤ 20 µm).",
-        "f3-h": "GOO/CTB, Ausgleich & Hive-Infill",
-        "f3-p": "Export-Korrekturen für GOO/CTB, Maßausgleich, Fuß-/Erosionsausgleich und Hive-Infill (aus Encrust, standardmäßig aus). Harz-Import behält Bodentoleranz, Verlauf, Fußausgleich und Farbe.",
+        "f2-h": "Jupiter 2 & neue GOO V3.0-Profile",
+        "f2-p": "Jupiter 2 (GOO V5.1) fährt beim Rückzug fast den ganzen Hub zurück (wie CHITUBOX). Neue Profile „Saturn 4 · GOO V3.0“ und „Mars 5 · GOO V3.0“ (Retract Distance 2 manuell auf 2,0 mm stellen). Genauere Druckzeit bei zweistufigem Hub (etwa 6–13 % unter CHITUBOX).",
+        "f7-h": "Plugins & Szenen-Analyse",
+        "f7-p": "Eigener Datenordner je Plugin, Sicherung und Wiederherstellung der Szene beim Import/Entfernen, deutsche Plugin-Dialoge. Optionaler Lesezugriff auf die Szene (standardmäßig aus) mit Karte „Plugin-Analyse“ im Modus <em>Vorbereiten</em>. Hinweis: kein Sandboxing — nur vertrauenswürdige Plugins installieren.",
+        "f3-h": "GOO/CTB, LUMEN & Hive-Infill",
+        "f3-p": "GOO V3.0 (Saturn 3/4 Ultra, Mars 5 Ultra), experimentelle LUMEN-Profile, Mars 5 (GOO) Bauhöhe 150 mm, Balanced-AA ohne Z-Blur (≤ 20 µm), Maß- & Fußausgleich, Hive-Infill (Encrust, standardmäßig aus). Hinweis bei verkleinerten sehr großen STL-Dateien.",
         "f4-h": "SDCP-Netzwerk-Upload & UI-Skalierung",
-        "f4-p": "Netzwerk-Upload an SDCP-Drucker mit MD5-Prüfung, Dateilisten-Bestätigung und schnellerem, genau einmal gesendetem Druckstart. Zusätzlich Oberflächengröße 80–200 % unter Einstellungen → Allgemein.",
-        "f5-h": "VOXL-Szenen kompatibel",
-        "f5-p": "Liest und schreibt <code>.voxl</code>-Szenen im gleichen Format (<code>application/vnd.dragonfruit.voxl+json</code>) in beide Richtungen. Der Installer übernimmt die Dateizuordnung und stellt sie beim Deinstallieren wieder her.",
-        "f6-h": "Lokaler Fehlerbericht",
-        "f6-p": "Unter Einstellungen → Protokoll wird der Bericht ausschließlich lokal gespeichert — nichts wird automatisch gesendet. Pfade, Adressen und Namen werden automatisch maskiert (vor dem Weitergeben dennoch kurz prüfen).",
+        "f4-p": "Netzwerk-Upload an SDCP-Drucker mit MD5-Prüfung, Dateilisten-Bestätigung und schnellerem, genau einmal gesendetem Druckstart. Oberflächengröße 80–200 % unter <em>Einstellungen → Allgemein</em>.",
+        "f5-h": "VOXL-Format & lokaler Fehlerbericht",
+        "f5-p": "Liest und schreibt <code>.voxl</code>-Szenen (<code>application/vnd.dragonfruit.voxl+json</code>) in beide Richtungen. Fehlerberichte unter <em>Einstellungen → Protokoll</em> bleiben lokal und maskieren Pfade, Adressen und Namen automatisch (vor dem Weitergeben kurz prüfen).",
         "inst-title": "Installation (Windows)",
         "inst-desc": "Der Installer <code>RayCraft_<version>_x64-setup.exe</code> ist auf deutschem Windows deutsch, sonst englisch.",
         "i1-h": "Nicht signierter Installer",
-        "i1-p": "Ohne Code-Signing-Zertifikat zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“. Prüfe die SHA-256-Prüfsumme aus dem Release-Text und wähle dann „Weitere Informationen → Trotzdem ausführen“.",
+        "i1-p": "Ohne Code-Signing-Zertifikat zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“. Prüfe die SHA-256-Prüfsumme aus dem Release-Text und wähle dann „Weitere Informationen → Trotzdem ausführen“. Ab <code>0.4.0-beta.3</code> zeigt ein In-App-Update nur den Fortschritt und startet neu (von beta.3 auf beta.4 am 27.12.2026 getestet).",
         "i2-h": "Was derzeit getestet ist",
         "i2-l1": "Saturn 4 Ultra 16K nimmt GOO V3.0 per Netzwerk an; ein fertiger Druck steht noch aus.",
-        "i2-l2": "Der neue SDCP-Druckstart (beta.8) ist nur gegen einen simulierten Drucker getestet.",
-        "i2-l3": "Andere SDCP-Drucker, neue Profile und LUMEN sind am Gerät noch ungeprüft.",
+        "i2-l2": "Der neue SDCP-Druckstart (seit beta.8) ist nur gegen einen simulierten Drucker getestet.",
+        "i2-l3": "Jupiter 2, die neuen V3.0-Profile, LUMEN und andere SDCP-Drucker sind am Gerät noch ungeprüft.",
         "i2-l4": "Eine gleichnamige ältere Datei auf dem Drucker gilt als Bestätigung.",
-        "i2-l5": "Bei manueller Installation reagiert „Weiter“ vereinzelt erst beim zweiten Klick.",
+        "i2-l5": "Ab beta.4 räumt der Installer den Registry-Schlüssel <code>VoxlFile</code> bei der Deinstallation auf. Bei manueller Installation reagiert „Weiter“ vereinzelt erst beim zweiten Klick.",
         "mcp-title": "MCP & API (ohne Fenster)",
         "mcp-desc": "Der Windows-Installer bringt einen lokalen MCP-Server (stdio) und eine HTTP-API im Ordner <code>headless\\</code> mit — inklusive eigener Node-Laufzeit.",
         "m1-h": "Funktionen & Sicherheit",
@@ -659,7 +662,7 @@ npm run dev</pre>
         "b2-l": "2. Tests ausführen",
         "b3-l": "3. Nur Oberfläche im Browser",
         "b4-l": "4. Hinweis für PowerShell 7",
-        "footer-license": "<strong>RayCraft</strong> (v0.4.0-beta.8) · Lizenz: <strong>AGPL-3.0-only</strong> (eigener Code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) · <a href='https://github.com/hellraicer/RayCraft' target='_blank' rel='noopener'>GitHub</a>",
+        "footer-license": "<strong>RayCraft</strong> (v0.4.0-beta.11) · Lizenz: <strong>AGPL-3.0-only</strong> (eigener Code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) · <a href='https://github.com/hellraicer/RayCraft' target='_blank' rel='noopener'>GitHub</a>",
         "footer-notice": "Basis: DragonFruit 0.3.3 (Commit 968a73d9, Open Resin Alliance). Drucker- und Herstellernamen dienen nur der Beschreibung der Kompatibilität."
       },
       en: {
@@ -668,36 +671,36 @@ npm run dev</pre>
         "nav-mcp": "MCP & API",
         "nav-build": "Build",
         "hero-title": "<span>RayCraft</span> — Slicer for Resin 3D Printers",
-        "hero-desc": "A modified fork of DragonFruit (Open Resin Alliance, based on 0.3.3 / commit <code>968a73d9</code>). Features its own app identifier, signed updates, GOO/CTB export fixes, elephant-foot compensation, Hive infill, SDCP network upload, and a local MCP/API server.",
+        "hero-desc": "A modified fork of DragonFruit (Open Resin Alliance, based on 0.3.3 / commit <code>968a73d9</code>). Features its own app identifier, signed updates, GOO/CTB export fixes, elephant-foot compensation, Hive infill, plugin scene analysis, SDCP network upload, and a local MCP/API server.",
         "btn-download": "Releases & Installer",
         "btn-github": "GitHub Repository",
         "btn-issues": "Report Issues",
         "beta-h": "Beta Notice & Disclaimer",
-        "beta-p": "RayCraft is not the original DragonFruit and is neither published nor supported by the Open Resin Alliance. Version 0.4.0-beta.8 is verified by tests and file comparisons, but not yet tested in real prints — please test with a small part first.",
+        "beta-p": "RayCraft is not the original DragonFruit and is neither published nor supported by the Open Resin Alliance. Version 0.4.0-beta.11 is verified by tests and file comparisons, but not yet tested in real prints — please test with a small part first.",
         "feat-title": "What RayCraft Offers",
-        "feat-desc": "Side-by-side installation next to the original, targeted export fixes, and new features up to 0.4.0-beta.8.",
+        "feat-desc": "Side-by-side installation next to the original, targeted export fixes, and new features up to 0.4.0-beta.11.",
         "f1-h": "Own ID & Updater",
         "f1-p": "Runs as <code>io.github.hellraicer.raycraft</code> with its own data/settings folder and uninstall entry. An existing DragonFruit installation remains untouched. Signed updates come from this repo only after confirmation.",
-        "f2-h": "Elegoo Profiles, GOO V3.0 & LUMEN",
-        "f2-p": "GOO V3.0 for Saturn 3 Ultra, Saturn 4 Ultra & Mars 5 Ultra; experimental LUMEN profiles without network upload; Mars 5 (GOO) build height 150 mm; GOO V1.2 full retract with 'Retract Distance 2'; Balanced AA without Z-blur (≤ 20 µm).",
-        "f3-h": "GOO/CTB, Compensation & Hive Infill",
-        "f3-p": "Export fixes for GOO/CTB, dimensional compensation, foot/erosion compensation, and Hive infill (from Encrust, off by default). Resin import preserves bottom tolerance, transition, foot compensation, and color.",
+        "f2-h": "Jupiter 2 & New GOO V3.0 Profiles",
+        "f2-p": "Jupiter 2 (GOO V5.1) now retracts nearly the full lift (like CHITUBOX). New 'Saturn 4 · GOO V3.0' and 'Mars 5 · GOO V3.0' profiles (manually set Retract Distance 2 to 2.0 mm on Mars 5). Improved dual-stage print time estimate (~6–13% below CHITUBOX).",
+        "f7-h": "Plugins & Scene Analysis",
+        "f7-p": "Dedicated data folder per plugin, scene backup/restore on import or removal, German plugin dialogs. Optional read-only scene access (off by default) with a 'Plugin-Analyse' card in <em>Prepare</em>. Note: no sandboxing — install trusted plugins only.",
+        "f3-h": "GOO/CTB, LUMEN & Hive Infill",
+        "f3-p": "GOO V3.0 (Saturn 3/4 Ultra, Mars 5 Ultra), experimental LUMEN profiles, Mars 5 (GOO) 150 mm build height, Balanced AA without Z-blur (≤ 20 µm), dimensional & foot compensation, Hive infill (Encrust, off by default). Warning when very large STLs are scaled down.",
         "f4-h": "SDCP Network Upload & UI Scaling",
-        "f4-p": "Network upload to SDCP printers with MD5 verification, file-list confirmation, and faster single-send print start. Also adds UI scaling from 80–200% in Settings → General.",
-        "f5-h": "VOXL Scene Compatibility",
-        "f5-p": "Reads and writes <code>.voxl</code> scenes in the same format (<code>application/vnd.dragonfruit.voxl+json</code>) both ways. The installer handles file association and restores the previous app on uninstall.",
-        "f6-h": "Local Error Report",
-        "f6-p": "In Settings → Log, error reports are saved locally only — nothing is sent automatically. Paths, addresses, and names are masked automatically (still review the file before sharing).",
+        "f4-p": "Network upload to SDCP printers with MD5 verification, file-list confirmation, and faster single-send print start. UI scaling from 80–200% in <em>Settings → General</em>.",
+        "f5-h": "VOXL Format & Local Error Report",
+        "f5-p": "Reads and writes <code>.voxl</code> scenes (<code>application/vnd.dragonfruit.voxl+json</code>) both ways. Error reports in <em>Settings → Log</em> stay local and auto-mask paths, addresses, and names (still review before sharing).",
         "inst-title": "Installation (Windows)",
         "inst-desc": "The installer <code>RayCraft_<version>_x64-setup.exe</code> uses German on German Windows, otherwise English.",
         "i1-h": "Unsigned Installer",
-        "i1-p": "Without a code-signing certificate, Windows SmartScreen displays 'Windows protected your PC'. Verify the SHA-256 checksum from the release notes, then click 'More info → Run anyway'.",
+        "i1-p": "Without a code-signing certificate, Windows SmartScreen displays 'Windows protected your PC'. Verify the SHA-256 checksum from the release notes, then click 'More info → Run anyway'. From <code>0.4.0-beta.3</code>, in-app updates show only progress and restart automatically (tested beta.3 → beta.4 on 2026-12-27).",
         "i2-h": "Current Test Status",
         "i2-l1": "Saturn 4 Ultra 16K accepts GOO V3.0 via network; a finished print is still pending.",
-        "i2-l2": "The new SDCP print start (beta.8) is only tested against a simulated printer.",
-        "i2-l3": "Other SDCP printers, new profiles, and LUMEN are untested on real hardware.",
+        "i2-l2": "The new SDCP print start (since beta.8) is only tested against a simulated printer.",
+        "i2-l3": "Jupiter 2, the new V3.0 profiles, LUMEN, and other SDCP printers are untested on real hardware.",
         "i2-l4": "An older file with the same name on the printer counts as confirmation.",
-        "i2-l5": "During manual install, 'Next' occasionally requires a second click.",
+        "i2-l5": "From beta.4, the installer cleans up the <code>VoxlFile</code> registry key on uninstall. During manual install, 'Next' occasionally requires a second click.",
         "mcp-title": "MCP & API (Headless)",
         "mcp-desc": "The Windows installer includes a local MCP server (stdio) and an HTTP API in the <code>headless\\</code> folder — with its own Node runtime.",
         "m1-h": "Features & Security",
@@ -710,7 +713,7 @@ npm run dev</pre>
         "b2-l": "2. Run tests",
         "b3-l": "3. UI only in browser",
         "b4-l": "4. Note for PowerShell 7",
-        "footer-license": "<strong>RayCraft</strong> (v0.4.0-beta.8) · License: <strong>AGPL-3.0-only</strong> (RayCraft code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) · <a href='https://github.com/hellraicer/RayCraft' target='_blank' rel='noopener'>GitHub</a>",
+        "footer-license": "<strong>RayCraft</strong> (v0.4.0-beta.11) · License: <strong>AGPL-3.0-only</strong> (RayCraft code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) · <a href='https://github.com/hellraicer/RayCraft' target='_blank' rel='noopener'>GitHub</a>",
         "footer-notice": "Based on DragonFruit 0.3.3 (commit 968a73d9, Open Resin Alliance). Printer and vendor names are used strictly to describe compatibility."
       }
     };
@@ -729,9 +732,9 @@ npm run dev</pre>
       });
       document.getElementById('hero-title').innerHTML = translations[currentLang]['hero-title'];
       document.getElementById('hero-desc').innerHTML = translations[currentLang]['hero-desc'];
-      document.getElementById('btn-download').innerText = translations[currentLang]['btn-download'];
-      document.getElementById('btn-github').innerText = translations[currentLang]['btn-github'];
-      document.getElementById('btn-issues').innerText = translations[currentLang]['btn-issues'];
+      document.getElementById('btn-download').innerHTML = translations[currentLang]['btn-download'];
+      document.getElementById('btn-github').innerHTML = translations[currentLang]['btn-github'];
+      document.getElementById('btn-issues').innerHTML = translations[currentLang]['btn-issues'];
       document.getElementById('footer-license').innerHTML = translations[currentLang]['footer-license'];
       document.getElementById('footer-notice').innerText = translations[currentLang]['footer-notice'];
     }
