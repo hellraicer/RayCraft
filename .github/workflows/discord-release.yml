@@ -1,0 +1,38 @@
+name: Post Release to Discord
+
+on:
+  release:
+    types: [published] # Startet automatisch bei jedem neuen GitHub-Release (auch Pre-Releases/Betas)
+
+jobs:
+  notify-discord:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send release message to Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TAG: ${{ github.event.release.tag_name }}
+          URL: ${{ github.event.release.html_url }}
+          NOTES: ${{ github.event.release.body }}
+        run: |
+          node -e '
+            const notes = (process.env.NOTES || "Keine Release-Notes angegeben.").slice(0, 1800);
+            const payload = {
+              embeds: [{
+                title: `🚀 Neues RayCraft Update: ${process.env.TAG}`,
+                description: notes,
+                url: process.env.URL,
+                color: 5814783,
+                footer: { text: "RayCraft Slicer • GitHub Release" },
+                timestamp: new Date().toISOString()
+              }]
+            };
+            fetch(process.env.DISCORD_WEBHOOK, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            }).then(res => {
+              if (!res.ok) process.exit(1);
+              console.log("Erfolgreich an Discord gesendet!");
+            });
+          '
