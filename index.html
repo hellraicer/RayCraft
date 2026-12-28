@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RayCraft — Slicer für Resin-3D-Drucker (v0.4.0-beta.8)</title>
+  <style>
+    :root {
+      --bg: #070a0f;
+      --bg-card: #0d131f;
+      --bg-code: #05080d;
+      --border: #1e293b;
+      --border-hover: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #22d3ee;       /* Cyan */
+      --accent-gold: #fbbf24;  /* Gold */
+      --accent-warn: #f97316;  /* Orange */
+      --accent-green: #34d399; /* Green */
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--accent); text-decoration: none; transition: color 0.2s; }
+    a:hover { color: #67e8f9; text-decoration: underline; }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header & Navigation */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(7, 10, 15, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .nav-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 72px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+    .brand span {
+      background: linear-gradient(135deg, #fff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      background: rgba(249, 115, 22, 0.12);
+      color: var(--accent-warn);
+      border: 1px solid rgba(249, 115, 22, 0.3);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .nav-links a { color: var(--text-muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    /* Lang Toggle Switch */
+    .lang-toggle {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      cursor: pointer;
+    }
+    .lang-btn {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: var(--accent);
+      color: #05080d;
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 96px 0 72px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.14), transparent 55%);
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 5.5vw, 3.8rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin-bottom: 20px;
+      font-weight: 800;
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, var(--accent), #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      max-width: 720px;
+      margin: 0 auto 32px;
+      font-size: 1.1rem;
+      color: var(--text-muted);
+    }
+    .btn-group {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 26px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+    }
+    .btn:hover { transform: translateY(-2px); text-decoration: none; }
+    .btn-primary {
+      background: var(--accent);
+      color: #040910;
+      box-shadow: 0 4px 20px rgba(34, 211, 238, 0.3);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--border-hover);
+    }
+
+    /* Sections */
+    section {
+      padding: 80px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .section-header {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 48px;
+    }
+    .section-header h2 {
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+    .section-header p {
+      font-size: 1.02rem;
+      color: var(--text-muted);
+    }
+
+    /* Cards & Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 22px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(34, 211, 238, 0.35);
+    }
+    .card-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      font-weight: 600;
+      background: rgba(34, 211, 238, 0.08);
+      color: var(--accent);
+      border: 1px solid rgba(34, 211, 238, 0.2);
+    }
+    .card-tag.warn { background: rgba(249, 115, 22, 0.08); color: var(--accent-warn); border-color: rgba(249, 115, 22, 0.25); }
+    .card-tag.gold { background: rgba(251, 191, 36, 0.08); color: var(--accent-gold); border-color: rgba(251, 191, 36, 0.25); }
+    .card-tag.green { background: rgba(52, 211, 153, 0.08); color: var(--accent-green); border-color: rgba(52, 211, 153, 0.25); }
+
+    .card h3 {
+      font-size: 1.18rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+    .card p, .card li {
+      font-size: 0.93rem;
+      color: var(--text-muted);
+    }
+    .card ul {
+      padding-left: 18px;
+      margin-top: 8px;
+    }
+    .card li { margin-bottom: 6px; }
+
+    /* Callout */
+    .callout {
+      background: rgba(249, 115, 22, 0.06);
+      border: 1px solid rgba(249, 115, 22, 0.3);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-top: 32px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .callout-icon {
+      font-size: 1.3rem;
+      color: var(--accent-warn);
+      line-height: 1.2;
+    }
+    .callout h4 {
+      color: #ffedd5;
+      font-size: 0.96rem;
+      margin-bottom: 4px;
+    }
+    .callout p {
+      font-size: 0.9rem;
+      color: #fed7aa;
+      margin: 0;
+    }
+
+    /* Code Blocks */
+    .code-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+    }
+    .code-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .code-box .label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: block;
+      font-weight: 500;
+    }
+    .code-container {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .code-container pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--accent);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-muted);
+      padding: 4px 9px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 44px 0;
+      background: #05080c;
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    footer p { margin-bottom: 8px; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      color: #67e8f9;
+    }
+
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .hero { padding: 64px 0 48px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container nav-inner">
+      <div class="brand">
+        <span>RayCraft</span>
+        <span class="brand-badge">0.4.0-beta.8</span>
+      </div>
+      <div class="nav-right">
+        <nav class="nav-links">
+          <a href="#features" data-i18n="nav-features">Funktionen</a>
+          <a href="#install" data-i18n="nav-install">Installation</a>
+          <a href="#mcp" data-i18n="nav-mcp">MCP & API</a>
+          <a href="#build" data-i18n="nav-build">Selbst bauen</a>
+          <a href="https://github.com/hellraicer/RayCraft/issues" target="_blank" rel="noopener">Issues</a>
+        </nav>
+        <div class="lang-toggle" onclick="toggleLanguage()" title="Sprache wechseln / Switch language">
+          <button class="lang-btn active" id="lang-de">DE</button>
+          <button class="lang-btn" id="lang-en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" style="border-top: none;">
+      <div class="container">
+        <h1 id="hero-title"><span>RayCraft</span> — Slicer für Resin-3D-Drucker</h1>
+        <p id="hero-desc">
+          Eine geänderte Fassung von DragonFruit (Open Resin Alliance, Basis 0.3.3 / Commit <code>968a73d9</code>).
+          Mit eigener Kennung, signierten Updates, GOO/CTB-Export-Korrekturen, Fußausgleich,
+          Hive-Infill, SDCP-Netzwerk-Upload und lokalem MCP-/API-Server.
+        </p>
+        <div class="btn-group">
+          <a class="btn btn-primary" href="https://github.com/hellraicer/RayCraft/releases" target="_blank" rel="noopener" id="btn-download">
+            Releases & Installer
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/hellraicer/RayCraft" target="_blank" rel="noopener" id="btn-github">
+            GitHub Repository
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/hellraicer/RayCraft/issues" target="_blank" rel="noopener" id="btn-issues">
+            Fehler melden
+          </a>
+        </div>
+
+        <div class="callout" style="max-width: 860px; margin: 40px auto 0;">
+          <div class="callout-icon">⚠</div>
+          <div class="callout-content">
+            <h4 data-i18n="beta-h">Beta-Hinweis & Abgrenzung</h4>
+            <p data-i18n="beta-p">
+              RayCraft ist nicht das Original und wird von der Open Resin Alliance weder herausgegeben noch unterstützt.
+              Version 0.4.0-beta.8 ist per Tests und Dateivergleichen geprüft, aber noch nicht im echten Druck erprobt —
+              bitte zuerst mit einem Testteil drucken.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-header">
+          <h2 data-i18n="feat-title">Was RayCraft bietet</h2>
+          <p data-i18n="feat-desc">Eigenständige Installation neben dem Original, gezielte Export-Korrekturen und neue Funktionen bis 0.4.0-beta.8.</p>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <span class="card-tag">Isolation & Updates</span>
+            <h3 data-i18n="f1-h">Eigene Kennung & Updater</h3>
+            <p data-i18n="f1-p">
+              Läuft unter <code>io.github.hellraicer.raycraft</code> mit eigenem Daten-/Einstellungsordner und eigenem Eintrag
+              unter „Programme und Features“. Das Original bleibt unberührt. Signierte Updates kommen nur nach Zustimmung aus diesem Repo.
+            </p>
+          </div>
+
+          <div class="card">
+            <span class="card-tag gold">Neu in beta.8</span>
+            <h3 data-i18n="f2-h">Elegoo-Profile, GOO V3.0 & LUMEN</h3>
+            <p data-i18n="f2-p">
+              GOO V3.0 für Saturn 3 Ultra, Saturn 4 Ultra & Mars 5 Ultra; experimentelle LUMEN-Profile ohne Netzwerk-Upload;
+              Mars 5 (GOO) Bauhöhe 150 mm; GOO-Rückzug V1.2 mit „Retract Distance 2“; Balanced-Anti-Aliasing ohne Z-Blur (≤ 20 µm).
+            </p>
+          </div>
+
+          <div class="card">
+            <span class="card-tag">Export & Geometrie</span>
+            <h3 data-i18n="f3-h">GOO/CTB, Ausgleich & Hive-Infill</h3>
+            <p data-i18n="f3-p">
+              Export-Korrekturen für GOO/CTB, Maßausgleich, Fuß-/Erosionsausgleich und Hive-Infill (aus Encrust, standardmäßig aus).
+              Harz-Import behält Bodentoleranz, Verlauf, Fußausgleich und Farbe.
+            </p>
+          </div>
+
+          <div class="card">
+            <span class="card-tag green">Neu in beta.7 / beta.8</span>
+            <h3 data-i18n="f4-h">SDCP-Netzwerk-Upload & UI-Skalierung</h3>
+            <p data-i18n="f4-p">
+              Netzwerk-Upload an SDCP-Drucker mit MD5-Prüfung, Dateilisten-Bestätigung und schnellerem, genau einmal gesendetem Druckstart.
+              Zusätzlich Oberflächengröße 80–200 % unter Einstellungen → Allgemein.
+            </p>
+          </div>
+
+          <div class="card">
+            <span class="card-tag">Kompatibilität</span>
+            <h3 data-i18n="f5-h">VOXL-Szenen kompatibel</h3>
+            <p data-i18n="f5-p">
+              Liest und schreibt <code>.voxl</code>-Szenen im gleichen Format (<code>application/vnd.dragonfruit.voxl+json</code>) in beide Richtungen.
+              Der Installer übernimmt die Dateizuordnung und stellt sie beim Deinstallieren wieder her.
+            </p>
+          </div>
+
+          <div class="card">
+            <span class="card-tag">Datenschutz</span>
+            <h3 data-i18n="f6-h">Lokaler Fehlerbericht</h3>
+            <p data-i18n="f6-p">
+              Unter Einstellungen → Protokoll wird der Bericht ausschließlich lokal gespeichert — nichts wird automatisch gesendet.
+              Pfade, Adressen und Namen werden automatisch maskiert (vor dem Weitergeben dennoch kurz prüfen).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="container">
+        <div class="section-header">
+          <h2 data-i18n="inst-title">Installation (Windows)</h2>
+          <p data-i18n="inst-desc">Der Installer <code>RayCraft_<version>_x64-setup.exe</code> ist auf deutschem Windows deutsch, sonst englisch.</p>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <span class="card-tag warn">SmartScreen</span>
+            <h3 data-i18n="i1-h">Nicht signierter Installer</h3>
+            <p data-i18n="i1-p">
+              Ohne Code-Signing-Zertifikat zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“.
+              Prüfe die SHA-256-Prüfsumme aus dem Release-Text und wähle dann „Weitere Informationen → Trotzdem ausführen“.
+            </p>
+            <div class="code-container" style="margin-top: 12px;">
+              <pre>Get-FileHash .\RayCraft_<version>_x64-setup.exe</pre>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <span class="card-tag">Stand & Bekannte Probleme</span>
+            <h3 data-i18n="i2-h">Was derzeit getestet ist</h3>
+            <ul>
+              <li data-i18n="i2-l1">Saturn 4 Ultra 16K nimmt GOO V3.0 per Netzwerk an; ein fertiger Druck steht noch aus.</li>
+              <li data-i18n="i2-l2">Der neue SDCP-Druckstart (beta.8) ist nur gegen einen simulierten Drucker getestet.</li>
+              <li data-i18n="i2-l3">Andere SDCP-Drucker, neue Profile und LUMEN sind am Gerät noch ungeprüft.</li>
+              <li data-i18n="i2-l4">Eine gleichnamige ältere Datei auf dem Drucker gilt als Bestätigung.</li>
+              <li data-i18n="i2-l5">Bei manueller Installation reagiert „Weiter“ vereinzelt erst beim zweiten Klick.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp">
+      <div class="container">
+        <div class="section-header">
+          <h2 data-i18n="mcp-title">MCP & API (ohne Fenster)</h2>
+          <p data-i18n="mcp-desc">Der Windows-Installer bringt einen lokalen MCP-Server (stdio) und eine HTTP-API im Ordner <code>headless\</code> mit — inklusive eigener Node-Laufzeit.</p>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <span class="card-tag green">Lokal & sicher</span>
+            <h3 data-i18n="m1-h">Funktionen & Sicherheit</h3>
+            <p data-i18n="m1-p">
+              Modelle prüfen, reparieren, aushöhlen und als GOO/CTB slicen (z. B. mit Claude Desktop).
+              Nichts startet von allein, nichts kann an einen Drucker senden; die HTTP-API ist standardmäßig aus
+              und hört nur auf <code>127.0.0.1</code> mit Token.
+            </p>
+          </div>
+
+          <div class="card">
+            <span class="card-tag">Einrichtung</span>
+            <h3 data-i18n="m2-h">Pfad & Konfiguration</h3>
+            <p data-i18n="m2-p">
+              Den fertigen Eintrag für Claude Desktop zeigt die App unter <strong>Einstellungen → MCP und API</strong> zum Kopieren.
+              Modelle und Ergebnisse liegen in <code>%APPDATA%\io.github.hellraicer.raycraft\headless\arbeit</code>.
+              Details stehen in <code>docs/reference/headless-mcp-api.md</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="build">
+      <div class="container">
+        <div class="section-header">
+          <h2 data-i18n="build-title">Selbst bauen & testen (Windows 10/11, x64)</h2>
+          <p data-i18n="build-desc">Voraussetzungen: Git, Node.js 24, rustup (lädt Rust 1.97.1), VS Build Tools 2022+ (C++) und WebView2.</p>
+        </div>
+
+        <div class="code-grid">
+          <div class="code-box">
+            <span class="label" data-i18n="b1-l">1. Repository klonen & Installer bauen</span>
+            <div class="code-container">
+              <pre>git clone --recurse-submodules https://github.com/hellraicer/RayCraft.git
+cd RayCraft
+git config core.longpaths true
+npm ci
+npm run generate:plugin-registry
+npm run tauri:bundle:windows -- --config build-config/local-unsigned.conf.json</pre>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+          </div>
+
+          <div class="code-box">
+            <span class="label" data-i18n="b2-l">2. Tests ausführen</span>
+            <div class="code-container">
+              <pre>npx tsc --noEmit
+npm test
+npm run test:dom
+cargo test --manifest-path src-tauri/Cargo.toml</pre>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+          </div>
+
+          <div class="code-box">
+            <span class="label" data-i18n="b3-l">3. Nur Oberfläche im Browser</span>
+            <div class="code-container">
+              <pre>npm ci
+npm run dev</pre>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+          </div>
+
+          <div class="code-box">
+            <span class="label" data-i18n="b4-l">4. Hinweis für PowerShell 7</span>
+            <div class="code-container">
+              <pre>$env:PSModulePath = "$env:windir\system32\WindowsPowerShell\v1.0\Modules"</pre>
+              <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p id="footer-license">
+        <strong>RayCraft</strong> (v0.4.0-beta.8) · Lizenz: <strong>AGPL-3.0-only</strong> (eigener Code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) ·
+        <a href="https://github.com/hellraicer/RayCraft" target="_blank" rel="noopener">GitHub</a>
+      </p>
+      <p id="footer-notice">
+        Basis: DragonFruit 0.3.3 (Commit 968a73d9, Open Resin Alliance). Drucker- und Herstellernamen dienen nur der Beschreibung der Kompatibilität.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const translations = {
+      de: {
+        "nav-features": "Funktionen",
+        "nav-install": "Installation",
+        "nav-mcp": "MCP & API",
+        "nav-build": "Selbst bauen",
+        "hero-title": "<span>RayCraft</span> — Slicer für Resin-3D-Drucker",
+        "hero-desc": "Eine geänderte Fassung von DragonFruit (Open Resin Alliance, Basis 0.3.3 / Commit <code>968a73d9</code>). Mit eigener Kennung, signierten Updates, GOO/CTB-Export-Korrekturen, Fußausgleich, Hive-Infill, SDCP-Netzwerk-Upload und lokalem MCP-/API-Server.",
+        "btn-download": "Releases & Installer",
+        "btn-github": "GitHub Repository",
+        "btn-issues": "Fehler melden",
+        "beta-h": "Beta-Hinweis & Abgrenzung",
+        "beta-p": "RayCraft ist nicht das Original und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Version 0.4.0-beta.8 ist per Tests und Dateivergleichen geprüft, aber noch nicht im echten Druck erprobt — bitte zuerst mit einem Testteil drucken.",
+        "feat-title": "Was RayCraft bietet",
+        "feat-desc": "Eigenständige Installation neben dem Original, gezielte Export-Korrekturen und neue Funktionen bis 0.4.0-beta.8.",
+        "f1-h": "Eigene Kennung & Updater",
+        "f1-p": "Läuft unter <code>io.github.hellraicer.raycraft</code> mit eigenem Daten-/Einstellungsordner und eigenem Eintrag unter „Programme und Features“. Das Original bleibt unberührt. Signierte Updates kommen nur nach Zustimmung aus diesem Repo.",
+        "f2-h": "Elegoo-Profile, GOO V3.0 & LUMEN",
+        "f2-p": "GOO V3.0 für Saturn 3 Ultra, Saturn 4 Ultra & Mars 5 Ultra; experimentelle LUMEN-Profile ohne Netzwerk-Upload; Mars 5 (GOO) Bauhöhe 150 mm; GOO-Rückzug V1.2 mit „Retract Distance 2“; Balanced-Anti-Aliasing ohne Z-Blur (≤ 20 µm).",
+        "f3-h": "GOO/CTB, Ausgleich & Hive-Infill",
+        "f3-p": "Export-Korrekturen für GOO/CTB, Maßausgleich, Fuß-/Erosionsausgleich und Hive-Infill (aus Encrust, standardmäßig aus). Harz-Import behält Bodentoleranz, Verlauf, Fußausgleich und Farbe.",
+        "f4-h": "SDCP-Netzwerk-Upload & UI-Skalierung",
+        "f4-p": "Netzwerk-Upload an SDCP-Drucker mit MD5-Prüfung, Dateilisten-Bestätigung und schnellerem, genau einmal gesendetem Druckstart. Zusätzlich Oberflächengröße 80–200 % unter Einstellungen → Allgemein.",
+        "f5-h": "VOXL-Szenen kompatibel",
+        "f5-p": "Liest und schreibt <code>.voxl</code>-Szenen im gleichen Format (<code>application/vnd.dragonfruit.voxl+json</code>) in beide Richtungen. Der Installer übernimmt die Dateizuordnung und stellt sie beim Deinstallieren wieder her.",
+        "f6-h": "Lokaler Fehlerbericht",
+        "f6-p": "Unter Einstellungen → Protokoll wird der Bericht ausschließlich lokal gespeichert — nichts wird automatisch gesendet. Pfade, Adressen und Namen werden automatisch maskiert (vor dem Weitergeben dennoch kurz prüfen).",
+        "inst-title": "Installation (Windows)",
+        "inst-desc": "Der Installer <code>RayCraft_<version>_x64-setup.exe</code> ist auf deutschem Windows deutsch, sonst englisch.",
+        "i1-h": "Nicht signierter Installer",
+        "i1-p": "Ohne Code-Signing-Zertifikat zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“. Prüfe die SHA-256-Prüfsumme aus dem Release-Text und wähle dann „Weitere Informationen → Trotzdem ausführen“.",
+        "i2-h": "Was derzeit getestet ist",
+        "i2-l1": "Saturn 4 Ultra 16K nimmt GOO V3.0 per Netzwerk an; ein fertiger Druck steht noch aus.",
+        "i2-l2": "Der neue SDCP-Druckstart (beta.8) ist nur gegen einen simulierten Drucker getestet.",
+        "i2-l3": "Andere SDCP-Drucker, neue Profile und LUMEN sind am Gerät noch ungeprüft.",
+        "i2-l4": "Eine gleichnamige ältere Datei auf dem Drucker gilt als Bestätigung.",
+        "i2-l5": "Bei manueller Installation reagiert „Weiter“ vereinzelt erst beim zweiten Klick.",
+        "mcp-title": "MCP & API (ohne Fenster)",
+        "mcp-desc": "Der Windows-Installer bringt einen lokalen MCP-Server (stdio) und eine HTTP-API im Ordner <code>headless\\</code> mit — inklusive eigener Node-Laufzeit.",
+        "m1-h": "Funktionen & Sicherheit",
+        "m1-p": "Modelle prüfen, reparieren, aushöhlen und als GOO/CTB slicen (z. B. mit Claude Desktop). Nichts startet von allein, nichts kann an einen Drucker senden; die HTTP-API ist standardmäßig aus und hört nur auf <code>127.0.0.1</code> mit Token.",
+        "m2-h": "Pfad & Konfiguration",
+        "m2-p": "Den fertigen Eintrag für Claude Desktop zeigt die App unter <strong>Einstellungen → MCP und API</strong> zum Kopieren. Modelle und Ergebnisse liegen in <code>%APPDATA%\\io.github.hellraicer.raycraft\\headless\\arbeit</code>. Details stehen in <code>docs/reference/headless-mcp-api.md</code>.",
+        "build-title": "Selbst bauen & testen (Windows 10/11, x64)",
+        "build-desc": "Voraussetzungen: Git, Node.js 24, rustup (lädt Rust 1.97.1), VS Build Tools 2022+ (C++) und WebView2.",
+        "b1-l": "1. Repository klonen & Installer bauen",
+        "b2-l": "2. Tests ausführen",
+        "b3-l": "3. Nur Oberfläche im Browser",
+        "b4-l": "4. Hinweis für PowerShell 7",
+        "footer-license": "<strong>RayCraft</strong> (v0.4.0-beta.8) · Lizenz: <strong>AGPL-3.0-only</strong> (eigener Code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) · <a href='https://github.com/hellraicer/RayCraft' target='_blank' rel='noopener'>GitHub</a>",
+        "footer-notice": "Basis: DragonFruit 0.3.3 (Commit 968a73d9, Open Resin Alliance). Drucker- und Herstellernamen dienen nur der Beschreibung der Kompatibilität."
+      },
+      en: {
+        "nav-features": "Features",
+        "nav-install": "Install",
+        "nav-mcp": "MCP & API",
+        "nav-build": "Build",
+        "hero-title": "<span>RayCraft</span> — Slicer for Resin 3D Printers",
+        "hero-desc": "A modified fork of DragonFruit (Open Resin Alliance, based on 0.3.3 / commit <code>968a73d9</code>). Features its own app identifier, signed updates, GOO/CTB export fixes, elephant-foot compensation, Hive infill, SDCP network upload, and a local MCP/API server.",
+        "btn-download": "Releases & Installer",
+        "btn-github": "GitHub Repository",
+        "btn-issues": "Report Issues",
+        "beta-h": "Beta Notice & Disclaimer",
+        "beta-p": "RayCraft is not the original DragonFruit and is neither published nor supported by the Open Resin Alliance. Version 0.4.0-beta.8 is verified by tests and file comparisons, but not yet tested in real prints — please test with a small part first.",
+        "feat-title": "What RayCraft Offers",
+        "feat-desc": "Side-by-side installation next to the original, targeted export fixes, and new features up to 0.4.0-beta.8.",
+        "f1-h": "Own ID & Updater",
+        "f1-p": "Runs as <code>io.github.hellraicer.raycraft</code> with its own data/settings folder and uninstall entry. An existing DragonFruit installation remains untouched. Signed updates come from this repo only after confirmation.",
+        "f2-h": "Elegoo Profiles, GOO V3.0 & LUMEN",
+        "f2-p": "GOO V3.0 for Saturn 3 Ultra, Saturn 4 Ultra & Mars 5 Ultra; experimental LUMEN profiles without network upload; Mars 5 (GOO) build height 150 mm; GOO V1.2 full retract with 'Retract Distance 2'; Balanced AA without Z-blur (≤ 20 µm).",
+        "f3-h": "GOO/CTB, Compensation & Hive Infill",
+        "f3-p": "Export fixes for GOO/CTB, dimensional compensation, foot/erosion compensation, and Hive infill (from Encrust, off by default). Resin import preserves bottom tolerance, transition, foot compensation, and color.",
+        "f4-h": "SDCP Network Upload & UI Scaling",
+        "f4-p": "Network upload to SDCP printers with MD5 verification, file-list confirmation, and faster single-send print start. Also adds UI scaling from 80–200% in Settings → General.",
+        "f5-h": "VOXL Scene Compatibility",
+        "f5-p": "Reads and writes <code>.voxl</code> scenes in the same format (<code>application/vnd.dragonfruit.voxl+json</code>) both ways. The installer handles file association and restores the previous app on uninstall.",
+        "f6-h": "Local Error Report",
+        "f6-p": "In Settings → Log, error reports are saved locally only — nothing is sent automatically. Paths, addresses, and names are masked automatically (still review the file before sharing).",
+        "inst-title": "Installation (Windows)",
+        "inst-desc": "The installer <code>RayCraft_<version>_x64-setup.exe</code> uses German on German Windows, otherwise English.",
+        "i1-h": "Unsigned Installer",
+        "i1-p": "Without a code-signing certificate, Windows SmartScreen displays 'Windows protected your PC'. Verify the SHA-256 checksum from the release notes, then click 'More info → Run anyway'.",
+        "i2-h": "Current Test Status",
+        "i2-l1": "Saturn 4 Ultra 16K accepts GOO V3.0 via network; a finished print is still pending.",
+        "i2-l2": "The new SDCP print start (beta.8) is only tested against a simulated printer.",
+        "i2-l3": "Other SDCP printers, new profiles, and LUMEN are untested on real hardware.",
+        "i2-l4": "An older file with the same name on the printer counts as confirmation.",
+        "i2-l5": "During manual install, 'Next' occasionally requires a second click.",
+        "mcp-title": "MCP & API (Headless)",
+        "mcp-desc": "The Windows installer includes a local MCP server (stdio) and an HTTP API in the <code>headless\\</code> folder — with its own Node runtime.",
+        "m1-h": "Features & Security",
+        "m1-p": "Inspect, repair, hollow, and slice models as GOO/CTB (e.g. with Claude Desktop). Nothing starts automatically and nothing can send to a printer; the HTTP API is off by default and listens on <code>127.0.0.1</code> with a token.",
+        "m2-h": "Path & Configuration",
+        "m2-p": "Copy the ready-made Claude Desktop config from <strong>Settings → MCP and API</strong>. Models and outputs live in <code>%APPDATA%\\io.github.hellraicer.raycraft\\headless\\arbeit</code>. Details in <code>docs/reference/headless-mcp-api.md</code>.",
+        "build-title": "Build & Test from Source (Windows 10/11, x64)",
+        "build-desc": "Requirements: Git, Node.js 24, rustup (fetches Rust 1.97.1), VS Build Tools 2022+ (C++), and WebView2.",
+        "b1-l": "1. Clone repository & build installer",
+        "b2-l": "2. Run tests",
+        "b3-l": "3. UI only in browser",
+        "b4-l": "4. Note for PowerShell 7",
+        "footer-license": "<strong>RayCraft</strong> (v0.4.0-beta.8) · License: <strong>AGPL-3.0-only</strong> (RayCraft code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) · <a href='https://github.com/hellraicer/RayCraft' target='_blank' rel='noopener'>GitHub</a>",
+        "footer-notice": "Based on DragonFruit 0.3.3 (commit 968a73d9, Open Resin Alliance). Printer and vendor names are used strictly to describe compatibility."
+      }
+    };
+
+    let currentLang = 'de';
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'de' ? 'en' : 'de';
+      document.getElementById('lang-de').classList.toggle('active', currentLang === 'de');
+      document.getElementById('lang-en').classList.toggle('active', currentLang === 'en');
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (translations[currentLang][key]) {
+          el.innerHTML = translations[currentLang][key];
+        }
+      });
+      document.getElementById('hero-title').innerHTML = translations[currentLang]['hero-title'];
+      document.getElementById('hero-desc').innerHTML = translations[currentLang]['hero-desc'];
+      document.getElementById('btn-download').innerText = translations[currentLang]['btn-download'];
+      document.getElementById('btn-github').innerText = translations[currentLang]['btn-github'];
+      document.getElementById('btn-issues').innerText = translations[currentLang]['btn-issues'];
+      document.getElementById('footer-license').innerHTML = translations[currentLang]['footer-license'];
+      document.getElementById('footer-notice').innerText = translations[currentLang]['footer-notice'];
+    }
+
+    function copyCode(btn) {
+      const code = btn.previousElementSibling.innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const orig = btn.innerText;
+        btn.innerText = currentLang === 'de' ? 'Kopiert!' : 'Copied!';
+        btn.style.background = '#22d3ee';
+        btn.style.color = '#000';
+        setTimeout(() => {
+          btn.innerText = orig;
+          btn.style.background = '';
+          btn.style.color = '';
+        }, 1500);
+      });
+    }
+  </script>
+</body>
+</html>
