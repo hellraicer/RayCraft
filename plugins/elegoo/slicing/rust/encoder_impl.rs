@@ -1767,10 +1767,12 @@ mod tests {
     // ── Hellraicer: transition layers (T+1) and GOO V3.0 header ───────────
 
     use super::goo_encoder::{
-        compute_print_time_seconds_v30, layer_exposure_sec, transition_layer_exposure_sec,
+        compute_print_time_seconds, compute_print_time_seconds_v30, layer_exposure_sec,
+        transition_layer_exposure_sec,
     };
     use super::goo_metadata::{
-        parse_build_model_from_metadata, parse_timing_model_from_metadata_versioned,
+        metadata_is_tilting_mode, parse_build_model_from_metadata,
+        parse_timing_model_from_metadata_versioned,
     };
 
     const HDR: usize = GOO_LAYER_COUNT_OFFSET as usize; // 195310
@@ -1888,8 +1890,8 @@ mod tests {
         assert_raycraft_slicer_name(&bytes);
         assert_eq!(fixed_str(&bytes, 92, 32), "ELEGOO Saturn 4 Ultra 16K");
         assert_eq!(fixed_str(&bytes, 124, 32), "ELEGOO Saturn 4 Ultra 16K");
-        // Header mirror flags default to 0 and are independent of job.mirror_y.
-        assert_eq!(bytes[HDR + 8], 0);
+        // V3.0 header mirror flags default to CHITUBOX's fixed 1/0.
+        assert_eq!(bytes[HDR + 8], 1);
         assert_eq!(bytes[HDR + 9], 0);
         // DelayMode 1, waits before cure 3 s for bottom and normal.
         assert_eq!(bytes[HDR + 30], 1);
@@ -1932,6 +1934,47 @@ mod tests {
         assert_eq!(compute_print_time_seconds_v30(200, &t), 1922);
     }
 
+    fn header_print_time(bytes: &[u8]) -> u32 {
+        u32::from_be_bytes(bytes[HDR + 136..HDR + 140].try_into().unwrap())
+    }
+
+    #[test]
+    fn goo_v30_print_time_uses_tilt_formula_only_in_tilting_mode() {
+        // 16K tilting: value pinned, same as before the mode check.
+        let mut job = make_test_job();
+        job.format_version = Some("v3.0".to_string());
+        job.metadata_json = SATURN16K_META.to_string();
+        let tilting = build_goo_container_bytes(&job, &prepared(&job, 9, 4)).expect("container");
+        let t = parse_timing_model_from_metadata_versioned(SATURN16K_META, true);
+        assert_eq!(header_print_time(&tilting), compute_print_time_seconds_v30(9, &t));
+        assert_eq!(header_print_time(&tilting), 395);
+
+        // Same job in twostage / simple: lift and retract travel, no tilt cycle.
+        for mode in ["twostage", "simple"] {
+            let meta = SATURN16K_META.replace("\"tilting\"", &format!("\"{mode}\""));
+            assert!(!metadata_is_tilting_mode(&meta));
+            job.metadata_json = meta.clone();
+            let bytes = build_goo_container_bytes(&job, &prepared(&job, 9, 4)).expect("container");
+            let timing = parse_timing_model_from_metadata_versioned(&meta, true);
+            let want = compute_print_time_seconds(9, &timing);
+            assert_eq!(header_print_time(&bytes), want, "{mode}");
+            assert_ne!(want, compute_print_time_seconds_v30(9, &timing), "{mode}");
+        }
+    }
+
+    #[test]
+    fn goo_settings_mode_lookup_order() {
+        assert!(metadata_is_tilting_mode(r#"{"export":{"goo":{"settingsMode":" Tilting "}}}"#));
+        assert!(metadata_is_tilting_mode(r#"{"printer":{"mode":"tilting"}}"#));
+        // `goo` wins over `export.goo`, `settingsMode` over `mode`.
+        assert!(!metadata_is_tilting_mode(
+            r#"{"goo":{"settingsMode":"twostage"},"export":{"goo":{"settingsMode":"tilting"}}}"#
+        ));
+        assert!(!metadata_is_tilting_mode(r#"{"goo":{"settingsMode":"simple","mode":"tilting"}}"#));
+        assert!(!metadata_is_tilting_mode("{}"));
+        assert!(!metadata_is_tilting_mode("kein json"));
+    }
+
     #[test]
     fn goo_v30_header_mirror_flags_do_not_follow_pixel_mirroring() {
         let mut job = make_test_job();
@@ -1947,24 +1990,156 @@ mod tests {
     }
 
     #[test]
-    fn goo_v30_header_mirror_flags_follow_the_printer_profile() {
-        let profile = r#"{"printer":{"formatVersion":"v3.0","mirrorX":true,"mirrorY":false}}"#;
-        let build = parse_build_model_from_metadata(profile);
-        assert_eq!((build.mirror_x, build.mirror_y), (true, false));
+    fn goo_v30_header_mirror_flags_are_chitubox_1_0_whatever_the_profile() {
+        // CHITUBOX writes 1/0 in all six V3.0 reference files, independent of the
+        // pixel orientation; the profile's pixel flags do not reach the header.
+        for (mx, my) in [(true, false), (false, true), (false, false), (true, true)] {
+            let profile = format!(
+                r#"{{"printer":{{"formatVersion":"v3.0","mirrorX":{mx},"mirrorY":{my}}}}}"#
+            );
+            let build = parse_build_model_from_metadata(&profile);
+            assert_eq!((build.mirror_x, build.mirror_y), (true, false), "{mx}/{my}");
 
-        let mut job = make_test_job();
-        job.format_version = Some("v3.0".to_string());
-        job.mirror_x = true;
-        job.metadata_json = profile.to_string();
-        let bytes = build_goo_container_bytes(&job, &prepared(&job, 2, 1)).expect("container");
-        assert_eq!((bytes[HDR + 8], bytes[HDR + 9]), (1, 0));
+            let mut job = make_test_job();
+            job.format_version = Some("v3.0".to_string());
+            job.mirror_x = mx;
+            job.mirror_y = my;
+            job.metadata_json = profile.clone();
+            let bytes = build_goo_container_bytes(&job, &prepared(&job, 2, 1)).expect("container");
+            assert_eq!((bytes[HDR + 8], bytes[HDR + 9]), (1, 0), "{mx}/{my}");
+        }
+        assert_eq!(
+            (parse_build_model_from_metadata("{}").mirror_x, parse_build_model_from_metadata("{}").mirror_y),
+            (false, false),
+            "V1.2 keeps 0/0"
+        );
 
+        // V1.2 ignores the profile flags.
         let legacy = r#"{"printer":{"mirrorX":true,"mirrorY":true}}"#;
         let build = parse_build_model_from_metadata(legacy);
         assert_eq!((build.mirror_x, build.mirror_y), (false, false));
 
-        let explicit = r#"{"printer":{"formatVersion":"v3.0","mirrorX":true},"goo":{"headerMirrorX":false}}"#;
-        assert!(!parse_build_model_from_metadata(explicit).mirror_x);
+        // Explicit goo.headerMirrorX/Y and goo.mirrorX/Y still win in V3.0.
+        let explicit = r#"{"printer":{"formatVersion":"v3.0"},"goo":{"headerMirrorX":false,"headerMirrorY":true}}"#;
+        let build = parse_build_model_from_metadata(explicit);
+        assert_eq!((build.mirror_x, build.mirror_y), (false, true));
+        let older = r#"{"printer":{"formatVersion":"v3.0"},"goo":{"mirrorX":false}}"#;
+        assert!(!parse_build_model_from_metadata(older).mirror_x);
+    }
+
+    /// Saturn 3 Ultra job as the app builds it: lift 3+4 mm, retract speeds, no
+    /// retract heights.
+    const TWOSTAGE_NO_RETRACT: &str = r#"{"printer":{"formatVersion":"v3.0"},
+        "export":{"goo":{"settingsMode":"twostage"}},
+        "goo":{"liftDistanceMm":3,"liftSpeedMmMin":90,"liftDistance2Mm":4,"liftSpeed2MmMin":320,
+        "retractSpeedMmMin":320,"retractSpeed2MmMin":90,
+        "bottomLiftDistanceMm":3,"bottomLiftSpeedMmMin":90,"bottomLiftDistance2Mm":4,
+        "bottomLiftSpeed2MmMin":320,"bottomRetractSpeedMmMin":320,"bottomRetractSpeed2MmMin":90}}"#;
+
+    fn retracts(t: &super::goo_types::GooTimingModel) -> [f32; 4] {
+        [t.retract_distance_mm, t.retract_distance2_mm, t.bottom_retract_distance_mm, t.bottom_retract_distance2_mm]
+    }
+
+    #[test]
+    fn goo_v30_twostage_retract_defaults_to_chitubox_split() {
+        let t = parse_timing_model_from_metadata_versioned(TWOSTAGE_NO_RETRACT, true);
+        assert_eq!(retracts(&t), [5.5, 1.5, 5.5, 1.5]);
+        assert_eq!(t.retract_distance_mm + t.retract_distance2_mm, t.lift_distance_mm + t.lift_distance2_mm);
+        assert_eq!(
+            t.bottom_retract_distance_mm + t.bottom_retract_distance2_mm,
+            t.bottom_lift_distance_mm + t.bottom_lift_distance2_mm
+        );
+        // Header bytes follow.
+        let mut job = make_test_job();
+        job.format_version = Some("v3.0".to_string());
+        job.metadata_json = TWOSTAGE_NO_RETRACT.to_string();
+        let bytes = build_goo_container_bytes(&job, &prepared(&job, 2, 1)).expect("container");
+        assert_eq!(be_f32(&bytes, HDR + 67 + 4 * 4), 5.5, "BottomRetractHeight");
+        assert_eq!(be_f32(&bytes, HDR + 67 + 6 * 4), 5.5, "RetractHeight");
+        assert_eq!(be_f32(&bytes, HDR + 67 + 12 * 4), 1.5, "BottomRetractHeight2");
+        assert_eq!(be_f32(&bytes, HDR + 67 + 14 * 4), 1.5, "RetractHeight2");
+
+        // No second retract speed, or lift total not above 1.5 mm: retract 2 = 0.
+        let no_speed2 = TWOSTAGE_NO_RETRACT.replace(r#""retractSpeed2MmMin":90"#, r#""retractSpeed2MmMin":0"#);
+        let t = parse_timing_model_from_metadata_versioned(&no_speed2, true);
+        assert_eq!(retracts(&t), [7.0, 0.0, 5.5, 1.5], "normal and bottom resolved separately");
+        let short = r#"{"export":{"goo":{"settingsMode":"twostage"}},
+            "goo":{"liftDistanceMm":1,"liftDistance2Mm":0.5,"retractSpeed2MmMin":90}}"#;
+        let t = parse_timing_model_from_metadata_versioned(short, true);
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (1.5, 0.0));
+    }
+
+    #[test]
+    fn goo_v30_twostage_explicit_retract_heights_win() {
+        let both = TWOSTAGE_NO_RETRACT.replace(
+            r#""retractSpeedMmMin":320"#,
+            r#""retractSpeedMmMin":320,"retractDistanceMm":3,"retractDistance2Mm":2,"bottomRetractDistanceMm":4,"bottomRetractDistance2Mm":0"#,
+        );
+        let t = parse_timing_model_from_metadata_versioned(&both, true);
+        assert_eq!(retracts(&t), [3.0, 2.0, 4.0, 0.0]);
+        // Only the second height given: the first takes the rest of the lift.
+        let r2_only = TWOSTAGE_NO_RETRACT.replace(r#""retractSpeedMmMin":320"#, r#""retractSpeedMmMin":320,"retractDistance2Mm":2"#);
+        let t = parse_timing_model_from_metadata_versioned(&r2_only, true);
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (5.0, 2.0));
+        // Only the first height given: kept, no second stage added.
+        let r1_only = TWOSTAGE_NO_RETRACT.replace(r#""retractSpeedMmMin":320"#, r#""retractSpeedMmMin":320,"retractDistanceMm":6"#);
+        let t = parse_timing_model_from_metadata_versioned(&r1_only, true);
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (6.0, 0.0));
+    }
+
+    #[test]
+    fn goo_v12_twostage_retract_total_equals_lift_total() {
+        // V1.2 two-stage (Saturn 4, Mars 5 profiles): same rule as V3.0.
+        let v12 = TWOSTAGE_NO_RETRACT.replace(r#""formatVersion":"v3.0""#, r#""formatVersion":"v1.2""#);
+        let t = parse_timing_model_from_metadata_versioned(&v12, false);
+        assert_eq!(retracts(&t), [5.5, 1.5, 5.5, 1.5]);
+        // Mars 5 as CHITUBOX: lift 2+3, form retract 2 = 2 mm -> 3+2.
+        let m5 = r#"{"printer":{"formatVersion":"v1.2"},"export":{"goo":{"settingsMode":"twostage"}},
+            "goo":{"liftDistanceMm":2,"liftDistance2Mm":3,"retractSpeed2MmMin":75,"retractDistance2Mm":2,
+            "bottomLiftDistanceMm":2,"bottomLiftDistance2Mm":3,"bottomRetractSpeed2MmMin":75,"bottomRetractDistance2Mm":2}}"#;
+        let t = parse_timing_model_from_metadata_versioned(m5, false);
+        assert_eq!(retracts(&t), [3.0, 2.0, 3.0, 2.0]);
+        // Header bytes of a V1.2 container follow.
+        let mut job = make_test_job();
+        job.format_version = Some("v1.2".to_string());
+        job.metadata_json = m5.to_string();
+        let bytes = build_goo_container_bytes(&job, &prepared(&job, 2, 1)).expect("container");
+        assert_eq!(&bytes[0..4], b"V1.2");
+        assert_eq!(be_f32(&bytes, HDR + 67 + 4 * 4), 3.0, "BottomRetractHeight");
+        assert_eq!(be_f32(&bytes, HDR + 67 + 6 * 4), 3.0, "RetractHeight");
+        assert_eq!(be_f32(&bytes, HDR + 67 + 12 * 4), 2.0, "BottomRetractHeight2");
+        assert_eq!(be_f32(&bytes, HDR + 67 + 14 * 4), 2.0, "RetractHeight2");
+        // Explicit second height without a second retract speed, or above the lift: capped.
+        let no_speed2 = m5.replace(r#""retractSpeed2MmMin":75"#, r#""retractSpeed2MmMin":0"#)
+            .replace(r#""bottomRetractDistance2Mm":2"#, r#""bottomRetractDistance2Mm":9"#);
+        let t = parse_timing_model_from_metadata_versioned(&no_speed2, false);
+        assert_eq!((t.retract_distance_mm, t.retract_distance2_mm), (5.0, 0.0));
+        assert_eq!(t.bottom_retract_distance2_mm, 5.0);
+    }
+
+    #[test]
+    fn goo_v51_twostage_retract_unchanged() {
+        let mut job = make_test_job();
+        job.format_version = Some("v5.1".to_string());
+        job.metadata_json = TWOSTAGE_NO_RETRACT.replace(r#""formatVersion":"v3.0""#, r#""formatVersion":"v5.1""#);
+        let t = super::goo_metadata::parse_timing_model_from_job(&job);
+        assert_eq!(retracts(&t), [3.0, 0.0, 3.0, 0.0]);
+        // The form's retract distance 2 (default 1.5) does not reach V5.1.
+        job.metadata_json = job.metadata_json.replace(r#""retractSpeedMmMin":320"#, r#""retractSpeedMmMin":320,"retractDistance2Mm":1.5,"bottomRetractDistance2Mm":1.5"#);
+        let t = super::goo_metadata::parse_timing_model_from_job(&job);
+        assert_eq!(retracts(&t), [3.0, 0.0, 3.0, 0.0]);
+    }
+
+    #[test]
+    fn goo_twostage_retract_unchanged_for_tilting_and_simple() {
+        // V3.0 tilting: CHITUBOX 0.05 values, second stage 0.
+        let tilting = TWOSTAGE_NO_RETRACT.replace("twostage", "tilting");
+        let t = parse_timing_model_from_metadata_versioned(&tilting, true);
+        assert_eq!(retracts(&t), [0.05, 0.0, 0.05, 0.0]);
+        // V3.0 simple: no second stage, first stage = first lift stage.
+        let simple = TWOSTAGE_NO_RETRACT.replace("twostage", "simple");
+        let t = parse_timing_model_from_metadata_versioned(&simple, true);
+        assert_eq!(retracts(&t), [3.0, 0.0, 3.0, 0.0]);
     }
 
     #[test]

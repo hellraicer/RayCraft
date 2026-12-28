@@ -8,7 +8,7 @@ use super::goo_layout::{
     push_crlf, push_f32_be, push_str_fixed, push_u16_be, push_u32_be, push_u8,
 };
 use super::goo_metadata::{
-    job_requests_v30, parse_goo_build_model_from_job, parse_software_info_from_metadata,
+    job_requests_v30, metadata_is_tilting_mode, parse_goo_build_model_from_job, parse_software_info_from_metadata,
     parse_timing_model_from_job,
 };
 use super::goo_preview::build_goo_previews;
@@ -45,7 +45,8 @@ pub(super) fn compute_print_time_seconds(total_layers: usize, timing: &GooTiming
 /// Print-time estimate for a GOO V3.0 tilting file: the exposure each layer
 /// really gets (bottom, transition, normal), its wait times, one tilt cycle per
 /// layer and a fixed part (constants fitted to CHITUBOX, see goo_types.rs).
-/// Lift/retract travel is not added: the tilt vat replaces it.
+/// Lift/retract travel is not added: the tilt vat replaces it. Used only for
+/// V3.0 in tilting mode; other modes use `compute_print_time_seconds`.
 pub(super) fn compute_print_time_seconds_v30(total_layers: usize, timing: &GooTimingModel) -> u32 {
     let bottom = timing.bottom_layer_count as usize;
     if total_layers == 0 {
@@ -79,7 +80,9 @@ pub(super) fn build_goo_container_bytes_with_progress(
     let previews = build_goo_previews(job.export_thumbnail_png_base64.as_deref())?;
 
     let layer_count = prepared.len() as u32;
-    let print_time_sec = if job_requests_v30(job) {
+    // The tilt-cycle estimate only fits a tilting vat; V3.0 in another mode
+    // still moves the plate by its lift/retract travel.
+    let print_time_sec = if job_requests_v30(job) && metadata_is_tilting_mode(&job.metadata_json) {
         compute_print_time_seconds_v30(prepared.len(), &timing)
     } else {
         compute_print_time_seconds(prepared.len(), &timing)

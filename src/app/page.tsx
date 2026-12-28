@@ -581,6 +581,14 @@ function formatPrintStartFailed(translate: Translate, reason: string): string {
   return translate(msg`Print start failed: ${reason}`);
 }
 
+function formatPrintStartRejected(translate: Translate, code: number): string {
+  return translate(msg`The printer rejected the start (code ${code}).`);
+}
+
+function formatPrintStartNoAnswer(translate: Translate): string {
+  return translate(msg`No answer from the printer. Please check on the printer whether the print is running before you start again.`);
+}
+
 function formatEstimatedPrintTimeLabel(translate: (descriptor: MessageDescriptor) => string, totalSec: number): string {
   const wholeSeconds = Math.max(0, Math.floor(totalSec));
   const hours = Math.floor(wholeSeconds / 3600);
@@ -1849,6 +1857,10 @@ export default function Home() {
   const [completedSaveDirectory, setCompletedSaveDirectory] = React.useState<string | null>(null);
   const [printingReadyPlateId, setPrintingReadyPlateId] = React.useState<number | null>(null);
   const [printingPrintNowBusy, setPrintingPrintNowBusy] = React.useState(false);
+  /** Set synchronously, so a double click cannot send a second start while one runs. */
+  const printNowInFlightRef = React.useRef(false);
+  /** The upload's exactly confirmed file for the ready plate, so the start skips a second file list. */
+  const printingReadyPlatePathRef = React.useRef<{ deviceId: string; plateId: number; path: string } | null>(null);
   const [printingUploadDialogOpen, setPrintingUploadDialogOpen] = React.useState(false);
   const [preSlicePrintConfirmOpen, setPreSlicePrintConfirmOpen] = React.useState(false);
 
@@ -5142,6 +5154,8 @@ export default function Home() {
         const pollMs = 1250;
         let metadataReady = false;
         let pollFailureCount = 0;
+        // Written inside the poll callback; the cast keeps TS from narrowing it to null.
+        let confirmedPlatePath = null as { plateId: number | null; path: string } | null;
 
         while ((Date.now() - startedAt) < timeoutMs) {
           throwIfCanceled();
@@ -5168,6 +5182,10 @@ export default function Home() {
             );
             if (!resolvedPlateId && Number.isFinite(matchedPlateId) && matchedPlateId > 0) {
               resolvedPlateId = matchedPlateId;
+            }
+            const matchedPath = (matchedPlate as any)?.Path ?? (matchedPlate as any)?.path;
+            if (confirmUpload && readyPayload?.metadataReady === true && typeof matchedPath === 'string' && matchedPath.trim()) {
+              confirmedPlatePath = { plateId: Number.isFinite(matchedPlateId) ? matchedPlateId : null, path: matchedPath.trim() };
             }
 
             throwIfCanceled();
@@ -5196,6 +5214,10 @@ export default function Home() {
         }
 
         const readyPlateId = readyPlateIdAfterUpload(metadataReady, resolvedPlateId, confirmUpload);
+        // Only the exactly confirmed file of this plate on this printer may skip the second file list.
+        printingReadyPlatePathRef.current = readyPlateId && confirmedPlatePath && confirmedPlatePath.plateId === readyPlateId
+          ? { deviceId: targetDevice.id, plateId: readyPlateId, path: confirmedPlatePath.path }
+          : null;
         if (readyPlateId) {
           setPrintingReadyPlateId(readyPlateId);
         }
@@ -5331,6 +5353,12 @@ export default function Home() {
       setPrintingSendStatusText(_(msg`No printer IP address available for Print Now.`));
       return;
     }
+    if (printNowInFlightRef.current) return;
+    printNowInFlightRef.current = true;
+    const readyPath = printingReadyPlatePathRef.current;
+    const confirmedPath = readyPath && readyPath.deviceId === printingTargetDevice.id && readyPath.plateId === printingReadyPlateId
+      ? readyPath.path
+      : undefined;
 
     setPrintingPrintNowBusy(true);
     setPrintingSendStageText(_(msg`Starting print…`));
@@ -5345,15 +5373,25 @@ export default function Home() {
           ipAddress: host,
           port,
           plateId: printingReadyPlateId,
+          ...(confirmedPath ? { confirmedPath } : {}),
         });
 
         const payload = await readJsonObject(response);
+        const printerCode = typeof payload?.printerCode === 'number' ? payload.printerCode : null;
         if (response.ok && payload?.ok === true) {
           setPrintingSendStageText(_(msg`Print started`));
           setPrintingUploadDialogStage('started');
           setPrintingSendStatusText(formatPrintStarted(_, printingReadyPlateId));
           setPrintingUploadDialogOpen(false);
           openPrintingMonitorForTargetDevice(printingTargetDevice.id);
+        } else if (payload?.outcome === 'noAnswer') {
+          setPrintingSendStageText(_(msg`Start print failed`));
+          setPrintingUploadDialogStage('failed');
+          setPrintingSendStatusText(formatPrintStartNoAnswer(_));
+        } else if (payload?.outcome === 'rejected' && printerCode != null) {
+          setPrintingSendStageText(_(msg`Start print failed`));
+          setPrintingUploadDialogStage('failed');
+          setPrintingSendStatusText(formatPrintStartRejected(_, printerCode));
         } else {
           const reason = typeof payload?.error === 'string' ? payload.error : `HTTP ${response.status}`;
           setPrintingSendStageText(_(msg`Start print failed`));
@@ -5369,6 +5407,7 @@ export default function Home() {
         setPrintingSendStatusText(formatPrintStartFailed(_, message));
       }
     }, () => {
+      printNowInFlightRef.current = false;
       setPrintingPrintNowBusy(false);
     });
   }, [_, activePrinterProfile, openPrintingMonitorForTargetDevice, printingMonitoringAdapter.operations, printingMonitoringAdapter.pluginId, printingReadyPlateId, printingTargetDevice]);

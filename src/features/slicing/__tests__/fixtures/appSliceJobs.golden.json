@@ -124,9 +124,11 @@
         "bottomLiftDistance2Mm": 4,
         "bottomLiftSpeed2MmMin": 180,
         "bottomRetractSpeed2MmMin": 60,
+        "bottomRetractDistance2Mm": 1.5,
         "liftDistance2Mm": 4,
         "liftSpeed2MmMin": 240,
-        "retractSpeed2MmMin": 60
+        "retractSpeed2MmMin": 60,
+        "retractDistance2Mm": 1.5
       }
     },
     "dither_enabled": true,
@@ -258,9 +260,11 @@
         "bottomLiftDistance2Mm": 4,
         "bottomLiftSpeed2MmMin": 180,
         "bottomRetractSpeed2MmMin": 60,
+        "bottomRetractDistance2Mm": 1.5,
         "liftDistance2Mm": 4,
         "liftSpeed2MmMin": 240,
-        "retractSpeed2MmMin": 60
+        "retractSpeed2MmMin": 60,
+        "retractDistance2Mm": 1.5
       }
     },
     "dither_enabled": false,
@@ -392,9 +396,11 @@
         "bottomLiftDistance2Mm": 4,
         "bottomLiftSpeed2MmMin": 180,
         "bottomRetractSpeed2MmMin": 60,
+        "bottomRetractDistance2Mm": 1.5,
         "liftDistance2Mm": 4,
         "liftSpeed2MmMin": 240,
-        "retractSpeed2MmMin": 60
+        "retractSpeed2MmMin": 60,
+        "retractDistance2Mm": 1.5
       }
     },
     "dither_enabled": false,
@@ -4004,9 +4010,11 @@
         "bottomLiftDistance2Mm": 4,
         "bottomLiftSpeed2MmMin": 180,
         "bottomRetractSpeed2MmMin": 60,
+        "bottomRetractDistance2Mm": 1.5,
         "liftDistance2Mm": 4,
         "liftSpeed2MmMin": 240,
-        "retractSpeed2MmMin": 60
+        "retractSpeed2MmMin": 60,
+        "retractDistance2Mm": 1.5
       }
     },
     "dither_enabled": false,

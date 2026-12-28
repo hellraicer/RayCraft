@@ -87,6 +87,12 @@ fn store_cached_mainboard_id(host: &str, port: u16, mainboard_id: &str) {
     }
 }
 
+fn forget_cached_mainboard_id(host: &str, port: u16) {
+    if let Ok(mut cache) = mainboard_id_cache().lock() {
+        cache.remove(&mainboard_cache_key(host, port));
+    }
+}
+
 fn read_cached_webcam_urls(cache_key: &str) -> Option<String> {
     let mut cache = webcam_stream_cache().lock().ok()?;
     let ttl = Duration::from_millis(WEBCAM_STREAM_CACHE_TTL_MS);
@@ -1222,7 +1228,17 @@ fn frame_topic_lower(frame: &Value) -> String {
         .to_lowercase()
 }
 
+/// A loopback host never answers a LAN broadcast, so discovery skips it (and a local
+/// stand-in printer never makes the broadcast reach a real one).
+fn is_loopback_host(host: &str) -> bool {
+    let trimmed = host.trim();
+    trimmed.eq_ignore_ascii_case("localhost") || trimmed.parse::<Ipv4Addr>().map(|ip| ip.is_loopback()).unwrap_or(false)
+}
+
 async fn resolve_mainboard_id_for_host(host: &str, port: u16) -> String {
+    if is_loopback_host(host) {
+        return resolve_mainboard_id_via_websocket(host, port, 1800);
+    }
     if let Some(device) = resolve_sdcp_device_via_udp_discovery(host, 1800) {
         let candidate = device
             .get("hostName")
@@ -1511,10 +1527,23 @@ fn send_sdcp_command_and_await_response(
     data: Value,
     timeout_ms: u64,
 ) -> Option<Value> {
+    send_sdcp_command_reporting_send(host, port, mainboard_id, cmd, data, timeout_ms).1
+}
+
+/// Like `send_sdcp_command_and_await_response`, but also tells whether the command left
+/// this computer at all (`false` = no connection, nothing was sent).
+fn send_sdcp_command_reporting_send(
+    host: &str,
+    port: u16,
+    mainboard_id: &str,
+    cmd: u64,
+    data: Value,
+    timeout_ms: u64,
+) -> (bool, Option<Value>) {
     let url = format!("ws://{host}:{port}/websocket");
     let (mut socket, _) = match tungstenite::connect(url.as_str()) {
         Ok(connection) => connection,
-        Err(_) => return None,
+        Err(_) => return (false, None),
     };
 
     let effective_timeout_ms = timeout_ms.clamp(700, 7000);
@@ -1538,7 +1567,9 @@ fn send_sdcp_command_and_await_response(
     });
 
     let _ = socket.send(Message::Text("ping".into()));
-    let _ = socket.send(Message::Text(payload.to_string().into()));
+    if socket.send(Message::Text(payload.to_string().into())).is_err() {
+        return (false, None);
+    }
 
     let started = Instant::now();
     let deadline = Duration::from_millis(effective_timeout_ms);
@@ -1573,7 +1604,7 @@ fn send_sdcp_command_and_await_response(
                     continue;
                 }
 
-                return Some(frame);
+                return (true, Some(frame));
             }
             Ok(Message::Binary(data)) => {
                 let text = String::from_utf8_lossy(&data).to_string();
@@ -1603,7 +1634,7 @@ fn send_sdcp_command_and_await_response(
                     continue;
                 }
 
-                return Some(frame);
+                return (true, Some(frame));
             }
             Ok(_) => {}
             Err(err) => {
@@ -1613,7 +1644,7 @@ fn send_sdcp_command_and_await_response(
         }
     }
 
-    None
+    (true, None)
 }
 
 fn request_sdcp_status_and_attributes(
@@ -2907,6 +2938,334 @@ async fn sdcp_control_operation(payload: &Value, cmd: u64, op_label: &str) -> (u
     )
 }
 
+const SDCP_READ_TIMEOUT_MS: u64 = 3200;
+const SDCP_START_ACK_TIMEOUT_MS: u64 = 3200;
+/// After a start without an answer, status is read for about this long, never longer.
+const SDCP_START_SETTLE_BUDGET_MS: u64 = 10_000;
+const SDCP_START_SETTLE_PROBE_MS: u64 = 2500;
+/// Spreads the few probes over the budget: a board may need seconds to switch to printing.
+const SDCP_START_SETTLE_PAUSE_MS: u64 = 2500;
+const SDCP_START_SETTLE_MAX_PROBES: u32 = 4;
+
+enum SdcpStatusProbe {
+    /// The board answered under this ID; the status frame when it came in time.
+    Answered(Option<Value>),
+    /// Another board answered on this host: the ID belongs to a different device.
+    ForeignId,
+    NoAnswer,
+}
+
+fn ws_message_text(message: Message) -> Option<String> {
+    let text = match message {
+        Message::Text(text) => text.to_string(),
+        Message::Binary(data) => String::from_utf8_lossy(&data).to_string(),
+        _ => return None,
+    };
+    if text.trim().eq_ignore_ascii_case("pong") { None } else { Some(text) }
+}
+
+/// One read-only status request (Cmd 0). Changes nothing on the printer.
+fn probe_sdcp_status(host: &str, port: u16, mainboard_id: &str, timeout_ms: u64) -> SdcpStatusProbe {
+    let url = format!("ws://{host}:{port}/websocket");
+    let Ok((mut socket, _)) = tungstenite::connect(url.as_str()) else {
+        return SdcpStatusProbe::NoAnswer;
+    };
+    let timeout = Duration::from_millis(timeout_ms.clamp(300, 7000));
+    if let MaybeTlsStream::Plain(stream) = socket.get_mut() {
+        let _ = stream.set_read_timeout(Some(timeout));
+    }
+    let request = json!({
+        "Id": "dragonfruit",
+        "Data": {
+            "Cmd": 0,
+            "Data": {},
+            "RequestID": format!("sdcp-status-{}", now_unix_millis()),
+            "MainboardID": mainboard_id,
+            "TimeStamp": now_unix_seconds(),
+            "From": 0
+        },
+        "Topic": format!("sdcp/request/{mainboard_id}")
+    });
+    if socket.send(Message::Text(request.to_string().into())).is_err() {
+        return SdcpStatusProbe::NoAnswer;
+    }
+
+    let wanted = mainboard_id.trim().to_lowercase();
+    let started = Instant::now();
+    let mut answered = false;
+    while started.elapsed() < timeout {
+        let Ok(message) = socket.read() else { break };
+        let Some(text) = ws_message_text(message) else { continue };
+        let Ok(frame) = serde_json::from_str::<Value>(&text) else { continue };
+        let topic = frame_topic_lower(&frame);
+        let segments: Vec<&str> = topic.split('/').collect();
+        let topic_id = if segments.len() >= 3 && segments[0] == "sdcp" { segments[segments.len() - 1].to_string() } else { String::new() };
+        let frame_id = frame
+            .pointer("/Data/MainboardID")
+            .or_else(|| frame.get("MainboardID"))
+            .and_then(|v| v.as_str())
+            .map(|s| s.trim().to_lowercase())
+            .unwrap_or_default();
+        let foreign = [&topic_id, &frame_id].iter().any(|id| looks_like_mainboard_id(id) && **id != wanted);
+        if foreign {
+            return SdcpStatusProbe::ForeignId;
+        }
+        if topic == format!("sdcp/status/{wanted}") {
+            return SdcpStatusProbe::Answered(Some(frame));
+        }
+        if topic_id == wanted {
+            answered = true;
+        }
+    }
+    if answered { SdcpStatusProbe::Answered(None) } else { SdcpStatusProbe::NoAnswer }
+}
+
+/// Read-only, so one more try after a timeout is safe.
+fn probe_sdcp_status_with_retry(host: &str, port: u16, mainboard_id: &str) -> SdcpStatusProbe {
+    match probe_sdcp_status(host, port, mainboard_id, SDCP_READ_TIMEOUT_MS) {
+        SdcpStatusProbe::NoAnswer => probe_sdcp_status(host, port, mainboard_id, SDCP_READ_TIMEOUT_MS),
+        other => other,
+    }
+}
+
+async fn resolve_mainboard_id_with_retry(host: &str, port: u16) -> String {
+    let first = resolve_mainboard_id_for_host(host, port).await;
+    if looks_like_mainboard_id(&first) {
+        return first;
+    }
+    resolve_mainboard_id_for_host(host, port).await
+}
+
+/// Both name the same file: the same full path, or the same last segment (case kept).
+fn is_same_sdcp_file(reported: &str, started: &str) -> bool {
+    let collapse = |value: &str| value.trim().split('/').filter(|s| !s.is_empty()).collect::<Vec<_>>().join("/");
+    let (a, b) = (collapse(reported), collapse(started));
+    !a.is_empty() && !b.is_empty() && (a == b || a.rsplit('/').next() == b.rsplit('/').next())
+}
+
+fn sdcp_status_shows_file_printing(status_frame: &Value, file: &str) -> bool {
+    let info = extract_print_info_from_status_frame(Some(status_frame));
+    info.get("isPrinting").and_then(|v| v.as_bool()) == Some(true)
+        && info.get("jobName").and_then(|v| v.as_str()).map(|job| is_same_sdcp_file(job, file)).unwrap_or(false)
+}
+
+/// The file to start: the upload's confirmed path when it is the chosen plate, else the
+/// old way. Returns the file and how it was found.
+fn resolve_sdcp_start_file(payload: &Value, host: &str, port: u16, mainboard_id: &str) -> (String, &'static str) {
+    let text = |key: &str| payload.get(key).and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let plate_id = payload.get("plateId").and_then(|v| v.as_i64().or_else(|| v.as_u64().map(|n| n as i64)));
+    let confirmed = text("confirmedPath");
+    if !confirmed.is_empty() {
+        let tail = confirmed.rsplit('/').next().unwrap_or("");
+        if plate_id == Some(hash_plate_id_from_path(&confirmed)) && has_file_extension(tail) {
+            return (confirmed, "skipped");
+        }
+    }
+    let (filename, path, job_name) = (text("filename"), text("path"), text("jobName"));
+    if !filename.is_empty() {
+        return (filename, "not-needed");
+    }
+    if !path.is_empty() {
+        return (path, "not-needed");
+    }
+    if !job_name.is_empty() {
+        return (if has_file_extension(&job_name) { job_name } else { String::new() }, "not-needed");
+    }
+    let name_hint = text("plateName");
+    let storage_path = normalize_sdcp_storage_path(
+        payload.get("storagePath").or_else(|| payload.get("source")).or_else(|| payload.get("url")),
+    );
+    let list = || send_sdcp_command_and_await_response(host, port, mainboard_id, 258, json!({ "Url": storage_path }), SDCP_READ_TIMEOUT_MS);
+    let response = list().or_else(list);
+    let found = response
+        .as_ref()
+        .map(resolve_sdcp_file_list)
+        .and_then(|files| find_sdcp_plate_path_from_file_list(&files, plate_id, &name_hint))
+        .unwrap_or_default();
+    (found, "queried")
+}
+
+struct SdcpStartLog {
+    outcome: &'static str,
+    via: &'static str,
+    ack: Option<i64>,
+    id_source: &'static str,
+    file_list: &'static str,
+    sent: bool,
+    status_probes: u32,
+    elapsed_ms: u128,
+}
+
+/// No host, IP, mainboard ID, file name or token: only what happened.
+fn format_sdcp_start_log(entry: &SdcpStartLog) -> String {
+    format!(
+        "[sdcp-v3][printer/start] outcome={} via={} ack={} mainboardId={} fileList={} sent={} statusProbes={} elapsedMs={}",
+        entry.outcome,
+        entry.via,
+        entry.ack.map(|a| a.to_string()).unwrap_or_else(|| "none".to_string()),
+        entry.id_source,
+        entry.file_list,
+        entry.sent,
+        entry.status_probes,
+        entry.elapsed_ms,
+    )
+}
+
+fn write_sdcp_start_log(entry: &SdcpStartLog) {
+    let line = format_sdcp_start_log(entry);
+    if entry.outcome == "confirmed" {
+        info!("{line}");
+    } else {
+        warn!("{line}");
+    }
+}
+
+/// Start a print (Cmd 128) exactly once. The result is confirmed, rejected by the printer
+/// (with its code), or without an answer; the last is never retried here: a read-only
+/// status check decides whether the printer is printing this file.
+async fn sdcp_start_print(payload: &Value) -> (u16, Value) {
+    let started = Instant::now();
+    let raw_host = resolve_raw_host(payload);
+    let Some((host, parsed_port)) = parse_host_and_port(&raw_host) else {
+        return (400, json!({ "ok": false, "error": "Invalid host or IP address" }));
+    };
+    let port = resolve_port(payload.get("port"), parsed_port);
+    let mut log = SdcpStartLog {
+        outcome: "not-sent",
+        via: "none",
+        ack: None,
+        id_source: "payload",
+        file_list: "none",
+        sent: false,
+        status_probes: 0,
+        elapsed_ms: 0,
+    };
+
+    let payload_mainboard = payload.get("mainboardId").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let mut pre_status: Option<Value> = None;
+    let mainboard_id = if looks_like_mainboard_id(&payload_mainboard) {
+        payload_mainboard
+    } else {
+        let mut confirmed = String::new();
+        if let Some(cached) = read_cached_mainboard_id(&host, port) {
+            match probe_sdcp_status_with_retry(&host, port, &cached) {
+                SdcpStatusProbe::Answered(frame) => {
+                    pre_status = frame;
+                    confirmed = cached;
+                    log.id_source = "cache";
+                }
+                SdcpStatusProbe::ForeignId | SdcpStatusProbe::NoAnswer => forget_cached_mainboard_id(&host, port),
+            }
+        }
+        if confirmed.is_empty() {
+            log.id_source = "resolved";
+            let resolved = resolve_mainboard_id_with_retry(&host, port).await;
+            if looks_like_mainboard_id(&resolved) {
+                store_cached_mainboard_id(&host, port, &resolved);
+                confirmed = resolved;
+            }
+        }
+        confirmed
+    };
+    if mainboard_id.is_empty() {
+        log.elapsed_ms = started.elapsed().as_millis();
+        write_sdcp_start_log(&log);
+        return (200, json!({ "ok": false, "error": "Unable to resolve SDCP mainboard ID for control command." }));
+    }
+
+    let (filename, file_list) = resolve_sdcp_start_file(payload, &host, port, &mainboard_id);
+    log.file_list = file_list;
+    if filename.is_empty() {
+        log.elapsed_ms = started.elapsed().as_millis();
+        write_sdcp_start_log(&log);
+        return (
+            400,
+            json!({
+                "ok": false,
+                "error": "Start printing requires filename/path/jobName, or a resolvable plateId for SDCP Cmd 128.",
+            }),
+        );
+    }
+
+    let (sent, reply) = send_sdcp_command_reporting_send(
+        &host,
+        port,
+        &mainboard_id,
+        128,
+        json!({ "Filename": filename, "StartLayer": 0 }),
+        SDCP_START_ACK_TIMEOUT_MS,
+    );
+    log.sent = sent;
+    let ack = reply.as_ref().and_then(|f| f.pointer("/Data/Data/Ack")).and_then(|v| v.as_i64());
+    log.ack = ack;
+
+    let body = match ack {
+        Some(0) => {
+            log.outcome = "confirmed";
+            log.via = "ack";
+            json!({ "ok": true, "outcome": "confirmed", "confirmedBy": "ack", "ack": 0, "message": "SDCP command printer/start accepted." })
+        }
+        Some(code) => {
+            log.outcome = "rejected";
+            log.via = "ack";
+            json!({
+                "ok": false,
+                "outcome": "rejected",
+                "rejected": true,
+                "ack": code,
+                "printerCode": code,
+                "error": format!("The printer rejected the start (code {code})."),
+            })
+        }
+        None => {
+            // Never sent again: the printer may have started without answering.
+            let already_printing_it = pre_status.as_ref().map(|f| sdcp_status_shows_file_printing(f, &filename)).unwrap_or(false);
+            let deadline = Instant::now() + Duration::from_millis(SDCP_START_SETTLE_BUDGET_MS);
+            let mut printing = false;
+            while sent && !already_printing_it && log.status_probes < SDCP_START_SETTLE_MAX_PROBES {
+                let now = Instant::now();
+                if now >= deadline {
+                    break;
+                }
+                log.status_probes += 1;
+                let budget = (deadline - now).as_millis() as u64;
+                if let SdcpStatusProbe::Answered(Some(frame)) =
+                    probe_sdcp_status(&host, port, &mainboard_id, budget.min(SDCP_START_SETTLE_PROBE_MS))
+                {
+                    if sdcp_status_shows_file_printing(&frame, &filename) {
+                        printing = true;
+                        break;
+                    }
+                }
+                let pause = Duration::from_millis(SDCP_START_SETTLE_PAUSE_MS);
+                if Instant::now() + pause >= deadline {
+                    break;
+                }
+                std::thread::sleep(pause);
+            }
+            if printing {
+                log.outcome = "confirmed";
+                log.via = "status";
+                json!({ "ok": true, "outcome": "confirmed", "confirmedBy": "status", "ack": Value::Null, "message": "SDCP printer is printing the file." })
+            } else {
+                log.outcome = "no-answer";
+                log.via = if sent { "status" } else { "not-sent" };
+                json!({
+                    "ok": false,
+                    "outcome": "noAnswer",
+                    "noAnswer": true,
+                    "sent": sent,
+                    "ack": Value::Null,
+                    "error": "No answer from the printer. Check on the printer whether the print is running before you start again.",
+                })
+            }
+        }
+    };
+    log.elapsed_ms = started.elapsed().as_millis();
+    write_sdcp_start_log(&log);
+    (200, body)
+}
+
 async fn sdcp_plate_delete(payload: &Value) -> (u16, Value) {
     let raw_host = resolve_raw_host(payload);
     let parsed = match parse_host_and_port(&raw_host) {
@@ -3195,7 +3554,7 @@ async fn handle_sdcp_network(operation: &str, payload: &Value) -> (u16, Value) {
         "printer/timelapse/enable" => sdcp_toggle_feature(payload, 387, "time-lapse", true).await,
         "printer/timelapse/disable" => sdcp_toggle_feature(payload, 387, "time-lapse", false).await,
         "plates/list/json" => sdcp_plates_list(payload).await,
-        "printer/start" => sdcp_control_operation(payload, 128, op).await,
+        "printer/start" => sdcp_start_print(payload).await,
         "printer/pause" => sdcp_control_operation(payload, 129, op).await,
         "printer/cancel" => sdcp_control_operation(payload, 130, op).await,
         "printer/stop" | "printer/force-stop" => sdcp_control_operation(payload, 130, op).await,
@@ -3432,5 +3791,244 @@ mod upload_tests {
         assert!(has_file_extension("part.ctb"));
         assert!(!has_file_extension("part"));
         assert!(!has_file_extension(".goo"));
+    }
+}
+
+#[cfg(test)]
+mod start_tests {
+    use super::*;
+    use std::net::TcpListener;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::thread;
+
+    #[derive(Clone, Copy)]
+    enum StartReply {
+        Ack(i64),
+        AckAfterMs(u64),
+        Silent,
+    }
+
+    #[derive(Default)]
+    struct Seen {
+        start_cmds: AtomicUsize,
+        foreign_start_cmds: AtomicUsize,
+        list_cmds: AtomicUsize,
+        status_cmds: AtomicUsize,
+        started: AtomicBool,
+        started_file: Mutex<String>,
+    }
+
+    /// A stand-in SDCP board on 127.0.0.1. It announces its ID on connect and ignores
+    /// requests addressed to another ID.
+    fn start_board(id: &'static str, start: StartReply, prints_after_start: bool, files: Vec<&'static str>) -> (u16, Arc<Seen>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let seen = Arc::new(Seen::default());
+        let shared = seen.clone();
+        thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(stream) = stream else { continue };
+                let seen = shared.clone();
+                let files = files.clone();
+                thread::spawn(move || {
+                    let Ok(mut ws) = tungstenite::accept(stream) else { return };
+                    let hello = json!({ "Topic": format!("sdcp/attributes/{id}"), "MainboardID": id, "Attributes": {} });
+                    let _ = ws.send(Message::Text(hello.to_string().into()));
+                    while let Ok(message) = ws.read() {
+                        let Some(text) = ws_message_text(message) else {
+                            let _ = ws.send(Message::Text("pong".into()));
+                            continue;
+                        };
+                        if text == "ping" {
+                            let _ = ws.send(Message::Text("pong".into()));
+                            continue;
+                        }
+                        let Ok(request) = serde_json::from_str::<Value>(&text) else { continue };
+                        let cmd = request.pointer("/Data/Cmd").and_then(|v| v.as_u64()).unwrap_or(u64::MAX);
+                        let request_id = request.pointer("/Data/RequestID").cloned().unwrap_or(Value::Null);
+                        let addressed = request.pointer("/Data/MainboardID").and_then(|v| v.as_str()) == Some(id);
+                        if !addressed {
+                            if cmd == 128 {
+                                seen.foreign_start_cmds.fetch_add(1, Ordering::SeqCst);
+                            }
+                            continue;
+                        }
+                        let reply = |ack: i64, extra: Value| {
+                            let mut data = json!({ "Ack": ack });
+                            if let (Some(target), Some(source)) = (data.as_object_mut(), extra.as_object()) {
+                                target.extend(source.clone());
+                            }
+                            json!({ "Topic": format!("sdcp/response/{id}"), "Data": { "Cmd": cmd, "RequestID": request_id, "MainboardID": id, "Data": data } })
+                        };
+                        match cmd {
+                            0 => {
+                                seen.status_cmds.fetch_add(1, Ordering::SeqCst);
+                                let _ = ws.send(Message::Text(reply(0, json!({})).to_string().into()));
+                                let printing = prints_after_start && seen.started.load(Ordering::SeqCst);
+                                let file = seen.started_file.lock().unwrap().clone();
+                                let status = json!({
+                                    "Topic": format!("sdcp/status/{id}"),
+                                    "MainboardID": id,
+                                    "Status": {
+                                        "CurrentStatus": [if printing { 1 } else { 0 }],
+                                        "PrintInfo": { "Status": if printing { 3 } else { 0 }, "Filename": if printing { file } else { String::new() } }
+                                    }
+                                });
+                                let _ = ws.send(Message::Text(status.to_string().into()));
+                            }
+                            258 => {
+                                seen.list_cmds.fetch_add(1, Ordering::SeqCst);
+                                let list: Vec<Value> = files.iter().map(|f| json!({ "name": f, "type": 1 })).collect();
+                                let _ = ws.send(Message::Text(reply(0, json!({ "FileList": list })).to_string().into()));
+                            }
+                            128 => {
+                                seen.start_cmds.fetch_add(1, Ordering::SeqCst);
+                                let file = request.pointer("/Data/Data/Filename").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                *seen.started_file.lock().unwrap() = file;
+                                match start {
+                                    StartReply::Ack(code) => {
+                                        if code == 0 {
+                                            seen.started.store(true, Ordering::SeqCst);
+                                        }
+                                        let _ = ws.send(Message::Text(reply(code, json!({})).to_string().into()));
+                                    }
+                                    StartReply::AckAfterMs(ms) => {
+                                        seen.started.store(true, Ordering::SeqCst);
+                                        thread::sleep(Duration::from_millis(ms));
+                                        let _ = ws.send(Message::Text(reply(0, json!({})).to_string().into()));
+                                    }
+                                    StartReply::Silent => seen.started.store(true, Ordering::SeqCst),
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                });
+            }
+        });
+        (port, seen)
+    }
+
+    const BOARD: &str = "board0001aa";
+
+    fn start(port: u16, extra: Value) -> Value {
+        let mut payload = json!({ "host": "127.0.0.1", "port": port });
+        payload.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        rt.block_on(sdcp_start_print(&payload)).1
+    }
+
+    fn confirmed(path: &str) -> Value {
+        json!({ "plateId": hash_plate_id_from_path(path), "confirmedPath": path })
+    }
+
+    #[test]
+    fn fast_answer_uses_the_cached_id_and_the_confirmed_path_without_a_file_list() {
+        let (port, seen) = start_board(BOARD, StartReply::Ack(0), true, vec![]);
+        store_cached_mainboard_id("127.0.0.1", port, BOARD);
+        let body = start(port, confirmed("/local/part.goo"));
+        assert_eq!((body["ok"].as_bool(), body["confirmedBy"].as_str()), (Some(true), Some("ack")), "{body}");
+        assert_eq!(seen.start_cmds.load(Ordering::SeqCst), 1);
+        assert_eq!(seen.list_cmds.load(Ordering::SeqCst), 0);
+        assert_eq!(*seen.started_file.lock().unwrap(), "/local/part.goo");
+    }
+
+    #[test]
+    fn slow_answer_within_the_wait_is_confirmed() {
+        let (port, seen) = start_board(BOARD, StartReply::AckAfterMs(1800), true, vec![]);
+        store_cached_mainboard_id("127.0.0.1", port, BOARD);
+        let body = start(port, confirmed("/local/part.goo"));
+        assert_eq!(body["outcome"], json!("confirmed"), "{body}");
+        assert_eq!(seen.start_cmds.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn no_answer_but_status_shows_the_file_printing_is_success_with_one_start() {
+        let (port, seen) = start_board(BOARD, StartReply::Silent, true, vec![]);
+        store_cached_mainboard_id("127.0.0.1", port, BOARD);
+        let body = start(port, confirmed("/local/part.goo"));
+        assert_eq!((body["ok"].as_bool(), body["confirmedBy"].as_str()), (Some(true), Some("status")), "{body}");
+        assert_eq!(seen.start_cmds.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn no_answer_and_idle_reports_no_answer_with_one_start_in_bounded_time() {
+        let (port, seen) = start_board(BOARD, StartReply::Silent, false, vec![]);
+        store_cached_mainboard_id("127.0.0.1", port, BOARD);
+        let began = Instant::now();
+        let body = start(port, confirmed("/local/part.goo"));
+        assert_eq!((body["ok"].as_bool(), body["outcome"].as_str()), (Some(false), Some("noAnswer")), "{body}");
+        assert_eq!(body["noAnswer"], json!(true));
+        assert_eq!(seen.start_cmds.load(Ordering::SeqCst), 1);
+        let status_after_start = seen.status_cmds.load(Ordering::SeqCst) - 1;
+        assert!((1..=SDCP_START_SETTLE_MAX_PROBES as usize).contains(&status_after_start), "{status_after_start}");
+        let elapsed = began.elapsed();
+        assert!(elapsed >= Duration::from_millis(SDCP_START_ACK_TIMEOUT_MS + 3 * SDCP_START_SETTLE_PAUSE_MS), "{elapsed:?}");
+        assert!(elapsed < Duration::from_millis(SDCP_START_ACK_TIMEOUT_MS + SDCP_START_SETTLE_BUDGET_MS + 1500), "{elapsed:?}");
+    }
+
+    #[test]
+    fn rejection_stays_a_rejection_with_the_printer_code() {
+        let (port, seen) = start_board(BOARD, StartReply::Ack(1), true, vec![]);
+        store_cached_mainboard_id("127.0.0.1", port, BOARD);
+        let body = start(port, confirmed("/local/part.goo"));
+        assert_eq!((body["ok"].as_bool(), body["outcome"].as_str()), (Some(false), Some("rejected")), "{body}");
+        assert_eq!(body["printerCode"], json!(1));
+        assert_eq!(seen.start_cmds.load(Ordering::SeqCst), 1);
+        assert_eq!(seen.status_cmds.load(Ordering::SeqCst), 1, "only the ID check before the start");
+    }
+
+    #[test]
+    fn stale_cached_id_of_another_device_is_never_used() {
+        let (port, seen) = start_board(BOARD, StartReply::Ack(0), true, vec![]);
+        store_cached_mainboard_id("127.0.0.1", port, "stale0000zz");
+        let body = start(port, confirmed("/local/part.goo"));
+        assert_eq!(body["ok"], json!(true), "{body}");
+        assert_eq!(seen.foreign_start_cmds.load(Ordering::SeqCst), 0);
+        assert_eq!(seen.start_cmds.load(Ordering::SeqCst), 1);
+        assert_eq!(read_cached_mainboard_id("127.0.0.1", port).as_deref(), Some(BOARD));
+    }
+
+    #[test]
+    fn file_name_with_space_and_umlaut_starts_exactly_that_file() {
+        let wanted = "/local/Teil mit Ümlaut.goo";
+        let (port, seen) = start_board(BOARD, StartReply::Ack(0), true, vec!["/local/Teil mit Ümlaut.ctb", wanted]);
+        store_cached_mainboard_id("127.0.0.1", port, BOARD);
+        assert_eq!(start(port, confirmed(wanted))["ok"], json!(true));
+        assert_eq!(*seen.started_file.lock().unwrap(), wanted);
+        assert_eq!(seen.list_cmds.load(Ordering::SeqCst), 0);
+
+        // A confirmed path that is not the chosen plate is ignored: the list decides.
+        let body = start(port, json!({ "plateId": hash_plate_id_from_path(wanted), "confirmedPath": "/local/Teil mit Ümlaut.ctb" }));
+        assert_eq!(body["ok"], json!(true), "{body}");
+        assert_eq!(*seen.started_file.lock().unwrap(), wanted);
+        assert_eq!(seen.list_cmds.load(Ordering::SeqCst), 1);
+        assert_eq!(seen.start_cmds.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn start_log_line_names_no_ip_id_or_file() {
+        let line = format_sdcp_start_log(&SdcpStartLog {
+            outcome: "no-answer",
+            via: "status",
+            ack: None,
+            id_source: "cache",
+            file_list: "skipped",
+            sent: true,
+            status_probes: 4,
+            elapsed_ms: 13_200,
+        });
+        assert!(line.contains("outcome=no-answer") && line.contains("mainboardId=cache"), "{line}");
+        for forbidden in ["127.0.0.1", BOARD, ".goo", "token"] {
+            assert!(!line.contains(forbidden), "{forbidden} in {line}");
+        }
+    }
+
+    #[test]
+    fn same_file_check_is_exact() {
+        assert!(is_same_sdcp_file("Teil mit Ümlaut.goo", "/local/Teil mit Ümlaut.goo"));
+        assert!(!is_same_sdcp_file("/local/Teil mit Ümlaut.ctb", "/local/Teil mit Ümlaut.goo"));
+        assert!(!is_same_sdcp_file("", "/local/a.goo"));
     }
 }

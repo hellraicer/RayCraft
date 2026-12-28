@@ -15,6 +15,9 @@ pub(super) const GOO_FILE_VERSION_V30: &[u8; 4] = b"V3.0";
 /// retract height and speed is 0.05, as CHITUBOX writes them for the Saturn 4
 /// Ultra 16K. The firmware drives the tilt itself; these are not mm/min values.
 pub(super) const GOO_V30_TILT_MOTION_VALUE: f32 = 0.05;
+/// Second retract stage CHITUBOX writes for V3.0 two-stage printers (Saturn 3
+/// Ultra, Saturn 4): 1.5 mm; the first stage takes the rest of the lift.
+pub(super) const GOO_V30_TWOSTAGE_RETRACT2_MM: f32 = 1.5;
 /// Print-time estimate of the V3.0 tilting profile: per layer exposure + waits +
 /// `GOO_V30_TILT_PER_LAYER_SEC`, plus `GOO_V30_FIXED_SEC` once. Both constants are
 /// fitted to two CHITUBOX Saturn 4 Ultra 16K files (600 layers -> 4827 s,

@@ -234,13 +234,50 @@ function computeBlendWindow(aspectRatio: number, preset: AaPreset): number {
   return clamp(periodLayers, 2, 8);
 }
 
-function computeZBlurRadiusLayers(aspectRatio: number, preset: AaPreset, use3DAA: boolean): number {
+/**
+ * Displays whose finer pixel edge is at most this long (mm) get no Z blur at
+ * the Balanced preset. 0.020 mm plus a small tolerance for float noise.
+ *
+ * Measured on a 16K printer (14 x 19 um, 0.05 mm layers, Balanced): the Z blur
+ * (box, radius 2) exposed two grey layers above every horizontal surface and
+ * two below every overhang underside, so flat faces were no longer exact
+ * (layers +1/+2 over a top face: 138/128 instead of 0/0). With Z blur 0 those
+ * faces are exactly the raw values (255/255/0/0), the file shrinks from
+ * 15.5 to 8.7 MB, and the wall edge stays at 5.6 px grey (XY blur and 3DAA
+ * perturbation are untouched). The price is a shorter gradient on shallow
+ * slopes (15 deg: 68 -> 16 px). Sharp and Smooth keep their values.
+ */
+const BALANCED_NO_Z_BLUR_MAX_PITCH_MM = 0.020 + 1e-6;
+
+function computeZBlurRadiusLayers(
+  aspectRatio: number,
+  preset: AaPreset,
+  use3DAA: boolean,
+  finePitchMm: number,
+  applyFineDisplayRule: boolean,
+): number {
   if (!use3DAA) return 0;
+  if (applyFineDisplayRule && preset === 'balanced' && finePitchMm <= BALANCED_NO_Z_BLUR_MAX_PITCH_MM) return 0;
 
   const base = aspectRatio >= 1.6 ? 2 : 1;
   const presetBoost = preset === 'smooth' ? 1 : 0;
   return clamp(base + presetBoost, 1, 4);
 }
+
+/**
+ * Options for computePhysicalAaConfig.
+ */
+export type PhysicalAaOptions = {
+  /**
+   * Skip the fine-display rule (Balanced Z blur 0 at <= 20 um) and return the
+   * Z blur the generic rule gives. Only for the support tip penetration depth,
+   * which has to stay as it was before that rule (beta.7: 0.25 mm at 0.05 mm
+   * layers on a 16K): it is a margin for where supports meet the model (see
+   * resolveEffectiveAaSettings), not a property of the slice job. The slice
+   * job never sets this.
+   */
+  keepZBlurOnFineDisplays?: boolean;
+};
 
 /**
  * Compute physics-grounded automatic AA parameters for an mSLA printer.
@@ -257,7 +294,7 @@ function computeZBlurRadiusLayers(aspectRatio: number, preset: AaPreset, use3DAA
  *
  *   Printer      pitch   preset     steps  blur       backend   look-back
  *   ──────────   ──────  ─────────  ─────  ─────────  ────────  ─────────
- *   12K (0.019)  0.019   balanced    8×    2px XY/2L  3DAA      4 lyr
+ *   12K (0.019)  0.019   balanced    8×    2px XY/0L  3DAA      4 lyr  (Z blur 0: fine edge <= 20 µm)
  *   12K (0.019)  0.019   smooth      8×    4px XY/3L  3DAA      6 lyr
  *   12K (0.019)  0.019   sharp       4×    1px XY     Blur      —
  *    8K (0.028)  0.028   balanced    6×    1px XY/2L  3DAA      3 lyr
@@ -269,6 +306,7 @@ export function computePhysicalAaConfig(
   pitchMm: number,
   layerMm: number,
   pitchYMm = pitchMm,
+  options: PhysicalAaOptions = {},
 ): PhysicalAaConfig {
   const safePitchX = Math.max(pitchMm, 1e-4);
   const safePitchY = Math.max(pitchYMm, 1e-4);
@@ -348,7 +386,7 @@ export function computePhysicalAaConfig(
     zBlendLookBack = computeBlendWindow(aspectRatio, preset);
   }
 
-  const zBlurRadiusLayers = computeZBlurRadiusLayers(aspectRatio, preset, use3DAA);
+  const zBlurRadiusLayers = computeZBlurRadiusLayers(aspectRatio, preset, use3DAA, finePitch, !options.keepZBlurOnFineDisplays);
 
   return {
     aaMode,

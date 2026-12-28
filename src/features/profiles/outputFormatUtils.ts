@@ -60,6 +60,36 @@ export function normalizeSettingsMode(value: unknown): string | undefined {
   return trimmed;
 }
 
+type FormatDisplayFields = { outputFormat?: unknown; formatVersion?: unknown; settingsMode?: unknown };
+
+/**
+ * What an official profile's own preset says to use for the format version and
+ * settings mode when the user switches the output format back to the format the
+ * preset ships with.
+ *
+ * A format change throws the old version and mode away (they belong to the other
+ * format), so switching away and back would land on the format's defaults rather
+ * than the preset's. Only a real change of `outputFormat` to the preset's format
+ * counts, and a version or mode the caller names in the same edit is kept.
+ */
+export function presetDisplayDefaultsForFormatChange(
+  current: FormatDisplayFields,
+  partial: FormatDisplayFields,
+  presetDisplay: FormatDisplayFields | null | undefined,
+): { formatVersion?: string; settingsMode?: string } {
+  if (!presetDisplay || partial.outputFormat === undefined) return {};
+  const next = normalizeOutputFormat(partial.outputFormat);
+  if (!next || next === normalizeOutputFormat(current.outputFormat)) return {};
+  if (next !== normalizeOutputFormat(presetDisplay.outputFormat)) return {};
+
+  const result: { formatVersion?: string; settingsMode?: string } = {};
+  const formatVersion = normalizeFormatVersion(presetDisplay.formatVersion);
+  const settingsMode = normalizeSettingsMode(presetDisplay.settingsMode);
+  if (formatVersion && partial.formatVersion === undefined) result.formatVersion = formatVersion;
+  if (settingsMode && partial.settingsMode === undefined) result.settingsMode = settingsMode;
+  return result;
+}
+
 /**
  * Normalize webcam rotation values used by printer definitions and profiles.
  *

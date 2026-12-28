@@ -78,6 +78,8 @@ import {
   printerPresetRequiresNetworkConnection,
 } from '@/features/slicing/formats/registry';
 import { bottomToleranceBlockedReason } from '@/features/profiles/dimensionalCompensation';
+import { materialFieldsFromBundle } from '@/features/profiles/materialBundleImport';
+import { presetDisplayDefaultsForFormatChange } from '@/features/profiles/outputFormatUtils';
 import {
   getSideloadedOutputFormatsSnapshot,
   subscribeSideloadedFileTypes,
@@ -1081,8 +1083,14 @@ export function ProfileSettingsModal({
     });
   }, [selectedBuildDimensionMode, selectedPrinter]);
 
-  const handlePrinterDisplayChange = React.useCallback((partialDisplay: Partial<PrinterProfile['display']>) => {
+  const handlePrinterDisplayChange = React.useCallback((requestedDisplay: Partial<PrinterProfile['display']>) => {
     if (!selectedPrinter) return;
+
+    // Back on the preset's own format, an official profile gets the preset's version and mode.
+    const partialDisplay: Partial<PrinterProfile['display']> = {
+      ...requestedDisplay,
+      ...presetDisplayDefaultsForFormatChange(selectedPrinter.display, requestedDisplay, selectedOfficialPreset?.display),
+    };
 
     const nextDisplay: PrinterProfile['display'] = {
       ...selectedPrinter.display,
@@ -1107,7 +1115,7 @@ export function ProfileSettingsModal({
         })
         : selectedPrinter.buildVolumeMm,
     });
-  }, [applyAutoBuildDimensions, selectedBuildDimensionMode, selectedPrinter]);
+  }, [applyAutoBuildDimensions, selectedBuildDimensionMode, selectedOfficialPreset, selectedPrinter]);
 
   const handlePrinterPixelSizeChange = React.useCallback((axis: 'x' | 'y', value: number) => {
     if (!selectedPrinter) return;
@@ -3618,6 +3626,7 @@ export function ProfileSettingsModal({
     const newId = addMaterialProfile(selectedPrinter.id, {
       name: baseName,
       brand: selectedMaterial.brand,
+      color: selectedMaterial.color,
       currencyCode: selectedMaterial.currencyCode,
       bottlePrice: selectedMaterial.bottlePrice,
       bottleCapacityMl: selectedMaterial.bottleCapacityMl,
@@ -3769,61 +3778,16 @@ export function ProfileSettingsModal({
         if (!sourcePath) return;
 
         const bytes = await readPrintArtifactBytesFromPath(sourcePath);
-        const payload = JSON.parse(new TextDecoder().decode(bytes)) as {
-          material?: Partial<MaterialProfile>;
-        };
+        const payload = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+        const fields = materialFieldsFromBundle(
+          payload,
+          `Material ${printerMaterials.length + 1}`,
+          resolveDefaultLocalSettingsForOutput(selectedPrinter.display.outputFormat, selectedResolvedSettingsMode),
+        );
+        const importedId = addMaterialProfile(selectedPrinter.id, fields);
 
-        const source = payload?.material;
-        if (!source || typeof source !== 'object') {
-          throw new Error('[ProfileSettingsModal] Invalid material bundle payload');
-        }
-
-        const importedId = addMaterialProfile(selectedPrinter.id, {
-          officialTemplateId: typeof source.officialTemplateId === 'string' && source.officialTemplateId.trim().length > 0
-            ? source.officialTemplateId.trim()
-            : undefined,
-          officialTemplateVersion: Number.isFinite(Number(source.officialTemplateVersion))
-            ? Number(source.officialTemplateVersion)
-            : undefined,
-          name: typeof source.name === 'string' && source.name.trim().length > 0
-            ? source.name.trim()
-            : `Material ${printerMaterials.length + 1}`,
-          brand: typeof source.brand === 'string' && source.brand.trim().length > 0
-            ? source.brand.trim()
-            : 'Default',
-          currencyCode: typeof source.currencyCode === 'string' && source.currencyCode.trim().length > 0
-            ? source.currencyCode.trim().toUpperCase()
-            : 'USD',
-          bottlePrice: Number.isFinite(Number(source.bottlePrice)) ? Number(source.bottlePrice) : 0,
-          bottleCapacityMl: Number.isFinite(Number(source.bottleCapacityMl)) ? Number(source.bottleCapacityMl) : 1000,
-          resinFamily: (source.resinFamily ?? 'standard') as MaterialProfile['resinFamily'],
-          scaleCompensationPct: {
-            x: Number(source.scaleCompensationPct?.x ?? 0),
-            y: Number(source.scaleCompensationPct?.y ?? 0),
-            z: Number(source.scaleCompensationPct?.z ?? 0),
-          },
-          layerHeightMm: Number.isFinite(Number(source.layerHeightMm)) ? Number(source.layerHeightMm) : 0.05,
-          normalExposureSec: Number.isFinite(Number(source.normalExposureSec)) ? Number(source.normalExposureSec) : 2.5,
-          bottomExposureSec: Number.isFinite(Number(source.bottomExposureSec)) ? Number(source.bottomExposureSec) : 28,
-          bottomLayerCount: Number.isFinite(Number(source.bottomLayerCount)) ? Math.max(1, Math.round(Number(source.bottomLayerCount))) : 5,
-          liftDistanceMm: Number.isFinite(Number(source.liftDistanceMm)) ? Number(source.liftDistanceMm) : 6,
-          liftSpeedMmMin: Number.isFinite(Number(source.liftSpeedMmMin)) ? Number(source.liftSpeedMmMin) : 60,
-          retractSpeedMmMin: Number.isFinite(Number(source.retractSpeedMmMin)) ? Number(source.retractSpeedMmMin) : 150,
-          minimumAaAlphaPercent: Number.isFinite(Number(source.minimumAaAlphaPercent))
-            ? Math.max(0, Math.min(100, Number(source.minimumAaAlphaPercent)))
-            : 35,
-          antiAliasingSettings: source.antiAliasingSettings ?? DEFAULT_MATERIAL_ANTI_ALIASING_SETTINGS,
-          localSettingsByOutput: source.localSettingsByOutput
-            ? (source.localSettingsByOutput as Record<string, Record<string, string | number | boolean>>)
-            : resolveDefaultLocalSettingsForOutput(selectedPrinter.display.outputFormat, selectedResolvedSettingsMode),
-        });
-
-        const importedBrand = typeof source.brand === 'string' && source.brand.trim().length > 0
-          ? source.brand.trim()
-          : 'Default';
-        const importedFamily = (source.resinFamily ?? 'standard') as MaterialProfile['resinFamily'];
-        setSelectedManufacturer(importedBrand);
-        setSelectedResinFamily(importedFamily);
+        setSelectedManufacturer(fields.brand ?? 'Default');
+        setSelectedResinFamily(fields.resinFamily ?? 'standard');
         setSelectedMaterialId(importedId);
         setActiveMaterialProfile(importedId);
       });

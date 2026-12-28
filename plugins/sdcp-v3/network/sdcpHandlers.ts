@@ -62,7 +62,7 @@ function readCachedMainboardId(host: string, port: number): string {
   return looksLikeMainboardId(cached.mainboardId) ? cached.mainboardId : '';
 }
 
-function storeCachedMainboardId(host: string, port: number, mainboardId: string): void {
+export function storeCachedMainboardId(host: string, port: number, mainboardId: string): void {
   const normalized = mainboardId.trim();
   if (!looksLikeMainboardId(normalized)) return;
   MAINBOARD_ID_CACHE.set(getMainboardCacheKey(host, port), {
@@ -927,8 +927,15 @@ async function resolveSdcpDeviceViaDiscovery(host: string, timeoutMs: number): P
   }) ?? null;
 }
 
+/** A loopback host never answers a LAN broadcast; a local stand-in printer must not trigger one. */
+function isLoopbackHost(host: string): boolean {
+  const trimmed = host.trim().toLowerCase();
+  return trimmed === 'localhost' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(trimmed);
+}
+
 async function resolveMainboardIdForHost(host: string, port: number): Promise<string> {
   const wsDiscovered = await resolveMainboardIdViaWebSocket(host, port, 1800);
+  if (isLoopbackHost(host)) return looksLikeMainboardId(wsDiscovered) ? wsDiscovered : '';
   const discovery = await resolveSdcpDeviceViaDiscovery(host, 1800);
   if (discovery) {
     const candidate = discovery.hostName?.trim() ?? '';
@@ -1160,8 +1167,10 @@ async function sendSdcpCommandAndAwaitResponse(args: {
   cmd: number;
   data?: Record<string, unknown>;
   timeoutMs: number;
+  /** Set to true once the command has left this computer. */
+  report?: { sent: boolean };
 }): Promise<SdcpWsFrame | null> {
-  const { host, port, mainboardId, cmd, data = {}, timeoutMs } = args;
+  const { host, port, mainboardId, cmd, data = {}, timeoutMs, report } = args;
   const requestId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
     : `sdcp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -1215,6 +1224,7 @@ async function sendSdcpCommandAndAwaitResponse(args: {
       }
       try {
         ws?.send(JSON.stringify(requestPayload));
+        if (report) report.sent = true;
       } catch {
         clearTimeout(timer);
         finish(null);
@@ -2485,7 +2495,8 @@ export async function resolveSdcpStartFilename(
 
   if (plateId == null && !normalizedPlateName) return '';
 
-  const listResponse = await sendSdcpCommandAndAwaitResponse({
+  // Read-only, so one more try after a timeout is safe.
+  const listFiles = () => sendSdcpCommandAndAwaitResponse({
     host,
     port,
     mainboardId,
@@ -2493,6 +2504,7 @@ export async function resolveSdcpStartFilename(
     data: { Url: normalizeSdcpStoragePath(p.storagePath ?? p.url ?? '/local/') },
     timeoutMs: 3200,
   });
+  const listResponse = (await listFiles()) ?? (await listFiles());
 
   const plates = parseSdcpFileListFromResponse(listResponse)
     .filter((entry) => {
@@ -2574,6 +2586,237 @@ async function handleSdcpControlOperation(payload: unknown, cmd: number, opLabel
   };
 }
 
+const SDCP_READ_TIMEOUT_MS = 3200;
+const SDCP_START_ACK_TIMEOUT_MS = 3200;
+/** After a start without an answer, status is read for about this long, never longer. */
+const SDCP_START_SETTLE_BUDGET_MS = 10_000;
+const SDCP_START_SETTLE_PROBE_MS = 2500;
+const SDCP_START_SETTLE_PAUSE_MS = 2500;
+const SDCP_START_SETTLE_MAX_PROBES = 4;
+
+type SdcpStatusProbe =
+  | { kind: 'answered'; statusFrame: SdcpWsFrame | null }
+  | { kind: 'foreign' }
+  | { kind: 'none' };
+
+/** One read-only status request (Cmd 0). Changes nothing on the printer. */
+function probeSdcpStatus(host: string, port: number, mainboardId: string, timeoutMs: number): Promise<SdcpStatusProbe> {
+  const wanted = mainboardId.trim().toLowerCase();
+  return new Promise((resolve) => {
+    let settled = false;
+    let answered = false;
+    let ws: WebSocket | null = null;
+    const finish = (result: SdcpStatusProbe) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        ws?.close();
+      } catch {
+        // no-op
+      }
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish(answered ? { kind: 'answered', statusFrame: null } : { kind: 'none' }), Math.max(300, Math.min(timeoutMs, 7000)));
+    try {
+      ws = new WebSocket(`ws://${host}:${port}/websocket`);
+    } catch {
+      finish({ kind: 'none' });
+      return;
+    }
+    ws.addEventListener('open', () => {
+      try {
+        ws?.send(JSON.stringify({
+          Id: 'dragonfruit',
+          Data: { Cmd: 0, Data: {}, RequestID: `sdcp-status-${Date.now()}`, MainboardID: mainboardId, TimeStamp: nowUnixSeconds(), From: 0 },
+          Topic: `sdcp/request/${mainboardId}`,
+        }));
+      } catch {
+        finish({ kind: 'none' });
+      }
+    });
+    ws.addEventListener('message', (event) => {
+      const frame = parseSdcpWsFrame(decodeWsMessageData((event as MessageEvent).data));
+      if (!frame) return;
+      const segments = getFrameTopic(frame).split('/');
+      const topicId = segments.length >= 3 && segments[0] === 'sdcp' ? segments[segments.length - 1] : '';
+      const rawFrameId = frame.Data?.MainboardID ?? frame.MainboardID;
+      const frameId = typeof rawFrameId === 'string' ? rawFrameId.trim().toLowerCase() : '';
+      if ([topicId, frameId].some((id) => looksLikeMainboardId(id) && id !== wanted)) {
+        finish({ kind: 'foreign' });
+        return;
+      }
+      if (segments.length === 3 && segments[1] === 'status' && topicId === wanted) {
+        finish({ kind: 'answered', statusFrame: frame });
+        return;
+      }
+      if (topicId === wanted) answered = true;
+    });
+    ws.addEventListener('error', () => finish(answered ? { kind: 'answered', statusFrame: null } : { kind: 'none' }));
+    ws.addEventListener('close', () => finish(answered ? { kind: 'answered', statusFrame: null } : { kind: 'none' }));
+  });
+}
+
+/** Both name the same file: the same full path, or the same last segment (case kept). */
+export function isSameSdcpFile(reported: string, started: string): boolean {
+  const collapse = (value: string) => value.trim().split('/').filter(Boolean).join('/');
+  const a = collapse(reported);
+  const b = collapse(started);
+  return a.length > 0 && b.length > 0 && (a === b || a.split('/').pop() === b.split('/').pop());
+}
+
+function sdcpStatusShowsFilePrinting(statusFrame: SdcpWsFrame | null, file: string): boolean {
+  if (!statusFrame) return false;
+  const info = extractPrintInfoFromStatusFrame(statusFrame);
+  return info.isPrinting && info.jobName != null && isSameSdcpFile(info.jobName, file);
+}
+
+/** No host, IP, mainboard ID, file name or token: only what happened. */
+export function formatSdcpStartLog(entry: {
+  outcome: string;
+  via: string;
+  ack: number | null;
+  idSource: string;
+  fileList: string;
+  sent: boolean;
+  statusProbes: number;
+  elapsedMs: number;
+}): string {
+  return `[sdcp-v3][printer/start] outcome=${entry.outcome} via=${entry.via} ack=${entry.ack ?? 'none'} mainboardId=${entry.idSource} fileList=${entry.fileList} sent=${entry.sent} statusProbes=${entry.statusProbes} elapsedMs=${entry.elapsedMs}`;
+}
+
+/**
+ * Start a print (Cmd 128) exactly once. The result is confirmed, rejected by the printer
+ * (with its code), or without an answer; the last is never retried here: a read-only
+ * status check decides whether the printer is printing this file.
+ */
+async function handleSdcpStartPrint(payload: unknown): Promise<HandlerResult> {
+  const startedAt = Date.now();
+  const p = payloadFields(payload);
+  const rawHost = typeof p.host === 'string' ? p.host : typeof p.ipAddress === 'string' ? p.ipAddress : '';
+  const parsedHost = parseHostAndPort(rawHost);
+  if (!parsedHost) {
+    return { status: 400, body: { ok: false, error: 'Invalid host or IP address' } };
+  }
+  const host = parsedHost.host;
+  const port = clampNumber(p.port, parsedHost.port, 1, 65535);
+  const log = { outcome: 'not-sent', via: 'none', ack: null as number | null, idSource: 'payload', fileList: 'none', sent: false, statusProbes: 0, elapsedMs: 0 };
+  const writeLog = () => {
+    log.elapsedMs = Date.now() - startedAt;
+    const line = formatSdcpStartLog(log);
+    if (log.outcome === 'confirmed') console.info(line);
+    else console.warn(line);
+  };
+
+  let preStatus: SdcpWsFrame | null = null;
+  let mainboardId = typeof p.mainboardId === 'string' && looksLikeMainboardId(p.mainboardId) ? String(p.mainboardId).trim() : '';
+  if (!mainboardId) {
+    const cached = readCachedMainboardId(host, port);
+    if (cached) {
+      let probe = await probeSdcpStatus(host, port, cached, SDCP_READ_TIMEOUT_MS);
+      if (probe.kind === 'none') probe = await probeSdcpStatus(host, port, cached, SDCP_READ_TIMEOUT_MS);
+      if (probe.kind === 'answered') {
+        mainboardId = cached;
+        preStatus = probe.statusFrame;
+        log.idSource = 'cache';
+      } else {
+        MAINBOARD_ID_CACHE.delete(getMainboardCacheKey(host, port));
+      }
+    }
+    if (!mainboardId) {
+      log.idSource = 'resolved';
+      const resolved = (await resolveMainboardIdForHost(host, port)) || (await resolveMainboardIdForHost(host, port));
+      if (looksLikeMainboardId(resolved)) {
+        mainboardId = resolved.trim();
+        storeCachedMainboardId(host, port, mainboardId);
+      }
+    }
+  }
+  if (!mainboardId) {
+    writeLog();
+    return { status: 200, body: { ok: false, error: 'Unable to resolve SDCP mainboard ID for control command.' } };
+  }
+
+  const confirmedPath = typeof p.confirmedPath === 'string' ? p.confirmedPath.trim() : '';
+  const plateId = parseSdcpPositiveInteger(p.plateId);
+  const confirmedIsChosenPlate = confirmedPath.length > 0
+    && plateId != null
+    && hashPlateIdFromPath(confirmedPath) === plateId
+    && /.\.[a-z0-9]+$/i.test(confirmedPath.split('/').pop() ?? '');
+  let filename = '';
+  if (confirmedIsChosenPlate) {
+    filename = confirmedPath;
+    log.fileList = 'skipped';
+  } else {
+    const legacy = { ...p };
+    delete legacy.confirmedPath;
+    filename = await resolveSdcpStartFilename(legacy, host, port, mainboardId);
+    log.fileList = p.filename || p.path || p.jobName ? 'not-needed' : 'queried';
+  }
+  if (!filename) {
+    writeLog();
+    return {
+      status: 400,
+      body: { ok: false, error: 'Start printing requires filename/path/jobName, or a resolvable plateId for SDCP Cmd 128.' },
+    };
+  }
+
+  const report = { sent: false };
+  const response = await sendSdcpCommandAndAwaitResponse({
+    host,
+    port,
+    mainboardId,
+    cmd: 128,
+    data: { Filename: filename, StartLayer: 0 },
+    timeoutMs: SDCP_START_ACK_TIMEOUT_MS,
+    report,
+  });
+  log.sent = report.sent;
+  const rawAck = (response?.Data?.Data as Record<string, unknown> | undefined)?.Ack;
+  const ack = typeof rawAck === 'number' && Number.isFinite(rawAck) ? rawAck : null;
+  log.ack = ack;
+
+  let body: Record<string, unknown>;
+  if (ack === 0) {
+    Object.assign(log, { outcome: 'confirmed', via: 'ack' });
+    body = { ok: true, outcome: 'confirmed', confirmedBy: 'ack', ack: 0, message: 'SDCP command printer/start accepted.' };
+  } else if (ack != null) {
+    Object.assign(log, { outcome: 'rejected', via: 'ack' });
+    body = { ok: false, outcome: 'rejected', rejected: true, ack, printerCode: ack, error: `The printer rejected the start (code ${ack}).` };
+  } else {
+    // Never sent again: the printer may have started without answering.
+    const alreadyPrintingIt = sdcpStatusShowsFilePrinting(preStatus, filename);
+    const deadline = Date.now() + SDCP_START_SETTLE_BUDGET_MS;
+    let printing = false;
+    while (report.sent && !alreadyPrintingIt && log.statusProbes < SDCP_START_SETTLE_MAX_PROBES && Date.now() < deadline) {
+      log.statusProbes += 1;
+      const probe = await probeSdcpStatus(host, port, mainboardId, Math.min(SDCP_START_SETTLE_PROBE_MS, deadline - Date.now()));
+      if (probe.kind === 'answered' && sdcpStatusShowsFilePrinting(probe.statusFrame, filename)) {
+        printing = true;
+        break;
+      }
+      if (Date.now() + SDCP_START_SETTLE_PAUSE_MS >= deadline) break;
+      await new Promise<void>((resolve) => setTimeout(resolve, SDCP_START_SETTLE_PAUSE_MS));
+    }
+    if (printing) {
+      Object.assign(log, { outcome: 'confirmed', via: 'status' });
+      body = { ok: true, outcome: 'confirmed', confirmedBy: 'status', ack: null, message: 'SDCP printer is printing the file.' };
+    } else {
+      Object.assign(log, { outcome: 'no-answer', via: report.sent ? 'status' : 'not-sent' });
+      body = {
+        ok: false,
+        outcome: 'noAnswer',
+        noAnswer: true,
+        sent: report.sent,
+        ack: null,
+        error: 'No answer from the printer. Check on the printer whether the print is running before you start again.',
+      };
+    }
+  }
+  writeLog();
+  return { status: 200, body };
+}
+
 function handleUnsupportedSdcpOperation(op: string): HandlerResult {
   return {
     status: 404,
@@ -2600,7 +2843,7 @@ export async function handleSdcpV3NetworkOperation(operationPath: string[], payl
   if (op === 'printer/timelapse/enable') return handleSdcpToggleFeature(payload, 387, 'timelapse', true);
   if (op === 'printer/timelapse/disable') return handleSdcpToggleFeature(payload, 387, 'timelapse', false);
   if (op === 'plates/list/json') return handleSdcpPlatesList(payload);
-  if (op === 'printer/start') return handleSdcpControlOperation(payload, 128, op);
+  if (op === 'printer/start') return handleSdcpStartPrint(payload);
   if (op === 'printer/pause') return handleSdcpControlOperation(payload, 129, op);
   if (op === 'printer/cancel') return handleSdcpControlOperation(payload, 130, op);
   if (op === 'printer/stop' || op === 'printer/force-stop') return handleSdcpControlOperation(payload, 130, op);

@@ -7,7 +7,7 @@ RayCraft is a modified version of [DragonFruit](https://github.com/Open-Resin-Al
 and is neither published nor supported by the Open Resin Alliance. Please report RayCraft questions and bugs
 only here: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** version `0.4.0-beta.7`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
+> **Beta:** version `0.4.0-beta.8`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
 > Hive infill) are covered by tests and file comparisons but have **not yet been tried in real prints**.
 > Please start with a test part.
 
@@ -20,6 +20,15 @@ only here: <https://github.com/hellraicer/RayCraft/issues>.
 - New in `0.4.0-beta.7`: interface size 80–200 % (*Settings → General*), network upload to SDCP printers with
   MD5 check and confirmation via the printer's file list before printing starts; GOO files name RayCraft as
   the creating program.
+- New in `0.4.0-beta.8`: additional Elegoo profiles (**GOO V3.0** for Saturn 3 Ultra, Saturn 4 Ultra and Mars 5 Ultra;
+  **LUMEN** "· LUMEN (experimentell)", no network upload, for Saturn 4 Ultra 16K, Saturn 4 Ultra, Saturn 4, Saturn 3 Ultra,
+  Mars 5 and Mars 5 Ultra); Mars 5 (GOO) build height 150 instead of 165 mm; the GOO V1.2 retract now travels the whole
+  lift (Saturn 4, Mars 5, Mars 4, Mars 4 DLP, Mars 4 Max) with a new field "Retract Distance 2"; edge smoothing "Balanced"
+  without Z blur on fine displays (pixel edge ≤ 20 µm); fix when switching the output format back; resin import keeps
+  bottom tolerance, taper, foot compensation and colour; faster print start (SDCP), command sent exactly once.
+  **Honest status:** the Saturn 4 Ultra 16K accepts GOO V3.0 over the network, a **finished print** with this version is
+  still pending. The new print start has only been tested against a simulated printer. The other printers and LUMEN are
+  **not verified** on the device. Details: release notes.
 - Log with bug report (*Settings → Logging*): the report is only saved as a local file, nothing is sent; paths,
   addresses and names are masked automatically, but the masking is not complete – look at the file before you share it.
 - All changes: `git log 968a73d9..HEAD`; origin and licences: [NOTICE.md](NOTICE.md).
@@ -47,7 +56,7 @@ itself was not recorded.
 
 Known issues: during a manual installation "Next" occasionally does not react to the first click (click again).
 Up to `0.4.0-beta.3`, uninstalling left an empty registry key of the file association (`VoxlFile`) behind; from
-`0.4.0-beta.4` the installer removes it as well (checked on a real Windows system). The new SDCP network upload has been tested on the Saturn 4 Ultra 16K, other SDCP printers are untested;
+`0.4.0-beta.4` the installer removes it as well (checked on a real Windows system). The SDCP network upload has been tested on the Saturn 4 Ultra 16K, other SDCP printers are untested; the new print start (beta.8) was only tested in simulation, not on a printer; the new profiles and LUMEN are unverified on the device;
 an older file of the same name on the printer counts as
 confirmation. The automatic removal of private data in the log and in the bug report is not complete.
 

@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use super::goo_types::{
     GooBuildModel, GooTimingModel, GooV5RleMode, GooV5Settings, DEFAULT_BINARY_THRESHOLD,
     DEFAULT_MACHINE_NAME, DEFAULT_MACHINE_TYPE, DEFAULT_PROFILE_NAME, GOO_FILE_VERSION,
-    GOO_FILE_VERSION_V30, GOO_V30_TILT_MOTION_VALUE,
+    GOO_FILE_VERSION_V30, GOO_V30_TILT_MOTION_VALUE, GOO_V30_TWOSTAGE_RETRACT2_MM,
 };
 
 const DEFAULT_MACHINE_Z_MM: f32 = 220.0;
@@ -144,11 +144,51 @@ pub(super) fn parse_timing_model_from_metadata(metadata_json: &str) -> GooTiming
     parse_timing_model_from_metadata_versioned(metadata_json, v30)
 }
 
+/// The GOO settings mode the job's metadata names (`goo`, then `export.goo`, then
+/// `printer`; `settingsMode` before the older `mode`), trimmed and lower case.
+fn settings_mode_from_meta(meta: &Value) -> Option<String> {
+    let goo = meta.get("goo").and_then(Value::as_object);
+    let export_goo = meta
+        .get("export")
+        .and_then(|v| v.get("goo"))
+        .and_then(Value::as_object);
+    let printer = meta.get("printer").and_then(Value::as_object);
+    [goo, export_goo, printer]
+        .into_iter()
+        .flatten()
+        .find_map(|m| {
+            m.get("settingsMode")
+                .and_then(Value::as_str)
+                .or_else(|| m.get("mode").and_then(Value::as_str))
+        })
+        .map(|v| v.trim().to_ascii_lowercase())
+}
+
+/// Whether the job's metadata selects the tilting-vat settings mode.
+pub(super) fn metadata_is_tilting_mode(metadata_json: &str) -> bool {
+    parse_json(metadata_json)
+        .and_then(|meta| settings_mode_from_meta(&meta))
+        .as_deref()
+        == Some("tilting")
+}
+
 /// `v30`: apply the CHITUBOX "V3.0" conventions (see `GooFormatVersion::V30`).
-/// With `v30 == false` the result is exactly the legacy V1.2 behaviour.
+/// With `v30 == false` the result is the V1.2 behaviour. Two-stage retract
+/// heights are derived for V1.2 and V3.0 (see `derive_twostage_retract`).
 pub(super) fn parse_timing_model_from_metadata_versioned(
     metadata_json: &str,
     v30: bool,
+) -> GooTimingModel {
+    parse_timing_model_with_options(metadata_json, v30, true)
+}
+
+/// `derive_twostage_retract`: in two-stage mode let retract total = lift total
+/// (RayCraft, 27.12.2026). Off only for GOO V5.1, whose output
+/// stays as it was.
+fn parse_timing_model_with_options(
+    metadata_json: &str,
+    v30: bool,
+    derive_twostage_retract: bool,
 ) -> GooTimingModel {
     let Some(meta) = parse_json(metadata_json) else {
         return GooTimingModel {
@@ -193,33 +233,7 @@ pub(super) fn parse_timing_model_from_metadata_versioned(
         .and_then(|v| v.get("goo"))
         .and_then(Value::as_object);
 
-    let settings_mode = goo
-        .and_then(|m| m.get("settingsMode"))
-        .and_then(Value::as_str)
-        .or_else(|| goo.and_then(|m| m.get("mode")).and_then(Value::as_str))
-        .or_else(|| {
-            export_goo
-                .and_then(|m| m.get("settingsMode"))
-                .and_then(Value::as_str)
-        })
-        .or_else(|| {
-            export_goo
-                .and_then(|m| m.get("mode"))
-                .and_then(Value::as_str)
-        })
-        .or_else(|| {
-            meta.get("printer")
-                .and_then(Value::as_object)
-                .and_then(|m| m.get("settingsMode"))
-                .and_then(Value::as_str)
-        })
-        .or_else(|| {
-            meta.get("printer")
-                .and_then(Value::as_object)
-                .and_then(|m| m.get("mode"))
-                .and_then(Value::as_str)
-        })
-        .map(|v| v.trim().to_ascii_lowercase());
+    let settings_mode = settings_mode_from_meta(&meta);
     let is_simple_mode = matches!(settings_mode.as_deref(), Some("simple"));
     let is_tilting_mode = matches!(settings_mode.as_deref(), Some("tilting"));
     // "twostage" (and any unknown mode) keeps every parsed field active.
@@ -360,6 +374,63 @@ pub(super) fn parse_timing_model_from_metadata_versioned(
         timing.bottom_retract_speed_mm_min = timing.retract_speed_mm_min;
     }
 
+    if derive_twostage_retract && !is_simple_mode && !is_tilting_mode {
+        // Two-stage (V1.2 and V3.0): CHITUBOX (Saturn 3 Ultra, Saturn 4, Mars 5)
+        // retracts the whole lift, the last part (1.5 mm, Mars 5: 2 mm) at the
+        // second retract speed. When the job carries no retract heights, derive
+        // them so that retract total = lift total; explicitly set heights win
+        // (bottom and normal resolved separately). An explicit second height is
+        // capped to the lift total and dropped without a second retract speed.
+        let positive = |key: &str| read_f32_opt(key).filter(|v| v.is_finite() && *v > 0.0);
+        let derive = |r1_key: &str, r2_key: &str, lift_total: f32, speed2: f32, r1: &mut f32, r2: &mut f32| {
+            let explicit_r1 = positive(r1_key);
+            let explicit_r2 = read_f32_opt(r2_key).is_some();
+            if explicit_r1.is_some() && !explicit_r2 {
+                return; // only the first height given: keep it, no second stage added
+            }
+            if !explicit_r2 {
+                *r2 = if speed2 > 0.0 && lift_total > GOO_V30_TWOSTAGE_RETRACT2_MM {
+                    GOO_V30_TWOSTAGE_RETRACT2_MM
+                } else {
+                    0.0
+                };
+            } else if speed2 <= 0.0 {
+                *r2 = 0.0;
+            } else {
+                *r2 = r2.min(lift_total.max(0.0));
+            }
+            if explicit_r1.is_none() {
+                let rest = lift_total - *r2;
+                if rest > 0.0 {
+                    *r1 = rest;
+                }
+            }
+        };
+        let lift_total = timing.lift_distance_mm + timing.lift_distance2_mm;
+        let bottom_lift_total = timing.bottom_lift_distance_mm + timing.bottom_lift_distance2_mm;
+        derive(
+            "retractDistanceMm",
+            "retractDistance2Mm",
+            lift_total,
+            timing.retract_speed2_mm_min,
+            &mut timing.retract_distance_mm,
+            &mut timing.retract_distance2_mm,
+        );
+        derive(
+            "bottomRetractDistanceMm",
+            "bottomRetractDistance2Mm",
+            bottom_lift_total,
+            timing.bottom_retract_speed2_mm_min,
+            &mut timing.bottom_retract_distance_mm,
+            &mut timing.bottom_retract_distance2_mm,
+        );
+    } else if !is_simple_mode && !is_tilting_mode {
+        // GOO V5.1 (Jupiter 2) stays as it was: the two-stage form's
+        // "Retract Distance 2" (default 1.5) is not applied there.
+        timing.retract_distance2_mm = 0.0;
+        timing.bottom_retract_distance2_mm = 0.0;
+    }
+
     if is_simple_mode {
         timing.lift_distance2_mm = 0.0;
         timing.lift_speed2_mm_min = 0.0;
@@ -470,26 +541,26 @@ fn v30_machine_name(printer_name: &str) -> String {
 /// Header mirror flags (GOO offsets 18/19). They only describe the file; the
 /// pixel orientation is decided by the rasterizer from `job.mirror_x/y`
 /// (geometry.rs) and is never derived from these flags. Lookup:
-/// `goo.headerMirrorX/Y`, then the older `goo.mirrorX/Y`, then for V3.0 the
-/// profile's `printer.mirrorX/Y` (CHITUBOX names the applied mirroring), else 0.
+/// `goo.headerMirrorX/Y`, then the older `goo.mirrorX/Y`, else for V3.0 the
+/// fixed CHITUBOX value 1/0 (all six CHITUBOX reference files write MirrorX 1 /
+/// MirrorY 0 whatever their pixel orientation, so the profile's pixel flags
+/// `printer.mirrorX/Y` are NOT used here), else 0/0.
 pub(super) fn resolve_goo_header_mirror_flags(meta: &Value, v30: bool) -> (bool, bool) {
     let goo = meta.get("goo");
-    let printer = meta.get("printer");
-    let flag = |primary: &str, legacy: &str, profile: &str| {
+    let flag = |primary: &str, legacy: &str, v30_default: bool| {
         goo.and_then(|o| o.get(primary))
             .and_then(Value::as_bool)
             .or_else(|| goo.and_then(|o| o.get(legacy)).and_then(Value::as_bool))
-            .or_else(|| {
-                v30.then(|| printer.and_then(|o| o.get(profile)).and_then(Value::as_bool))
-                    .flatten()
-            })
-            .unwrap_or(false)
+            .unwrap_or(v30 && v30_default)
     };
     (
-        flag("headerMirrorX", "mirrorX", "mirrorX"),
-        flag("headerMirrorY", "mirrorY", "mirrorY"),
+        flag("headerMirrorX", "mirrorX", GOO_V30_HEADER_MIRROR.0),
+        flag("headerMirrorY", "mirrorY", GOO_V30_HEADER_MIRROR.1),
     )
 }
+
+/// Header mirror flags CHITUBOX writes into every V3.0 file (MirrorX 1, MirrorY 0).
+pub(super) const GOO_V30_HEADER_MIRROR: (bool, bool) = (true, false);
 
 pub(super) fn parse_build_model_from_metadata_versioned(
     metadata_json: &str,
@@ -501,6 +572,7 @@ pub(super) fn parse_build_model_from_metadata_versioned(
             build.file_version = *GOO_FILE_VERSION_V30;
             build.per_layer_settings = false;
             build.pause_z_follows_position = true;
+            (build.mirror_x, build.mirror_y) = GOO_V30_HEADER_MIRROR;
         }
         return build;
     };
@@ -682,7 +754,8 @@ pub(super) fn header_aa_level_from_job(job: &SliceJobV3) -> u16 {
 }
 
 pub(super) fn parse_timing_model_from_job(job: &SliceJobV3) -> GooTimingModel {
-    parse_timing_model_from_metadata_versioned(&job.metadata_json, job_requests_v30(job))
+    let v51 = parse_goo_format_version_hint_from_job(job) == Some(GooFormatVersion::V51);
+    parse_timing_model_with_options(&job.metadata_json, job_requests_v30(job), !v51)
 }
 
 pub(super) fn parse_threshold_from_job(job: &SliceJobV3) -> u8 {

@@ -7,7 +7,7 @@ RayCraft ist eine geänderte Fassung von [DragonFruit](https://github.com/Open-R
 und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Fragen und Fehler zu RayCraft
 bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** Version `0.4.0-beta.7`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
+> **Beta:** Version `0.4.0-beta.8`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
 > sind mit Tests und Dateivergleichen geprüft, aber **noch nicht im echten Druck erprobt**. Bitte zuerst mit
 > einem Testteil drucken.
 
@@ -19,6 +19,15 @@ bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
 - Neu in `0.4.0-beta.7`: Oberflächengröße 80–200 % (*Einstellungen → Allgemein*), Netzwerk-Upload an
   SDCP-Drucker mit MD5-Prüfung und Bestätigung über die Dateiliste, bevor der Druck startet; GOO-Dateien nennen
   RayCraft als erzeugendes Programm.
+- Neu in `0.4.0-beta.8`: zusätzliche Elegoo-Profile (**GOO V3.0** für Saturn 3 Ultra, Saturn 4 Ultra und Mars 5 Ultra;
+  **LUMEN** „· LUMEN (experimentell)“ ohne Netzwerk-Upload für Saturn 4 Ultra 16K, Saturn 4 Ultra, Saturn 4, Saturn 3 Ultra,
+  Mars 5 und Mars 5 Ultra); Mars 5 (GOO) Bauhöhe 150 statt 165 mm; GOO-Rückzug bei V1.2 fährt den ganzen Hub zurück
+  (Saturn 4, Mars 5, Mars 4, Mars 4 DLP, Mars 4 Max) mit neuem Feld „Retract Distance 2“; Kantenglättung „Balanced“
+  ohne Z-Blur bei feinen Displays (Pixelkante ≤ 20 µm); Korrektur beim Zurückstellen des Ausgabeformats; Harz-Import
+  behält Bodentoleranz, Verlauf, Fußausgleich und Farbe; schnellerer, genau einmal gesendeter Druckstart (SDCP).
+  **Ehrlich zum Stand:** Der Saturn 4 Ultra 16K nimmt GOO V3.0 per Netzwerk an, ein **fertiger Druck** mit dieser Version
+  steht noch aus. Der neue Druckstart ist nur gegen einen simulierten Drucker getestet. Die anderen Drucker und LUMEN
+  sind am Gerät **nicht geprüft**. Einzelheiten: Release-Text.
 - Protokoll mit Fehlerbericht (*Einstellungen → Protokoll*): Der Bericht wird nur lokal als Datei gespeichert,
   nichts wird gesendet; Pfade, Adressen und Namen werden dabei automatisch unkenntlich gemacht, die Ersetzung ist aber
   nicht vollständig – die Datei vor dem Weitergeben ansehen.
@@ -47,7 +56,7 @@ RayCraft selbst neu startete, wurde nicht festgehalten.
 Bekannte Probleme: Bei der Installation von Hand reagiert „Weiter“ vereinzelt nicht auf den ersten Klick (dann
 noch einmal klicken). Bis `0.4.0-beta.3` blieb nach der Deinstallation ein leerer Registry-Schlüssel der
 Dateizuordnung (`VoxlFile`) zurück; ab `0.4.0-beta.4` räumt der Installer ihn mit auf (auf einem echten Windows-System
-geprüft). Der neue SDCP-Netzwerk-Upload ist am Saturn 4 Ultra 16K getestet, andere SDCP-Drucker sind ungetestet;
+geprüft). Der SDCP-Netzwerk-Upload ist am Saturn 4 Ultra 16K getestet, andere SDCP-Drucker sind ungetestet; der neue Druckstart (beta.8) ist nur simuliert getestet, nicht am Drucker; die neuen Profile und LUMEN sind am Gerät ungeprüft;
 eine gleichnamige ältere Datei auf dem Drucker gilt als Bestätigung. Das automatische Entfernen privater Daten im Protokoll und im Fehlerbericht ist nicht vollständig.
 
 ## MCP und API (ohne Fenster)

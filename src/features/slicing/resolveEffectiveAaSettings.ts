@@ -40,7 +40,11 @@ export function resolveEffectiveAaSettings(
 
     // If override is NOT active, return physics-derived auto defaults
     if (!enableOverride) {
-        const autoTipOffset = Number(((2 * autoCfg.zBlurRadiusLayers + 1) * safeLayerH).toFixed(3));
+        // The penetration depth must not follow the slice job's Z blur: the
+        // fine-display rule (Balanced Z blur 0 at <= 20 um) is a print-quality
+        // choice, and supports keep the depth they had before it.
+        const tipCfg = computePhysicalAaConfig(activePreset, safePitchX, safeLayerH, safePitchY, { keepZBlurOnFineDisplays: true });
+        const autoTipOffset = Number(((2 * tipCfg.zBlurRadiusLayers + 1) * safeLayerH).toFixed(3));
         return {
             mode: autoCfg.aaMode,
             aaSteps: autoCfg.aaSteps,

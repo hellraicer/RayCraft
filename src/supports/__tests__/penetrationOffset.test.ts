@@ -3,6 +3,7 @@ import test from 'node:test';
 import { calculateTipOffset } from '../rendering/calculateTipOffset';
 import { DEFAULT_MATERIAL_ANTI_ALIASING_SETTINGS, type MaterialAntiAliasingSettings } from '@/features/profiles/profileStore';
 import { resolveEffectiveAaSettings } from '@/features/slicing/resolveEffectiveAaSettings';
+import { computePhysicalAaConfig } from '@/features/slicing/autoAaPhysics';
 
 test('calculateTipOffset correctly resolves penetration offset based on mode', () => {
     // 1. Test Disabled Mode (should default to 0.05 mm)
@@ -71,5 +72,17 @@ test('Override Auto off computes automatic offset despite stored Disabled or Man
         };
         assert.strictEqual(resolveEffectiveAaSettings(settings, 0.05, 0.019).tipOffsetMode, 'auto');
         assert.strictEqual(calculateTipOffset(settings, 0.05, 0.019), 0.25);
+    }
+});
+
+test('fine displays (<= 20 um) keep the beta.7 penetration depth while the job Z blur is 0', () => {
+    const settings: MaterialAntiAliasingSettings = {
+        ...DEFAULT_MATERIAL_ANTI_ALIASING_SETTINGS,
+        enableCustomSettings: false,
+        enableOverride: false,
+    };
+    for (const [x, y] of [[0.014, 0.019], [0.019, 0.024], [0.018, 0.018]] as const) {
+        assert.strictEqual(calculateTipOffset(settings, 0.05, x, y), 0.25, `${x} x ${y}`);
+        assert.strictEqual(computePhysicalAaConfig('balanced', x, 0.05, y).zBlurRadiusLayers, 0, `job ${x} x ${y}`);
     }
 });
