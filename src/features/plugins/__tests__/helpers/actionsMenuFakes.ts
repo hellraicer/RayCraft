@@ -49,7 +49,7 @@ export function actionsMenu(): ActionsMenuView {
               help: t('Force per layer', 'Kraft je Schicht') },
             { id: 'passes', type: 'integer', min: 1, max: 9, default: 2, label: t('Passes', 'Durchgänge') },
             { id: 'note', type: 'text', maxLength: 20, default: '', label: t('Note', 'Notiz'), required: false },
-            { id: 'printer', type: 'profile', source: 'host.printer', label: t('Printer', 'Drucker') },
+            { id: 'printer', type: 'profile', source: 'host.printer', required: false, label: t('Printer', 'Drucker') },
           ],
         }),
         menuAction('geometry.check', { order: 10, title: t('Geometry check', 'Geometrie prüfen') }),
@@ -64,7 +64,7 @@ export function actionsMenu(): ActionsMenuView {
           title: t('Roll back model', 'Modell zurücksetzen'),
           confirm: t('This deletes the newest model.', 'Das löscht das neueste Modell.'),
           options: [
-            { id: 'model', type: 'profile', source: 'plugin.list', listId: 'models', label: t('Model', 'Modell') },
+            { id: 'model', type: 'profile', source: 'plugin.list', listId: 'models', required: false, label: t('Model', 'Modell') },
           ],
         }),
       ],

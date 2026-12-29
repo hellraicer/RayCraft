@@ -46,6 +46,7 @@ async function choose(element: Element | null, value: string) {
 }
 
 async function setup(extra: Record<string, (args?: Record<string, unknown>) => unknown> = {}, granted = true) {
+  document.body.innerHTML = ''; // a failed test must not leave its tree to the next
   const fake = fakeHost({
     sideloaded_plugin_list: () => [readPlugin('r.one')],
     plugin_read_permission_get: () => ({ pluginId: 'r.one', granted, applicable: true, capabilities: ['sceneRead'] }),
@@ -144,7 +145,8 @@ test('confirm: the plugin\'s question first, then the start; the plugin.list sho
   await click($('[data-testid="plugin-analysis-start"]'));
   assert.equal($('[data-testid="plugin-analysis-confirm-text"]')?.textContent, 'This deletes the newest model.');
   assert.ok(!calls.some((call) => call.command === 'plugin_action_start'));
-  assert.ok($('[data-testid="plugin-analysis-form-blocked"]') === null || true);
+  await click($('[data-testid="plugin-analysis-confirm-yes"]'));
+  assert.ok(calls.some((call) => call.command === 'plugin_action_start'), 'started after the confirmation');
   await tree.unmount();
 });
 
@@ -237,6 +239,6 @@ test('plugin texts follow the UI language', async () => {
 
 test('a v1 plugin without menu keeps Analysis and Access', async () => {
   const { tree } = await setup({ plugin_actions_menu: () => ({ state: 'none', problems: [], hostFeatures: ['actions2'] }) });
-  assert.deepEqual($$('[data-entry]').map((entry) => entry.getAttribute('data-entry')), ['analyze', 'access']);
+  assert.deepEqual($$('nav [data-entry]').map((entry) => entry.getAttribute('data-entry')), ['analyze', 'access']);
   await tree.unmount();
 });
