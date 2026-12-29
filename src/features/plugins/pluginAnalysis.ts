@@ -107,7 +107,10 @@ export type JobResultEvent = {
   sceneRevision: number | null;
   hostSessionId: string;
   stale: boolean | null;
-  failure?: { kind: string; message: string };
+  /** `code` only for limits of the actions contract (`result-too-large`, `too-many-blocks`). */
+  failure?: { kind: string; message: string; code?: string };
+  /** Actions contract v2 only: what became of the result blocks. */
+  blocks?: { shown: number; hidden: number; invalid: number };
 };
 
 export type AnalysisPlugin = { meshes?: boolean; id: string; name: string; version?: string; disabledReason?: string };
