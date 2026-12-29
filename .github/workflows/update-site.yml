@@ -1,74 +1,41 @@
-name: Post Release to Discord
+name: Update RayCraft Website
 
 on:
-  release:
-    types: [published] # Startet automatisch bei jedem neuen Release
-  workflow_dispatch:   # Ermöglicht den manuellen Start im Actions-Tab
+  push:
+    branches:
+      - main
+    paths:
+      - 'README.md'
+      - 'docs/**'
+      - 'scripts/update-index.mjs'
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  notify-discord:
+  update-site:
     runs-on: ubuntu-latest
     steps:
-      - name: Send release message to Discord
-        env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          EVENT_NAME: ${{ github.event_name }}
-          TAG: ${{ github.event.release.tag_name }}
-          URL: ${{ github.event.release.html_url }}
-          NOTES: ${{ github.event.release.body }}
+      - name: Checkout RayCraft
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Update index.html
+        run: node scripts/update-index.mjs
+
+      - name: Commit and push changes
         run: |
-          node -e '
-            async function run() {
-              let tag = process.env.TAG;
-              let url = process.env.URL;
-              let notes = process.env.NOTES;
-
-              // Wenn manuell gestartet, neuestes Release per GitHub-API laden
-              if (process.env.EVENT_NAME === "workflow_dispatch" || !tag) {
-                const ghRes = await fetch(`https://api.github.com/repos/${process.env.REPO}/releases/latest`, {
-                  headers: {
-                    "Authorization": `Bearer ${process.env.GITHUB_TOKEN}`,
-                    "Accept": "application/vnd.github+json"
-                  }
-                });
-                if (!ghRes.ok) {
-                  console.error("Konnte neuestes Release nicht laden:", ghRes.status);
-                  process.exit(1);
-                }
-                const rel = await ghRes.json();
-                tag = rel.tag_name;
-                url = rel.html_url;
-                notes = rel.body;
-              }
-
-              const description = (notes || "Keine Release-Notes angegeben.").slice(0, 1800);
-              const payload = {
-                embeds: [{
-                  title: `🚀 Neues RayCraft Update: ${tag}`,
-                  description,
-                  url,
-                  color: 5814783,
-                  footer: { text: "RayCraft Slicer • GitHub Release" },
-                  timestamp: new Date().toISOString()
-                }]
-              };
-
-              const res = await fetch(process.env.DISCORD_WEBHOOK, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-              });
-
-              if (!res.ok) {
-                console.error("Discord-Fehler:", res.status, await res.text());
-                process.exit(1);
-              }
-              console.log(`Erfolgreich an Discord gesendet: ${tag}`);
-            }
-            run();
-          '
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --staged --quiet; then
+            echo "Keine Änderungen gefunden."
+          else
+            git commit -m "chore: auto-update index.html version"
+            git push
+          fi
