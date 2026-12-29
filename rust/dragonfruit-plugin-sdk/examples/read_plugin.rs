@@ -10,6 +10,7 @@
 //!
 //! Arguments (for tests; RayCraft starts plugins without any):
 //! `--with-mesh` declare `meshRead` too (needs a `hostApi: 2` package),
+//! `--empty-lists` answer every `choices` job with an empty list,
 //! `--slow-ms N` wait N ms per model (cancel test), `--max-chunk N` ask for
 //! chunks of at most N bytes,
 //! `--misbehave crash|hang|no-stdin|second-request|ask-unsolicited|double-done`.
@@ -42,6 +43,7 @@ struct ReadPlugin {
     slow: Duration,
     max_chunk: Option<u64>,
     misbehave: String,
+    empty_lists: bool,
 }
 
 impl PluginIdentity for ReadPlugin {
@@ -377,8 +379,12 @@ impl ReadPlugin {
             return failed(None, actions::codes::UNKNOWN_ACTION, say(job, "Unknown action", "Unbekannte Aktion"), job.action().unwrap_or(""));
         };
         if job.kind == JOB_KIND_CHOICES {
-            let block = json!({"type":"choices","id":"choices","items":[
-                {"value":"good","label":t("Good","Gut")},{"value":"failed","label":t("Failed","Fehlgeschlagen")}]});
+            let items = if self.empty_lists {
+                json!([])
+            } else {
+                json!([{"value":"good","label":t("Good","Gut")},{"value":"failed","label":t("Failed","Fehlgeschlagen")}])
+            };
+            let block = json!({"type":"choices","id":"choices","items":items});
             if let Err(error) = link.send_block(block) {
                 return failed(None, codes::ANALYSIS_FAILED, "choices", &error.to_string());
             }
@@ -541,6 +547,7 @@ fn main() -> std::io::Result<()> {
         slow: Duration::from_millis(value("--slow-ms").and_then(|v| v.parse().ok()).unwrap_or(0)),
         max_chunk: value("--max-chunk").and_then(|v| v.parse().ok()),
         misbehave: value("--misbehave").unwrap_or_default(),
+        empty_lists: args.iter().any(|a| a == "--empty-lists"),
     };
     match plugin.misbehave.as_str() {
         "no-stdin" => {

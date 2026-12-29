@@ -26,6 +26,13 @@ Vertrag: `uebergabe/25_vertrag_v2_ai_reiter.md` (v2.0), englisch in `docs/dev/pl
   `HostLink::send_block`, `JobRequest::action/options/locale/attachments/sceneless`, `JobScope::NoScene`.
 - Test-Host: `--actions <datei> [--action <id> --options <json> --locale de] [--choices <aktion>:<option>]`,
   mit `--suite` alle Aktionen. Referenz: `read_plugin` + `examples/read_plugin_actions.json`.
+  In der Suite: Pflichtoption mit Quelle `plugin.list` ohne Vorgabe → erst ein `choices`-Auftrag, der erste
+  Eintrag wird eingesetzt; leere Liste → Aktion „übersprungen“ mit Grund (kein Fehler). Aktionen mit `confirm`
+  laufen nur mit `--suite-confirm`, sonst „übersprungen“. `read_plugin --empty-lists` liefert leere Listen.
+- Plugin-Daten: jeder Lauf bekommt ein eigenes, vorher geleertes `DF_PLUGIN_DATA` = `<work>/testhost-plugin-data`
+  (in der Suite je Störfall und je Aktion ein Unterordner). Der Test-Host leert nur Ordner mit seiner Markierung
+  `.raycraft-testhost`, lehnt fremde nicht leere `--work`-Ordner ab und jeden Ordner innerhalb eines
+  RayCraft-Datenordners (`plugins-sideloaded` daneben) – echte Plugin-Daten werden nie benutzt.
 - Gemeinsame Testdaten: `docs/dev/plugins-sdk/fixtures/actions2/index.json` (in der Kopie: `fixtures/actions2/`).
 
 ## Mit SDK

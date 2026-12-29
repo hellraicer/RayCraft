@@ -8,7 +8,7 @@
 //! `--mesh-read` also serves meshes (RayCraft: beta.12).
 //!
 //! ```text
-//! test_host --plugin <exe> [--mesh-read] [--fault <name>] [--suite]
+//! test_host --plugin <exe> [--mesh-read] [--fault <name>] [--suite [--suite-confirm]]
 //!           [--data <dir>] [--expect <expected_values.json>] [--scope all|plates:a,b|models:a,b|<other>]
 //!           [--include-hidden] [--proto 2|3|4] [--transport pipe|shm]
 //!           [--expect-outcome <outcome>] [--job-timeout-s N] [--handshake-timeout-s N]
@@ -18,8 +18,15 @@
 //! offers `actions2`; `--action <id> [--options <json>] [--locale de|en]`
 //! runs one action instead of `analyze`, `--choices <action>:<option>` one
 //! choices job. With `--suite` every visible action (default options) and every
-//! `plugin.list` option run after the faults. Blocks are checked like RayCraft
-//! checks them.
+//! `plugin.list` option run after the faults. A required `plugin.list` option
+//! without default takes the first entry its choices job lists; an empty list
+//! skips the action (with the reason), as do actions with `confirm` unless
+//! `--suite-confirm` is given. Blocks are checked like RayCraft checks them.
+//!
+//! Plugin data: every run gets its own empty `DF_PLUGIN_DATA`
+//! (`<work>/testhost-plugin-data`, emptied before the run). The test host
+//! refuses a `--work` inside a RayCraft data folder and never empties a folder
+//! it did not create (marker `.raycraft-testhost`), so real plugin data is never used.
 //!
 //! Faults: none, permission-off, no-scene, ui-timeout, contract-v2, scene-changed,
 //! cancel, cancel-after-read, proto4, proto2.
@@ -43,6 +50,48 @@ const FAULTS: [&str; 10] = [
     "cancel-after-read", "proto4", "proto2",
 ];
 const JOB_ID: u64 = 7;
+/// Marks a work dir as the test host's own; only such dirs are emptied.
+const WORK_MARKER: &str = ".raycraft-testhost";
+/// `DF_PLUGIN_DATA` of a run, inside its work dir.
+const DATA_SUBDIR: &str = "testhost-plugin-data";
+
+/// A fresh, empty plugin data dir for one run, inside the test host's own work dir.
+fn fresh_data_dir(work: &Path) -> Result<PathBuf, String> {
+    std::fs::create_dir_all(work).map_err(|e| format!("Arbeitsordner '{}': {e}", work.display()))?;
+    let work = work.canonicalize().map_err(|e| format!("Arbeitsordner '{}': {e}", work.display()))?;
+    for dir in work.ancestors() {
+        let named = dir.file_name().is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("io.github.hellraicer.raycraft"));
+        if named || dir.join("plugins-sideloaded").is_dir() {
+            return Err(format!("--work '{}' liegt in einem RayCraft-Datenordner; der Test-Host nimmt nie echte Plugin-Daten", work.display()));
+        }
+    }
+    let marker = work.join(WORK_MARKER);
+    if !marker.exists() {
+        // Earlier test hosts left only `plugin-data`; anything else is not ours.
+        let foreign = std::fs::read_dir(&work)
+            .map_err(|e| format!("Arbeitsordner '{}': {e}", work.display()))?
+            .flatten()
+            .any(|entry| entry.file_name() != "plugin-data");
+        if foreign {
+            return Err(format!("--work '{}' ist nicht leer und kein Test-Host-Ordner (ohne {WORK_MARKER}); bitte einen neuen Ordner angeben", work.display()));
+        }
+        std::fs::write(&marker, "RayCraft test host work dir: emptied before each run.\n").map_err(|e| format!("Markierung: {e}"))?;
+    }
+    let data = work.join(DATA_SUBDIR);
+    if data.exists() {
+        std::fs::remove_dir_all(&data).map_err(|e| format!("Datenordner '{}' leeren: {e}", data.display()))?;
+    }
+    std::fs::create_dir_all(&data).map_err(|e| format!("Datenordner '{}': {e}", data.display()))?;
+    Ok(data)
+}
+
+/// What one run of the suite came to.
+#[derive(Clone, PartialEq)]
+enum Verdict {
+    Passed,
+    Failed,
+    Skipped(String),
+}
 
 #[derive(Clone)]
 struct Opts {
@@ -68,6 +117,8 @@ struct Opts {
     options: Value,
     choice_option: Option<String>,
     locale: String,
+    /// `--suite-confirm`: the suite also runs actions that ask first (`confirm`).
+    suite_confirm: bool,
 }
 
 impl Opts {
@@ -110,7 +161,7 @@ fn action_job(opts: &mut Opts) -> Result<(), String> {
 }
 
 fn usage(message: &str) -> ! {
-    eprintln!("FEHLER: {message}\nAufruf: test_host --plugin <exe> [--mesh-read] [--fault <{}>] [--suite] [--expect <datei>] [-- <Plugin-Argumente>]", FAULTS.join("|"));
+    eprintln!("FEHLER: {message}\nAufruf: test_host --plugin <exe> [--mesh-read] [--fault <{}>] [--suite [--suite-confirm]] [--expect <datei>] [-- <Plugin-Argumente>]", FAULTS.join("|"));
     std::process::exit(2)
 }
 
@@ -162,6 +213,7 @@ fn parse() -> (Opts, bool) {
         options: value("--options").map(|text| serde_json::from_str(&text).unwrap_or_else(|_| usage("--options ist kein JSON"))).unwrap_or(json!({})),
         choice_option: None,
         locale: value("--locale").unwrap_or_else(|| "en".into()),
+        suite_confirm: flag("--suite-confirm"),
     };
     let mut opts = opts;
     if let Some(pair) = value("--choices") {
@@ -352,6 +404,8 @@ struct Session<'a> {
     progress_seen: bool,
     blocks: BlockBudget,
     shown: Vec<String>,
+    /// Values of the valid `choices` block of a choices job.
+    choice_values: Vec<String>,
 }
 
 impl Session<'_> {
@@ -546,7 +600,7 @@ impl Session<'_> {
             self.report.check(false, "Werte: kein resultId im jobDone");
             return;
         };
-        let file = self.opts.work.join("plugin-data").join("results").join(format!("{result_id}.json"));
+        let file = self.opts.work.join(DATA_SUBDIR).join("results").join(format!("{result_id}.json"));
         let (Ok(result), Ok(expected)) = (std::fs::read_to_string(&file), std::fs::read_to_string(&path)) else {
             self.report.check(false, format!("Werte: {} oder {} nicht lesbar", file.display(), path.display()));
             return;
@@ -615,7 +669,8 @@ fn expected_outcome(opts: &Opts) -> Vec<String> {
     .collect()
 }
 
-fn run_once(opts: &Opts, data: &Data) -> bool {
+/// One job; `.1` = the values of a valid `choices` block (choices jobs only).
+fn run_once(opts: &Opts, data: &Data) -> (bool, Vec<String>) {
     let proto = match opts.fault.as_str() {
         "proto4" => 4,
         "proto2" => 2,
@@ -633,20 +688,25 @@ fn run_once(opts: &Opts, data: &Data) -> bool {
     }
     println!("\n=== Fall '{}' | proto {proto} | Angebot: {} | Plugin: {}", opts.label(),
         if features.is_empty() { "-".to_string() } else { features.join(", ") }, opts.plugin.display());
-    let data_dir = opts.work.join("plugin-data");
-    let _ = std::fs::create_dir_all(&data_dir);
+    // Emptied by `fresh_data_dir` before the run (or the run group); never a real plugin's folder.
+    let data_dir = opts.work.join(DATA_SUBDIR);
+    if !data_dir.is_dir() || !opts.work.join(WORK_MARKER).exists() {
+        println!("  [FEHLER] kein eigener Datenordner '{}'", data_dir.display());
+        return (false, Vec::new());
+    }
+    println!("  Plugin-Daten (leer): {}", data_dir.display());
     let plugin = match Plugin::start(opts, &data_dir.canonicalize().unwrap_or(data_dir.clone())) {
         Ok(plugin) => plugin,
         Err(error) => {
             println!("  [FEHLER] {error}");
-            return false;
+            return (false, Vec::new());
         }
     };
     let mut session = Session {
         opts, data, plugin: &plugin,
         report: Report { outcome: "pending".into(), checks: Vec::new() },
         revision: 42, pending: Vec::new(), cancel_sent: None, mesh_reads: 0, scene_reads: 0, progress_seen: false,
-        blocks: BlockBudget::default(), shown: Vec::new(),
+        blocks: BlockBudget::default(), shown: Vec::new(), choice_values: Vec::new(),
     };
     let mut hello = json!({"type":"hello","proto":proto,"transport":opts.transport,"appVersion":"0.4.0-beta.10+testhost"});
     if proto >= 3 {
@@ -655,6 +715,7 @@ fn run_once(opts: &Opts, data: &Data) -> bool {
     println!("  -> {hello}");
     plugin.send_json(&hello);
     run_session(&mut session, proto);
+    let choice_values = std::mem::take(&mut session.choice_values);
     let mut report = session.report;
     let (ok, line) = plugin.finish();
     report.check(ok, line);
@@ -669,7 +730,7 @@ fn run_once(opts: &Opts, data: &Data) -> bool {
         outcome_ok && checks_ok
     };
     println!("ERGEBNIS: {} (Ergebnis {}, erwartet {})", if passed { "BESTANDEN" } else { "NICHT BESTANDEN" }, report.outcome, want.join(" oder "));
-    passed
+    (passed, choice_values)
 }
 
 fn run_session(s: &mut Session<'_>, proto: u32) {
@@ -828,6 +889,10 @@ fn run_session(s: &mut Session<'_>, proto: u32) {
                     BlockVerdict::Valid(kind) => {
                         println!("  <- resultBlock {kind} '{id}' ({raw_len} Bytes)");
                         s.shown.push(format!("{kind}:{id}"));
+                        if kind == "choices" {
+                            s.choice_values = block["items"].as_array().into_iter().flatten()
+                                .filter_map(|item| item["value"].as_str().map(str::to_string)).collect();
+                        }
                     }
                     BlockVerdict::Hidden(kind) => println!("  <- resultBlock {kind} '{id}': ausgeblendet (unbekannt oder spaeterer Schritt)"),
                     BlockVerdict::Invalid(problems) => s.report.check(false, format!("resultBlock '{id}' ungueltig (invalid-block): {}", problems.join("; "))),
@@ -884,9 +949,11 @@ fn main() {
     let data = load(&opts.data).unwrap_or_else(|error| usage(&format!("Beispieldaten: {error}")));
     println!("RayCraft-Test-Host, Lesevertrag v1 (proto 3), Daten: {}", opts.data.display());
     let faults: Vec<String> = if suite { FAULTS.iter().map(|f| f.to_string()).collect() } else { vec![opts.fault.clone()] };
-    let mut results = Vec::new();
+    let mut results: Vec<(String, Verdict)> = Vec::new();
+    let fresh = |work: &Path| fresh_data_dir(work).unwrap_or_else(|error| usage(&error));
     if opts.kind != "analyze" && !suite {
-        let ok = run_once(&opts, &data);
+        fresh(&opts.work);
+        let (ok, _) = run_once(&opts, &data);
         println!("\nGESAMT: {} von 1 bestanden", ok as u8);
         std::process::exit(if ok { 0 } else { 1 });
     }
@@ -899,46 +966,94 @@ fn main() {
                 run.expect_values = None;
             }
         }
-        run.work = opts.work.join(&fault);
-        let _ = std::fs::remove_dir_all(run.work.join("plugin-data").join("results"));
-        results.push((fault, run_once(&run, &data)));
+        run.work = if suite { opts.work.join(&fault) } else { opts.work.clone() };
+        fresh(&run.work);
+        let (ok, _) = run_once(&run, &data);
+        results.push((fault, if ok { Verdict::Passed } else { Verdict::Failed }));
     }
-    // Actions contract v2: every visible action with its defaults, every plugin.list option.
+    // Actions contract v2: every visible action, every plugin.list option.
     if suite {
         if let Some(menu) = &opts.menu {
-            let mut runs = Vec::new();
             for action in menu.actions.iter().filter(|a| a.locked.is_none()) {
-                runs.push((action.id.clone(), None));
-                for option in action.options.iter().filter(|o| o["source"] == "plugin.list") {
-                    runs.push((action.id.clone(), option["id"].as_str().map(str::to_string)));
+                let label = format!("action {}", action.id);
+                if action.confirm.is_some() && !opts.suite_confirm {
+                    println!("\n=== {label}: uebersprungen (fragt nach, `confirm`; nur mit --suite-confirm)");
+                    results.push((label, Verdict::Skipped("fragt nach (confirm), ohne --suite-confirm".into())));
+                    continue;
                 }
-            }
-            for (action, option) in runs {
+                // One work dir per action: its choices jobs and the action share the (fresh, empty) data.
+                let work = opts.work.join(format!("action-{}", action.id));
+                fresh(&work);
+                let mut options = serde_json::Map::new();
+                let mut skip: Option<String> = None;
+                for option in action.options.iter().filter(|o| o["source"] == "plugin.list") {
+                    let option_id = option["id"].as_str().unwrap_or("").to_string();
+                    let mut run = opts.clone();
+                    run.fault = "none".into();
+                    run.expect_values = None;
+                    run.expect_outcome = None;
+                    run.action = Some(action.id.clone());
+                    run.kind = actions::JOB_KIND_CHOICES.into();
+                    run.choice_option = Some(option_id.clone());
+                    run.work = work.clone();
+                    if let Err(error) = action_job(&mut run) {
+                        println!("\n=== {} : {error}", run.label());
+                        results.push((run.label(), Verdict::Failed));
+                        skip.get_or_insert_with(|| format!("Liste '{option_id}' nicht abrufbar"));
+                        continue;
+                    }
+                    let (ok, values) = run_once(&run, &data);
+                    results.push((run.label(), if ok { Verdict::Passed } else { Verdict::Failed }));
+                    let required = option.get("required").and_then(Value::as_bool).unwrap_or(true);
+                    let has_default = option.get("default").is_some_and(|d| !d.is_null());
+                    if required && !has_default {
+                        match values.first() {
+                            Some(first) if ok => {
+                                println!("  Vorgabe fuer '{option_id}': erster Eintrag '{first}'");
+                                options.insert(option_id.clone(), json!({"source": "plugin.list", "id": first}));
+                            }
+                            _ if ok => { skip.get_or_insert_with(|| format!("Pflichtliste '{option_id}' ist leer")); }
+                            _ => { skip.get_or_insert_with(|| format!("Pflichtliste '{option_id}' fehlgeschlagen")); }
+                        }
+                    }
+                }
+                if let Some(reason) = skip {
+                    println!("\n=== {label}: uebersprungen ({reason})");
+                    results.push((label, Verdict::Skipped(reason)));
+                    continue;
+                }
                 let mut run = opts.clone();
                 run.fault = "none".into();
                 run.expect_values = None;
                 run.expect_outcome = None;
-                run.action = Some(action.clone());
-                run.options = json!({});
-                run.kind = if option.is_some() { actions::JOB_KIND_CHOICES } else { actions::JOB_KIND_ACTION }.into();
-                run.choice_option = option;
+                run.action = Some(action.id.clone());
+                run.options = Value::Object(options);
+                run.kind = actions::JOB_KIND_ACTION.into();
+                run.choice_option = None;
+                run.work = work;
                 if let Err(error) = action_job(&mut run) {
                     println!("\n=== {} : {error}", run.label());
-                    results.push((run.label(), false));
+                    results.push((run.label(), Verdict::Failed));
                     continue;
                 }
-                run.work = opts.work.join(format!("action-{}", run.label().replace([' ', ':'], "_")));
-                results.push((run.label(), run_once(&run, &data)));
+                let (ok, _) = run_once(&run, &data);
+                results.push((run.label(), if ok { Verdict::Passed } else { Verdict::Failed }));
             }
         }
     }
-    let failed = results.iter().filter(|(_, ok)| !ok).count();
+    let failed = results.iter().filter(|(_, v)| *v == Verdict::Failed).count();
+    let skipped = results.iter().filter(|(_, v)| matches!(v, Verdict::Skipped(_))).count();
     if results.len() > 1 {
         println!("\nUEBERSICHT");
-        for (fault, ok) in &results {
-            println!("  {:<34} {}", fault, if *ok { "bestanden" } else { "NICHT BESTANDEN" });
+        for (name, verdict) in &results {
+            let text = match verdict {
+                Verdict::Passed => "bestanden".to_string(),
+                Verdict::Failed => "NICHT BESTANDEN".to_string(),
+                Verdict::Skipped(reason) => format!("uebersprungen: {reason}"),
+            };
+            println!("  {:<34} {}", name, text);
         }
     }
-    println!("\nGESAMT: {} von {} bestanden", results.len() - failed, results.len());
+    println!("\nGESAMT: {} von {} bestanden, {} uebersprungen", results.len() - failed - skipped, results.len() - skipped, skipped);
     std::process::exit(if failed == 0 { 0 } else { 1 });
 }

@@ -275,7 +275,12 @@ package: the menu is hidden (`actions-manifest-invalid`) and the v1 job stays.
   limits ±1). The SDK, the renderer and a plugin test against the same files.
   `test_host --actions <file>` offers `actions2`, runs `--action <id>` or, with
   `--suite`, every action; `read_plugin` answers the example menu
-  `rust/dragonfruit-plugin-sdk/examples/read_plugin_actions.json`.
+  `rust/dragonfruit-plugin-sdk/examples/read_plugin_actions.json`. The suite
+  fills a required `plugin.list` option without default with the first entry
+  of its choices job, skips the action (with the reason) when that list is
+  empty, and runs actions with `confirm` only with `--suite-confirm`. Each run
+  gets its own emptied `DF_PLUGIN_DATA` (`<work>/testhost-plugin-data`); a
+  `--work` inside a RayCraft data folder is refused.
 
 ## Errors
 
