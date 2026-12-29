@@ -656,3 +656,397 @@ pub fn read_layer_preview_png(path: &Path, layer_number: u32) -> Result<Vec<u8>,
 
     Ok(png_bytes)
 }
+
+#[cfg(test)]
+mod current_behavior_tests {
+    // R21 S5: these tests pin the NanoDLP output as it is written today
+    // (beta.11). They describe behaviour, not correctness: fixed waits,
+    // single lift stage and the plate placeholders are intentional pins.
+    use super::*;
+    use std::io::Read;
+
+    fn job(total_layers: u32, layer_height_mm: f32, metadata: Value) -> SliceJobV3 {
+        SliceJobV3 {
+            output_format: ".nanodlp".to_string(),
+            source_width_px: 100,
+            source_height_px: 50,
+            width_px: 100,
+            height_px: 50,
+            x_packing_mode: "none".to_string(),
+            build_width_mm: 10.0,
+            build_depth_mm: 5.0,
+            layer_height_mm,
+            total_layers,
+            container_compression_level: 6,
+            metadata_json: metadata.to_string(),
+            ..SliceJobV3::default()
+        }
+    }
+
+    fn material_metadata() -> Value {
+        json!({
+            "mode": "wasm_solid_slice_v0",
+            "printer": {"name": "Athena 8K"},
+            "material": {
+                "layerHeightMm": 0.05,
+                "normalExposureSec": 2.5,
+                "bottomExposureSec": 28,
+                "bottomLayerCount": 5,
+                "liftDistanceMm": 6,
+                "liftSpeedMmMin": 60,
+                "retractSpeedMmMin": 150,
+                // Not read today: second stage, bottom lift, waits, retract distance.
+                "liftDistance2Mm": 4,
+                "bottomLiftDistanceMm": 9,
+                "waitAfterCureSec": 3,
+                "waitBeforeCureSec": 2,
+                "retractDistanceMm": 5
+            }
+        })
+    }
+
+    fn stats(area: f64, min_x: i32, max_x: i32, min_y: i32, max_y: i32, count: u32) -> LayerAreaStatsV3 {
+        LayerAreaStatsV3 {
+            total_solid_pixels: 0,
+            total_solid_area_mm2: area,
+            largest_area_mm2: area,
+            smallest_area_mm2: area / 2.0,
+            min_x,
+            min_y,
+            max_x,
+            max_y,
+            area_count: count,
+        }
+    }
+
+    fn write(job: &SliceJobV3, pngs: &[Vec<u8>], stats: &[LayerAreaStatsV3]) -> Vec<u8> {
+        let mut cursor = std::io::Cursor::new(Vec::<u8>::new());
+        write_nanodlp_archive(&mut cursor, job, pngs, stats, None).expect("write archive");
+        cursor.into_inner()
+    }
+
+
+    fn entry_ordered_names(bytes: &[u8]) -> Vec<String> {
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("zip");
+        (0..zip.len())
+            .map(|i| zip.by_index(i).expect("entry").name().expect("name").to_string())
+            .collect()
+    }
+
+    fn entry_bytes(bytes: &[u8], name: &str) -> Vec<u8> {
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("zip");
+        let mut entry = zip.by_name(name).expect("entry present");
+        let mut out = Vec::new();
+        entry.read_to_end(&mut out).expect("read entry");
+        out
+    }
+
+    fn entry_json(bytes: &[u8], name: &str) -> Value {
+        serde_json::from_slice(&entry_bytes(bytes, name)).expect("valid json")
+    }
+
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() < 1e-9
+    }
+
+    fn png_size(png: &[u8]) -> (u32, u32, u8) {
+        assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+        assert_eq!(&png[12..16], b"IHDR");
+        let w = u32::from_be_bytes([png[16], png[17], png[18], png[19]]);
+        let h = u32::from_be_bytes([png[20], png[21], png[22], png[23]]);
+        (w, h, png[25])
+    }
+
+    #[test]
+    fn archive_entries_names_and_order() {
+        let job = job(3, 0.05, material_metadata());
+        let pngs = vec![vec![1u8; 4], vec![2u8; 5], vec![3u8; 6]];
+        let st = vec![stats(10.0, 1, 2, 3, 4, 1); 3];
+        let bytes = write(&job, &pngs, &st);
+        assert_eq!(
+            entry_ordered_names(&bytes),
+            vec![
+                "meta.json", "slicer.json", "plate.json", "profile.json", "options.json",
+                "info.json", "1.png", "2.png", "3.png", "3d.png", "3d.png.meta",
+            ]
+        );
+        // Layer files are stored 1-based, unchanged.
+        assert_eq!(entry_bytes(&bytes, "1.png"), pngs[0]);
+        assert_eq!(entry_bytes(&bytes, "3.png"), pngs[2]);
+        // Preview = first layer that differs from layer 1; meta is "{}".
+        assert_eq!(entry_bytes(&bytes, "3d.png"), pngs[1]);
+        assert_eq!(entry_bytes(&bytes, "3d.png.meta"), b"{}".to_vec());
+        // slicer.json is the job metadata, byte for byte.
+        assert_eq!(entry_bytes(&bytes, "slicer.json"), job.metadata_json.as_bytes().to_vec());
+        let meta = entry_json(&bytes, "meta.json");
+        assert_eq!(
+            meta,
+            json!({"format_version": 3, "distro": "dragonfruit", "program": "DragonFruit",
+                   "engine": "v3", "layer_count": 3})
+        );
+    }
+
+    #[test]
+    fn info_json_missing_without_stats_and_preview_from_thumbnail() {
+        let mut job = job(2, 0.05, material_metadata());
+        job.export_thumbnail_png_base64 = Some(general_purpose::STANDARD.encode([9u8, 8, 7]));
+        let pngs = vec![vec![1u8; 4], vec![1u8; 4]];
+        let bytes = write(&job, &pngs, &[]);
+        let names = entry_ordered_names(&bytes);
+        assert!(!names.iter().any(|n| n == "info.json"));
+        assert_eq!(entry_bytes(&bytes, "3d.png"), vec![9u8, 8, 7]);
+        // Identical layers and no thumbnail: preview = layer 1.
+        let mut job2 = job.clone();
+        job2.export_thumbnail_png_base64 = None;
+        let bytes2 = write(&job2, &pngs, &[]);
+        assert_eq!(entry_bytes(&bytes2, "3d.png"), pngs[0]);
+        // No layers, no thumbnail: no preview entries.
+        let bytes3 = write(&job2, &[], &[]);
+        assert_eq!(
+            entry_ordered_names(&bytes3),
+            vec!["meta.json", "slicer.json", "plate.json", "profile.json", "options.json"]
+        );
+    }
+
+    #[test]
+    fn layer_count_follows_pngs_in_plate_and_total_layers_in_meta() {
+        let job = job(5, 0.05, material_metadata());
+        let pngs = vec![vec![1u8; 4], vec![2u8; 4]];
+        let bytes = write(&job, &pngs, &[]);
+        let plate = entry_json(&bytes, "plate.json");
+        assert_eq!(plate["LayersCount"], json!(2));
+        assert_eq!(plate["LayerCount"], json!(2));
+        assert_eq!(entry_json(&bytes, "meta.json")["layer_count"], json!(5));
+        // ZMax uses total_layers * layer height, rounded to 4 places.
+        assert_eq!(plate["ZMax"], json!(0.25));
+        assert_eq!(plate["Boundary"]["ZMax"], json!(0.25));
+        assert_eq!(entry_json(&bytes, "options.json")["LayerCount"], json!(0));
+    }
+
+    #[test]
+    fn plate_json_placeholders_and_boundary() {
+        let job = job(2, 0.05, material_metadata());
+        let st = vec![
+            stats(100.0, 10, 19, 5, 14, 1),
+            stats(300.0, 20, 29, 0, 9, 2),
+            stats(0.0, 0, 99, 0, 49, 0), // area_count 0: ignored for the boundary
+        ];
+        let pngs = vec![vec![1u8; 4], vec![2u8; 4]];
+        let bytes = write(&job, &pngs, &st);
+        let plate = entry_json(&bytes, "plate.json");
+        for (key, expected) in [
+            ("PlateID", json!(0)),
+            ("ProfileID", json!(0)),
+            ("Profile", Value::Null),
+            ("CreatedDate", json!(0)),
+            ("Path", json!("")),
+            ("PrintTime", json!(0)),
+            ("LayerHeight", json!(0)),
+            ("LayerThickness", json!(0)),
+            ("Processed", json!(true)),
+            ("Feedback", json!(false)),
+            ("ReSliceNeeded", json!(false)),
+        ] {
+            assert_eq!(plate[key], expected, "plate.{key}");
+        }
+        assert_eq!(
+            plate["MC"],
+            json!({"StartX": 0, "StartY": 0, "Width": 0, "Height": 0,
+                   "X": null, "Y": null, "MultiCureGap": 0, "Count": 0})
+        );
+        // Average area (100+300+0)/3 * layer height * total_layers / 1000.
+        let expected_area = (400.0 / 3.0) * (0.05f32 as f64) * 2.0 / 1000.0;
+        assert!(close(plate["TotalSolidArea"].as_f64().unwrap(), expected_area));
+        // 0.1 mm per pixel, origin in the plate centre (5 mm / 2.5 mm).
+        assert!(close(plate["XMin"].as_f64().unwrap(), 1.0 - 5.0));
+        assert!(close(plate["XMax"].as_f64().unwrap(), 3.0 - 5.0));
+        assert!(close(plate["YMin"].as_f64().unwrap(), 0.0 - 2.5));
+        assert!(close(plate["YMax"].as_f64().unwrap(), 1.5 - 2.5));
+        assert_eq!(plate["ZMin"], json!(0.0));
+        assert_eq!(plate["Boundary"]["XMin"], plate["XMin"]);
+        assert_eq!(plate["Boundary"]["YMax"], plate["YMax"]);
+        let keys = plate.as_object().unwrap().len();
+        assert_eq!(keys, 22);
+    }
+
+    #[test]
+    fn plate_boundary_zero_without_solid_layers() {
+        let job = job(1, 0.05, material_metadata());
+        let bytes = write(&job, &[vec![1u8; 4]], &[stats(0.0, 3, 4, 5, 6, 0)]);
+        let plate = entry_json(&bytes, "plate.json");
+        for key in ["XMin", "XMax", "YMin", "YMax"] {
+            assert_eq!(plate[key], json!(0.0), "{key}");
+        }
+    }
+
+    #[test]
+    fn profile_json_exposure_lift_speeds_and_fixed_waits() {
+        let job = job(2, 0.05, material_metadata());
+        let bytes = write(&job, &[vec![1u8; 4]], &[]);
+        let profile = entry_json(&bytes, "profile.json");
+        let expected = json!({
+            "ResinID": 0,
+            "ProfileID": 0,
+            "Title": "RayCraft — Athena 8K",
+            "Desc": "Imported from wasm_solid_slice_v0 via RayCraft",
+            "Depth": 50.0,
+            "SupportDepth": 50.0,
+            "CureTime": 2.5,
+            "SupportCureTime": 28.0,
+            "SupportLayerNumber": 5,
+            "LiftSpeed": 60.0,
+            "RetractSpeed": 150.0,
+            // Lift stage 1 only; liftDistance2Mm and bottomLiftDistanceMm are not read.
+            "WaitHeight": 6.0,
+            "SupportWaitHeight": 6.0,
+            // Fixed values; material wait fields are not read.
+            "WaitBeforePrint": 0.0,
+            "WaitAfterPrint": 0.4,
+            "SupportWaitBeforePrint": 0.0,
+            "SupportWaitAfterPrint": 1.0,
+            "Type": 0,
+            "ManufacturerLock": false,
+            "CustomValues": {},
+            "Updated": 0,
+        });
+        assert_eq!(profile, expected);
+    }
+
+    #[test]
+    fn profile_json_defaults_without_material() {
+        let job = job(1, 0.05, json!({}));
+        let bytes = write(&job, &[vec![1u8; 4]], &[]);
+        let profile = entry_json(&bytes, "profile.json");
+        assert_eq!(profile["Title"], json!("RayCraft — Imported"));
+        assert_eq!(profile["Desc"], json!("Imported from dragonfruit_v3 via RayCraft"));
+        assert_eq!(profile["CureTime"], json!(0.0));
+        assert_eq!(profile["SupportCureTime"], json!(0.0));
+        assert_eq!(profile["SupportLayerNumber"], json!(0));
+        assert_eq!(profile["WaitHeight"], json!(0.0));
+        assert_eq!(profile["LiftSpeed"], json!(0.0));
+        assert_eq!(profile["RetractSpeed"], json!(0.0));
+        assert_eq!(profile["WaitAfterPrint"], json!(0.4));
+        assert_eq!(profile["SupportWaitAfterPrint"], json!(1.0));
+        // Bottom exposure falls back to the normal exposure.
+        let job2 = job_with_material(json!({"normalExposureSec": 3.0}));
+        let p2 = entry_json(&write(&job2, &[vec![1u8; 4]], &[]), "profile.json");
+        assert_eq!(p2["SupportCureTime"], json!(3.0));
+        // Invalid metadata JSON is treated like an empty object.
+        let mut job3 = job.clone();
+        job3.metadata_json = "not json".to_string();
+        let bytes3 = write(&job3, &[vec![1u8; 4]], &[]);
+        assert_eq!(entry_json(&bytes3, "profile.json")["Title"], json!("RayCraft — Imported"));
+        assert_eq!(entry_bytes(&bytes3, "slicer.json"), b"not json".to_vec());
+    }
+
+    fn job_with_material(material: Value) -> SliceJobV3 {
+        job(1, 0.05, json!({"material": material}))
+    }
+
+    #[test]
+    fn layer_height_from_job_not_from_material() {
+        // Material says 0.05 mm, the job slices at 0.035 mm: the job wins.
+        let job = job(4, 0.035, material_metadata());
+        let bytes = write(&job, &[vec![1u8; 4]], &[]);
+        let profile = entry_json(&bytes, "profile.json");
+        assert_eq!(profile["Depth"], json!(35.0));
+        assert_eq!(profile["SupportDepth"], json!(35.0));
+        let options = entry_json(&bytes, "options.json");
+        assert_eq!(options["Thickness"], json!(35.0));
+        assert_eq!(options["SupportDepth"], json!(35.0));
+        let plate = entry_json(&bytes, "plate.json");
+        assert_eq!(plate["LayerHeight"], json!(0));
+        assert_eq!(plate["ZMax"], json!(0.14));
+    }
+
+    #[test]
+    fn options_json_image_dimensions_and_pixel_size() {
+        let mut job = job(1, 0.05, material_metadata());
+        job.source_width_px = 7680;
+        job.source_height_px = 4320;
+        job.width_px = 7680;
+        job.height_px = 4320;
+        job.build_width_mm = 218.88;
+        job.build_depth_mm = 123.12;
+        let bytes = write(&job, &[vec![1u8; 4]], &[]);
+        let options = entry_json(&bytes, "options.json");
+        assert_eq!(options["PWidth"], json!(7680));
+        assert_eq!(options["PHeight"], json!(4320));
+        assert_eq!(options["XOffset"], json!(3840));
+        assert_eq!(options["YOffset"], json!(2160));
+        assert_eq!(options["XPixelSize"], json!(0.029));
+        assert_eq!(options["YPixelSize"], json!(0.029));
+        assert_eq!(options["XRes"], json!(29));
+        assert_eq!(options["ImageMirror"], json!(1));
+        assert_eq!(options["DisplayController"], json!(1));
+        assert_eq!(options["Mask"], Value::Null);
+        assert_eq!(options["SkipEmpty"], json!(0));
+        assert_eq!(options.as_object().unwrap().len(), 32);
+    }
+
+    #[test]
+    fn info_json_per_layer_fields() {
+        let job = job(2, 0.05, material_metadata());
+        let st = vec![stats(12.5, 1, 2, 3, 4, 2), stats(0.0, 0, 0, 0, 0, 0)];
+        let bytes = write(&job, &[vec![1u8; 4], vec![2u8; 4]], &st);
+        let info = entry_json(&bytes, "info.json");
+        assert_eq!(
+            info,
+            json!([
+                {"TotalSolidArea": 12.5, "LargestArea": 12.5, "SmallestArea": 6.25,
+                 "MinX": 1, "MinY": 3, "MaxX": 2, "MaxY": 4, "AreaCount": 2},
+                {"TotalSolidArea": 0.0, "LargestArea": 0.0, "SmallestArea": 0.0,
+                 "MinX": 0, "MinY": 0, "MaxX": 0, "MaxY": 0, "AreaCount": 0}
+            ])
+        );
+    }
+
+    #[test]
+    fn layer_png_dimensions_per_packing_mode() {
+        let runs = |len: u32| vec![crate::rle::RleRun { length: len, value: 255 }];
+
+        let mut plain = job(1, 0.05, material_metadata());
+        plain.source_width_px = 12;
+        plain.source_height_px = 4;
+        plain.width_px = 12;
+        plain.height_px = 4;
+        let png = encode_layer_png(&plain, &runs(48), true, false).expect("png");
+        assert_eq!(png_size(&png), (12, 4, 0));
+
+        let mut gray3 = plain.clone();
+        gray3.x_packing_mode = "gray3_div2".to_string();
+        gray3.width_px = 6;
+        let png = encode_layer_png(&gray3, &runs(48), true, false).expect("png");
+        assert_eq!(png_size(&png), (6, 4, 0));
+        // Athena II 16K 3-bit: full width instead of half width.
+        let png = encode_layer_png(&gray3, &runs(48), true, true).expect("png");
+        assert_eq!(png_size(&png), (12, 4, 0));
+
+        let mut rgb = plain.clone();
+        rgb.x_packing_mode = "rgb8_div3".to_string();
+        rgb.width_px = 4;
+        let png = encode_layer_png(&rgb, &runs(48), true, false).expect("png");
+        assert_eq!(png_size(&png), (4, 4, 2));
+    }
+
+    #[test]
+    fn full_res_gray3_only_for_athena2_16k_3bit() {
+        let mut j = job(
+            1,
+            0.05,
+            json!({"printer": {"name": "Athena II 16K", "bitDepth": {"bits": 3}}}),
+        );
+        j.x_packing_mode = "gray3_div2".to_string();
+        j.source_width_px = 15120;
+        assert!(should_force_full_res_gray3_output(&j));
+        let mut other = j.clone();
+        other.metadata_json = json!({"printer": {"name": "Athena II 16K", "bitDepth": {"bits": 8}}}).to_string();
+        assert!(!should_force_full_res_gray3_output(&other));
+        let mut narrow = j.clone();
+        narrow.source_width_px = 14000;
+        assert!(!should_force_full_res_gray3_output(&narrow));
+        let mut none = j.clone();
+        none.x_packing_mode = "none".to_string();
+        assert!(!should_force_full_res_gray3_output(&none));
+    }
+}
