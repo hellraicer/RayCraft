@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RayCraft — Slicer for Resin 3D Printers (v0.4.0-beta.13)</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="RayCraft — Slicer for Resin 3D Printers" />
+  <meta property="og:url" content="https://hellraicer.github.io/RayCraft/" />
+  <meta property="og:image" content="https://hellraicer.github.io/RayCraft/public/raycraft_assets/branding/raycraft_startbild_web.jpg" />
+  <meta property="og:image:width" content="1344" />
+  <meta property="og:image:height" content="756" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://hellraicer.github.io/RayCraft/public/raycraft_assets/branding/raycraft_startbild_web.jpg" />
   <style>
     :root {
       --bg: #070a0f;
@@ -124,6 +132,15 @@
       padding: 96px 0 72px;
       text-align: center;
       background: radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.14), transparent 55%);
+    }
+    .hero-img {
+      display: block;
+      width: 100%;
+      max-width: 1100px;
+      height: auto;
+      margin: 0 auto 40px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
     }
     .hero h1 {
       font-size: clamp(2.4rem, 5.5vw, 3.8rem);
@@ -399,6 +416,7 @@
   <main>
     <section class="hero" style="border-top: none;">
       <div class="container">
+        <img class="hero-img" id="hero-img" src="public/raycraft_assets/branding/raycraft_startbild_web.jpg" width="1344" height="756" alt="RayCraft – open source resin slicer" />
         <h1 id="hero-title"><span>RayCraft</span> — Slicer for Resin 3D Printers</h1>
         <p id="hero-desc">A modified fork of DragonFruit (Open Resin Alliance, based on 0.3.3 / commit <code>968a73d9</code>). Features its own app identifier, signed updates, GOO/CTB export fixes, elephant-foot compensation, Hive infill, plugin scene analysis, SDCP network upload, and a local MCP/API server.</p>
         <div class="btn-group">
@@ -660,6 +678,7 @@ npm run dev</pre>
         "tag-m2": "Einrichtung",
         "nav-features": "Funktionen",
         "nav-shots": "Bilder",
+        "hero-img-alt": "RayCraft – Open-Source-Slicer für Resin-Drucker",
         "shots-title": "Bilder",
         "shots-desc": "RayCraft im Einsatz. Ein Klick öffnet das Bild in voller Größe.",
         "shot-supports": "Stützen",
@@ -742,6 +761,7 @@ npm run dev</pre>
         "tag-m2": "Setup",
         "nav-features": "Features",
         "nav-shots": "Screenshots",
+        "hero-img-alt": "RayCraft – open source resin slicer",
         "shots-title": "Screenshots",
         "shots-desc": "RayCraft in use. Click an image to open it full size.",
         "shot-supports": "Supports",
@@ -834,6 +854,7 @@ npm run dev</pre>
         }
       });
       applyShots();
+      document.getElementById('hero-img').setAttribute('alt', translations[currentLang]['hero-img-alt']);
       document.getElementById('hero-title').innerHTML = translations[currentLang]['hero-title'];
       document.getElementById('hero-desc').innerHTML = translations[currentLang]['hero-desc'];
       document.getElementById('btn-download').innerHTML = translations[currentLang]['btn-download'];

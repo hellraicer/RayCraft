@@ -33,3 +33,6 @@ The newest beta is always published as a normal release marked "Latest", not as 
 - `node scripts/release/serveTestFeed.mjs <dir> 8765`
 - Start the test build with `RAYCRAFT_UPDATER_TEST_FEED=http://127.0.0.1:8765/latest.json`.
   The signature is still checked against the real pubkey: a manipulated installer or `.sig` must be rejected.
+
+## Screenshots
+Ändert sich die Oberfläche sichtbar, die App-Bilder in `docs/images/readme/` unter gleichem Namen neu aufnehmen (EN und DE); README und Webseite übernehmen sie dann von selbst. / If the UI visibly changes, re-capture the app images in `docs/images/readme/` under the same names (EN and DE); the README and the website pick them up automatically.
