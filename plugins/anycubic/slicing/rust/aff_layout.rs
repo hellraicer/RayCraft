@@ -787,7 +787,7 @@ pub(super) fn write_aff_container<W: Write + Seek>(
     output.seek(SeekFrom::Start(0))?;
     write_filemark(&mut output, version, &addresses)?;
     write_named_table_header(&mut output, "HEADER", header_body_length_for_version(version))?;
-    let print_time_sec = compute_print_time_sec(timing, layer_count) as u32;
+    let print_time_sec = compute_print_time_sec(timing, layers);
     let volume_ml = compute_volume_ml(timing, build, job, layers);
     let weight_g = volume_ml * build.resin_density;
     let cost = if build.resin_volume_ml > 0.0 {
@@ -848,19 +848,9 @@ fn aff_layer_entries<'a>(
     timing: &'a AffTimingModel,
     mut data_address: u32,
 ) -> impl ExactSizeIterator<Item = AffLayerEntry> + 'a {
-    let transition_start = timing.bottom_layer_count as u64;
-    let transition_end = transition_start + timing.transition_layer_count as u64;
     layers.iter().map(move |layer| {
-        let layer_idx = layer.index as u64;
-        let is_bottom = layer_idx < transition_start;
-        let exposure = if is_bottom {
-            timing.bottom_exposure_sec
-        } else if layer_idx < transition_end && timing.transition_layer_count > 0 {
-            let progress = (layer_idx - transition_start) as f32 / timing.transition_layer_count as f32;
-            timing.bottom_exposure_sec + (timing.normal_exposure_sec - timing.bottom_exposure_sec) * progress
-        } else {
-            timing.normal_exposure_sec
-        };
+        let is_bottom = (layer.index as u64) < timing.bottom_layer_count as u64;
+        let exposure = aff_layer_exposure_sec(timing, layer.index as u64);
         // The layout pass checked every payload length and cumulative address.
         let data_length = layer.encoded_len as u32;
         let entry = AffLayerEntry {
@@ -880,22 +870,61 @@ fn aff_layer_entries<'a>(
 
 // ── Cost / time helpers ─────────────────────────────────────────────
 
-fn compute_print_time_sec(timing: &AffTimingModel, layer_count: u32) -> f32 {
-    let bottom = timing.bottom_layer_count.min(layer_count);
-    let normal = layer_count.saturating_sub(bottom);
+/// Exposure written to the LAYERDEF entry of `layer_idx` (bottom, linear
+/// transition starting at the bottom exposure, normal). The header print
+/// time sums exactly these values.
+fn aff_layer_exposure_sec(timing: &AffTimingModel, layer_idx: u64) -> f32 {
+    let transition_start = timing.bottom_layer_count as u64;
+    let transition_end = transition_start + timing.transition_layer_count as u64;
+    if layer_idx < transition_start {
+        timing.bottom_exposure_sec
+    } else if layer_idx < transition_end && timing.transition_layer_count > 0 {
+        let progress = (layer_idx - transition_start) as f32 / timing.transition_layer_count as f32;
+        timing.bottom_exposure_sec + (timing.normal_exposure_sec - timing.bottom_exposure_sec) * progress
+    } else {
+        timing.normal_exposure_sec
+    }
+}
 
-    let bottom_lift_total = timing.bottom_lift_height_mm + timing.bottom_lift_height2_mm;
-    let normal_lift_total = timing.lift_height_mm + timing.lift_height2_mm;
+/// Travel time in s for `height_mm` at `speed_mm_s` (mm / (mm/s)).
+/// Speed 0 (or not finite) adds no time instead of infinity/NaN.
+fn aff_travel_sec(height_mm: f32, speed_mm_s: f32) -> f64 {
+    if speed_mm_s > 0.0 && speed_mm_s.is_finite() && height_mm.is_finite() && height_mm > 0.0 {
+        height_mm as f64 / speed_mm_s as f64
+    } else {
+        0.0
+    }
+}
 
-    let bottom_motion_sec =
-        if timing.bottom_lift_speed_mm_s > 0.0 { bottom_lift_total / timing.bottom_lift_speed_mm_s } else { 0.0 } +
-        if timing.bottom_retract_speed_mm_s > 0.0 { bottom_lift_total / timing.bottom_retract_speed_mm_s } else { 0.0 };
-    let normal_motion_sec =
-        if timing.lift_speed_mm_s > 0.0 { normal_lift_total / timing.lift_speed_mm_s } else { 0.0 } +
-        if timing.retract_speed_mm_s > 0.0 { normal_lift_total / timing.retract_speed_mm_s } else { 0.0 };
+/// Header print-time estimate in whole seconds (rounded to nearest).
+/// Per layer: table exposure + wait before cure + lift stage 1 at speed 1,
+/// lift stage 2 at speed 2, retract over the same two distances at retract
+/// speed 1 / 2. Bottom layers use the bottom values, transition layers the
+/// normal motion (as written to LAYERDEF). Summed in f64, clamped to u32.
+fn compute_print_time_sec(timing: &AffTimingModel, layers: &[StoredLayer]) -> u32 {
+    let bottom_motion =
+        aff_travel_sec(timing.bottom_lift_height_mm, timing.bottom_lift_speed_mm_s) +
+        aff_travel_sec(timing.bottom_lift_height2_mm, timing.bottom_lift_speed2_mm_s) +
+        aff_travel_sec(timing.bottom_lift_height_mm, timing.bottom_retract_speed_mm_s) +
+        aff_travel_sec(timing.bottom_lift_height2_mm, timing.bottom_retract_speed2_mm_s);
+    let normal_motion =
+        aff_travel_sec(timing.lift_height_mm, timing.lift_speed_mm_s) +
+        aff_travel_sec(timing.lift_height2_mm, timing.lift_speed2_mm_s) +
+        aff_travel_sec(timing.lift_height_mm, timing.retract_speed_mm_s) +
+        aff_travel_sec(timing.lift_height2_mm, timing.retract_speed2_mm_s);
+    let wait = if timing.wait_time_before_cure_sec.is_finite() { timing.wait_time_before_cure_sec.max(0.0) as f64 } else { 0.0 };
 
-    (bottom as f32) * (timing.bottom_exposure_sec + timing.wait_time_before_cure_sec + bottom_motion_sec) +
-    (normal as f32) * (timing.normal_exposure_sec + timing.wait_time_before_cure_sec + normal_motion_sec)
+    let total: f64 = layers.iter().map(|layer| {
+        let idx = layer.index as u64;
+        let exposure = aff_layer_exposure_sec(timing, idx) as f64;
+        let exposure = if exposure.is_finite() { exposure.max(0.0) } else { 0.0 };
+        let motion = if idx < timing.bottom_layer_count as u64 { bottom_motion } else { normal_motion };
+        exposure + wait + motion
+    }).sum();
+
+    // Rounded, not truncated: the f32 table exposures (e.g. 42.1333) would
+    // otherwise turn an exact 2159 s into 2158 s.
+    if total.is_finite() { total.round().clamp(0.0, u32::MAX as f64) as u32 } else { u32::MAX }
 }
 
 fn compute_volume_ml(
@@ -1093,6 +1122,101 @@ mod build_container_tests {
             let error = build_aff_container(&make_job(), &dummy_timing(), &pm3m_build(), &pm3m_profile(), &layers, payloads).unwrap_err();
             assert!(error.to_string().contains("AFF layer 0 scratch extent is truncated"));
         });
+    }
+
+    // ── Header print time (R21 S4): numbers worked out by hand ──────────
+    // HEADER body: 15 four-byte fields, '$', PerLayerSettings, then PrintTime
+    // at body offset 68; the named-table header is 16 bytes.
+    fn header_print_time(timing: &AffTimingModel, layer_count: u32) -> u32 {
+        let layers: Vec<StoredLayer> = (0..layer_count)
+            .map(|i| StoredLayer { index: i as usize, offset: i as u64, encoded_len: 1, non_zero_pixel_count: 0 })
+            .collect();
+        let payload = vec![0u8; layer_count as usize];
+        let bytes = with_payloads(&payload, |payloads| {
+            build_aff_container(&make_job(), timing, &pm3m_build(), &pm3m_profile(), &layers, payloads).unwrap()
+        });
+        let header_addr = u32_at(&bytes, 20) as usize;
+        assert_eq!(&bytes[header_addr..header_addr + 6], b"HEADER");
+        u32_at(&bytes, header_addr + 16 + 68)
+    }
+
+    fn layer_exposures(timing: &AffTimingModel, layer_count: u32) -> Vec<f32> {
+        let layers: Vec<StoredLayer> = (0..layer_count)
+            .map(|i| StoredLayer { index: i as usize, offset: i as u64, encoded_len: 1, non_zero_pixel_count: 0 })
+            .collect();
+        let payload = vec![0u8; layer_count as usize];
+        let bytes = with_payloads(&payload, |payloads| {
+            build_aff_container(&make_job(), timing, &pm3m_build(), &pm3m_profile(), &layers, payloads).unwrap()
+        });
+        let layer_def = u32_at(&bytes, 36) as usize;
+        (0..layer_count as usize)
+            .map(|i| f32::from_bits(u32_at(&bytes, layer_def + 20 + i * 32 + 16)))
+            .collect()
+    }
+
+    #[test]
+    fn print_time_single_stage() {
+        // 4 layers x (2 exposure + 0.5 wait + 5/2 lift + 5/2 retract) = 4 x 7.5 = 30 s
+        let mut t = dummy_timing();
+        t.bottom_layer_count = 0;
+        assert_eq!(header_print_time(&t, 4), 30);
+    }
+
+    #[test]
+    fn print_time_two_stage_uses_speed2() {
+        // lift 2/1 + 6/3 = 4, retract 2/2 + 6/6 = 2; per layer 2 + 0.5 + 4 + 2 = 8.5; x2 = 17 s
+        // (old code: 8/1 + 8/2 = 12 -> 14.5 per layer -> 29 s)
+        let mut t = dummy_timing();
+        t.bottom_layer_count = 0;
+        t.lift_height_mm = 2.0; t.lift_speed_mm_s = 1.0; t.retract_speed_mm_s = 2.0;
+        t.lift_height2_mm = 6.0; t.lift_speed2_mm_s = 3.0; t.retract_speed2_mm_s = 6.0;
+        assert_eq!(header_print_time(&t, 2), 17);
+    }
+
+    #[test]
+    fn print_time_bottom_two_stage() {
+        // bottom: 30 + 0.5 + (2/1 + 4/2) + (2/4 + 4/4) = 36 s, x2 = 72
+        // normal: 2 + 0.5 + 2.5 + 2.5 = 7.5; total 79.5 -> rounded 80 s (old: 83.5 -> 83)
+        let mut t = dummy_timing();
+        t.bottom_layer_count = 2;
+        t.bottom_lift_height_mm = 2.0; t.bottom_lift_speed_mm_s = 1.0; t.bottom_retract_speed_mm_s = 4.0;
+        t.bottom_lift_height2_mm = 4.0; t.bottom_lift_speed2_mm_s = 2.0; t.bottom_retract_speed2_mm_s = 4.0;
+        assert_eq!(header_print_time(&t, 3), 80);
+    }
+
+    #[test]
+    fn print_time_transition_matches_layer_table() {
+        // 1 bottom, 4 transition: table exposures 30 | 30 23 16 9 | 2 = 110 s,
+        // plus 6 x (0.5 wait + 5 motion) = 33 -> 143 s (old: 30 + 5x2 + 33 = 73)
+        let mut t = dummy_timing();
+        t.bottom_layer_count = 1;
+        t.transition_layer_count = 4;
+        assert_eq!(layer_exposures(&t, 6), vec![30.0, 30.0, 23.0, 16.0, 9.0, 2.0]);
+        assert_eq!(header_print_time(&t, 6), 143);
+        // reference scene: 200 layers, 5 bottom (45 s), 15 transition, normal 2 s, wait 1 s
+        // exposures 5x45 + (15x45 - 43x7 = 374) + 180x2 = 959; + 200x1 wait + 200x5 motion = 2159 s
+        // (f32 table values sum to 958.99999; old code: 1815)
+        t.bottom_layer_count = 5; t.transition_layer_count = 15;
+        t.bottom_exposure_sec = 45.0; t.wait_time_before_cure_sec = 1.0;
+        assert_eq!(header_print_time(&t, 200), 2159);
+    }
+
+    #[test]
+    fn print_time_zero_speed_is_finite() {
+        // every speed 0: motion contributes nothing; 2 x (2 + 0.5) = 5 s
+        let mut t = dummy_timing();
+        t.bottom_layer_count = 0;
+        t.lift_height2_mm = 6.0;
+        t.lift_speed_mm_s = 0.0; t.retract_speed_mm_s = 0.0;
+        t.lift_speed2_mm_s = 0.0; t.retract_speed2_mm_s = 0.0;
+        assert_eq!(header_print_time(&t, 2), 5);
+        // only stage-2 speed 0: stage 1 still counted, stage 2 skipped:
+        // 2 + 0.5 + 5/2 + 5/2 = 7.5 per layer -> 15 s (old: 11/2 x2 = 11 -> 13.5 -> 27)
+        t.lift_speed_mm_s = 2.0; t.retract_speed_mm_s = 2.0;
+        assert_eq!(header_print_time(&t, 2), 15);
+        // tiny speed must clamp, not wrap or panic
+        t.lift_speed_mm_s = f32::MIN_POSITIVE;
+        assert_eq!(header_print_time(&t, 2), u32::MAX);
     }
 
     #[test]
