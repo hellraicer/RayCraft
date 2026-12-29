@@ -143,7 +143,7 @@ function NumberField({ option, value, onChange, id, invalid }: {
       id={id}
       type="text"
       inputMode={option.type === 'integer' ? 'numeric' : 'decimal'}
-      className="h-8 w-full text-xs tabular-nums"
+      className="h-8 w-full !text-xs tabular-nums"
       style={fieldStyle}
       aria-invalid={invalid || undefined}
       value={shown}
@@ -181,7 +181,7 @@ function ChoiceListField({ option, value, onChange, id, store, state, pluginId, 
       <div className="flex items-center gap-1.5">
         <select
           id={id}
-          className="ui-select h-8 min-w-0 flex-1 rounded-md border px-2 text-xs"
+          className="ui-select h-8 min-w-0 flex-1 rounded-md border px-2 !text-xs"
           style={fieldStyle}
           value={selected}
           disabled={busy || list.status === 'error'}
@@ -253,7 +253,7 @@ function OptionField({ option, value, onChange, problem, store, state, pluginId,
   switch (option.type) {
     case 'choice':
       control = (
-        <select id={id} className="ui-select h-8 w-full rounded-md border px-2 text-xs" style={fieldStyle} value={String(value ?? '')} onChange={(event) => onChange(event.target.value)}>
+        <select id={id} className="ui-select h-8 w-full rounded-md border px-2 !text-xs" style={fieldStyle} value={String(value ?? '')} onChange={(event) => onChange(event.target.value)}>
           {option.choices.map((choice) => (
             <option key={choice.value} value={choice.value}>{pickText(choice.label, i18n.locale)}</option>
           ))}
@@ -279,7 +279,7 @@ function OptionField({ option, value, onChange, problem, store, state, pluginId,
       ) : (
         <Input
           id={id}
-          className="h-8 w-full text-xs"
+          className="h-8 w-full !text-xs"
           style={fieldStyle}
           maxLength={option.maxLength}
           aria-invalid={Boolean(problem) || undefined}
@@ -399,7 +399,7 @@ export function ActionForm({ store, state, pluginId, action, startable }: {
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}>{_(OPTIONS_LABEL)}</span>
             {action.options.length > 0 && (
-              <Button variant="secondary" size="xs" className="gap-1" onClick={reset} disabled={running} data-testid="plugin-analysis-reset">
+              <Button variant="secondary" size="xs" className="gap-1 !text-[11px] !font-medium" onClick={reset} disabled={running} data-testid="plugin-analysis-reset">
                 <RotateCcw className="h-3 w-3" aria-hidden />
                 {_(RESET_LABEL)}
               </Button>
@@ -409,7 +409,7 @@ export function ActionForm({ store, state, pluginId, action, startable }: {
             <FieldShell label={_(SCOPE_LABEL)} htmlFor={`ai-scope-${action.id}`} problem={scopeProblem} testId="plugin-analysis-scope">
               <select
                 id={`ai-scope-${action.id}`}
-                className="ui-select h-8 w-full rounded-md border px-2 text-xs"
+                className="ui-select h-8 w-full rounded-md border px-2 !text-xs"
                 style={fieldStyle}
                 value={scopeKind}
                 onChange={(event) => setScopeKind(event.target.value as ActionScopeKind)}

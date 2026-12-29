@@ -121,6 +121,7 @@ function MetricsView({ block, locale }: { block: MetricsBlock; locale: string })
             value={formatValue(item.value, item.decimals, item.unit, i18n, _)}
             tone={item.rating ? RATING_TONE[item.rating] ?? 'neutral' : 'neutral'}
             testId={`plugin-analysis-block-metric-${item.key}`}
+            wide
           />
         );
       })}

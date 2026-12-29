@@ -197,3 +197,16 @@ test('a v1 plugin keeps its menu-less state', async () => {
   const { store } = await actionStore({ plugin_actions_menu: () => ({ state: 'none', problems: [], hostFeatures: ['actions2'] }) });
   assert.equal(store.getState().menu?.view?.state, 'none');
 });
+
+test('the same block twice counts once; a result for no job leaves nothing behind for the next start', async () => {
+  const { store, fire } = await actionStore();
+  fire(JOB_RESULT_EVENT, jobResult('job-a', { summary: { ...jobResult('job-a').summary!, title: 'stale' } }));
+  await store.startAction('r.one', layers, {}, { kind: 'all' }, 'en');
+  assert.ok(store.getState().job, 'a stray result does not end the new job');
+  const block = { jobId: 'job-a', index: 0, block: { type: 'text', id: 't1', paragraphs: [] } };
+  fire(JOB_BLOCK_EVENT, block);
+  fire(JOB_BLOCK_EVENT, block);
+  fire(JOB_RESULT_EVENT, jobResult('job-a'));
+  assert.equal(store.getState().result?.blockEvents?.length, 1);
+  assert.notEqual(store.getState().result?.summary?.title, 'stale');
+});

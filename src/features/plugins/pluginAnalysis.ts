@@ -243,8 +243,16 @@ export class PluginAnalysisStore {
   }
 
   /** Listens for the host's job events and picks up a job still running. */
-  async attach(): Promise<void> {
-    if (this.unlisten.length > 0) return;
+  private attaching: Promise<void> | null = null;
+
+  /** Idempotent, also while a first call still waits for the host (StrictMode mounts twice). */
+  attach(): Promise<void> {
+    if (this.unlisten.length > 0) return Promise.resolve();
+    this.attaching ??= this.listenAll().finally(() => { this.attaching = null; });
+    return this.attaching;
+  }
+
+  private async listenAll(): Promise<void> {
     this.unlisten.push(
       await this.host.listen<{ jobId: string; done: number; total: number }>(JOB_PROGRESS_EVENT, (event) => {
         const job = this.state.job;
@@ -458,6 +466,8 @@ export class PluginAnalysisStore {
 
   /** Jobs of `plugin.list` lists: job id → where the answer goes. */
   private readonly choiceJobs = new Map<string, { pluginId: string; key: string; items: ChoiceList['items'] | null }>();
+  /** `plugin_choices_start` calls not answered yet: their events may come first. */
+  private choicesStarting = 0;
   /** Blocks by job id until the job's result comes. */
   private readonly blockBuffer = new Map<string, BlockEvent[]>();
 
@@ -480,8 +490,10 @@ export class PluginAnalysisStore {
       return;
     }
     this.setChoiceList(pluginId, key, { status: 'loading', items: [] });
+    this.choicesStarting += 1;
     try {
       const started = await this.host.invoke<{ jobId: string }>('plugin_choices_start', { pluginId, actionId, optionId, locale });
+      this.choicesStarting -= 1;
       this.choiceJobs.set(started.jobId, { pluginId, key, items: null });
       for (const event of this.blockBuffer.get(started.jobId) ?? []) this.takeBlock(event);
       this.blockBuffer.delete(started.jobId);
@@ -491,6 +503,7 @@ export class PluginAnalysisStore {
         this.finish(early);
       }
     } catch (error) {
+      this.choicesStarting -= 1;
       this.setChoiceList(pluginId, key, { status: 'error', items: [], detail: startRefusal(error).code });
     }
   }
@@ -502,7 +515,9 @@ export class PluginAnalysisStore {
       if (event.block.type === 'choices') choiceJob.items = event.block.items;
       return;
     }
+    if (this.choicesStarting === 0 && this.state.job?.jobId !== event.jobId && this.state.job?.jobId !== '') return;
     const list = this.blockBuffer.get(event.jobId) ?? [];
+    if (list.some((known) => known.index === event.index)) return; // the same event twice
     list.push(event);
     this.blockBuffer.set(event.jobId, list);
     // Bounded: the host passes at most 64 blocks per job; drop buffers of jobs never seen.
@@ -529,8 +544,8 @@ export class PluginAnalysisStore {
       return;
     }
     if (!job || job.jobId !== event.jobId) {
-      // Not ours (or a choices job not yet registered): keep it for the start's answer.
-      if (!job) this.pendingResults.set(event.jobId, event);
+      // Only a choices job whose start has not answered yet can be early here; anything else is not ours.
+      if (!job && this.choicesStarting > 0) this.pendingResults.set(event.jobId, event);
       if (this.pendingResults.size > 8) this.pendingResults.delete(this.pendingResults.keys().next().value as string);
       return;
     }

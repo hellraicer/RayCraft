@@ -107,7 +107,9 @@ export function StatusCard({
 }
 
 /** One figure with a label. Only for values that were actually measured or reported. */
-export function MetricTile({ label, title, value, sub, tone = 'neutral', testId }: {
+export function MetricTile({ label, title, value, sub, tone = 'neutral', testId, wide = false }: {
+  /** Room for a unit (plugin figures): two tiles per row in the side panel instead of three. */
+  wide?: boolean;
   title?: string;
   label: string;
   value: React.ReactNode;
@@ -117,7 +119,7 @@ export function MetricTile({ label, title, value, sub, tone = 'neutral', testId 
 }) {
   return (
     <div
-      className="min-w-[84px] flex-1 basis-[84px] rounded-[var(--radius-sm)] border px-2 py-1.5"
+      className={`${wide ? 'min-w-[112px] basis-[112px]' : 'min-w-[84px] basis-[84px]'} flex-1 rounded-[var(--radius-sm)] border px-2 py-1.5`}
       style={{ background: 'var(--surface-1)', borderColor: 'var(--border-subtle)' }}
       data-testid={testId}
       title={title}
