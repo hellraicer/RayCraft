@@ -3,25 +3,28 @@ import test from 'node:test';
 import React, { act } from 'react';
 
 import { TopBar } from '@/components/layout/TopBar';
-import { PluginAnalysisCard } from '@/components/controls/PluginAnalysisCard';
+import { PluginAnalysisDetailPanel, PluginAnalysisMenuPanel } from '@/components/controls/PluginAnalysisWorkspace';
 import { PreparePanelStack, type PreparePanelStackProps } from '@/components/organisms/panels/PreparePanelStack';
-import { AnalysisPanelStack, type AnalysisPanelStackProps } from '@/components/organisms/panels/AnalysisPanelStack';
+import { AnalysisPanelStack } from '@/components/organisms/panels/AnalysisPanelStack';
 import { DEFAULT_VIEW3D_SETTINGS } from '@/components/settings/view3dPreferences';
 import { JOB_PROGRESS_EVENT, JOB_RESULT_EVENT, PluginAnalysisStore } from '@/features/plugins/pluginAnalysis';
+import { isPluginAnalysisAvailable, shouldLeaveAnalysisMode } from '@/features/plugins/usePluginSceneRead';
 import { fakeHost, jobResult, readPlugin } from '@/features/plugins/__tests__/helpers/pluginAnalysisFakes';
 import type { SupportMode } from '@/supports/types';
 import { renderWithProviders, settle } from '@/utils/__tests__/helpers/renderDom';
 
 /*
- * The "Plugin Analysis" card must be reachable through the mode switch the user
- * actually has: the workflow steps in the top bar. Beta.10 put it in the
- * Analysis stack, a mode no button opens.
+ * The plugin analysis lives in its own workflow step, "AI Analysis", right of
+ * Printing. It is the hidden `analysis` mode, shown only while a plugin that
+ * reads the scene is installed. Prepare no longer holds a copy.
  */
 
 const noop = () => {};
+// i18n-ignore: English test labels of the workflow steps
+const STEP_LABELS = ['Prepare', 'Support', 'Export', 'Printing', 'AI Analysis'];
 
-/** Every mode the top bar's workflow buttons switch to, by clicking them. */
-async function modesReachableFromTopBar(): Promise<SupportMode[]> {
+/** Renders the top bar, clicks every workflow step, and reports labels, disabled steps and modes reached. */
+async function workflowSteps(options: { analysisAvailable?: boolean; hasModels?: boolean; mode?: SupportMode }) {
   const reached: SupportMode[] = [];
   const props = new Proxy({
     meshColor: '#888888',
@@ -39,10 +42,11 @@ async function modesReachableFromTopBar(): Promise<SupportMode[]> {
     selectedTintStrength: 0.2,
     view3dSettings: DEFAULT_VIEW3D_SETTINGS,
     slicingThumbnailRenderSettings: {},
-    mode: 'export',
+    mode: options.mode ?? 'export',
     onModeChange: (next: SupportMode) => { reached.push(next); },
-    hasModels: true,
+    hasModels: options.hasModels ?? true,
     hasPrintingData: true,
+    analysisAvailable: options.analysisAvailable,
     viewType: 'standard',
     overhangViewActive: false,
     heatmapColors: ['#0000ff', '#ff0000'],
@@ -51,23 +55,33 @@ async function modesReachableFromTopBar(): Promise<SupportMode[]> {
     get: (target, key) => (key in target ? target[key as string] : (typeof key === 'string' && key.startsWith('on') ? noop : undefined)),
   }) as unknown as React.ComponentProps<typeof TopBar>;
   const tree = await renderWithProviders(<TopBar {...props} />);
-  const stepButtons = Array.from(tree.container.querySelectorAll('button'))
-    .filter((button) => /^\s*(\d\s*)?(Prepare|Analysis|Analyze|Support|Export|Printing)\b/.test(button.textContent ?? ''));
-  for (const button of stepButtons) {
+  const buttons = Array.from(tree.container.querySelectorAll('button'))
+    .filter((button) => STEP_LABELS.includes(button.getAttribute('aria-label') ?? ''));
+  const labels = buttons.map((button) => button.getAttribute('aria-label'));
+  const disabled = buttons.filter((button) => button.disabled).map((button) => button.getAttribute('aria-label'));
+  const active = buttons.find((button) => button.getAttribute('aria-current') === 'step')?.getAttribute('aria-label') ?? null;
+  for (const button of buttons) {
     await act(async () => { button.click(); });
   }
   await tree.unmount();
-  return [...new Set(reached)];
+  return { labels, disabled, active, reached: [...new Set(reached)] };
 }
 
-function containsCard(node: React.ReactNode): boolean {
-  if (Array.isArray(node)) return node.some(containsCard);
-  if (!React.isValidElement(node)) return false;
-  if (node.type === PluginAnalysisCard) return true;
-  return containsCard((node.props as { children?: React.ReactNode }).children);
+const WORKSPACE_PANELS = new Set<unknown>([PluginAnalysisMenuPanel, PluginAnalysisDetailPanel]);
+
+/** The element types a panel stack renders, flattened. */
+function typesIn(node: React.ReactNode, found: unknown[] = []): unknown[] {
+  if (Array.isArray(node)) {
+    for (const child of node) typesIn(child, found);
+    return found;
+  }
+  if (!React.isValidElement(node)) return found;
+  found.push(node.type);
+  typesIn((node.props as { children?: React.ReactNode }).children, found);
+  return found;
 }
 
-function prepareStack(pluginAnalysisAvailable: boolean): React.ReactNode {
+function prepareStack(): React.ReactNode {
   const props = {
     scene: { selectedModelIds: [], models: [], geom: null },
     transformMgr: { transformMode: 'transform' },
@@ -78,44 +92,64 @@ function prepareStack(pluginAnalysisAvailable: boolean): React.ReactNode {
     modelsPanelVisible: true,
     modelsPanelCollapsible: false,
     orientationPanel: null,
-    pluginAnalysisAvailable,
   } as unknown as PreparePanelStackProps;
   return PreparePanelStack(props);
 }
 
-function analysisStack(): React.ReactNode {
-  const props = {
-    scene: { geom: null },
-    slicing: { layerHeightMm: 0.05 },
-    islands: { scanData: null, voxelEnabled: false, voxelShowTerritory: false },
-    pluginAnalysisAvailable: true,
-  } as unknown as AnalysisPanelStackProps;
-  return AnalysisPanelStack(props);
-}
-
-/** The panel stack page.tsx shows for a mode (only the two that ever held the card). */
-const STACK_WITH_PLUGIN: Partial<Record<SupportMode, () => React.ReactNode>> = {
-  prepare: () => prepareStack(true),
-  analysis: analysisStack,
-};
-
-test('the plugin analysis card is in a mode the top bar actually opens', async () => {
-  const reachable = await modesReachableFromTopBar();
-  assert.ok(reachable.includes('prepare'), `top bar reaches: ${reachable.join(', ')}`);
-  const withCard = reachable.filter((mode) => {
-    const stack = STACK_WITH_PLUGIN[mode];
-    return stack ? containsCard(stack()) : false;
-  });
-  assert.deepEqual(withCard, ['prepare'], `modes with the card: ${withCard.join(', ') || 'none'} (reachable: ${reachable.join(', ')})`);
+test('without an analysis plugin the top bar has the four steps and no way into the analysis mode', async () => {
+  const steps = await workflowSteps({});
+  assert.deepEqual(steps.labels, STEP_LABELS.slice(0, 4));
+  assert.ok(!steps.reached.includes('analysis'), `reached: ${steps.reached.join(', ')}`);
 });
 
-test('Prepare shows the card only with a reading plugin, and Analysis no longer holds a copy', () => {
-  assert.equal(containsCard(prepareStack(true)), true);
-  assert.equal(containsCard(prepareStack(false)), false);
-  assert.equal(containsCard(analysisStack()), false);
+test('with an analysis plugin "AI Analysis" is the fifth step, right of Printing, and opens the analysis mode', async () => {
+  const steps = await workflowSteps({ analysisAvailable: true });
+  assert.deepEqual(steps.labels, STEP_LABELS);
+  assert.deepEqual(steps.reached, ['prepare', 'support', 'export', 'printing', 'analysis']);
 });
 
-test('a running job and its result survive leaving Prepare and coming back', async () => {
+test('without models AI Analysis is locked like Support and Export', async () => {
+  const steps = await workflowSteps({ analysisAvailable: true, hasModels: false, mode: 'prepare' });
+  // i18n-ignore
+  assert.deepEqual(steps.disabled, ['Support', 'Export', 'Printing', 'AI Analysis']);
+  assert.deepEqual(steps.reached, ['prepare']);
+});
+
+test('the open AI Analysis step is shown as active', async () => {
+  const steps = await workflowSteps({ analysisAvailable: true, mode: 'analysis' });
+  assert.equal(steps.active, 'AI Analysis');
+});
+
+test('Prepare holds no plugin analysis; the Analysis stack holds the workspace and none of the old island cards', () => {
+  const prepareTypes = typesIn(prepareStack());
+  assert.equal(prepareTypes.some((type) => WORKSPACE_PANELS.has(type)), false);
+  const analysisTypes = typesIn(AnalysisPanelStack());
+  assert.deepEqual(analysisTypes, [React.Fragment, PluginAnalysisMenuPanel, PluginAnalysisDetailPanel]);
+});
+
+test('removing the plugin while AI Analysis is open sends the user back to Prepare', async () => {
+  let installed = [readPlugin('r.one')];
+  const fake = fakeHost({ sideloaded_plugin_list: () => installed, plugin_job_active: () => null });
+  const store = new PluginAnalysisStore(fake.host);
+  await store.attach();
+  assert.equal(shouldLeaveAnalysisMode('analysis', store.getState().pluginsLoaded, isPluginAnalysisAvailable(store.getState())), false, 'not before the first list');
+  await store.refreshPlugins();
+  assert.equal(isPluginAnalysisAvailable(store.getState()), true);
+  assert.equal(shouldLeaveAnalysisMode('analysis', true, true), false);
+
+  const tree = await renderWithProviders(<><PluginAnalysisMenuPanel store={store} /><PluginAnalysisDetailPanel store={store} /></>);
+  assert.ok(document.body.querySelector('[data-testid="plugin-analysis-menu"]'));
+  installed = [];
+  await act(async () => { await store.refreshPlugins(); });
+  const state = store.getState();
+  assert.equal(isPluginAnalysisAvailable(state), false);
+  assert.equal(shouldLeaveAnalysisMode('analysis', state.pluginsLoaded, isPluginAnalysisAvailable(state)), true);
+  assert.equal(shouldLeaveAnalysisMode('prepare', state.pluginsLoaded, false), false, 'other modes stay');
+  assert.equal(tree.container.textContent, '', 'the panels disappear with the plugin');
+  await tree.unmount();
+});
+
+test('a running job and its result survive leaving AI Analysis and coming back', async () => {
   const fake = fakeHost({
     sideloaded_plugin_list: () => [readPlugin('r.one')],
     plugin_read_permission_get: () => ({ pluginId: 'r.one', granted: true, applicable: true, capabilities: ['sceneRead'] }),
@@ -126,22 +160,24 @@ test('a running job and its result survive leaving Prepare and coming back', asy
   const store = new PluginAnalysisStore(fake.host);
   await store.attach();
   await store.refreshPlugins();
+  const workspace = () => <><PluginAnalysisMenuPanel store={store} /><PluginAnalysisDetailPanel store={store} /></>;
 
-  let tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  let tree = await renderWithProviders(workspace());
   const start = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Analyze with plugin');
   assert.ok(start);
   await act(async () => { start.click(); });
   await settle(0);
-  await tree.unmount(); // mode switch: the Prepare stack unmounts
+  await tree.unmount(); // mode switch: the Analysis stack unmounts
 
   await act(async () => { fake.fire(JOB_PROGRESS_EVENT, { jobId: 'job-1', done: 3, total: 4 }); });
-  tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  tree = await renderWithProviders(workspace());
   assert.ok(document.body.querySelector('[data-testid="plugin-analysis-running"]'), 'still running after the switch');
   assert.ok(document.body.textContent?.includes('Step 3 of 4'));
   await tree.unmount();
 
-  await act(async () => { fake.fire(JOB_RESULT_EVENT, jobResult('job-1')); });
-  tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  await act(async () => { fake.fire(JOB_RESULT_EVENT, jobResult('job-1', { stale: true })); });
+  tree = await renderWithProviders(workspace());
   assert.ok(document.body.querySelector('[data-testid="plugin-analysis-result"]'), 'result kept while away');
+  assert.ok(document.body.querySelector('[data-testid="plugin-analysis-stale"]'), 'stale hint kept');
   await tree.unmount();
 });

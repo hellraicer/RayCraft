@@ -69,10 +69,29 @@ export function usePluginAnalysisState(): PluginAnalysisState {
   );
 }
 
-const hasAnalysisPlugins = () => pluginAnalysisStore.getState().plugins.length > 0;
-const noAnalysisPlugins = () => false;
+/** A plugin that reads the scene is installed, or a job of one is still running. */
+export function isPluginAnalysisAvailable(state: PluginAnalysisState): boolean {
+  return state.plugins.length > 0 || state.job !== null;
+}
 
-/** Whether a plugin that reads the scene is installed: the card shows only then. */
+/**
+ * AI Analysis is open but no plugin offers it any more (removed, or the list
+ * came back empty). Not before the first list: a restored mode must not be dropped early.
+ */
+export function shouldLeaveAnalysisMode(mode: string, loaded: boolean, available: boolean): boolean {
+  return mode === 'analysis' && loaded && !available;
+}
+
+const hasAnalysisPlugins = () => isPluginAnalysisAvailable(pluginAnalysisStore.getState());
+const analysisPluginsLoaded = () => pluginAnalysisStore.getState().pluginsLoaded;
+const serverSnapshotFalse = () => false;
+
+/** Whether the AI Analysis step and its panels are offered. */
 export function usePluginAnalysisAvailable(): boolean {
-  return React.useSyncExternalStore(pluginAnalysisStore.subscribe, hasAnalysisPlugins, noAnalysisPlugins);
+  return React.useSyncExternalStore(pluginAnalysisStore.subscribe, hasAnalysisPlugins, serverSnapshotFalse);
+}
+
+/** The installed plugins have been listed at least once (false in the browser build). */
+export function usePluginAnalysisLoaded(): boolean {
+  return React.useSyncExternalStore(pluginAnalysisStore.subscribe, analysisPluginsLoaded, serverSnapshotFalse);
 }

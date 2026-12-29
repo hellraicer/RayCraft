@@ -44,7 +44,7 @@ interface CameraSettingsTabProps {
 
 const workspaceMeta: Array<{ key: SupportMode; label: string; hint: string }> = [
   { key: 'prepare', label: 'Prepare', hint: 'Model prep and transform workflows' },
-  { key: 'analysis', label: 'Analysis', hint: 'Island diagnostics and inspection tools' },
+  { key: 'analysis', label: 'AI Analysis', hint: 'Scene analysis by an installed plugin' },
   { key: 'support', label: 'Support', hint: 'Support placement and editing workspace' },
   { key: 'export', label: 'Export', hint: 'Final output and export pipeline' },
 ];

@@ -28,12 +28,12 @@ msgid "{0, plural, one {# island} other {# islands}}"
 msgstr ""
 
 #. placeholder {0}: p.count
-#: src/components/settings/PluginsSettingsTab.tsx:128
+#: src/components/settings/PluginsSettingsTab.tsx:129
 msgid "{0, plural, one {# material template} other {# material templates}}"
 msgstr ""
 
 #. placeholder {0}: installedRows.length
-#: src/components/settings/PluginsSettingsTab.tsx:1556
+#: src/components/settings/PluginsSettingsTab.tsx:1561
 msgid "{0, plural, one {# plugin in this profile.} other {# plugins in this profile.}}"
 msgstr ""
 
@@ -43,7 +43,7 @@ msgid "{0, plural, one {# polygon} other {# polygons}}"
 msgstr ""
 
 #. placeholder {0}: p.count
-#: src/components/settings/PluginsSettingsTab.tsx:125
+#: src/components/settings/PluginsSettingsTab.tsx:126
 msgid "{0, plural, one {# printer preset} other {# printer presets}}"
 msgstr ""
 
@@ -321,16 +321,16 @@ msgstr ""
 msgid "{plateName} is locked."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:33
+#: src/components/controls/PluginAnalysisWorkspace.tsx:43
 msgid "{pluginName} cannot read the scene with this RayCraft version."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:35
+#: src/components/controls/PluginAnalysisWorkspace.tsx:45
 msgid "{pluginName} could not be started: {detail}"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:31
-msgid "{pluginName} may not read the scene yet. Turn on “May read the scene” for it in Settings › Plugins, then try again."
+#: src/components/controls/PluginAnalysisWorkspace.tsx:41
+msgid "{pluginName} may not read the scene yet. Turn on “May read the scene” under Access, then try again."
 msgstr ""
 
 #: src/components/settings/PluginReadPermissionControl.tsx:23
@@ -350,7 +350,7 @@ msgstr ""
 msgid "{printer} is offline"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:37
+#: src/components/controls/PluginAnalysisWorkspace.tsx:47
 msgid "{processed} of {total} models processed"
 msgstr ""
 
@@ -712,7 +712,7 @@ msgstr ""
 msgid "A new token: delete the file; the next start creates one. RAYCRAFT_API_TOKEN (at least 32 characters) replaces the file."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1090
+#: src/components/settings/PluginsSettingsTab.tsx:1095
 msgid "A profile pack is data only — presets and material templates — so installing it cannot add code. The values it declares are still yours to check."
 msgstr ""
 
@@ -721,7 +721,7 @@ msgstr ""
 msgid "A recovery copy is written beside each saved project, as <name>_autosave.voxl. It uses roughly as much disk as the project itself."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1347
+#: src/components/settings/PluginsSettingsTab.tsx:1352
 msgid "A sideloaded package is a native program, not a profile pack."
 msgstr ""
 
@@ -738,9 +738,14 @@ msgstr ""
 msgid "About material presets"
 msgstr ""
 
+#: src/components/controls/PluginAnalysisWorkspace.tsx:86
+msgctxt "AI Analysis menu entry: read permissions"
+msgid "Access"
+msgstr ""
+
 #. Badge next to the currently-selected printer in the fleet list (adjective describing the device, e.g. "the active one").
 #: src/components/controls/IslandListCard.tsx:129
-#: src/components/layout/TopBar.tsx:979
+#: src/components/layout/TopBar.tsx:996
 #: src/features/slicing/components/SlicingPanel.tsx:2741
 msgid "Active"
 msgstr "Actief"
@@ -838,7 +843,7 @@ msgctxt "Undo history entry"
 msgid "Add hole"
 msgstr ""
 
-#: src/app/page.tsx:2904
+#: src/app/page.tsx:2905
 msgid "Add joint"
 msgstr "Elleboog toevoegen"
 
@@ -939,7 +944,7 @@ msgstr ""
 msgid "Adds a “Send to UVTools” option in the slicing panel."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1001
+#: src/components/settings/PluginsSettingsTab.tsx:1006
 msgid "Adds presets and materials from a repository. Contains no code."
 msgstr ""
 
@@ -987,6 +992,13 @@ msgstr ""
 msgid "After updating .env, restart the app, then click “I configured it”."
 msgstr ""
 
+#. Title of the plugin menu panel in the AI Analysis workspace; same as the top bar step.
+#. Workflow step in the top bar, right of Printing. Opens the workspace where an installed analysis plugin checks the scene. Keep it short.
+#: src/components/controls/PluginAnalysisWorkspace.tsx:70
+#: src/components/layout/TopBar.tsx:671
+msgid "AI Analysis"
+msgstr ""
+
 #: src/components/settings/LoggingSettingsTab.tsx:689
 msgid "All lines filtered out."
 msgstr ""
@@ -1008,7 +1020,7 @@ msgstr ""
 msgid "Allow auto-arrange to rotate models by 90° on Z when beneficial"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1311
+#: src/components/settings/PluginsSettingsTab.tsx:1316
 msgid "Allow untrusted plugins?"
 msgstr ""
 
@@ -1016,7 +1028,7 @@ msgstr ""
 msgid "Allow Z-rotation"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1158
+#: src/components/settings/PluginsSettingsTab.tsx:1163
 msgid "Allowlisted source"
 msgstr ""
 
@@ -1044,7 +1056,7 @@ msgstr ""
 msgid "Amount of Tanks"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1510
+#: src/components/settings/PluginsSettingsTab.tsx:1515
 msgid "An older install with this ID and publisher is replaced."
 msgstr ""
 
@@ -1056,15 +1068,24 @@ msgstr ""
 msgid "Analysis"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:228
+#: src/components/controls/PluginAnalysisWorkspace.tsx:85
+msgctxt "AI Analysis menu entry"
+msgid "Analysis"
+msgstr ""
+
+#: src/components/layout/TopBar.tsx:674
+msgid "Analyze the scene with an installed plugin"
+msgstr ""
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:313
 msgid "Analyze with plugin"
 msgstr ""
 
-#: src/app/page.tsx:11484
+#: src/app/page.tsx:11491
 msgid "Analyzing Model Islands & Minima"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:28
+#: src/components/controls/PluginAnalysisWorkspace.tsx:38
 msgid "Analyzing with {pluginName}…"
 msgstr ""
 
@@ -1129,7 +1150,7 @@ msgctxt "Undo history entry"
 msgid "Apply orientation suggestion"
 msgstr ""
 
-#: src/app/page.tsx:8056
+#: src/app/page.tsx:8067
 msgid "Apply the holes to every visible model, or open the Hollow tool to review and apply them per model."
 msgstr ""
 
@@ -1137,7 +1158,7 @@ msgstr ""
 msgid "Apply this preset to the auto-support settings"
 msgstr ""
 
-#: src/app/page.tsx:8067
+#: src/app/page.tsx:8078
 msgid "Apply to All bakes the holes into every visible model when applicable. Or open the Hollow tool to review and apply holes individually."
 msgstr ""
 
@@ -1149,19 +1170,19 @@ msgstr ""
 msgid "Applying Array Arrange…"
 msgstr ""
 
-#: src/app/page.tsx:2195
+#: src/app/page.tsx:2196
 msgid "Applying Hole Punches..."
 msgstr ""
 
-#: src/app/page.tsx:2173
+#: src/app/page.tsx:2174
 msgid "Applying Hollowing and Hole Punches..."
 msgstr ""
 
-#: src/app/page.tsx:2185
+#: src/app/page.tsx:2186
 msgid "Applying Hollowing..."
 msgstr ""
 
-#: src/app/page.tsx:2214
+#: src/app/page.tsx:2215
 msgid "Applying Model Changes..."
 msgstr ""
 
@@ -1169,7 +1190,7 @@ msgstr ""
 msgid "Applying Solid Areas"
 msgstr ""
 
-#: src/app/page.tsx:2205
+#: src/app/page.tsx:2206
 msgid "Applying Solid Areas..."
 msgstr ""
 
@@ -1182,7 +1203,7 @@ msgstr ""
 msgid "Applying…"
 msgstr ""
 
-#: src/app/page.tsx:11625
+#: src/app/page.tsx:11632
 msgid "Are you sure you want to remove every model from the plate?"
 msgstr ""
 
@@ -1213,7 +1234,7 @@ msgstr ""
 msgid "Arrange Mode"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:634
+#: src/components/layout/TopBar.tsx:641
 msgid "Arrange model and transforms"
 msgstr "Model en transformaties arrangeren"
 
@@ -1279,7 +1300,7 @@ msgstr ""
 msgid "At start and every few hours RayCraft reads its update feed on GitHub. It only shows a notice; downloading and installing always need your confirmation."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1174
+#: src/components/settings/PluginsSettingsTab.tsx:1179
 msgid "Author"
 msgstr ""
 
@@ -1387,7 +1408,7 @@ msgstr ""
 msgid "Auto-Lift ON"
 msgstr ""
 
-#: src/app/page.tsx:2950
+#: src/app/page.tsx:2951
 #: src/components/settings/GeneralSettingsTab.tsx:514
 #: src/components/settings/GeneralSettingsTab.tsx:518
 #: src/components/ui/EditorContextMenu.tsx:129
@@ -1507,7 +1528,7 @@ msgstr ""
 msgid "Autosave idle delay"
 msgstr ""
 
-#: src/app/page.tsx:1580
+#: src/app/page.tsx:1581
 msgid "Autosave is not working"
 msgstr ""
 
@@ -1809,7 +1830,7 @@ msgstr ""
 msgid "Bug report saved:"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:642
+#: src/components/layout/TopBar.tsx:649
 msgid "Build and tune supports"
 msgstr "Supports bouwen en afstemmen"
 
@@ -1869,11 +1890,11 @@ msgstr ""
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:287
 #: src/components/controls/autoSupport/AutoSupportPresetSelect.tsx:57
 #: src/components/controls/autoSupport/AutoSupportSizingTierField.tsx:110
-#: src/components/settings/PluginsSettingsTab.tsx:1613
+#: src/components/settings/PluginsSettingsTab.tsx:1618
 msgid "Built-in"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:940
+#: src/components/settings/PluginsSettingsTab.tsx:945
 msgid "Built-in plugin"
 msgstr ""
 
@@ -1911,15 +1932,15 @@ msgstr ""
 msgid "Can't open this scene"
 msgstr ""
 
-#: src/app/page.tsx:11539
-#: src/app/page.tsx:11588
+#: src/app/page.tsx:11546
+#: src/app/page.tsx:11595
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:473
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:669
 #: src/components/controls/AutoSupportPanel.tsx:576
 #: src/components/controls/IslandScanCard.tsx:187
 #: src/components/controls/IslandsPanel.tsx:304
 #: src/components/controls/ModelManagerPanel.tsx:871
-#: src/components/controls/PluginAnalysisCard.tsx:217
+#: src/components/controls/PluginAnalysisWorkspace.tsx:302
 #: src/components/modals/DestructiveTransformModal.tsx:44
 #: src/components/organisms/modals/PrintingModals.tsx:552
 #: src/components/organisms/modals/PrintingModals.tsx:794
@@ -1929,12 +1950,12 @@ msgstr ""
 #: src/components/settings/FleetManagement.tsx:442
 #: src/components/settings/LocalBackupsSettingsTab.tsx:1015
 #: src/components/settings/LocalBackupsSettingsTab.tsx:1058
-#: src/components/settings/PluginsSettingsTab.tsx:1071
-#: src/components/settings/PluginsSettingsTab.tsx:1125
-#: src/components/settings/PluginsSettingsTab.tsx:1234
-#: src/components/settings/PluginsSettingsTab.tsx:1268
-#: src/components/settings/PluginsSettingsTab.tsx:1323
-#: src/components/settings/PluginsSettingsTab.tsx:1387
+#: src/components/settings/PluginsSettingsTab.tsx:1076
+#: src/components/settings/PluginsSettingsTab.tsx:1130
+#: src/components/settings/PluginsSettingsTab.tsx:1239
+#: src/components/settings/PluginsSettingsTab.tsx:1273
+#: src/components/settings/PluginsSettingsTab.tsx:1328
+#: src/components/settings/PluginsSettingsTab.tsx:1392
 #: src/components/settings/ProfileSettingsModal.tsx:5327
 #: src/components/settings/ProfileSettingsModal.tsx:5604
 #: src/components/settings/ProfileSettingsModal.tsx:6514
@@ -2005,8 +2026,8 @@ msgstr ""
 msgid "Cancel Slicing"
 msgstr ""
 
-#: src/app/page.tsx:5335
 #: src/app/page.tsx:5336
+#: src/app/page.tsx:5337
 msgid "Canceling upload…"
 msgstr ""
 
@@ -2027,7 +2048,7 @@ msgstr ""
 msgid "Cancelling"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:217
+#: src/components/controls/PluginAnalysisWorkspace.tsx:302
 msgid "Cancelling…"
 msgstr ""
 
@@ -2043,7 +2064,7 @@ msgstr ""
 msgid "Cannot remove hollowing: original geometry is unavailable."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1665
+#: src/components/settings/PluginsSettingsTab.tsx:1670
 msgid "Capabilities"
 msgstr ""
 
@@ -2112,11 +2133,11 @@ msgstr ""
 msgid "Changing plugins reloads RayCraft. Unsaved changes to the current scene will be lost."
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1198
+#: src/components/layout/TopBar.tsx:1219
 msgid "Changing print settings invalidates the current sliced file."
 msgstr "Het veranderen van printinstellingen maakt het momenteel geslicede bestand ongeldig."
 
-#: src/components/layout/TopBar.tsx:1196
+#: src/components/layout/TopBar.tsx:1217
 msgid "Changing printer profile requires re-slice"
 msgstr "Het veranderen van printerprofiel maakt dat het bestand opnieuw gesliced moet worden"
 
@@ -2154,11 +2175,11 @@ msgstr ""
 msgid "Checking if previously discovered printers are still available…"
 msgstr ""
 
-#: src/app/page.tsx:5125
+#: src/app/page.tsx:5126
 msgid "Checking the file on the printer…"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1031
+#: src/components/settings/PluginsSettingsTab.tsx:1036
 msgid "Checks the publisher signature, then unseals and installs the .dfplugin file."
 msgstr ""
 
@@ -2199,7 +2220,7 @@ msgstr ""
 msgid "Choose an official printer preset to add."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1040
+#: src/components/settings/PluginsSettingsTab.tsx:1045
 msgid "Choose file…"
 msgstr ""
 
@@ -2309,12 +2330,12 @@ msgstr ""
 
 #. Tooltip on the bin beside the build plate, which removes every model on it. Undo brings them back.
 #. Tooltip on the bin beside the build plate, which removes every model on it. Undo brings them back.
-#: src/app/page.tsx:10933
+#: src/app/page.tsx:10940
 #: src/components/scene/SceneCanvas/SceneCanvas.tsx:1985
 msgid "Clear build plate"
 msgstr ""
 
-#: src/app/page.tsx:11577
+#: src/app/page.tsx:11584
 msgid "Clear Build Plate?"
 msgstr ""
 
@@ -2332,7 +2353,7 @@ msgstr ""
 msgid "Clear Override"
 msgstr ""
 
-#: src/app/page.tsx:11616
+#: src/app/page.tsx:11623
 msgid "Clear Plate"
 msgstr ""
 
@@ -2403,14 +2424,14 @@ msgid "Client ID"
 msgstr ""
 
 #: src/components/controls/AutoSupportPanel.tsx:429
-#: src/components/layout/TopBar.tsx:1184
+#: src/components/layout/TopBar.tsx:1205
 #: src/components/modals/IslandHierarchyModal.tsx:93
 #: src/components/modals/SliceCompletedModal.tsx:80
 #: src/components/modals/SliceCompletedModal.tsx:106
 #: src/components/organisms/modals/PrintingModals.tsx:983
 #: src/components/printers/PrinterVariantPickerModal.tsx:471
 #: src/components/scene/MeshRepairReportModal.tsx:306
-#: src/components/settings/PluginsSettingsTab.tsx:1602
+#: src/components/settings/PluginsSettingsTab.tsx:1607
 #: src/components/settings/ProfileSettingsModal.tsx:4001
 #: src/components/settings/SettingsModal.tsx:1412
 #: src/features/slicing/components/LutCurveEditor.tsx:1276
@@ -2425,7 +2446,7 @@ msgstr ""
 msgid "Close anyway"
 msgstr ""
 
-#: src/app/page.tsx:11583
+#: src/app/page.tsx:11590
 msgid "Close clear-plate confirmation"
 msgstr ""
 
@@ -2490,13 +2511,13 @@ msgstr ""
 #: src/components/modals/PrintingResliceModal.tsx:32
 #: src/components/modals/ScenePluginMissingModal.tsx:53
 #: src/components/modals/ScenePrinterMismatchModal.tsx:100
-#: src/components/settings/PluginsSettingsTab.tsx:1064
-#: src/components/settings/PluginsSettingsTab.tsx:1117
-#: src/components/settings/PluginsSettingsTab.tsx:1228
-#: src/components/settings/PluginsSettingsTab.tsx:1261
-#: src/components/settings/PluginsSettingsTab.tsx:1317
-#: src/components/settings/PluginsSettingsTab.tsx:1379
-#: src/components/settings/PluginsSettingsTab.tsx:1597
+#: src/components/settings/PluginsSettingsTab.tsx:1069
+#: src/components/settings/PluginsSettingsTab.tsx:1122
+#: src/components/settings/PluginsSettingsTab.tsx:1233
+#: src/components/settings/PluginsSettingsTab.tsx:1266
+#: src/components/settings/PluginsSettingsTab.tsx:1322
+#: src/components/settings/PluginsSettingsTab.tsx:1384
+#: src/components/settings/PluginsSettingsTab.tsx:1602
 #: src/components/settings/SideloadedPluginDialogs.tsx:82
 #: src/components/settings/SideloadedPluginDialogs.tsx:153
 #: src/components/settings/SideloadedPluginDialogs.tsx:204
@@ -2551,7 +2572,7 @@ msgstr ""
 msgid "Close printer monitor"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:706
+#: src/components/layout/TopBar.tsx:723
 msgid "Close program"
 msgstr "Programma afsluiten"
 
@@ -2636,7 +2657,7 @@ msgstr ""
 msgid "Close update preview"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1202
+#: src/components/layout/TopBar.tsx:1223
 #: src/components/settings/ProfileSettingsModal.tsx:6889
 msgid "Close warning"
 msgstr "Waarschuwing sluiten"
@@ -2645,7 +2666,7 @@ msgstr "Waarschuwing sluiten"
 msgid "Close warning modal"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1185
+#: src/components/layout/TopBar.tsx:1206
 msgid "Close window"
 msgstr "Venster sluiten"
 
@@ -2813,7 +2834,7 @@ msgstr ""
 msgid "Confirm cancel print"
 msgstr ""
 
-#: src/app/page.tsx:11576
+#: src/app/page.tsx:11583
 msgid "Confirm clearing the build plate"
 msgstr ""
 
@@ -2841,7 +2862,7 @@ msgstr ""
 msgid "Confirm delete snapshot"
 msgstr ""
 
-#: src/app/page.tsx:11575
+#: src/app/page.tsx:11582
 msgid "Confirm deleting the plate"
 msgstr ""
 
@@ -2993,16 +3014,16 @@ msgstr ""
 msgid "Contact point is lower than the stump root — the shaft would extend below the root joint."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1178
+#: src/components/settings/PluginsSettingsTab.tsx:1183
 msgid "Contents"
 msgstr ""
 
 #. Confirms proceeding with the profile change despite the re-slice warning above (paired with "Keep current profiles", which cancels).
-#: src/app/page.tsx:11551
+#: src/app/page.tsx:11558
 #: src/components/layout/FirstRunOnboarding.tsx:287
-#: src/components/layout/TopBar.tsx:1223
+#: src/components/layout/TopBar.tsx:1244
 #: src/components/organisms/modals/SceneFileModals.tsx:542
-#: src/components/settings/PluginsSettingsTab.tsx:1400
+#: src/components/settings/PluginsSettingsTab.tsx:1405
 msgid "Continue"
 msgstr "Ga verder"
 
@@ -3040,7 +3061,7 @@ msgstr ""
 msgid "Controls the least-significant event written to the log file. Changes apply immediately and persist across restarts."
 msgstr ""
 
-#: src/app/page.tsx:8362
+#: src/app/page.tsx:8373
 msgid "Converting support data and model metadata"
 msgstr ""
 
@@ -3049,7 +3070,7 @@ msgstr ""
 msgid "Cool"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1624
+#: src/components/settings/PluginsSettingsTab.tsx:1629
 #: src/features/headless/McpApiSettingsTab.tsx:86
 msgid "Copied"
 msgstr ""
@@ -3077,8 +3098,8 @@ msgstr ""
 msgid "Copy path"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1624
-#: src/components/settings/PluginsSettingsTab.tsx:1628
+#: src/components/settings/PluginsSettingsTab.tsx:1629
+#: src/components/settings/PluginsSettingsTab.tsx:1633
 msgid "Copy signing key"
 msgstr ""
 
@@ -3119,7 +3140,7 @@ msgstr "Kan dit bestand niet heropenen uit de cache."
 msgid "Could not restore the model."
 msgstr ""
 
-#: src/app/page.tsx:4541
+#: src/app/page.tsx:4542
 msgid "Could not save the scene"
 msgstr ""
 
@@ -3370,7 +3391,7 @@ msgstr ""
 msgid "Cutter poly count — higher is a denser cut mesh. Contour cut only."
 msgstr ""
 
-#: src/app/page.tsx:2197
+#: src/app/page.tsx:2198
 msgid "Cutting hole punches into the current model geometry."
 msgstr ""
 
@@ -3569,7 +3590,7 @@ msgctxt "Undo history entry"
 msgid "Delete models and plates"
 msgstr ""
 
-#: src/app/page.tsx:11616
+#: src/app/page.tsx:11623
 #: src/components/controls/ModelManagerPanel.tsx:487
 #: src/components/controls/ModelManagerPanel.tsx:859
 #: src/components/controls/ModelManagerPanel.tsx:880
@@ -3652,11 +3673,11 @@ msgid "Delete this model's existing supports and place the new ones"
 msgstr ""
 
 #. Tooltip on the bin beside the build plate when the plate can go: it removes the bed and the models standing on it. Undo brings them back.
-#: src/app/page.tsx:10932
+#: src/app/page.tsx:10939
 msgid "Delete this plate"
 msgstr ""
 
-#: src/app/page.tsx:11577
+#: src/app/page.tsx:11584
 #: src/components/controls/ModelManagerPanel.tsx:860
 msgid "Delete this plate?"
 msgstr ""
@@ -3681,7 +3702,7 @@ msgstr ""
 msgid "Depth Mode"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1211
+#: src/components/settings/PluginsSettingsTab.tsx:1216
 msgid "Description"
 msgstr ""
 
@@ -3729,7 +3750,7 @@ msgstr ""
 msgid "Detection"
 msgstr ""
 
-#: src/app/page.tsx:5249
+#: src/app/page.tsx:5250
 msgid "Device still processing"
 msgstr ""
 
@@ -3755,7 +3776,7 @@ msgstr ""
 msgid "Dimensional Compensation"
 msgstr "Maatcompensatie"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1335
+#: src/components/settings/PluginsSettingsTab.tsx:1340
 msgid "Disable Sideloading"
 msgstr ""
 
@@ -3814,14 +3835,14 @@ msgstr ""
 msgid "Discovery failed"
 msgstr ""
 
-#: src/app/page.tsx:11673
+#: src/app/page.tsx:11680
 #: src/components/modals/ManifoldWarningModal.tsx:38
 #: src/components/organisms/SystemNotificationStack.tsx:285
 #: src/components/scene/MeshRepairReportModal.tsx:349
 msgid "Dismiss"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:58
+#: src/components/controls/PluginAnalysisWorkspace.tsx:69
 msgid "Dismiss result"
 msgstr ""
 
@@ -3948,7 +3969,7 @@ msgctxt "Drop button"
 msgid "Drop"
 msgstr ""
 
-#: src/app/page.tsx:10878
+#: src/app/page.tsx:10885
 msgid "Drop supported files to import"
 msgstr ""
 
@@ -4081,7 +4102,7 @@ msgstr ""
 msgid "Edit Unit"
 msgstr ""
 
-#: src/app/page.tsx:2910
+#: src/app/page.tsx:2911
 msgid "Editor"
 msgstr "Editor"
 
@@ -4146,7 +4167,7 @@ msgstr ""
 msgid "Enable scene autosave"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1335
+#: src/components/settings/PluginsSettingsTab.tsx:1340
 msgid "Enable Sideloading"
 msgstr ""
 
@@ -4167,7 +4188,7 @@ msgstr ""
 msgid "Encoded Layers"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:158
+#: src/components/settings/PluginsSettingsTab.tsx:159
 msgctxt "plugin capability"
 msgid "Encoder"
 msgstr ""
@@ -4188,7 +4209,7 @@ msgstr "Vergroot {axisName} vóór het slicen met dit percentage: 0,25 print op 
 msgid "Enter a printer IP address or host first."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1255
+#: src/components/settings/PluginsSettingsTab.tsx:1260
 msgid "Enter the passphrase"
 msgstr ""
 
@@ -4315,7 +4336,7 @@ msgid "Expert"
 msgstr ""
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:412
-#: src/components/layout/TopBar.tsx:647
+#: src/components/layout/TopBar.tsx:654
 #: src/components/settings/ProfileSettingsModal.tsx:4536
 #: src/components/settings/ProfileSettingsModal.tsx:5170
 #: src/features/export/components/ExportPanel.tsx:540
@@ -4374,7 +4395,7 @@ msgstr ""
 msgid "Export the selected preset as a JSON file"
 msgstr ""
 
-#: src/app/page.tsx:11517
+#: src/app/page.tsx:11524
 #: src/features/export/components/ExportPanel.tsx:769
 msgid "Exporting…"
 msgstr ""
@@ -4396,7 +4417,7 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:45
+#: src/components/controls/PluginAnalysisWorkspace.tsx:56
 msgctxt "plugin analysis status"
 msgid "Failed"
 msgstr ""
@@ -4546,7 +4567,7 @@ msgstr ""
 msgid "File uploaded, processing on device…"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:147
+#: src/components/settings/PluginsSettingsTab.tsx:148
 msgid "File-type import"
 msgstr ""
 
@@ -4566,7 +4587,7 @@ msgstr ""
 msgid "Filters"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:650
+#: src/components/layout/TopBar.tsx:657
 msgid "Finalize and export output"
 msgstr "Afronden en output exporteren"
 
@@ -4640,7 +4661,7 @@ msgid "Fleet Management"
 msgstr ""
 
 #. "Fleet" means the set of physical network printers discovered under the current printer profile, not a literal fleet of vehicles.
-#: src/components/layout/TopBar.tsx:917
+#: src/components/layout/TopBar.tsx:934
 msgid "Fleet quick switch"
 msgstr "Snel wisselen tussen apparaten"
 
@@ -4654,7 +4675,7 @@ msgid "Fleet unit"
 msgstr ""
 
 #. Section heading above the list of network printers belonging to the current profile. "Units" = individual printers.
-#: src/components/layout/TopBar.tsx:920
+#: src/components/layout/TopBar.tsx:937
 msgid "Fleet units"
 msgstr "Apparaten in de vloot"
 
@@ -4795,7 +4816,7 @@ msgstr "{outputFormat} gegenereerd. Waarschuwing: {sliceWarnings}"
 msgid "Generated file"
 msgstr ""
 
-#: src/app/page.tsx:11496
+#: src/app/page.tsx:11503
 msgid "Generating Supports"
 msgstr ""
 
@@ -4816,7 +4837,7 @@ msgstr "Aan de slag"
 msgid "Get Started"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1614
+#: src/components/settings/PluginsSettingsTab.tsx:1619
 msgid "GitHub"
 msgstr ""
 
@@ -4833,7 +4854,7 @@ msgstr ""
 msgid "Go back to the settings dialog"
 msgstr ""
 
-#: src/app/page.tsx:11665
+#: src/app/page.tsx:11672
 msgid "Go to Settings → 3D Mouse to configure or block it."
 msgstr ""
 
@@ -5189,7 +5210,7 @@ msgstr ""
 msgid "HTTP API (off by default)"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1011
+#: src/components/settings/PluginsSettingsTab.tsx:1016
 msgid "https://github.com/owner/repo"
 msgstr ""
 
@@ -5217,7 +5238,7 @@ msgstr ""
 
 #. Sort order for the island list: by island id. One of three narrow buttons (ID / Volume / Layers).
 #: src/components/controls/IslandListCard.tsx:161
-#: src/components/settings/PluginsSettingsTab.tsx:1170
+#: src/components/settings/PluginsSettingsTab.tsx:1175
 msgid "ID"
 msgstr ""
 
@@ -5227,7 +5248,7 @@ msgstr ""
 msgid "ID {0}"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1166
+#: src/components/settings/PluginsSettingsTab.tsx:1171
 #: src/components/settings/ProfileSettingsModal.tsx:5671
 msgid "Identity"
 msgstr ""
@@ -5275,7 +5296,7 @@ msgstr ""
 msgid "Import"
 msgstr "Importeren"
 
-#: src/components/settings/PluginsSettingsTab.tsx:160
+#: src/components/settings/PluginsSettingsTab.tsx:161
 msgctxt "plugin capability"
 msgid "Import"
 msgstr ""
@@ -5298,11 +5319,11 @@ msgstr ""
 msgid "Import Geometry"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:693
+#: src/components/layout/TopBar.tsx:710
 msgid "Import mesh…"
 msgstr "Importeer mesh…"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1030
+#: src/components/settings/PluginsSettingsTab.tsx:1035
 msgid "Import package"
 msgstr ""
 
@@ -5310,7 +5331,7 @@ msgstr ""
 msgid "Import Scene"
 msgstr "Importeer scène"
 
-#: src/components/layout/TopBar.tsx:700
+#: src/components/layout/TopBar.tsx:717
 msgid "Import scene…"
 msgstr "Importeer scène…"
 
@@ -5475,7 +5496,7 @@ msgstr ""
 msgid "Inner"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:658
+#: src/components/layout/TopBar.tsx:665
 msgid "Inspect sliced layers before printing"
 msgstr ""
 
@@ -5499,9 +5520,9 @@ msgstr ""
 msgid "Inspecting Meshes…"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1022
-#: src/components/settings/PluginsSettingsTab.tsx:1134
-#: src/components/settings/PluginsSettingsTab.tsx:1410
+#: src/components/settings/PluginsSettingsTab.tsx:1027
+#: src/components/settings/PluginsSettingsTab.tsx:1139
+#: src/components/settings/PluginsSettingsTab.tsx:1415
 msgid "Install"
 msgstr ""
 
@@ -5513,11 +5534,11 @@ msgstr ""
 msgid "Install an older version?"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1056
+#: src/components/settings/PluginsSettingsTab.tsx:1061
 msgid "Install an unverified plugin?"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1080
+#: src/components/settings/PluginsSettingsTab.tsx:1085
 msgid "Install anyway"
 msgstr ""
 
@@ -5525,11 +5546,11 @@ msgstr ""
 msgid "Install older version"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1000
+#: src/components/settings/PluginsSettingsTab.tsx:1005
 msgid "Install profile pack"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1372
+#: src/components/settings/PluginsSettingsTab.tsx:1377
 msgid "Install sideloaded plugin"
 msgstr ""
 
@@ -5537,12 +5558,12 @@ msgstr ""
 msgid "Install the plugin, then reopen the scene, to restore its printer and materials."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1111
-#: src/components/settings/PluginsSettingsTab.tsx:1373
+#: src/components/settings/PluginsSettingsTab.tsx:1116
+#: src/components/settings/PluginsSettingsTab.tsx:1378
 msgid "Install this plugin?"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1055
+#: src/components/settings/PluginsSettingsTab.tsx:1060
 msgid "Install unverified plugin"
 msgstr ""
 
@@ -5550,7 +5571,7 @@ msgstr ""
 msgid "Install…"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1554
+#: src/components/settings/PluginsSettingsTab.tsx:1559
 msgid "Installed plugins"
 msgstr ""
 
@@ -5558,11 +5579,11 @@ msgstr ""
 msgid "Installed: {installed} · This package: {next}"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1022
-#: src/components/settings/PluginsSettingsTab.tsx:1080
-#: src/components/settings/PluginsSettingsTab.tsx:1134
-#: src/components/settings/PluginsSettingsTab.tsx:1277
-#: src/components/settings/PluginsSettingsTab.tsx:1410
+#: src/components/settings/PluginsSettingsTab.tsx:1027
+#: src/components/settings/PluginsSettingsTab.tsx:1085
+#: src/components/settings/PluginsSettingsTab.tsx:1139
+#: src/components/settings/PluginsSettingsTab.tsx:1282
+#: src/components/settings/PluginsSettingsTab.tsx:1415
 msgid "Installing…"
 msgstr ""
 
@@ -5645,7 +5666,7 @@ msgstr ""
 msgid "Iterations"
 msgstr ""
 
-#: src/app/page.tsx:11558
+#: src/app/page.tsx:11565
 msgid "Its materials are split across several tanks, which the printer selected now cannot print. The assignments stay with the scene and its models are shown in their normal colour while this printer is selected."
 msgstr ""
 
@@ -5653,7 +5674,7 @@ msgstr ""
 msgid "Its materials are split across several tanks, which the printer selected now cannot print. The assignments stay with the scene, hidden while this printer is selected — switch to a multi-material printer to print them."
 msgstr ""
 
-#: src/app/page.tsx:11528
+#: src/app/page.tsx:11535
 msgid "Its materials stay hidden until you switch back"
 msgstr ""
 
@@ -5711,7 +5732,7 @@ msgid "Keep Current"
 msgstr ""
 
 #. Cancels the pending profile change and closes this warning dialog, leaving the previous profile selection untouched. Paired with the "Continue" button below.
-#: src/components/layout/TopBar.tsx:1212
+#: src/components/layout/TopBar.tsx:1233
 msgid "Keep current profiles"
 msgstr "Huidige profielen behouden"
 
@@ -5756,7 +5777,7 @@ msgstr ""
 msgid "Keep the existing supports and place the new ones around them"
 msgstr ""
 
-#: src/app/page.tsx:11531
+#: src/app/page.tsx:11538
 msgid "Keep the Multi-Tank printer"
 msgstr ""
 
@@ -5925,11 +5946,11 @@ msgstr ""
 msgid "Layout Mode"
 msgstr ""
 
-#: src/app/page.tsx:11683
+#: src/app/page.tsx:11690
 msgid "Leaf Fanning Active: Click model to sprout leaf"
 msgstr ""
 
-#: src/app/page.tsx:11684
+#: src/app/page.tsx:11691
 msgid "Leaf Fanning: Click a support shaft to lock anchor knot"
 msgstr ""
 
@@ -5963,15 +5984,15 @@ msgstr ""
 msgid "Length"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1679
+#: src/components/settings/PluginsSettingsTab.tsx:1684
 msgid "Less"
 msgstr ""
 
-#: src/app/page.tsx:8402
+#: src/app/page.tsx:8413
 msgid "Letting RayCraft finish its startup animation before loading your scene."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1648
+#: src/components/settings/PluginsSettingsTab.tsx:1653
 msgid "Liability accepted"
 msgstr ""
 
@@ -6065,7 +6086,7 @@ msgstr ""
 msgid "Load a model and scan for islands."
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1051
+#: src/components/layout/TopBar.tsx:1070
 msgid "Load a model in Prepare to unlock this stage"
 msgstr "Laad een model in via het tabblad 'Voorbereiden' om dit te ontgrendelen"
 
@@ -6132,7 +6153,7 @@ msgstr ""
 msgid "Loading Mesh Files…"
 msgstr ""
 
-#: src/app/page.tsx:8352
+#: src/app/page.tsx:8363
 #: src/features/scene/sceneImportMessages.ts:23
 msgid "Loading Mesh…"
 msgstr ""
@@ -6145,9 +6166,9 @@ msgstr ""
 msgid "Loading remote material…"
 msgstr ""
 
-#: src/app/page.tsx:4418
-#: src/app/page.tsx:8352
-#: src/app/page.tsx:8361
+#: src/app/page.tsx:4419
+#: src/app/page.tsx:8363
+#: src/app/page.tsx:8372
 msgid "Loading Scene…"
 msgstr ""
 
@@ -6341,7 +6362,7 @@ msgstr ""
 msgid "Managed Printers"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1195
+#: src/components/settings/PluginsSettingsTab.tsx:1200
 msgid "Manifest"
 msgstr ""
 
@@ -6398,7 +6419,7 @@ msgstr ""
 msgid "Matcap Style"
 msgstr ""
 
-#: src/app/page.tsx:2975
+#: src/app/page.tsx:2976
 #: src/features/slicing/components/SlicingPanel.tsx:2497
 msgid "Material"
 msgstr ""
@@ -6489,11 +6510,11 @@ msgstr ""
 msgid "Max Overhang"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1162
+#: src/components/layout/TopBar.tsx:1183
 msgid "Maximize"
 msgstr "Maximaliseren"
 
-#: src/components/layout/TopBar.tsx:1163
+#: src/components/layout/TopBar.tsx:1184
 msgid "Maximize window"
 msgstr "Venster maximaliseren"
 
@@ -6505,11 +6526,11 @@ msgstr ""
 msgid "Maximum verbosity — may impact performance"
 msgstr ""
 
-#: src/components/settings/PluginReadPermissionControl.tsx:100
+#: src/components/settings/PluginReadPermissionControl.tsx:139
 msgid "May read model meshes"
 msgstr ""
 
-#: src/components/settings/PluginReadPermissionControl.tsx:100
+#: src/components/settings/PluginReadPermissionControl.tsx:139
 msgid "May read the scene"
 msgstr ""
 
@@ -6593,7 +6614,7 @@ msgstr ""
 msgid "Meshes"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:162
+#: src/components/settings/PluginsSettingsTab.tsx:163
 msgctxt "plugin capability"
 msgid "Meshes"
 msgstr ""
@@ -6648,11 +6669,11 @@ msgstr ""
 msgid "Minima Reinforcement"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1144
+#: src/components/layout/TopBar.tsx:1165
 msgid "Minimize"
 msgstr "Minimaliseren"
 
-#: src/components/layout/TopBar.tsx:1145
+#: src/components/layout/TopBar.tsx:1166
 msgid "Minimize window"
 msgstr "Venster minimaliseren"
 
@@ -6779,7 +6800,7 @@ msgid "Models Outside Build Volume"
 msgstr ""
 
 #. Topbar button that opens the live print-progress monitoring view for the active printer. Refers to the monitoring feature, not a display screen.
-#: src/components/layout/TopBar.tsx:555
+#: src/components/layout/TopBar.tsx:558
 msgid "Monitor"
 msgstr "Monitoren"
 
@@ -6860,7 +6881,7 @@ msgstr "Bewegen, draaien en schalen"
 msgid "Moved off centre"
 msgstr ""
 
-#: src/app/page.tsx:11526
+#: src/app/page.tsx:11533
 msgid "Multi-Material scene on a single-material printer"
 msgstr ""
 
@@ -6872,7 +6893,7 @@ msgstr ""
 #. Material value for a printer whose resin is split across tanks.
 #. Material value for a printer whose resin is split across tanks.
 #. Material value for a printer whose resin is split across tanks.
-#: src/app/page.tsx:3820
+#: src/app/page.tsx:3821
 #: src/components/controls/ModelStatsCard.tsx:164
 #: src/components/settings/ProfileSettingsModal.tsx:4569
 #: src/features/slicing/components/SlicingPanel.tsx:1726
@@ -6916,12 +6937,12 @@ msgstr ""
 msgid "Need at least 2 visible models to arrange"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:159
+#: src/components/settings/PluginsSettingsTab.tsx:160
 msgctxt "plugin capability"
 msgid "Network"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:146
+#: src/components/settings/PluginsSettingsTab.tsx:147
 msgid "Network operations"
 msgstr ""
 
@@ -6978,7 +6999,7 @@ msgstr ""
 msgid "New Curve"
 msgstr ""
 
-#: src/app/page.tsx:11664
+#: src/app/page.tsx:11671
 msgid "New input device detected."
 msgstr ""
 
@@ -6998,7 +7019,7 @@ msgstr ""
 msgid "New preset…"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:668
+#: src/components/layout/TopBar.tsx:685
 msgid "New scene"
 msgstr ""
 
@@ -7020,7 +7041,7 @@ msgstr ""
 msgid "no"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1479
+#: src/components/settings/PluginsSettingsTab.tsx:1484
 msgid "No"
 msgstr ""
 
@@ -7042,9 +7063,9 @@ msgstr ""
 msgid "No active print."
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:532
-#: src/components/layout/TopBar.tsx:539
-#: src/components/layout/TopBar.tsx:547
+#: src/components/layout/TopBar.tsx:535
+#: src/components/layout/TopBar.tsx:542
+#: src/components/layout/TopBar.tsx:550
 msgid "No active printer"
 msgstr "Geen actieve printer geselecteerd"
 
@@ -7060,7 +7081,7 @@ msgstr ""
 msgid "No answer from the printer. Please check on the printer whether the print is running before you start again."
 msgstr ""
 
-#: src/app/page.tsx:1584
+#: src/app/page.tsx:1585
 msgid "No autosave has succeeded this session. Save your project manually."
 msgstr ""
 
@@ -7076,8 +7097,8 @@ msgstr ""
 msgid "No braces to remove on this model."
 msgstr ""
 
-#: src/app/page.tsx:5300
-#: src/app/page.tsx:5306
+#: src/app/page.tsx:5301
+#: src/app/page.tsx:5307
 msgid "No connected printer is available for upload."
 msgstr ""
 
@@ -7131,7 +7152,7 @@ msgstr ""
 msgid "No image"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:974
+#: src/components/layout/TopBar.tsx:991
 #: src/components/organisms/modals/PrintingModals.tsx:1217
 #: src/components/organisms/modals/PrintingModals.tsx:1414
 msgid "No IP"
@@ -7193,8 +7214,8 @@ msgstr ""
 msgid "No on-device materials were returned by this {modeLabel} host."
 msgstr ""
 
-#: src/app/page.tsx:3947
-#: src/app/page.tsx:3971
+#: src/app/page.tsx:3948
+#: src/app/page.tsx:3972
 msgid "No online printer is available for upload."
 msgstr ""
 
@@ -7222,11 +7243,11 @@ msgstr ""
 msgid "No printer connected"
 msgstr ""
 
-#: src/app/page.tsx:5361
+#: src/app/page.tsx:5362
 msgid "No printer IP address available for Print Now."
 msgstr ""
 
-#: src/app/page.tsx:5007
+#: src/app/page.tsx:5008
 msgid "No printer IP address available for send operation."
 msgstr ""
 
@@ -7270,7 +7291,7 @@ msgstr ""
 msgid "No registered scene import handler for {extension}."
 msgstr ""
 
-#: src/app/page.tsx:3842
+#: src/app/page.tsx:3843
 msgid "No resin selected"
 msgstr ""
 
@@ -7371,7 +7392,7 @@ msgstr ""
 msgid "Not selected"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:906
+#: src/components/settings/PluginsSettingsTab.tsx:911
 msgid "Not usable"
 msgstr ""
 
@@ -7486,12 +7507,12 @@ msgstr ""
 msgid "Official slicer profiles can't be edited directly."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:945
+#: src/components/settings/PluginsSettingsTab.tsx:950
 msgid "Officially verified by ORA"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:555
-#: src/components/layout/TopBar.tsx:974
+#: src/components/layout/TopBar.tsx:558
+#: src/components/layout/TopBar.tsx:991
 #: src/components/organisms/modals/PrintingModals.tsx:656
 #: src/components/organisms/modals/PrintingModals.tsx:666
 #: src/components/organisms/modals/PrintingModals.tsx:1217
@@ -7522,7 +7543,7 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:43
+#: src/components/controls/PluginAnalysisWorkspace.tsx:54
 msgctxt "plugin analysis status"
 msgid "OK"
 msgstr ""
@@ -7589,7 +7610,7 @@ msgstr ""
 msgid "Onboarding"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1350
+#: src/components/settings/PluginsSettingsTab.tsx:1355
 msgid "Once imported it runs with your permissions: it can read any file you can read, open network connections, and crash the app if it misbehaves."
 msgstr ""
 
@@ -7614,7 +7635,7 @@ msgstr ""
 msgid "One file per plate"
 msgstr ""
 
-#: src/app/page.tsx:8066
+#: src/app/page.tsx:8077
 msgid "One or more models have hole punches that haven’t been applied. Hole punches must be baked into the geometry before slicing or they will not appear in the output."
 msgstr ""
 
@@ -7622,7 +7643,7 @@ msgstr ""
 msgid "One visible model outside the build volume will be excluded from this slice."
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:974
+#: src/components/layout/TopBar.tsx:991
 #: src/components/organisms/modals/PrintingModals.tsx:656
 #: src/components/organisms/modals/PrintingModals.tsx:1217
 #: src/components/settings/FleetManagement.tsx:179
@@ -7740,12 +7761,16 @@ msgstr ""
 msgid "Open Network Settings"
 msgstr ""
 
+#: src/components/controls/PluginAnalysisWorkspace.tsx:343
+msgid "Open plugin settings"
+msgstr ""
+
 #: src/components/layout/EmptySceneState.tsx:560
 msgid "Open printer library and add one now."
 msgstr "Nu printerbibliotheek openen en een nieuwe toevoegen."
 
-#: src/components/layout/TopBar.tsx:859
-#: src/components/layout/TopBar.tsx:860
+#: src/components/layout/TopBar.tsx:876
+#: src/components/layout/TopBar.tsx:877
 msgid "Open printer monitor"
 msgstr "Printermonitor openen"
 
@@ -7755,7 +7780,7 @@ msgid "Open printer profiles"
 msgstr ""
 
 #. "RayCraft" is the product name and should stay untranslated/unchanged.
-#: src/components/layout/TopBar.tsx:773
+#: src/components/layout/TopBar.tsx:790
 msgid "Open RayCraft menu"
 msgstr "Open RayCraft-menu"
 
@@ -7763,7 +7788,7 @@ msgstr "Open RayCraft-menu"
 msgid "Open saved file location"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:687
+#: src/components/layout/TopBar.tsx:704
 msgid "Open scene…"
 msgstr "Scène openen…"
 
@@ -7771,7 +7796,7 @@ msgstr "Scène openen…"
 msgid "Open Settings..."
 msgstr ""
 
-#: src/app/page.tsx:8057
+#: src/app/page.tsx:8068
 msgid "Open the Hollow tool to apply the hollowing, or continue and supports will follow the current mesh."
 msgstr ""
 
@@ -7784,7 +7809,7 @@ msgstr ""
 msgid "Opening in UVTools"
 msgstr ""
 
-#: src/app/page.tsx:8399
+#: src/app/page.tsx:8410
 msgid "Opening scene…"
 msgstr ""
 
@@ -7809,11 +7834,11 @@ msgstr "Plat tegen de plaat oriënteren"
 msgid "Orient Model"
 msgstr ""
 
-#: src/app/page.tsx:11507
+#: src/app/page.tsx:11514
 msgid "Orienting Model"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1187
+#: src/components/settings/PluginsSettingsTab.tsx:1192
 msgid "Origin"
 msgstr ""
 
@@ -7829,7 +7854,7 @@ msgstr ""
 msgid "Other Printers"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:152
+#: src/components/controls/PluginAnalysisWorkspace.tsx:198
 msgid "Out of date: the scene has changed since the plugin read it."
 msgstr ""
 
@@ -7851,7 +7876,7 @@ msgstr ""
 msgid "Output Format"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1482
+#: src/components/settings/PluginsSettingsTab.tsx:1487
 msgid "Output formats"
 msgstr ""
 
@@ -7868,14 +7893,14 @@ msgstr ""
 msgid "Overhangs"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1108
-#: src/components/layout/TopBar.tsx:1109
+#: src/components/layout/TopBar.tsx:1129
+#: src/components/layout/TopBar.tsx:1130
 msgid "Overhangs view: Off"
 msgstr ""
 
 #. Tooltip for a toggle button showing its current state, format "Feature name: state". The Overhangs view colours surfaces by how steeply they overhang, which is where supports are needed.
-#: src/components/layout/TopBar.tsx:1108
-#: src/components/layout/TopBar.tsx:1109
+#: src/components/layout/TopBar.tsx:1129
+#: src/components/layout/TopBar.tsx:1130
 msgid "Overhangs view: On"
 msgstr ""
 
@@ -7921,17 +7946,17 @@ msgstr ""
 msgid "Owned by {ownerName}"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1472
-#: src/components/settings/PluginsSettingsTab.tsx:1610
+#: src/components/settings/PluginsSettingsTab.tsx:1477
+#: src/components/settings/PluginsSettingsTab.tsx:1615
 msgid "Package ID"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1254
-#: src/components/settings/PluginsSettingsTab.tsx:1299
+#: src/components/settings/PluginsSettingsTab.tsx:1259
+#: src/components/settings/PluginsSettingsTab.tsx:1304
 msgid "Package passphrase"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1342
+#: src/components/settings/PluginsSettingsTab.tsx:1347
 msgid "Packages you import run with your permissions and can read any file you can read, open network connections, and crash the app if they misbehave. Disabling this stops new imports; packages already installed stay on disk."
 msgstr ""
 
@@ -7958,7 +7983,7 @@ msgstr ""
 msgid "Part {0}: {1} triangles"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:44
+#: src/components/controls/PluginAnalysisWorkspace.tsx:55
 msgctxt "plugin analysis status"
 msgid "Partial"
 msgstr ""
@@ -7975,7 +8000,7 @@ msgstr ""
 msgid "Passes that run after placement — how much one trunk may carry, and the coverage the gap-filler must reach"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:140
+#: src/components/settings/PluginsSettingsTab.tsx:141
 msgid "Passphrase for {pluginName}"
 msgstr ""
 
@@ -8110,7 +8135,7 @@ msgstr ""
 msgid "Placement message."
 msgstr ""
 
-#: src/app/page.tsx:11497
+#: src/app/page.tsx:11504
 msgid "Placing and bracing supports…"
 msgstr ""
 
@@ -8161,7 +8186,7 @@ msgstr ""
 msgid "Please be patient while we process your models."
 msgstr ""
 
-#: src/app/page.tsx:2176
+#: src/app/page.tsx:2177
 msgid "Please be patient while we rebuild the model."
 msgstr ""
 
@@ -8194,10 +8219,10 @@ msgstr ""
 msgid "Please verify before continuing:"
 msgstr ""
 
-#: src/app/page.tsx:2188
-#: src/app/page.tsx:2198
-#: src/app/page.tsx:2208
-#: src/app/page.tsx:2217
+#: src/app/page.tsx:2189
+#: src/app/page.tsx:2199
+#: src/app/page.tsx:2209
+#: src/app/page.tsx:2218
 #: src/features/scene/arrange/useArrangeManager.ts:200
 msgid "Please wait a moment."
 msgstr ""
@@ -8210,21 +8235,17 @@ msgstr ""
 msgid "Please wait…"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:57
+#: src/components/controls/PluginAnalysisWorkspace.tsx:68
 msgid "Plugin"
-msgstr ""
-
-#: src/components/controls/PluginAnalysisCard.tsx:174
-msgid "Plugin Analysis"
 msgstr ""
 
 #: src/components/settings/SideloadedPluginDialogs.tsx:110
 msgid "Plugin data"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:929
-#: src/components/settings/PluginsSettingsTab.tsx:933
-#: src/components/settings/PluginsSettingsTab.tsx:1590
+#: src/components/settings/PluginsSettingsTab.tsx:934
+#: src/components/settings/PluginsSettingsTab.tsx:938
+#: src/components/settings/PluginsSettingsTab.tsx:1595
 msgid "Plugin details"
 msgstr ""
 
@@ -8236,11 +8257,15 @@ msgstr ""
 msgid "Plugin Import is Experimental"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1013
+#: src/components/controls/PluginAnalysisWorkspace.tsx:71
+msgid "Plugin menu"
+msgstr ""
+
+#: src/components/settings/PluginsSettingsTab.tsx:1018
 msgid "Plugin repository URL"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:990
+#: src/components/settings/PluginsSettingsTab.tsx:995
 #: src/components/settings/SettingsModal.tsx:1287
 msgid "Plugins"
 msgstr ""
@@ -8278,7 +8303,7 @@ msgstr ""
 msgid "Pre-Slice Targeting"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:631
+#: src/components/layout/TopBar.tsx:638
 msgid "Prepare"
 msgstr "Voorbereiden"
 
@@ -8383,8 +8408,8 @@ msgstr ""
 msgid "Print start failed: {reason}"
 msgstr ""
 
-#: src/app/page.tsx:4018
-#: src/app/page.tsx:5390
+#: src/app/page.tsx:4019
+#: src/app/page.tsx:5391
 msgid "Print started"
 msgstr ""
 
@@ -8402,7 +8427,7 @@ msgid "Print started. Use <0>Monitor</0> in the top bar to view live progress an
 msgstr ""
 
 #. Static field-label shown above the printer name in the topbar badge (like "Printer: <name>"), not an instruction. Only shown when a profile has a single printer, so there is no fleet to pick from.
-#: src/components/layout/TopBar.tsx:528
+#: src/components/layout/TopBar.tsx:531
 #: src/components/organisms/modals/PrintingModals.tsx:413
 #: src/components/organisms/modals/PrintingModals.tsx:855
 #: src/features/printing/components/PrintingPanel.tsx:132
@@ -8416,7 +8441,7 @@ msgstr ""
 
 #. Fallback shown only when a network printer has no display name, host name, or IP address yet. {0} is an internal device identifier, not a human-friendly value.
 #. placeholder {0}: device.id
-#: src/components/layout/TopBar.tsx:926
+#: src/components/layout/TopBar.tsx:943
 msgid "Printer {0}"
 msgstr "Printer {0}"
 
@@ -8482,7 +8507,7 @@ msgid "Printer plugin not installed"
 msgstr ""
 
 #. placeholder {0}: activePrinterProfile.name
-#: src/components/layout/TopBar.tsx:122
+#: src/components/layout/TopBar.tsx:124
 msgid "Printer profile {0}"
 msgstr "Printerprofiel {0}"
 
@@ -8496,7 +8521,7 @@ msgid "Printer Profile Settings"
 msgstr ""
 
 #. placeholder {0}: activePrinterProfile.name
-#: src/components/layout/TopBar.tsx:118
+#: src/components/layout/TopBar.tsx:120
 msgid "Printer profile: {0}"
 msgstr "Printerprofiel: {0}"
 
@@ -8527,7 +8552,7 @@ msgstr ""
 msgid "Printer:"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:655
+#: src/components/layout/TopBar.tsx:662
 #: src/components/organisms/modals/PrintingModals.tsx:1443
 msgid "Printing"
 msgstr "Aan het printen"
@@ -8557,7 +8582,7 @@ msgstr ""
 msgid "Private repo ready"
 msgstr ""
 
-#: src/app/page.tsx:4020
+#: src/app/page.tsx:4021
 msgid "Processing"
 msgstr ""
 
@@ -8565,9 +8590,9 @@ msgstr ""
 msgid "Processing {count, plural, one {# model} other {# models}}"
 msgstr ""
 
-#: src/app/page.tsx:2167
-#: src/app/page.tsx:11487
-#: src/app/page.tsx:11499
+#: src/app/page.tsx:2168
+#: src/app/page.tsx:11494
+#: src/app/page.tsx:11506
 msgid "Processing 1 model"
 msgstr ""
 
@@ -8579,11 +8604,11 @@ msgstr ""
 msgid "Processing on {backend}… elapsed {elapsed}"
 msgstr ""
 
-#: src/app/page.tsx:4015
+#: src/app/page.tsx:4016
 msgid "Processing on device"
 msgstr ""
 
-#: src/app/page.tsx:5128
+#: src/app/page.tsx:5129
 msgid "Processing on device…"
 msgstr ""
 
@@ -8601,7 +8626,7 @@ msgstr ""
 msgid "Profile Locked"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:992
+#: src/components/settings/PluginsSettingsTab.tsx:997
 msgid "Profile packs add presets and material profiles. A sideloaded package adds code and needs a publisher you trust."
 msgstr ""
 
@@ -8631,8 +8656,8 @@ msgstr ""
 msgid "Projection and navigation behavior"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1460
-#: src/components/settings/PluginsSettingsTab.tsx:1618
+#: src/components/settings/PluginsSettingsTab.tsx:1465
+#: src/components/settings/PluginsSettingsTab.tsx:1623
 msgid "Publisher"
 msgstr ""
 
@@ -8681,12 +8706,12 @@ msgid "Raw masks only."
 msgstr ""
 
 #. placeholder {0}: p.version
-#: src/components/settings/PluginsSettingsTab.tsx:123
+#: src/components/settings/PluginsSettingsTab.tsx:124
 msgid "RayCraft {0} or newer"
 msgstr ""
 
 #. "RayCraft" is the product name and should stay untranslated/unchanged.
-#: src/components/layout/TopBar.tsx:886
+#: src/components/layout/TopBar.tsx:903
 msgid "RayCraft app menu"
 msgstr "RayCraft-applicatiemenu"
 
@@ -8694,11 +8719,11 @@ msgstr "RayCraft-applicatiemenu"
 msgid "RayCraft can check, repair, hollow and slice models without a window: through an MCP server for AI clients such as Claude Desktop, or through a local HTTP API. Neither can send anything to a printer."
 msgstr ""
 
-#: src/components/settings/PluginReadPermissionControl.tsx:111
+#: src/components/settings/PluginReadPermissionControl.tsx:150
 msgid "RayCraft can share model geometry when you enable this switch. This only controls what RayCraft shares."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1087
+#: src/components/settings/PluginsSettingsTab.tsx:1092
 msgid "RayCraft cannot confirm who published this repository."
 msgstr ""
 
@@ -8710,7 +8735,7 @@ msgstr ""
 msgid "RayCraft could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:49
+#: src/components/controls/PluginAnalysisWorkspace.tsx:60
 msgid "RayCraft did not start the plugin."
 msgstr ""
 
@@ -8743,7 +8768,7 @@ msgid "RayCraft may run slowly"
 msgstr ""
 
 #. "RayCraft" is the product name and should stay untranslated/unchanged; only "menu" needs translating.
-#: src/components/layout/TopBar.tsx:772
+#: src/components/layout/TopBar.tsx:789
 msgid "RayCraft menu"
 msgstr "RayCraft-menu"
 
@@ -8789,19 +8814,19 @@ msgid "Re-Slice Now"
 msgstr ""
 
 #. "Slice"/"re-slice" is the 3D-printing step that converts a model into printer instructions (G-code). This dialog warns that switching printer profile invalidates the already-sliced file.
-#: src/components/layout/TopBar.tsx:1197
+#: src/components/layout/TopBar.tsx:1218
 msgid "Re-slice required after profile change"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:149
+#: src/components/settings/PluginsSettingsTab.tsx:150
 msgid "Read model meshes"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:148
+#: src/components/settings/PluginsSettingsTab.tsx:149
 msgid "Read the scene"
 msgstr ""
 
-#: src/app/page.tsx:4419
+#: src/app/page.tsx:4420
 msgid "Reading autosaved scene…"
 msgstr ""
 
@@ -8818,8 +8843,8 @@ msgstr ""
 msgid "Ready for your next adventure?"
 msgstr ""
 
-#: src/app/page.tsx:4016
-#: src/app/page.tsx:5241
+#: src/app/page.tsx:4017
+#: src/app/page.tsx:5242
 msgid "Ready to print"
 msgstr ""
 
@@ -8832,7 +8857,7 @@ msgstr ""
 msgid "Reassign scene materials"
 msgstr ""
 
-#: src/app/page.tsx:2187
+#: src/app/page.tsx:2188
 msgid "Rebuilding the model geometry with the latest hollowing settings."
 msgstr ""
 
@@ -8956,11 +8981,11 @@ msgstr ""
 msgid "Reload Now"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:118
+#: src/components/settings/PluginsSettingsTab.tsx:119
 msgid "Reload Now ({seconds}s)"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1718
+#: src/components/settings/PluginsSettingsTab.tsx:1723
 msgid "Reload RayCraft now"
 msgstr ""
 
@@ -8968,23 +8993,23 @@ msgstr ""
 msgid "Reload RayCraft now to apply your experiment changes? Any unsaved changes to the current scene will be lost."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1711
+#: src/components/settings/PluginsSettingsTab.tsx:1716
 msgid "Reload required"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1712
+#: src/components/settings/PluginsSettingsTab.tsx:1717
 msgid "Reload Required"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1750
+#: src/components/settings/PluginsSettingsTab.tsx:1755
 msgid "Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1751
+#: src/components/settings/PluginsSettingsTab.tsx:1756
 msgid "Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types. Unsaved changes to the current scene are lost."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1748
+#: src/components/settings/PluginsSettingsTab.tsx:1753
 msgid "Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types. Your scene was autosaved and will be offered for restore after the reload."
 msgstr ""
 
@@ -9092,15 +9117,15 @@ msgctxt "Undo history entry"
 msgid "Remove leaf"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:950
-#: src/components/settings/PluginsSettingsTab.tsx:954
-#: src/components/settings/PluginsSettingsTab.tsx:1222
-#: src/components/settings/PluginsSettingsTab.tsx:1242
+#: src/components/settings/PluginsSettingsTab.tsx:955
+#: src/components/settings/PluginsSettingsTab.tsx:959
+#: src/components/settings/PluginsSettingsTab.tsx:1227
+#: src/components/settings/PluginsSettingsTab.tsx:1247
 #: src/components/settings/SideloadedPluginDialogs.tsx:96
 msgid "Remove plugin"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1223
+#: src/components/settings/PluginsSettingsTab.tsx:1228
 msgid "Remove Plugin?"
 msgstr ""
 
@@ -9256,7 +9281,7 @@ msgctxt "Undo history entry"
 msgid "Repair {modelName}"
 msgstr ""
 
-#: src/app/page.tsx:2950
+#: src/app/page.tsx:2951
 msgid "Repair Again"
 msgstr ""
 
@@ -9352,8 +9377,8 @@ msgid "Replace supports"
 msgstr ""
 
 #: src/components/settings/BackupsSettingsTab.tsx:1133
-#: src/components/settings/PluginsSettingsTab.tsx:1191
-#: src/components/settings/PluginsSettingsTab.tsx:1651
+#: src/components/settings/PluginsSettingsTab.tsx:1196
+#: src/components/settings/PluginsSettingsTab.tsx:1656
 msgid "Repository"
 msgstr ""
 
@@ -9365,7 +9390,7 @@ msgstr ""
 msgid "Required for self-compiled builds that do not ship with backup OAuth env values."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1475
+#: src/components/settings/PluginsSettingsTab.tsx:1480
 msgid "Requires"
 msgstr ""
 
@@ -9405,11 +9430,11 @@ msgctxt "Undo history entry"
 msgid "Reset hollowing"
 msgstr ""
 
-#: src/components/layout/FloatingPanelStack.tsx:1063
+#: src/components/layout/FloatingPanelStack.tsx:1058
 msgid "Reset Layout"
 msgstr ""
 
-#: src/app/page.tsx:9130
+#: src/app/page.tsx:9141
 #: src/components/controls/TransformControls.tsx:442
 msgid "Reset Rotation"
 msgstr ""
@@ -9418,7 +9443,7 @@ msgstr ""
 msgid "Reset saved window layout"
 msgstr ""
 
-#: src/app/page.tsx:9130
+#: src/app/page.tsx:9141
 #: src/components/controls/TransformControls.tsx:592
 msgid "Reset Scale"
 msgstr ""
@@ -9440,7 +9465,7 @@ msgstr ""
 msgid "Reset will clear custom nickname + thumbnail and fall back to the device hostname/IP."
 msgstr ""
 
-#: src/components/layout/FloatingPanelStack.tsx:1062
+#: src/components/layout/FloatingPanelStack.tsx:1057
 msgid "Reset Window"
 msgstr ""
 
@@ -9499,7 +9524,7 @@ msgstr ""
 msgid "Restart RayCraft, then click <0>I configured it</0>."
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1162
+#: src/components/layout/TopBar.tsx:1183
 #: src/components/scene/SceneAutosaveRecoveryModal.tsx:175
 #: src/supports/Settings/components/PresetSelector.tsx:955
 msgid "Restore"
@@ -9529,8 +9554,8 @@ msgstr ""
 msgid "Restore Factory Defaults?"
 msgstr ""
 
-#: src/app/page.tsx:4451
-#: src/app/page.tsx:4464
+#: src/app/page.tsx:4452
+#: src/app/page.tsx:4465
 msgid "Restore Failed"
 msgstr ""
 
@@ -9546,7 +9571,7 @@ msgstr ""
 msgid "Restore to App"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1163
+#: src/components/layout/TopBar.tsx:1184
 msgid "Restore window"
 msgstr "Venster herstellen"
 
@@ -9554,7 +9579,7 @@ msgstr "Venster herstellen"
 msgid "Restored {modelName}"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:36
+#: src/components/controls/PluginAnalysisWorkspace.tsx:46
 msgid "Result from {pluginName}"
 msgstr ""
 
@@ -9595,7 +9620,7 @@ msgstr ""
 msgid "Revert Changes"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1110
+#: src/components/settings/PluginsSettingsTab.tsx:1115
 msgid "Review plugin before install"
 msgstr ""
 
@@ -9703,7 +9728,7 @@ msgstr ""
 msgid "Run Scanline"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1050
+#: src/components/layout/TopBar.tsx:1069
 msgid "Run slicing in Export to unlock Printing preview"
 msgstr ""
 
@@ -9789,11 +9814,11 @@ msgstr ""
 msgid "Save Over \"{presetName}\"?"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:674
+#: src/components/layout/TopBar.tsx:691
 msgid "Save scene"
 msgstr "Scène opslaan"
 
-#: src/components/layout/TopBar.tsx:681
+#: src/components/layout/TopBar.tsx:698
 msgid "Save scene as…"
 msgstr "Scène opslaan als…"
 
@@ -9938,7 +9963,7 @@ msgstr ""
 msgid "Scanning for Supports…"
 msgstr ""
 
-#: src/app/page.tsx:11497
+#: src/app/page.tsx:11504
 msgid "Scanning islands & minima…"
 msgstr ""
 
@@ -9971,7 +9996,7 @@ msgstr ""
 msgid "Scene"
 msgstr "Scène"
 
-#: src/components/settings/PluginsSettingsTab.tsx:161
+#: src/components/settings/PluginsSettingsTab.tsx:162
 msgctxt "plugin capability"
 msgid "Scene"
 msgstr ""
@@ -10011,7 +10036,7 @@ msgstr ""
 msgid "Scene import placement decision"
 msgstr ""
 
-#: src/app/page.tsx:4533
+#: src/app/page.tsx:4534
 msgid "Scene is too large to save"
 msgstr ""
 
@@ -10040,7 +10065,7 @@ msgstr ""
 msgid "Sculpt and smooth surface"
 msgstr "Oppervlakte bewerken en gladstrijken"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1478
+#: src/components/settings/PluginsSettingsTab.tsx:1483
 msgid "Sealed"
 msgstr ""
 
@@ -10122,7 +10147,7 @@ msgstr ""
 msgid "Select a matching material during import instead."
 msgstr ""
 
-#: src/app/page.tsx:5011
+#: src/app/page.tsx:5012
 msgid "Select a matching material profile before upload."
 msgstr ""
 
@@ -10179,12 +10204,12 @@ msgstr ""
 msgid "Select or type the path to {executableLabel}"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:534
+#: src/components/layout/TopBar.tsx:537
 msgid "Select printer"
 msgstr "Printer selecteren"
 
-#: src/components/layout/TopBar.tsx:542
-#: src/components/layout/TopBar.tsx:550
+#: src/components/layout/TopBar.tsx:545
+#: src/components/layout/TopBar.tsx:553
 msgid "Select printer profile"
 msgstr "Printerprofiel selecteren"
 
@@ -10192,9 +10217,9 @@ msgstr "Printerprofiel selecteren"
 msgid "Select printers to add"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:526
-#: src/components/layout/TopBar.tsx:538
-#: src/components/layout/TopBar.tsx:546
+#: src/components/layout/TopBar.tsx:529
+#: src/components/layout/TopBar.tsx:541
+#: src/components/layout/TopBar.tsx:549
 msgid "Select profile"
 msgstr "Profiel selecteren"
 
@@ -10237,7 +10262,7 @@ msgstr ""
 msgid "Selected point position"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:821
+#: src/components/layout/TopBar.tsx:838
 #: src/components/organisms/modals/PrintingModals.tsx:415
 #: src/components/organisms/modals/PrintingModals.tsx:675
 #: src/components/organisms/modals/PrintingModals.tsx:1095
@@ -10245,8 +10270,8 @@ msgstr ""
 msgid "Selected printer"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:859
-#: src/components/layout/TopBar.tsx:860
+#: src/components/layout/TopBar.tsx:876
+#: src/components/layout/TopBar.tsx:877
 msgid "Selected printer is offline"
 msgstr "Geselecteerde printer is offline"
 
@@ -10311,7 +10336,7 @@ msgstr ""
 msgid "Send sliced files to UVTools for analysis"
 msgstr ""
 
-#: src/app/page.tsx:3855
+#: src/app/page.tsx:3856
 #: src/features/printing/components/PrintingPanel.tsx:76
 msgid "Send to Printer"
 msgstr ""
@@ -10392,8 +10417,8 @@ msgstr ""
 msgid "Setting"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1122
-#: src/components/layout/TopBar.tsx:1123
+#: src/components/layout/TopBar.tsx:1143
+#: src/components/layout/TopBar.tsx:1144
 #: src/components/settings/SettingsModal.tsx:1403
 msgid "Settings"
 msgstr "Instellingen"
@@ -10402,7 +10427,7 @@ msgstr "Instellingen"
 msgid "Settings Mode"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1200
+#: src/components/settings/PluginsSettingsTab.tsx:1205
 msgid "SHA-256"
 msgstr ""
 
@@ -10479,7 +10504,7 @@ msgctxt "Undo history entry"
 msgid "Show {modelName}"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1697
+#: src/components/settings/PluginsSettingsTab.tsx:1702
 msgid "Show all capabilities"
 msgstr ""
 
@@ -10499,7 +10524,7 @@ msgstr ""
 msgid "Show child islands"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1673
+#: src/components/settings/PluginsSettingsTab.tsx:1678
 msgid "Show fewer capabilities"
 msgstr ""
 
@@ -10520,7 +10545,7 @@ msgid "Show low-level transport noise (tungstenite, reqwest…)"
 msgstr ""
 
 #. Opens the printer manager screen (printer profile settings), reached from this quick-switch popover. "Manager" refers to that screen.
-#: src/components/layout/TopBar.tsx:996
+#: src/components/layout/TopBar.tsx:1013
 msgid "Show manager"
 msgstr "Printerbeheer openen"
 
@@ -10551,7 +10576,7 @@ msgstr ""
 msgid "Show print files from USB storage"
 msgstr ""
 
-#: src/app/page.tsx:2955
+#: src/app/page.tsx:2956
 msgid "Show Report"
 msgstr ""
 
@@ -10613,18 +10638,18 @@ msgstr ""
 msgid "Shrinkage {axisName} (+%)"
 msgstr "Krimp {axisName} (+%)"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1614
+#: src/components/settings/PluginsSettingsTab.tsx:1619
 msgid "Sideloaded"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:975
-#: src/components/settings/PluginsSettingsTab.tsx:976
-#: src/components/settings/PluginsSettingsTab.tsx:1310
-#: src/components/settings/PluginsSettingsTab.tsx:1312
+#: src/components/settings/PluginsSettingsTab.tsx:980
+#: src/components/settings/PluginsSettingsTab.tsx:981
+#: src/components/settings/PluginsSettingsTab.tsx:1315
+#: src/components/settings/PluginsSettingsTab.tsx:1317
 msgid "Sideloaded packages"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1311
+#: src/components/settings/PluginsSettingsTab.tsx:1316
 msgid "Sideloading is on"
 msgstr ""
 
@@ -10632,7 +10657,7 @@ msgstr ""
 msgid "Signature OK – starting the installer…"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1364
+#: src/components/settings/PluginsSettingsTab.tsx:1369
 msgid "Signatures prove who built the package, not that it is safe. Only enable this for a publisher you trust."
 msgstr ""
 
@@ -10642,8 +10667,8 @@ msgctxt "Mesh analysis row"
 msgid "Signed volume"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1463
-#: src/components/settings/PluginsSettingsTab.tsx:1621
+#: src/components/settings/PluginsSettingsTab.tsx:1468
+#: src/components/settings/PluginsSettingsTab.tsx:1626
 msgid "Signing key"
 msgstr ""
 
@@ -10727,7 +10752,7 @@ msgstr ""
 msgid "Slicer (bottom tolerance)"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:145
+#: src/components/settings/PluginsSettingsTab.tsx:146
 msgid "Slicer encoder"
 msgstr ""
 
@@ -10738,7 +10763,7 @@ msgstr ""
 msgid "Slicing"
 msgstr ""
 
-#: src/app/page.tsx:11485
+#: src/app/page.tsx:11492
 msgid "Slicing and analysis in progress..."
 msgstr ""
 
@@ -10750,7 +10775,7 @@ msgstr ""
 msgid "Slicing Finished"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1047
+#: src/components/layout/TopBar.tsx:1066
 msgid "Slicing in progress. Topbar actions are temporarily disabled."
 msgstr "Bezig met slicen. Handelingen via de bovenbalk zijn tijdelijk uitgeschakeld."
 
@@ -10842,16 +10867,16 @@ msgstr ""
 msgid "Solid Areas"
 msgstr ""
 
-#: src/app/page.tsx:8044
-#: src/app/page.tsx:8064
+#: src/app/page.tsx:8055
+#: src/app/page.tsx:8075
 msgid "Some models have unapplied hole punches"
 msgstr ""
 
-#: src/app/page.tsx:8043
+#: src/app/page.tsx:8054
 msgid "Some models have unapplied hole punches and hollowing"
 msgstr ""
 
-#: src/app/page.tsx:8044
+#: src/app/page.tsx:8055
 msgid "Some models have unapplied hollowing"
 msgstr ""
 
@@ -10859,7 +10884,7 @@ msgstr ""
 msgid "Something other than its calibration cube lies within 2 mm of a foot calibration cube on the first layers (another part, supports or a raft). Move other parts away and print the calibration cubes without supports or raft."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1611
+#: src/components/settings/PluginsSettingsTab.tsx:1616
 msgid "Source"
 msgstr ""
 
@@ -10969,10 +10994,10 @@ msgstr ""
 msgid "Start Print"
 msgstr ""
 
-#: src/app/page.tsx:5396
-#: src/app/page.tsx:5400
-#: src/app/page.tsx:5405
-#: src/app/page.tsx:5413
+#: src/app/page.tsx:5397
+#: src/app/page.tsx:5401
+#: src/app/page.tsx:5406
+#: src/app/page.tsx:5414
 msgid "Start print failed"
 msgstr ""
 
@@ -10995,11 +11020,11 @@ msgstr ""
 msgid "Starting"
 msgstr ""
 
-#: src/app/page.tsx:4017
+#: src/app/page.tsx:4018
 msgid "Starting print"
 msgstr ""
 
-#: src/app/page.tsx:5372
+#: src/app/page.tsx:5373
 #: src/components/organisms/modals/PrintingModals.tsx:1004
 msgid "Starting print…"
 msgstr ""
@@ -11008,7 +11033,7 @@ msgstr ""
 msgid "Status unavailable"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:29
+#: src/components/controls/PluginAnalysisWorkspace.tsx:39
 msgid "Step {done} of {total}"
 msgstr ""
 
@@ -11075,7 +11100,7 @@ msgstr ""
 msgid "Suggested starting values:"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:639
+#: src/components/layout/TopBar.tsx:646
 msgid "Support"
 msgstr "Support"
 
@@ -11132,20 +11157,20 @@ msgstr ""
 msgid "Supported: {extensions}"
 msgstr ""
 
-#: src/app/page.tsx:2910
+#: src/app/page.tsx:2911
 #: src/components/ui/EditorContextMenu.tsx:138
 msgid "Supports"
 msgstr "Supports"
 
-#: src/app/page.tsx:8046
+#: src/app/page.tsx:8057
 msgid "Supports are generated against the mesh as it stands. Hole punches are only baked in later, so a support generated now can land inside a hole that does not exist yet."
 msgstr ""
 
-#: src/app/page.tsx:8049
+#: src/app/page.tsx:8060
 msgid "Supports are generated against the mesh as it stands. Holes and hollowing are only baked in later, so a support generated now can land inside a hole or a cavity that does not exist yet."
 msgstr ""
 
-#: src/app/page.tsx:8048
+#: src/app/page.tsx:8059
 msgid "Supports are generated against the mesh as it stands. Hollowing is only baked in later, so a support generated now can land inside a cavity that does not exist yet."
 msgstr ""
 
@@ -11177,7 +11202,7 @@ msgstr ""
 msgid "Swap which cut half receives the tenon and which receives the mortise."
 msgstr ""
 
-#: src/app/page.tsx:11508
+#: src/app/page.tsx:11515
 msgid "Sweeping orientations…"
 msgstr ""
 
@@ -11201,7 +11226,7 @@ msgstr ""
 msgid "Switch to <0>{recordedLabel}</0> before importing?"
 msgstr ""
 
-#: src/app/page.tsx:11565
+#: src/app/page.tsx:11572
 msgid "Switch to a multi-material printer later and the assignments come back."
 msgstr ""
 
@@ -11345,24 +11370,24 @@ msgstr ""
 msgid "The \"{pluginName}\" plugin is missing."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:56
+#: src/components/controls/PluginAnalysisWorkspace.tsx:67
 msgid "The analysis failed."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:92
+#: src/components/controls/PluginAnalysisWorkspace.tsx:138
 msgid "The analysis was cancelled."
 msgstr ""
 
-#: src/app/page.tsx:4466
+#: src/app/page.tsx:4467
 msgid "The autosave recovery file could not be found."
 msgstr ""
 
-#: src/app/page.tsx:4452
-#: src/app/page.tsx:4467
+#: src/app/page.tsx:4453
+#: src/app/page.tsx:4468
 msgid "The autosaved recovery file is corrupted or unreadable."
 msgstr ""
 
-#: src/app/page.tsx:1581
+#: src/app/page.tsx:1582
 msgid "The background recovery save failed repeatedly."
 msgstr ""
 
@@ -11458,7 +11483,7 @@ msgstr ""
 msgid "The minimum log level applies <0>immediately</0> and is also saved for next launch. The viewer filter and noise suppression are local-only — they do not affect what is written to disk."
 msgstr ""
 
-#: src/app/page.tsx:11624
+#: src/app/page.tsx:11631
 msgid "The models on this plate are deleted with it."
 msgstr ""
 
@@ -11512,7 +11537,7 @@ msgstr "De opening kon niet worden gesneden. Het model is gesloten uitgehold. Ki
 msgid "The opening was cut flat: the model is {cutMm} mm shorter on the open face. An opening through the cavity ceiling alone would have left the rim thinner than the shell."
 msgstr "De opening is vlak afgesneden: het model is aan de open zijde {cutMm} mm korter. Een opening alleen door het plafond van de holte zou de rand dunner dan de wand hebben gelaten."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1283
+#: src/components/settings/PluginsSettingsTab.tsx:1288
 msgid "The package is sealed. Enter the key your vendor gave you; it is kept locally so the plugin can load later."
 msgstr ""
 
@@ -11528,39 +11553,39 @@ msgstr ""
 msgid "The passes after placement"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:50
+#: src/components/controls/PluginAnalysisWorkspace.tsx:61
 msgid "The plugin could not be started."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:52
+#: src/components/controls/PluginAnalysisWorkspace.tsx:63
 msgid "The plugin did not answer in time and was stopped."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:54
+#: src/components/controls/PluginAnalysisWorkspace.tsx:65
 msgid "The plugin did not follow the protocol and was stopped."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:51
+#: src/components/controls/PluginAnalysisWorkspace.tsx:62
 msgid "The plugin ended unexpectedly."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1713
+#: src/components/settings/PluginsSettingsTab.tsx:1718
 msgid "The plugin list has changed, RayCraft has to reload."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:243
+#: src/components/controls/PluginAnalysisWorkspace.tsx:328
 msgid "The plugin receives a description of the scene: models, positions, plates, printer and resin settings. No file paths and no printer network access."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:40
+#: src/components/controls/PluginAnalysisWorkspace.tsx:50
 msgid "The plugin reported an error RayCraft does not know ({code}). Its own description follows."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:128
+#: src/components/controls/PluginAnalysisWorkspace.tsx:174
 msgid "The plugin reports:"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:53
+#: src/components/controls/PluginAnalysisWorkspace.tsx:64
 msgid "The plugin stopped reading RayCraft's messages and was stopped."
 msgstr ""
 
@@ -11689,7 +11714,7 @@ msgstr ""
 msgid "The scene could not be autosaved: autosave is turned off or writing failed."
 msgstr ""
 
-#: src/app/page.tsx:4453
+#: src/app/page.tsx:4454
 msgid "The scene importer rejected or could not parse the autosave data."
 msgstr ""
 
@@ -11904,7 +11929,7 @@ msgstr ""
 msgid "This package needs the capability \"{name}\", which this RayCraft version does not know. Install a newer RayCraft to use it."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1515
+#: src/components/settings/PluginsSettingsTab.tsx:1520
 msgid "This package runs native code with your user account. It can read your files and open network connections. Only install packages from a vendor you trust."
 msgstr ""
 
@@ -11920,11 +11945,11 @@ msgstr ""
 msgid "This plugin asks to read model meshes. The switches only control what RayCraft shares. Plugins run with your user rights."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1447
+#: src/components/settings/PluginsSettingsTab.tsx:1452
 msgid "This plugin asks to read the scene. RayCraft hands nothing out until you turn on “May read the scene” for it in the plugin list; it is off after installing."
 msgstr ""
 
-#: src/components/settings/PluginReadPermissionControl.tsx:115
+#: src/components/settings/PluginReadPermissionControl.tsx:154
 msgid "This plugin cannot read the scene with this RayCraft version, so the switch stays off."
 msgstr ""
 
@@ -11949,7 +11974,7 @@ msgstr ""
 msgid "This printer works over the network only. Connect it to upload or print."
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1248
+#: src/components/settings/PluginsSettingsTab.tsx:1253
 msgid "This removes the plugin from your profile library."
 msgstr ""
 
@@ -11966,7 +11991,7 @@ msgstr ""
 msgid "This scene is already saved."
 msgstr ""
 
-#: src/app/page.tsx:11527
+#: src/app/page.tsx:11534
 #: src/components/modals/ScenePrinterMismatchModal.tsx:93
 msgid "This scene is made for a multi-material printer"
 msgstr ""
@@ -12063,7 +12088,7 @@ msgstr ""
 msgid "To recover it, open the scene in an older version and save it again — the re-saved scene will open here."
 msgstr ""
 
-#: src/app/page.tsx:2899
+#: src/app/page.tsx:2900
 msgid "Toggle curve"
 msgstr "Curve aan/uit zetten"
 
@@ -12177,15 +12202,15 @@ msgstr ""
 msgid "Trunk Diameter"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1099
+#: src/components/settings/PluginsSettingsTab.tsx:1104
 msgid "Trusted sources"
 msgstr ""
 
-#: src/components/settings/PluginReadPermissionControl.tsx:125
+#: src/components/settings/PluginReadPermissionControl.tsx:164
 msgid "Turned off because an update asks for more access than you allowed."
 msgstr ""
 
-#: src/components/settings/PluginReadPermissionControl.tsx:120
+#: src/components/settings/PluginReadPermissionControl.tsx:159
 msgid "Turned off because the plugin is now signed with a different key."
 msgstr ""
 
@@ -12197,11 +12222,11 @@ msgstr ""
 msgid "UI Scale"
 msgstr ""
 
-#: src/app/page.tsx:8051
+#: src/app/page.tsx:8062
 msgid "Unapplied Changes"
 msgstr ""
 
-#: src/app/page.tsx:8063
+#: src/app/page.tsx:8074
 msgid "Unapplied Holes"
 msgstr ""
 
@@ -12218,11 +12243,11 @@ msgstr ""
 msgid "Unavailable"
 msgstr ""
 
-#: src/app/page.tsx:11580
+#: src/app/page.tsx:11587
 msgid "Undo brings the models back"
 msgstr ""
 
-#: src/app/page.tsx:2954
+#: src/app/page.tsx:2955
 msgid "Undo Repairs"
 msgstr ""
 
@@ -12262,8 +12287,8 @@ msgstr ""
 msgid "Unknown brand"
 msgstr ""
 
-#: src/app/page.tsx:5264
-#: src/app/page.tsx:5412
+#: src/app/page.tsx:5265
+#: src/app/page.tsx:5413
 #: src/components/settings/ProfileSettingsModal.tsx:2742
 msgid "Unknown error"
 msgstr ""
@@ -12310,7 +12335,7 @@ msgstr ""
 msgid "Unlock build plate"
 msgstr ""
 
-#: src/app/page.tsx:11647
+#: src/app/page.tsx:11654
 msgid "Unlock it to add or move models."
 msgstr ""
 
@@ -12352,11 +12377,11 @@ msgstr ""
 msgid "Unsaved Scene Found"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1277
+#: src/components/settings/PluginsSettingsTab.tsx:1282
 msgid "Unseal and install"
 msgstr ""
 
-#: src/app/page.tsx:10878
+#: src/app/page.tsx:10885
 msgid "Unsupported file format"
 msgstr ""
 
@@ -12384,8 +12409,8 @@ msgstr ""
 msgid "Untitled Curve"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:894
-#: src/components/settings/PluginsSettingsTab.tsx:1159
+#: src/components/settings/PluginsSettingsTab.tsx:899
+#: src/components/settings/PluginsSettingsTab.tsx:1164
 msgid "Unverified source"
 msgstr ""
 
@@ -12447,23 +12472,23 @@ msgstr ""
 msgid "Updating"
 msgstr ""
 
-#: src/app/page.tsx:2216
+#: src/app/page.tsx:2217
 msgid "Updating model geometry."
 msgstr ""
 
-#: src/app/page.tsx:2175
+#: src/app/page.tsx:2176
 msgid "Updating the hollowed mesh and preserving your hole punches afterward."
 msgstr ""
 
-#: src/app/page.tsx:2207
+#: src/app/page.tsx:2208
 msgid "Updating the hollowing preview with your solid areas."
 msgstr ""
 
-#: src/app/page.tsx:5268
+#: src/app/page.tsx:5269
 msgid "Upload canceled"
 msgstr ""
 
-#: src/app/page.tsx:5267
+#: src/app/page.tsx:5268
 msgid "Upload canceled. You can retry when ready."
 msgstr ""
 
@@ -12480,9 +12505,9 @@ msgstr ""
 msgid "Upload complete. Device is still processing metadata after waiting."
 msgstr ""
 
-#: src/app/page.tsx:4019
-#: src/app/page.tsx:5140
-#: src/app/page.tsx:5271
+#: src/app/page.tsx:4020
+#: src/app/page.tsx:5141
+#: src/app/page.tsx:5272
 msgid "Upload failed"
 msgstr ""
 
@@ -12490,7 +12515,7 @@ msgstr ""
 msgid "Upload Image"
 msgstr ""
 
-#: src/app/page.tsx:5249
+#: src/app/page.tsx:5250
 msgid "Upload not confirmed"
 msgstr ""
 
@@ -12512,15 +12537,15 @@ msgstr ""
 msgid "Upload to Selected Printer"
 msgstr ""
 
-#: src/app/page.tsx:5050
+#: src/app/page.tsx:5051
 msgid "Uploading Print Job to Printer…"
 msgstr ""
 
-#: src/app/page.tsx:5049
+#: src/app/page.tsx:5050
 msgid "Uploading Print Job…"
 msgstr ""
 
-#: src/app/page.tsx:4014
+#: src/app/page.tsx:4015
 msgid "Uploading to printer"
 msgstr ""
 
@@ -12610,7 +12635,7 @@ msgid "UVTools Integration"
 msgstr ""
 
 #. placeholder {0}: p.version
-#: src/components/settings/PluginsSettingsTab.tsx:122
+#: src/components/settings/PluginsSettingsTab.tsx:123
 msgid "v{0}"
 msgstr ""
 
@@ -12626,7 +12651,7 @@ msgstr ""
 msgid "Verifying previously discovered printers…"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1616
+#: src/components/settings/PluginsSettingsTab.tsx:1621
 msgid "Version"
 msgstr ""
 
@@ -12634,6 +12659,7 @@ msgstr ""
 msgid "Version {DRAGONFRUIT_VERSION}"
 msgstr ""
 
+#: src/components/controls/PluginAnalysisWorkspace.tsx:51
 #: src/components/layout/EmptySceneState.tsx:117
 #: src/features/updater/updaterMessages.ts:29
 msgid "Version {version}"
@@ -12678,7 +12704,7 @@ msgstr ""
 msgid "View island hierarchy tree"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1100
+#: src/components/layout/TopBar.tsx:1121
 msgid "View mode"
 msgstr "Weergavemodus"
 
@@ -12817,7 +12843,7 @@ msgctxt "Log level"
 msgid "Warn"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:38
+#: src/components/controls/PluginAnalysisWorkspace.tsx:48
 msgid "Warnings ({count})"
 msgstr ""
 
@@ -12930,16 +12956,16 @@ msgid "winding {windingBefore} → {windingAfter}"
 msgstr ""
 
 #. Heading of the floating panel right-click menu that resets panel positions.
-#: src/components/layout/FloatingPanelStack.tsx:1071
+#: src/components/layout/FloatingPanelStack.tsx:1066
 msgid "Window"
 msgstr ""
 
 #. Accessible name of the floating panel right-click menu that resets panel positions.
-#: src/components/layout/FloatingPanelStack.tsx:1072
+#: src/components/layout/FloatingPanelStack.tsx:1067
 msgid "Window context menu"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1130
+#: src/components/layout/TopBar.tsx:1151
 msgid "Window controls"
 msgstr "Vensterinstellingen"
 
@@ -12957,7 +12983,7 @@ msgstr ""
 msgid "With great resin comes great responsibility."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisCard.tsx:245
+#: src/components/controls/PluginAnalysisWorkspace.tsx:330
 msgid "With your separate permission, RayCraft also shares model meshes."
 msgstr ""
 
@@ -12981,7 +13007,7 @@ msgstr ""
 msgid "Write these settings, and overwrite the selected preset with them"
 msgstr ""
 
-#: src/app/page.tsx:11518
+#: src/app/page.tsx:11525
 msgid "Writing mesh geometry and support data to file…"
 msgstr ""
 
@@ -13015,7 +13041,7 @@ msgstr ""
 msgid "yes"
 msgstr ""
 
-#: src/components/settings/PluginsSettingsTab.tsx:1479
+#: src/components/settings/PluginsSettingsTab.tsx:1484
 msgid "Yes"
 msgstr ""
 
@@ -13023,7 +13049,7 @@ msgstr ""
 msgid "Yes, restore"
 msgstr ""
 
-#: src/components/layout/TopBar.tsx:1229
+#: src/components/layout/TopBar.tsx:1250
 msgid "You can continue to adjust profiles, but you’ll be prompted to re-slice before printing with the updated settings."
 msgstr ""
 

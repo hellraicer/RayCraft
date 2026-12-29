@@ -110,7 +110,7 @@ export type JobResultEvent = {
   failure?: { kind: string; message: string };
 };
 
-export type AnalysisPlugin = { meshes?: boolean; id: string; name: string; disabledReason?: string };
+export type AnalysisPlugin = { meshes?: boolean; id: string; name: string; version?: string; disabledReason?: string };
 
 export type RunningJob = {
   jobId: string;
@@ -134,7 +134,13 @@ export type PluginAnalysisState = {
   job: RunningJob | null;
   notice: StartNotice | null;
   result: FinishedJob | null;
+  /** The plugin the AI Analysis workspace works with; `null` means the first in the list. */
+  selectedPluginId: string | null;
+  /** The workspace menu entry shown on the right; kept here so it survives a mode switch. */
+  activeEntryId: string;
 };
+
+export const DEFAULT_ANALYSIS_ENTRY = 'analyze';
 
 const INITIAL_STATE: PluginAnalysisState = {
   plugins: [],
@@ -142,7 +148,14 @@ const INITIAL_STATE: PluginAnalysisState = {
   job: null,
   notice: null,
   result: null,
+  selectedPluginId: null,
+  activeEntryId: DEFAULT_ANALYSIS_ENTRY,
 };
+
+/** The plugin the workspace works with: the chosen one while it is installed, else the first. */
+export function selectedAnalysisPlugin(state: PluginAnalysisState): AnalysisPlugin | null {
+  return state.plugins.find((plugin) => plugin.id === state.selectedPluginId) ?? state.plugins[0] ?? null;
+}
 
 /** One store per app; tests make their own with a fake host. */
 export class PluginAnalysisStore {
@@ -208,6 +221,7 @@ export class PluginAnalysisStore {
       .map((plugin) => ({
         id: plugin.manifest.id,
         name: plugin.manifest.name,
+        ...(typeof plugin.manifest.version === 'string' && plugin.manifest.version ? { version: plugin.manifest.version } : {}),
         ...(plugin.manifest.capabilities.includes('meshRead') ? { meshes: true } : {}),
         ...(plugin.disabledReason ? { disabledReason: plugin.disabledReason } : {}),
       }))
@@ -286,6 +300,17 @@ export class PluginAnalysisStore {
 
   dismissResult(): void {
     this.set({ result: null, notice: null });
+  }
+
+  /** Chooses the plugin; ignored while a job runs (the result belongs to the running one). */
+  selectPlugin(pluginId: string): void {
+    if (this.state.job || this.state.selectedPluginId === pluginId) return;
+    this.set({ selectedPluginId: pluginId, notice: null });
+  }
+
+  selectEntry(entryId: string): void {
+    if (this.state.activeEntryId === entryId) return;
+    this.set({ activeEntryId: entryId });
   }
 }
 

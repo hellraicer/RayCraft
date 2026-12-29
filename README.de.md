@@ -181,7 +181,7 @@ Seiten erschienen und ob RayCraft selbst neu startete, wurde nicht festgehalten.
   „Retract Distance 2“ von Hand auf 2,0 mm stellen.
 - **`0.4.0-beta.10`:** ein installiertes Plugin kann auf Anfrage die Szene lesen (Modelle, Platzierung, Drucker- und
   Resinwerte; noch keine Meshes). Das ist **standardmäßig aus** und wird je Plugin unter *Einstellungen → Plugins*
-  eingeschaltet. Im Modus *Vorbereiten* zeigt dann eine Karte „Plugin-Analyse“ Fortschritt und Abbrechen. Plugins
+  eingeschaltet. Plugin-Analyse Fortschritt und Abbrechen.„Plugin-Analyse“ Fortschritt und Abbrechen. Plugins
   laufen **nicht in einer Sandbox**: nur vertrauenswürdige Plugins installieren. Slicing und Dateiformate sind unverändert.
 - **`0.4.0-beta.9`:** Plugins bekommen einen eigenen Datenordner, der Plugin-Updates übersteht (beim Entfernen fragt
   RayCraft, ob die Daten bleiben oder gelöscht werden); Nachfrage beim Import einer älteren Plugin-Version; Plugins,

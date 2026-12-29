@@ -13,7 +13,7 @@ import type { MatcapVariant, MeshShaderType } from '@/features/shaders/mesh';
 import { AlertDiamondIcon, Button } from '@/components/atoms';
 import { StructuredDialogModal } from '@/components/ui/StructuredDialogModal';
 import { ContextMenu, type ContextMenuEntry } from '@/components/ui/ContextMenu';
-import { Activity, AlertTriangle, Anchor, ChevronDown, FilePlus2, FolderInput, FolderOpen, Lock, Maximize2, Minimize2, Power, Printer, Save, SaveAll, Settings, Square, Upload, X } from 'lucide-react';
+import { Activity, AlertTriangle, Anchor, ChevronDown, FilePlus2, FolderInput, FolderOpen, Lock, Maximize2, Minimize2, Power, Printer, Save, SaveAll, Settings, Sparkles, Square, Upload, X } from 'lucide-react';
 import {
   applyThemeCustomColors,
   getSavedThemeCustomColors,
@@ -82,6 +82,8 @@ interface TopBarProps {
   onModeChange: (mode: SupportMode) => void;
   hasModels: boolean;
   hasPrintingData: boolean;
+  /** An installed plugin can analyze the scene: only then is the AI Analysis step shown. */
+  analysisAvailable?: boolean;
   /** The persisted view mode: what the camera dropdown shows and the viewport renders. */
   viewType: MeshShaderType;
   onViewTypeChange: (value: MeshShaderType) => void;
@@ -157,6 +159,7 @@ export function TopBar({
   onModeChange,
   hasModels,
   hasPrintingData,
+  analysisAvailable = false,
   viewType,
   onViewTypeChange,
   overhangViewActive,
@@ -601,14 +604,18 @@ export function TopBar({
   // measurement it is based on, so the thresholds are asymmetric: appearing
   // needs more room than staying does.
   const [showViewModeLabel, setShowViewModeLabel] = React.useState(false);
+  const [iconOnlySteps, setIconOnlySteps] = React.useState(false);
+  const stepCount = analysisAvailable ? 5 : 4;
 
   React.useEffect(() => {
     const el = stepsContainerRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const gapPx = 4;
-      const perButton = (entry.contentRect.width - 3 * gapPx) / 4;
+      const perButton = (entry.contentRect.width - (stepCount - 1) * gapPx) / stepCount;
       setHideBadges(perButton < 120);
+      // Below this a step shows its icon instead of a clipped or wrapped label.
+      setIconOnlySteps((previous) => (previous ? perButton < 84 : perButton < 76));
       setShowViewModeLabel((previous) => (previous ? perButton >= 130 : perButton >= 155));
     });
     ro.observe(el);
@@ -616,7 +623,7 @@ export function TopBar({
     // The steps container is unmounted while the workflow controls are hidden
     // (onboarding), so re-observe it when they come back to avoid measuring a
     // detached node (which pinned the icons hidden).
-  }, [hideWorkflowControls]);
+  }, [hideWorkflowControls, stepCount]);
 
   const steps: Array<{
     mode: SupportMode;
@@ -658,6 +665,16 @@ export function TopBar({
       hint: _(msg`Inspect sliced layers before printing`),
       locked: !hasModels || !hasPrintingData,
     },
+    ...(analysisAvailable
+      ? [{
+        mode: 'analysis' as const,
+        label: _(msg({ message: 'AI Analysis', comment: 'Workflow step in the top bar, right of Printing. Opens the workspace where an installed analysis plugin checks the scene. Keep it short.' })),
+        step: 5,
+        icon: <Sparkles className="h-3 w-3" strokeWidth={2.5} />,
+        hint: _(msg`Analyze the scene with an installed plugin`),
+        locked: !hasModels,
+      }]
+      : []),
   ];
 
   // Same rows the DragonFruit dropdown has always offered; placement, grouping
@@ -1024,7 +1041,7 @@ export function TopBar({
                   }}
                   disabled={nativeDisabled}
                   aria-disabled={disabled}
-                  className={`group relative flex cursor-pointer items-center gap-1.5 rounded-[5.5px] border px-1.5 py-1.5 transition-all duration-200 flex-1 min-w-[90px] max-w-[190px] h-[32px] ${
+                  className={`group relative flex cursor-pointer items-center gap-1.5 rounded-[5.5px] border px-1.5 py-1.5 transition-all duration-200 flex-1 ${iconOnlySteps ? 'min-w-[36px] justify-center' : 'min-w-[72px]'} max-w-[190px] h-[32px] ${
                     active
                       ? 'shadow-[0_6px_16px_rgba(0,0,0,0.25)]'
                       : 'hover:-translate-y-[1px] hover:shadow-[0_6px_14px_rgba(0,0,0,0.18)]'
@@ -1043,6 +1060,8 @@ export function TopBar({
                           : 'color-mix(in srgb, var(--surface-1), transparent 4%)',
                       }
                   }
+                  aria-label={item.label}
+                  aria-current={active ? 'step' : undefined}
                   title={topbarActionsDisabled
                     ? _(msg`Slicing in progress. Topbar actions are temporarily disabled.`)
                     : locked
@@ -1063,20 +1082,22 @@ export function TopBar({
                           color: 'var(--text-muted)',
                           background: 'var(--surface-2)',
                         }),
-                      ...(hideBadges ? { display: 'none' } : {}),
+                      ...(hideBadges && !iconOnlySteps ? { display: 'none' } : {}),
                     }}
                   >
                     {item.icon}
                   </span>
 
+                  {!iconOnlySteps && (
                   <span
-                    className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center text-xs font-bold leading-none tracking-[0.01em]"
+                    className="absolute left-1/2 max-w-[calc(100%-0.75rem)] -translate-x-1/2 overflow-hidden text-ellipsis whitespace-nowrap text-center text-xs font-bold leading-none tracking-[0.01em]"
                     style={{ color: active ? 'var(--text-strong)' : 'var(--text-strong)' }}
                   >
                     {item.label}
                   </span>
+                  )}
 
-                  {printingLocked && !hideBadges && (
+                  {printingLocked && !hideBadges && !iconOnlySteps && (
                     <Lock className="h-3 w-3 ml-auto flex-shrink-0" style={{ color: 'var(--text-muted)' }} />
                   )}
 

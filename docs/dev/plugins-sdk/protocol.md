@@ -143,7 +143,7 @@ session and makes the host restart the process.
 
 A plugin with the capability `sceneRead` may read the loaded
 scene and the printer and resin profile. It never changes anything in RayCraft.
-The user starts a job with "Analyze with plugin" (the "Plugin Analysis" card in Prepare mode); RayCraft starts
+The user starts a job with "Analyze with plugin" (the *AI Analysis* step right of Printing, shown only while such a plugin is installed); RayCraft starts
 one process per job and it ends with the job. Requests are only valid inside a job;
 in encode, import, preview and network sessions they are protocol errors.
 

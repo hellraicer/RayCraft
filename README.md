@@ -180,7 +180,7 @@ appeared and whether RayCraft restarted by itself was not recorded.
   profiles are **not tested on any device**; for the Mars 5 set "Retract Distance 2" to 2.0 mm by hand.
 - **`0.4.0-beta.10`:** an installed plugin can read the scene on request (models, placement, printer and resin values; no
   meshes yet). This is **off by default** and is switched on per plugin under *Settings → Plugins*. In *Prepare* mode a
-  "Plugin Analysis" card then offers progress and cancel. Plugins do **not run in a sandbox**: only install plugins you
+  "Plugin Analysis" card then offered progress and cancel (from beta.14 in its own *AI Analysis* step, right of *Printing*). Plugins do **not run in a sandbox**: only install plugins you
   trust. Slicing and file formats are unchanged.
 - **`0.4.0-beta.9`:** plugins get their own data folder that survives plugin updates (removing a plugin asks whether to
   keep or delete the data); prompt when importing an older plugin version; plugins RayCraft cannot start stay in the

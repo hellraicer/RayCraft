@@ -7117,7 +7117,7 @@ export function SceneCanvas({
                         />
                       )}
 
-                      {isActive && (mode === 'support' || mode === 'analysis') && showOverhangs && overhangIslands && overhangIslands.length > 0 && (
+                      {isActive && mode === 'support' && showOverhangs && overhangIslands && overhangIslands.length > 0 && (
                         <IslandOverhangOverlay
                           geometry={model.geometry.geometry}
                           regions={overhangIslands}
@@ -8182,7 +8182,7 @@ export function SceneCanvas({
                   (the frame the detectors emit), so this must stay OUTSIDE the
                   model group — mounting it inside would apply the model
                   transform twice. */}
-              {islandInstances && islandInstances.count > 0 && (mode === 'support' || mode === 'analysis') && (
+              {islandInstances && islandInstances.count > 0 && mode === 'support' && (
                 <IslandInstancesOverlay
                   instances={islandInstances}
                   selectedIslandId={overlaySelectedIslandId}

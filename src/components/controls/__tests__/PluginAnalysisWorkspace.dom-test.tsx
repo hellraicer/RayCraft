@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { act } from 'react';
 
-import { PluginAnalysisCard } from '@/components/controls/PluginAnalysisCard';
+import { PluginAnalysisDetailPanel, PluginAnalysisMenuPanel } from '@/components/controls/PluginAnalysisWorkspace';
 import { describeSideloadError } from '@/components/settings/SideloadedPluginDialogs';
 import { i18n } from '@lingui/core';
 import { PluginReadPermissionControl, type ReadPermissionApi } from '@/components/settings/PluginReadPermissionControl';
@@ -10,6 +10,16 @@ import { JOB_PROGRESS_EVENT, JOB_RESULT_EVENT, PluginAnalysisStore } from '@/fea
 import type { PluginReadPermission } from '@/features/plugins/sideloadedPlugins';
 import { fakeHost, jobResult, readPlugin } from '@/features/plugins/__tests__/helpers/pluginAnalysisFakes';
 import { renderWithProviders, settle } from '@/utils/__tests__/helpers/renderDom';
+
+/** Both columns of the AI Analysis workspace, as the Analysis stack docks them. */
+function Workspace({ store }: { store: PluginAnalysisStore }) {
+  return (
+    <>
+      <PluginAnalysisMenuPanel store={store} />
+      <PluginAnalysisDetailPanel store={store} />
+    </>
+  );
+}
 
 function buttonByText(text: string): HTMLButtonElement | undefined {
   return Array.from(document.body.querySelectorAll('button'))
@@ -36,16 +46,16 @@ async function storeWith(granted: boolean, plugins = [readPlugin('r.one')]) {
   return { store, ...fake };
 }
 
-test('the card is absent without a plugin that reads the scene', async () => {
+test('the workspace is empty without a plugin that reads the scene', async () => {
   const { store } = await storeWith(true, []);
-  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  const tree = await renderWithProviders(<Workspace store={store} />);
   assert.equal(tree.container.textContent, '');
   await tree.unmount();
 });
 
 test('without permission the button says why and starts nothing', async () => {
   const { store, calls } = await storeWith(false);
-  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  const tree = await renderWithProviders(<Workspace store={store} />);
   await click(buttonByText('Analyze with plugin'));
   const notice = document.body.querySelector('[data-testid="plugin-analysis-notice"]');
   assert.ok(notice?.textContent?.includes('may not read the scene yet'), notice?.textContent ?? 'no notice');
@@ -55,7 +65,7 @@ test('without permission the button says why and starts nothing', async () => {
 
 test('several plugins get a choice', async () => {
   const { store } = await storeWith(true, [readPlugin('r.one'), readPlugin('r.two')]);
-  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  const tree = await renderWithProviders(<Workspace store={store} />);
   const select = document.body.querySelector('select');
   assert.ok(select);
   assert.deepEqual(Array.from(select.querySelectorAll('option')).map((option) => option.value), ['r.one', 'r.two']);
@@ -64,7 +74,7 @@ test('several plugins get a choice', async () => {
 
 test('a running job shows progress and cancels; the result follows', async () => {
   const { store, calls, fire } = await storeWith(true);
-  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  const tree = await renderWithProviders(<Workspace store={store} />);
   await click(buttonByText('Analyze with plugin'));
   assert.ok(document.body.querySelector('[data-testid="plugin-analysis-running"]'));
   assert.equal(buttonByText('Analyze with plugin'), undefined, 'no second start while running');
@@ -81,7 +91,7 @@ test('a running job shows progress and cancels; the result follows', async () =>
 
 test('the plugin\'s words stay text: HTML is shown, not rendered, and nothing is a link', async () => {
   const { store, fire } = await storeWith(true);
-  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  const tree = await renderWithProviders(<Workspace store={store} />);
   await click(buttonByText('Analyze with plugin'));
   const html = '<b>bold</b><a href="https://example.invalid">click</a><img src=x onerror="alert(1)">';
   const base = jobResult('job-1');
@@ -111,7 +121,7 @@ test('the plugin\'s words stay text: HTML is shown, not rendered, and nothing is
 
 test('an unknown failure code is a general failure with the plugin\'s message', async () => {
   const { store, fire } = await storeWith(true);
-  const tree = await renderWithProviders(<PluginAnalysisCard store={store} />);
+  const tree = await renderWithProviders(<Workspace store={store} />);
   await click(buttonByText('Analyze with plugin'));
   const base = jobResult('job-1');
   await act(async () => {
@@ -126,6 +136,37 @@ test('an unknown failure code is a general failure with the plugin\'s message', 
   await tree.unmount();
 });
 
+test('the menu lists only working entries and the plugin version; Access shows the switches and a way to Settings', async () => {
+  const { store } = await storeWith(true);
+  const tree = await renderWithProviders(<Workspace store={store} />);
+  const entries = Array.from(document.body.querySelectorAll('[data-testid="plugin-analysis-menu"] nav button'))
+    .map((button) => button.getAttribute('data-entry'));
+  assert.deepEqual(entries, ['analyze', 'access']);
+  assert.ok(document.body.querySelector('[data-testid="plugin-analysis-version"]')?.textContent?.includes('Version 1.0.0'));
+  assert.equal(document.body.querySelector('[data-testid="plugin-analysis-detail"]')?.getAttribute('data-entry'), 'analyze');
+  await click(buttonByText('Access'));
+  assert.ok(document.body.querySelector('[data-testid="plugin-analysis-access"]'));
+  assert.ok(buttonByText('Open plugin settings'));
+  assert.equal(buttonByText('Analyze with plugin'), undefined);
+  await tree.unmount();
+});
+
+test('the chosen plugin and menu entry survive leaving the workspace', async () => {
+  const { store } = await storeWith(true, [readPlugin('r.one'), readPlugin('r.two')]);
+  let tree = await renderWithProviders(<Workspace store={store} />);
+  const select = document.body.querySelector('select') as HTMLSelectElement;
+  await act(async () => {
+    select.value = 'r.two';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await click(buttonByText('Access'));
+  await tree.unmount();
+  tree = await renderWithProviders(<Workspace store={store} />);
+  assert.equal((document.body.querySelector('select') as HTMLSelectElement).value, 'r.two');
+  assert.equal(document.body.querySelector('[data-testid="plugin-analysis-detail"]')?.getAttribute('data-entry'), 'access');
+  assert.ok(document.body.querySelector('[data-testid="plugin-analysis-version"]')?.textContent?.includes('Reader r.two'));
+  await tree.unmount();
+});
 function permissionApi(initial: PluginReadPermission) {
   const sets: boolean[] = [];
   let current = initial;

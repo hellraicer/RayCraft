@@ -39,6 +39,7 @@ import type { PluginManifest } from '@/features/plugins/pluginRegistry';
 import { requestPluginManifest } from '@/features/plugins/pluginManifestClient';
 import { PluginStudioModal } from './PluginStudioModal';
 import { PluginReadPermissionControl, ReadPermissionExplanation } from './PluginReadPermissionControl';
+import { pluginAnalysisStore } from '@/features/plugins/pluginAnalysis';
 import {
   describeDataError,
   describeSideloadError,
@@ -491,6 +492,8 @@ export function PluginsSettingsTab() {
         );
         await refreshSideloaded();
         await refreshSideloadedContributions();
+        // The AI Analysis step follows the installed plugins without waiting for the reload.
+        await pluginAnalysisStore.refreshPlugins();
         setPendingSideload(null);
         closePassphraseDialog();
         highlightInstalledRow(`sideloaded:${installed.manifest.id}`);
@@ -530,6 +533,8 @@ export function PluginsSettingsTab() {
         const removal = await removeSideloadedPlugin(target.manifest.id, deleteData);
         await refreshSideloaded();
         await refreshSideloadedContributions();
+        // The AI Analysis step follows the installed plugins without waiting for the reload.
+        await pluginAnalysisStore.refreshPlugins();
         markPrinterProfilesMissingPlugin(target.manifest.id, target.manifest.name, presetIds);
         setReloadRequired(true);
         const dataMessage = removalDataMessage(removal, _);

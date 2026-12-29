@@ -16,7 +16,7 @@ import { SceneOverlays } from '@/components/organisms/scene/SceneOverlays';
 import { FloatingPanelStack } from '@/components/layout/FloatingPanelStack';
 import { PreparePanelStack } from '@/components/organisms/panels/PreparePanelStack';
 import { AnalysisPanelStack } from '@/components/organisms/panels/AnalysisPanelStack';
-import { usePluginAnalysisAvailable, usePluginSceneReadBridge } from '@/features/plugins/usePluginSceneRead';
+import { usePluginAnalysisAvailable, usePluginAnalysisLoaded, usePluginSceneReadBridge, shouldLeaveAnalysisMode } from '@/features/plugins/usePluginSceneRead';
 import { ExportPanelStack } from '@/components/organisms/panels/ExportPanelStack';
 import { PrintingPanelStack } from '@/components/organisms/panels/PrintingPanelStack';
 import { SharedPanelStack, type TransformDebugStats } from '@/components/organisms/panels/SharedPanelStack';
@@ -869,6 +869,7 @@ export default function Home() {
   // "Analyze with plugin": the host asks for the scene; the answer comes from here.
   usePluginSceneReadBridge(scene);
   const pluginAnalysisAvailable = usePluginAnalysisAvailable();
+  const pluginAnalysisLoaded = usePluginAnalysisLoaded();
   // Methods read off the manager once: a call written `scene.x()` inside a hook makes the
   // React Compiler depend on the whole `scene` object, which is new on every render.
   const {
@@ -7241,12 +7242,16 @@ export default function Home() {
     if (nextMode === 'printing' && !hasSlicedPlate) {
       return;
     }
+    // AI Analysis exists only while a plugin that reads the scene is installed.
+    if (nextMode === 'analysis' && !pluginAnalysisAvailable) {
+      return;
+    }
     if (nextMode === 'printing' && isActiveSliceStale) {
       setShowPrintingResliceModal(true);
       return;
     }
     setMode(nextMode);
-  }, [hasSlicedPlate, isActiveSliceStale, scene, setMode]);
+  }, [hasSlicedPlate, isActiveSliceStale, pluginAnalysisAvailable, scene, setMode]);
 
   const handleAddPrinterFromOnboarding = React.useCallback(() => {
     openProfileSettingsModal('printer', { openPrinterLibrary: true });
@@ -7954,6 +7959,12 @@ export default function Home() {
     if (scene.mode === 'prepare') return;
     setMode('prepare');
   }, [scene.mode, scene.models.length, setMode]);
+
+  // The plugin went away while AI Analysis was open: back to Prepare.
+  React.useEffect(() => {
+    if (!shouldLeaveAnalysisMode(scene.mode, pluginAnalysisLoaded, pluginAnalysisAvailable)) return;
+    setMode('prepare');
+  }, [pluginAnalysisAvailable, pluginAnalysisLoaded, scene.mode, setMode]);
 
   // Visible models with unapplied hole punches and/or unapplied hollowing.
   // Hidden models are ignored entirely — they neither open the warning nor get
@@ -10486,6 +10497,7 @@ export default function Home() {
         }}
         mode={scene.mode}
         onModeChange={handleModeChange}
+        analysisAvailable={pluginAnalysisAvailable}
         hasModels={scene.models.length > 0}
         hasPrintingData={hasPrintingWorkspaceData}
         viewType={scene.shaderType}
@@ -10572,7 +10584,6 @@ export default function Home() {
               setLocalTransformSpace={setLocalTransformSpace}
               arrangeSpacingMm={arrangeSpacingMm}
               setArrangeSpacingMm={setArrangeSpacingMm}
-              pluginAnalysisAvailable={pluginAnalysisAvailable}
               orientationPanel={autoRotationExperimentEnabled
                 ? {
                   activeModelId: scene.activeModelId ?? undefined,
@@ -10587,11 +10598,7 @@ export default function Home() {
           </>
         ) : scene.mode === 'analysis' ? (
           <>
-            <AnalysisPanelStack
-              scene={scene}
-              slicing={slicing}
-              islands={islands}
-            />
+            <AnalysisPanelStack />
           </>
         ) : scene.mode === 'export' ? (
           <>
