@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RayCraft — Slicer für Resin-3D-Drucker (v0.4.0-beta.12)</title>
+  <title>RayCraft — Slicer for Resin 3D Printers (v0.4.0-beta.12)</title>
   <style>
     :root {
       --bg: #070a0f;
@@ -363,15 +363,15 @@
       </div>
       <div class="nav-right">
         <nav class="nav-links">
-          <a href="#features" data-i18n="nav-features">Funktionen</a>
-          <a href="#install" data-i18n="nav-install">Installation</a>
+          <a href="#features" data-i18n="nav-features">Features</a>
+          <a href="#install" data-i18n="nav-install">Install</a>
           <a href="#mcp" data-i18n="nav-mcp">MCP & API</a>
-          <a href="#build" data-i18n="nav-build">Selbst bauen</a>
+          <a href="#build" data-i18n="nav-build">Build</a>
           <a href="https://github.com/hellraicer/RayCraft/issues" target="_blank" rel="noopener">Issues</a>
         </nav>
         <div class="lang-toggle" onclick="toggleLanguage()" title="Sprache wechseln / Switch language">
-          <button class="lang-btn active" id="lang-de">DE</button>
-          <button class="lang-btn" id="lang-en">EN</button>
+          <button class="lang-btn" id="lang-de">DE</button>
+          <button class="lang-btn active" id="lang-en">EN</button>
         </div>
       </div>
     </div>
@@ -380,33 +380,19 @@
   <main>
     <section class="hero" style="border-top: none;">
       <div class="container">
-        <h1 id="hero-title"><span>RayCraft</span> — Slicer für Resin-3D-Drucker</h1>
-        <p id="hero-desc">
-          Eine geänderte Fassung von DragonFruit (Open Resin Alliance, Basis 0.3.3 / Commit <code>968a73d9</code>).
-          Mit eigener Kennung, signierten Updates, GOO/CTB-Export-Korrekturen, Fußausgleich, Hive-Infill,
-          Plugin-System mit Szenen-Analyse, SDCP-Netzwerk-Upload und lokalem MCP-/API-Server.
-        </p>
+        <h1 id="hero-title"><span>RayCraft</span> — Slicer for Resin 3D Printers</h1>
+        <p id="hero-desc">A modified fork of DragonFruit (Open Resin Alliance, based on 0.3.3 / commit <code>968a73d9</code>). Features its own app identifier, signed updates, GOO/CTB export fixes, elephant-foot compensation, Hive infill, plugin scene analysis, SDCP network upload, and a local MCP/API server.</p>
         <div class="btn-group">
-          <a class="btn btn-primary" href="https://github.com/hellraicer/RayCraft/releases" target="_blank" rel="noopener" id="btn-download">
-            Releases & Installer
-          </a>
-          <a class="btn btn-secondary" href="https://github.com/hellraicer/RayCraft" target="_blank" rel="noopener" id="btn-github">
-            GitHub Repository
-          </a>
-          <a class="btn btn-secondary" href="https://github.com/hellraicer/RayCraft/issues" target="_blank" rel="noopener" id="btn-issues">
-            Fehler melden
-          </a>
+          <a class="btn btn-primary" href="https://github.com/hellraicer/RayCraft/releases/tag/v0.4.0-beta.12" target="_blank" rel="noopener" id="btn-download">Releases & Installer</a>
+          <a class="btn btn-secondary" href="https://github.com/hellraicer/RayCraft" target="_blank" rel="noopener" id="btn-github">GitHub Repository</a>
+          <a class="btn btn-secondary" href="https://github.com/hellraicer/RayCraft/issues" target="_blank" rel="noopener" id="btn-issues">Report Issues</a>
         </div>
 
         <div class="callout" style="max-width: 860px; margin: 40px auto 0;">
           <div class="callout-icon">⚠</div>
           <div class="callout-content">
-            <h4 data-i18n="beta-h">Beta-Hinweis & Abgrenzung</h4>
-            <p data-i18n="beta-p">
-              RayCraft ist nicht das Original und wird von der Open Resin Alliance weder herausgegeben noch unterstützt.
-              Version 0.4.0-beta.11 ist per Tests und Dateivergleichen geprüft, aber noch nicht im echten Druck erprobt —
-              bitte zuerst mit einem Testteil drucken.
-            </p>
+            <h4 data-i18n="beta-h">Beta Notice & Disclaimer</h4>
+            <p data-i18n="beta-p">RayCraft is not the original DragonFruit and is neither published nor supported by the Open Resin Alliance. Version <span class='rc-version'>0.4.0-beta.12</span> is verified by tests and file comparisons, but not yet tested in real prints — please test with a small part first.</p>
           </div>
         </div>
       </div>
@@ -415,65 +401,52 @@
     <section id="features">
       <div class="container">
         <div class="section-header">
-          <h2 data-i18n="feat-title">Was RayCraft bietet</h2>
-          <p data-i18n="feat-desc">Eigenständige Installation neben dem Original, gezielte Export-Korrekturen und neue Funktionen bis 0.4.0-beta.11.</p>
+          <h2 data-i18n="feat-title">What RayCraft Offers</h2>
+          <p data-i18n="feat-desc">Side-by-side installation next to the original, targeted export fixes, and new features up to <span class='rc-version'>0.4.0-beta.12</span>.</p>
         </div>
 
         <div class="grid">
           <div class="card">
             <span class="card-tag">Isolation & Updates</span>
-            <h3 data-i18n="f1-h">Eigene Kennung & Updater</h3>
-            <p data-i18n="f1-p">
-              Läuft unter <code>io.github.hellraicer.raycraft</code> mit eigenem Daten-/Einstellungsordner und eigenem Eintrag
-              unter „Programme und Features“. Das Original bleibt unberührt. Signierte Updates kommen nur nach Zustimmung aus diesem Repo.
-            </p>
+            <h3 data-i18n="f1-h">Own ID & Updater</h3>
+            <p data-i18n="f1-p">Runs as <code>io.github.hellraicer.raycraft</code> with its own data/settings folder and uninstall entry. An existing DragonFruit installation remains untouched. Signed updates come from this repo only after confirmation.</p>
           </div>
 
           <div class="card">
-            <span class="card-tag gold">Neu in beta.11</span>
-            <h3 data-i18n="f2-h">Jupiter 2 & neue GOO V3.0-Profile</h3>
-            <p data-i18n="f2-p">
-              Jupiter 2 (GOO V5.1) fährt beim Rückzug fast den ganzen Hub zurück (wie CHITUBOX). Neue Profile „Saturn 4 · GOO V3.0“ und
-              „Mars 5 · GOO V3.0“ (Retract Distance 2 manuell auf 2,0 mm stellen). Genauere Druckzeit bei zweistufigem Hub (etwa 6–13 % unter CHITUBOX).
-            </p>
+            <!-- release:news-card (generated by scripts/update-index.mjs from the GitHub release) -->
+            <span class="card-tag gold" data-i18n="rel-tag">New in 0.4.0-beta.12</span>
+            <h3 data-i18n="rel-h">What's new in 0.4.0-beta.12</h3>
+            <ul data-i18n="rel-list">
+              <li><strong>Plugins can read model meshes (with their own permission).</strong> Under <em>Settings → Plugins</em> each plugin has a &quot;May read model meshes&quot; switch. It is <strong>off by default</strong> and can only be turned on while &quot;May read the scene&quot; is on; turning the scene permission off also removes the mesh permission. The plugin interface is now <code>hostApi</code> 2.</li>
+              <li><strong>Important:</strong> plugins run with your user rights. The switch only controls what RayCraft hands the plugin through its interface; it is <strong>not a sandbox</strong>. Only install plugins you trust.</li>
+              <li>Print files (GOO, CTB, LUMEN) and slicing are unchanged compared with beta.11.</li>
+              <li><strong>Known minor issue (still open):</strong> for a scene not yet saved as a project, the &quot;Autosave&quot; tab says &quot;Could not write beside the project (no-project) …&quot;. This is not an error; the backup goes to the app data folder. The wording will be made clearer in a later version.</li>
+            </ul>
+            <!-- /release:news-card -->
           </div>
 
           <div class="card">
             <span class="card-tag green">Neu in beta.9 – beta.11</span>
-            <h3 data-i18n="f7-h">Plugins & Szenen-Analyse</h3>
-            <p data-i18n="f7-p">
-              Eigener Datenordner je Plugin, Sicherung und Wiederherstellung der Szene beim Import/Entfernen, deutsche Plugin-Dialoge.
-              Optionaler Lesezugriff auf die Szene (standardmäßig aus) mit Karte „Plugin-Analyse“ im Modus <em>Vorbereiten</em>.
-              Hinweis: kein Sandboxing — nur vertrauenswürdige Plugins installieren.
-            </p>
+            <h3 data-i18n="f7-h">Plugins & Scene Analysis</h3>
+            <p data-i18n="f7-p">Dedicated data folder per plugin, scene backup/restore on import or removal, German plugin dialogs. Optional read-only scene access (off by default) with a 'Plugin-Analyse' card in <em>Prepare</em>. Note: no sandboxing — install trusted plugins only.</p>
           </div>
 
           <div class="card">
             <span class="card-tag gold">beta.8 & Export</span>
-            <h3 data-i18n="f3-h">GOO/CTB, LUMEN & Hive-Infill</h3>
-            <p data-i18n="f3-p">
-              GOO V3.0 (Saturn 3/4 Ultra, Mars 5 Ultra), experimentelle LUMEN-Profile, Mars 5 (GOO) Bauhöhe 150 mm,
-              Balanced-AA ohne Z-Blur (≤ 20 µm), Maß- & Fußausgleich, Hive-Infill (Encrust, standardmäßig aus).
-              Hinweis bei verkleinerten sehr großen STL-Dateien.
-            </p>
+            <h3 data-i18n="f3-h">GOO/CTB, LUMEN & Hive Infill</h3>
+            <p data-i18n="f3-p">GOO V3.0 (Saturn 3/4 Ultra, Mars 5 Ultra), experimental LUMEN profiles, Mars 5 (GOO) 150 mm build height, Balanced AA without Z-blur (≤ 20 µm), dimensional & foot compensation, Hive infill (Encrust, off by default). Warning when very large STLs are scaled down.</p>
           </div>
 
           <div class="card">
             <span class="card-tag green">beta.7 / beta.8</span>
-            <h3 data-i18n="f4-h">SDCP-Netzwerk-Upload & UI-Skalierung</h3>
-            <p data-i18n="f4-p">
-              Netzwerk-Upload an SDCP-Drucker mit MD5-Prüfung, Dateilisten-Bestätigung und schnellerem, genau einmal gesendetem Druckstart.
-              Oberflächengröße 80–200 % unter <em>Einstellungen → Allgemein</em>.
-            </p>
+            <h3 data-i18n="f4-h">SDCP Network Upload & UI Scaling</h3>
+            <p data-i18n="f4-p">Network upload to SDCP printers with MD5 verification, file-list confirmation, and faster single-send print start. UI scaling from 80–200% in <em>Settings → General</em>.</p>
           </div>
 
           <div class="card">
             <span class="card-tag">Kompatibilität & Schutz</span>
-            <h3 data-i18n="f5-h">VOXL-Format & lokaler Fehlerbericht</h3>
-            <p data-i18n="f5-p">
-              Liest und schreibt <code>.voxl</code>-Szenen (<code>application/vnd.dragonfruit.voxl+json</code>) in beide Richtungen.
-              Fehlerberichte unter <em>Einstellungen → Protokoll</em> bleiben lokal und maskieren Pfade, Adressen und Namen automatisch (vor dem Weitergeben kurz prüfen).
-            </p>
+            <h3 data-i18n="f5-h">VOXL Format & Local Error Report</h3>
+            <p data-i18n="f5-p">Reads and writes <code>.voxl</code> scenes (<code>application/vnd.dragonfruit.voxl+json</code>) both ways. Error reports in <em>Settings → Log</em> stay local and auto-mask paths, addresses, and names (still review before sharing).</p>
           </div>
         </div>
       </div>
@@ -483,33 +456,31 @@
       <div class="container">
         <div class="section-header">
           <h2 data-i18n="inst-title">Installation (Windows)</h2>
-          <p data-i18n="inst-desc">Der Installer <code>RayCraft_<version>_x64-setup.exe</code> ist auf deutschem Windows deutsch, sonst englisch.</p>
+          <!-- release:inst-desc (generated by scripts/update-index.mjs from the GitHub release) -->
+          <p data-i18n="inst-desc">Installer <a href="https://github.com/hellraicer/RayCraft/releases/download/v0.4.0-beta.12/RayCraft_0.4.0-beta.12_x64-setup.exe"><code>RayCraft_0.4.0-beta.12_x64-setup.exe</code></a> · 53.2 MB · released 2026-12-29 · SHA-256 <code style="word-break: break-all;">9843F0C8B3A98250D2F9B74FC086C0F4F1785B6944BC349F640C43345B6241E5</code>. It uses German on German Windows, otherwise English.</p>
+          <!-- /release:inst-desc -->
         </div>
 
         <div class="grid">
           <div class="card">
             <span class="card-tag warn">SmartScreen & Updates</span>
-            <h3 data-i18n="i1-h">Nicht signierter Installer</h3>
-            <p data-i18n="i1-p">
-              Ohne Code-Signing-Zertifikat zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“.
-              Prüfe die SHA-256-Prüfsumme aus dem Release-Text und wähle dann „Weitere Informationen → Trotzdem ausführen“.
-              Ab <code>0.4.0-beta.3</code> zeigt ein In-App-Update nur den Fortschritt und startet neu (von beta.3 auf beta.4 am 27.12.2026 getestet).
-            </p>
+            <h3 data-i18n="i1-h">Unsigned Installer</h3>
+            <p data-i18n="i1-p">Without a code-signing certificate, Windows SmartScreen displays 'Windows protected your PC'. Verify the SHA-256 checksum from the release notes, then click 'More info → Run anyway'. From <code>0.4.0-beta.3</code>, in-app updates show only progress and restart automatically (tested beta.3 → beta.4 on 2026-12-27).</p>
             <div class="code-container" style="margin-top: 12px;">
-              <pre>Get-FileHash .\RayCraft_<version>_x64-setup.exe</pre>
+              <pre>Get-FileHash .\RayCraft_0.4.0-beta.12_x64-setup.exe</pre>
               <button class="copy-btn" onclick="copyCode(this)">Copy</button>
             </div>
           </div>
 
           <div class="card">
             <span class="card-tag">Stand & Bekannte Probleme</span>
-            <h3 data-i18n="i2-h">Was derzeit getestet ist</h3>
+            <h3 data-i18n="i2-h">Current Test Status</h3>
             <ul>
-              <li data-i18n="i2-l1">Saturn 4 Ultra 16K nimmt GOO V3.0 per Netzwerk an; ein fertiger Druck steht noch aus.</li>
-              <li data-i18n="i2-l2">Der neue SDCP-Druckstart (seit beta.8) ist nur gegen einen simulierten Drucker getestet.</li>
-              <li data-i18n="i2-l3">Jupiter 2, die neuen V3.0-Profile, LUMEN und andere SDCP-Drucker sind am Gerät noch ungeprüft.</li>
-              <li data-i18n="i2-l4">Eine gleichnamige ältere Datei auf dem Drucker gilt als Bestätigung.</li>
-              <li data-i18n="i2-l5">Ab beta.4 räumt der Installer den Registry-Schlüssel <code>VoxlFile</code> bei der Deinstallation auf. Bei manueller Installation reagiert „Weiter“ vereinzelt erst beim zweiten Klick.</li>
+              <li data-i18n="i2-l1">Saturn 4 Ultra 16K accepts GOO V3.0 via network; a finished print is still pending.</li>
+              <li data-i18n="i2-l2">The new SDCP print start (since beta.8) is only tested against a simulated printer.</li>
+              <li data-i18n="i2-l3">Jupiter 2, the new V3.0 profiles, LUMEN, and other SDCP printers are untested on real hardware.</li>
+              <li data-i18n="i2-l4">An older file with the same name on the printer counts as confirmation.</li>
+              <li data-i18n="i2-l5">From beta.4, the installer cleans up the <code>VoxlFile</code> registry key on uninstall. During manual install, 'Next' occasionally requires a second click.</li>
             </ul>
           </div>
         </div>
@@ -519,29 +490,21 @@
     <section id="mcp">
       <div class="container">
         <div class="section-header">
-          <h2 data-i18n="mcp-title">MCP & API (ohne Fenster)</h2>
-          <p data-i18n="mcp-desc">Der Windows-Installer bringt einen lokalen MCP-Server (stdio) und eine HTTP-API im Ordner <code>headless\</code> mit — inklusive eigener Node-Laufzeit.</p>
+          <h2 data-i18n="mcp-title">MCP & API (Headless)</h2>
+          <p data-i18n="mcp-desc">The Windows installer includes a local MCP server (stdio) and an HTTP API in the <code>headless\</code> folder — with its own Node runtime.</p>
         </div>
 
         <div class="grid">
           <div class="card">
             <span class="card-tag green">Lokal & sicher</span>
-            <h3 data-i18n="m1-h">Funktionen & Sicherheit</h3>
-            <p data-i18n="m1-p">
-              Modelle prüfen, reparieren, aushöhlen und als GOO/CTB slicen (z. B. mit Claude Desktop).
-              Nichts startet von allein, nichts kann an einen Drucker senden; die HTTP-API ist standardmäßig aus
-              und hört nur auf <code>127.0.0.1</code> mit Token.
-            </p>
+            <h3 data-i18n="m1-h">Features & Security</h3>
+            <p data-i18n="m1-p">Inspect, repair, hollow, and slice models as GOO/CTB (e.g. with Claude Desktop). Nothing starts automatically and nothing can send to a printer; the HTTP API is off by default and listens on <code>127.0.0.1</code> with a token.</p>
           </div>
 
           <div class="card">
             <span class="card-tag">Einrichtung</span>
-            <h3 data-i18n="m2-h">Pfad & Konfiguration</h3>
-            <p data-i18n="m2-p">
-              Den fertigen Eintrag für Claude Desktop zeigt die App unter <strong>Einstellungen → MCP und API</strong> zum Kopieren.
-              Modelle und Ergebnisse liegen in <code>%APPDATA%\io.github.hellraicer.raycraft\headless\arbeit</code>.
-              Details stehen in <code>docs/reference/headless-mcp-api.md</code>.
-            </p>
+            <h3 data-i18n="m2-h">Path & Configuration</h3>
+            <p data-i18n="m2-p">Copy the ready-made Claude Desktop config from <strong>Settings → MCP and API</strong>. Models and outputs live in <code>%APPDATA%\io.github.hellraicer.raycraft\headless\arbeit</code>. Details in <code>docs/reference/headless-mcp-api.md</code>.</p>
           </div>
         </div>
       </div>
@@ -550,13 +513,13 @@
     <section id="build">
       <div class="container">
         <div class="section-header">
-          <h2 data-i18n="build-title">Selbst bauen & testen (Windows 10/11, x64)</h2>
-          <p data-i18n="build-desc">Voraussetzungen: Git, Node.js 24, rustup (lädt Rust 1.97.1), VS Build Tools 2022+ (C++) und WebView2.</p>
+          <h2 data-i18n="build-title">Build & Test from Source (Windows 10/11, x64)</h2>
+          <p data-i18n="build-desc">Requirements: Git, Node.js 24, rustup (fetches Rust 1.97.1), VS Build Tools 2022+ (C++), and WebView2.</p>
         </div>
 
         <div class="code-grid">
           <div class="code-box">
-            <span class="label" data-i18n="b1-l">1. Repository klonen & Installer bauen</span>
+            <span class="label" data-i18n="b1-l">1. Clone repository & build installer</span>
             <div class="code-container">
               <pre>git clone --recurse-submodules https://github.com/hellraicer/RayCraft.git
 cd RayCraft
@@ -569,7 +532,7 @@ npm run tauri:bundle:windows -- --config build-config/local-unsigned.conf.json</
           </div>
 
           <div class="code-box">
-            <span class="label" data-i18n="b2-l">2. Tests ausführen</span>
+            <span class="label" data-i18n="b2-l">2. Run tests</span>
             <div class="code-container">
               <pre>npx tsc --noEmit
 npm test
@@ -580,7 +543,7 @@ cargo test --manifest-path src-tauri/Cargo.toml</pre>
           </div>
 
           <div class="code-box">
-            <span class="label" data-i18n="b3-l">3. Nur Oberfläche im Browser</span>
+            <span class="label" data-i18n="b3-l">3. UI only in browser</span>
             <div class="code-container">
               <pre>npm ci
 npm run dev</pre>
@@ -589,7 +552,7 @@ npm run dev</pre>
           </div>
 
           <div class="code-box">
-            <span class="label" data-i18n="b4-l">4. Hinweis für PowerShell 7</span>
+            <span class="label" data-i18n="b4-l">4. Note for PowerShell 7</span>
             <div class="code-container">
               <pre>$env:PSModulePath = "$env:windir\system32\WindowsPowerShell\v1.0\Modules"</pre>
               <button class="copy-btn" onclick="copyCode(this)">Copy</button>
@@ -602,19 +565,20 @@ npm run dev</pre>
 
   <footer>
     <div class="container">
-      <p id="footer-license">
-        <strong>RayCraft</strong> (v0.4.0-beta.12) · Lizenz: <strong>AGPL-3.0-only</strong> (eigener Code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) ·
-        <a href="https://github.com/hellraicer/RayCraft" target="_blank" rel="noopener">GitHub</a>
-      </p>
-      <p id="footer-notice">
-        Basis: DragonFruit 0.3.3 (Commit 968a73d9, Open Resin Alliance). Drucker- und Herstellernamen dienen nur der Beschreibung der Kompatibilität.
-      </p>
+      <p id="footer-license"><strong>RayCraft</strong> (v<span class='rc-version'>0.4.0-beta.12</span>) · License: <strong>AGPL-3.0-only</strong> (RayCraft code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) · <a href='https://github.com/hellraicer/RayCraft' target='_blank' rel='noopener'>GitHub</a></p>
+      <p id="footer-notice">Based on DragonFruit 0.3.3 (commit 968a73d9, Open Resin Alliance). Printer and vendor names are used strictly to describe compatibility.</p>
     </div>
   </footer>
 
   <script>
     const translations = {
       de: {
+        // release:de (generated by scripts/update-index.mjs from the GitHub release)
+        "rel-tag": "Neu in 0.4.0-beta.12",
+        "rel-h": "Neu in 0.4.0-beta.12",
+        "rel-list": "<li><strong>Plugins können Modellnetze lesen (mit eigener Erlaubnis).<\/strong> Unter <em>Einstellungen → Plugins<\/em> gibt es pro Plugin den Schalter „Darf Modellnetze lesen“. Er ist <strong>standardmäßig aus<\/strong> und lässt sich nur einschalten, wenn „Darf die Szene lesen“ an ist; wird die Szenenerlaubnis ausgeschaltet, fällt die Netzerlaubnis mit weg. Die Plugin-Schnittstelle heißt jetzt <code>hostApi<\/code> 2.<\/li><li><strong>Wichtig:<\/strong> Plugins laufen mit deinen Benutzerrechten. Der Schalter regelt nur, was RayCraft dem Plugin über seine Schnittstelle liefert, er ist <strong>keine Sandbox<\/strong>. Nur Plugins installieren, denen du vertraust.<\/li><li>Druckdateien (GOO, CTB, LUMEN) und das Slicen sind gegenüber beta.11 unverändert.<\/li><li><strong>Bekannte Kleinigkeit (weiter offen):<\/strong> Im Tab „Automatisches Speichern“ steht bei einer noch nicht als Projekt gespeicherten Szene „Neben dem Projekt konnte nicht geschrieben werden (no-project) …“. Das ist kein Fehler; die Sicherung liegt im App-Datenordner. Der Text wird in einer späteren Version verständlicher.<\/li>",
+        "inst-desc": "Installer <a href=\"https://github.com/hellraicer/RayCraft/releases/download/v0.4.0-beta.12/RayCraft_0.4.0-beta.12_x64-setup.exe\"><code>RayCraft_0.4.0-beta.12_x64-setup.exe<\/code><\/a> · 53,2 MB · veröffentlicht am 29.12.2026 · SHA-256 <code style=\"word-break: break-all;\">9843F0C8B3A98250D2F9B74FC086C0F4F1785B6944BC349F640C43345B6241E5<\/code>. Er ist auf deutschem Windows deutsch, sonst englisch.",
+        // /release:de
         "nav-features": "Funktionen",
         "nav-install": "Installation",
         "nav-mcp": "MCP & API",
@@ -625,13 +589,11 @@ npm run dev</pre>
         "btn-github": "GitHub Repository",
         "btn-issues": "Fehler melden",
         "beta-h": "Beta-Hinweis & Abgrenzung",
-        "beta-p": "RayCraft ist nicht das Original und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Version 0.4.0-beta.11 ist per Tests und Dateivergleichen geprüft, aber noch nicht im echten Druck erprobt — bitte zuerst mit einem Testteil drucken.",
+        "beta-p": "RayCraft ist nicht das Original und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Version <span class='rc-version'>0.4.0-beta.12</span> ist per Tests und Dateivergleichen geprüft, aber noch nicht im echten Druck erprobt — bitte zuerst mit einem Testteil drucken.",
         "feat-title": "Was RayCraft bietet",
-        "feat-desc": "Eigenständige Installation neben dem Original, gezielte Export-Korrekturen und neue Funktionen bis 0.4.0-beta.11.",
+        "feat-desc": "Eigenständige Installation neben dem Original, gezielte Export-Korrekturen und neue Funktionen bis <span class='rc-version'>0.4.0-beta.12</span>.",
         "f1-h": "Eigene Kennung & Updater",
         "f1-p": "Läuft unter <code>io.github.hellraicer.raycraft</code> mit eigenem Daten-/Einstellungsordner und eigenem Eintrag unter „Programme und Features“. Das Original bleibt unberührt. Signierte Updates kommen nur nach Zustimmung aus diesem Repo.",
-        "f2-h": "Jupiter 2 & neue GOO V3.0-Profile",
-        "f2-p": "Jupiter 2 (GOO V5.1) fährt beim Rückzug fast den ganzen Hub zurück (wie CHITUBOX). Neue Profile „Saturn 4 · GOO V3.0“ und „Mars 5 · GOO V3.0“ (Retract Distance 2 manuell auf 2,0 mm stellen). Genauere Druckzeit bei zweistufigem Hub (etwa 6–13 % unter CHITUBOX).",
         "f7-h": "Plugins & Szenen-Analyse",
         "f7-p": "Eigener Datenordner je Plugin, Sicherung und Wiederherstellung der Szene beim Import/Entfernen, deutsche Plugin-Dialoge. Optionaler Lesezugriff auf die Szene (standardmäßig aus) mit Karte „Plugin-Analyse“ im Modus <em>Vorbereiten</em>. Hinweis: kein Sandboxing — nur vertrauenswürdige Plugins installieren.",
         "f3-h": "GOO/CTB, LUMEN & Hive-Infill",
@@ -641,7 +603,6 @@ npm run dev</pre>
         "f5-h": "VOXL-Format & lokaler Fehlerbericht",
         "f5-p": "Liest und schreibt <code>.voxl</code>-Szenen (<code>application/vnd.dragonfruit.voxl+json</code>) in beide Richtungen. Fehlerberichte unter <em>Einstellungen → Protokoll</em> bleiben lokal und maskieren Pfade, Adressen und Namen automatisch (vor dem Weitergeben kurz prüfen).",
         "inst-title": "Installation (Windows)",
-        "inst-desc": "Der Installer <code>RayCraft_<version>_x64-setup.exe</code> ist auf deutschem Windows deutsch, sonst englisch.",
         "i1-h": "Nicht signierter Installer",
         "i1-p": "Ohne Code-Signing-Zertifikat zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“. Prüfe die SHA-256-Prüfsumme aus dem Release-Text und wähle dann „Weitere Informationen → Trotzdem ausführen“. Ab <code>0.4.0-beta.3</code> zeigt ein In-App-Update nur den Fortschritt und startet neu (von beta.3 auf beta.4 am 27.12.2026 getestet).",
         "i2-h": "Was derzeit getestet ist",
@@ -662,10 +623,16 @@ npm run dev</pre>
         "b2-l": "2. Tests ausführen",
         "b3-l": "3. Nur Oberfläche im Browser",
         "b4-l": "4. Hinweis für PowerShell 7",
-        "footer-license": "<strong>RayCraft</strong> (v0.4.0-beta.12) · Lizenz: <strong>AGPL-3.0-only</strong> (eigener Code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) · <a href='https://github.com/hellraicer/RayCraft' target='_blank' rel='noopener'>GitHub</a>",
+        "footer-license": "<strong>RayCraft</strong> (v<span class='rc-version'>0.4.0-beta.12</span>) · Lizenz: <strong>AGPL-3.0-only</strong> (eigener Code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) · <a href='https://github.com/hellraicer/RayCraft' target='_blank' rel='noopener'>GitHub</a>",
         "footer-notice": "Basis: DragonFruit 0.3.3 (Commit 968a73d9, Open Resin Alliance). Drucker- und Herstellernamen dienen nur der Beschreibung der Kompatibilität."
       },
       en: {
+        // release:en (generated by scripts/update-index.mjs from the GitHub release)
+        "rel-tag": "New in 0.4.0-beta.12",
+        "rel-h": "What's new in 0.4.0-beta.12",
+        "rel-list": "<li><strong>Plugins can read model meshes (with their own permission).<\/strong> Under <em>Settings → Plugins<\/em> each plugin has a &quot;May read model meshes&quot; switch. It is <strong>off by default<\/strong> and can only be turned on while &quot;May read the scene&quot; is on; turning the scene permission off also removes the mesh permission. The plugin interface is now <code>hostApi<\/code> 2.<\/li><li><strong>Important:<\/strong> plugins run with your user rights. The switch only controls what RayCraft hands the plugin through its interface; it is <strong>not a sandbox<\/strong>. Only install plugins you trust.<\/li><li>Print files (GOO, CTB, LUMEN) and slicing are unchanged compared with beta.11.<\/li><li><strong>Known minor issue (still open):<\/strong> for a scene not yet saved as a project, the &quot;Autosave&quot; tab says &quot;Could not write beside the project (no-project) …&quot;. This is not an error; the backup goes to the app data folder. The wording will be made clearer in a later version.<\/li>",
+        "inst-desc": "Installer <a href=\"https://github.com/hellraicer/RayCraft/releases/download/v0.4.0-beta.12/RayCraft_0.4.0-beta.12_x64-setup.exe\"><code>RayCraft_0.4.0-beta.12_x64-setup.exe<\/code><\/a> · 53.2 MB · released 2026-12-29 · SHA-256 <code style=\"word-break: break-all;\">9843F0C8B3A98250D2F9B74FC086C0F4F1785B6944BC349F640C43345B6241E5<\/code>. It uses German on German Windows, otherwise English.",
+        // /release:en
         "nav-features": "Features",
         "nav-install": "Install",
         "nav-mcp": "MCP & API",
@@ -676,13 +643,11 @@ npm run dev</pre>
         "btn-github": "GitHub Repository",
         "btn-issues": "Report Issues",
         "beta-h": "Beta Notice & Disclaimer",
-        "beta-p": "RayCraft is not the original DragonFruit and is neither published nor supported by the Open Resin Alliance. Version 0.4.0-beta.11 is verified by tests and file comparisons, but not yet tested in real prints — please test with a small part first.",
+        "beta-p": "RayCraft is not the original DragonFruit and is neither published nor supported by the Open Resin Alliance. Version <span class='rc-version'>0.4.0-beta.12</span> is verified by tests and file comparisons, but not yet tested in real prints — please test with a small part first.",
         "feat-title": "What RayCraft Offers",
-        "feat-desc": "Side-by-side installation next to the original, targeted export fixes, and new features up to 0.4.0-beta.11.",
+        "feat-desc": "Side-by-side installation next to the original, targeted export fixes, and new features up to <span class='rc-version'>0.4.0-beta.12</span>.",
         "f1-h": "Own ID & Updater",
         "f1-p": "Runs as <code>io.github.hellraicer.raycraft</code> with its own data/settings folder and uninstall entry. An existing DragonFruit installation remains untouched. Signed updates come from this repo only after confirmation.",
-        "f2-h": "Jupiter 2 & New GOO V3.0 Profiles",
-        "f2-p": "Jupiter 2 (GOO V5.1) now retracts nearly the full lift (like CHITUBOX). New 'Saturn 4 · GOO V3.0' and 'Mars 5 · GOO V3.0' profiles (manually set Retract Distance 2 to 2.0 mm on Mars 5). Improved dual-stage print time estimate (~6–13% below CHITUBOX).",
         "f7-h": "Plugins & Scene Analysis",
         "f7-p": "Dedicated data folder per plugin, scene backup/restore on import or removal, German plugin dialogs. Optional read-only scene access (off by default) with a 'Plugin-Analyse' card in <em>Prepare</em>. Note: no sandboxing — install trusted plugins only.",
         "f3-h": "GOO/CTB, LUMEN & Hive Infill",
@@ -692,7 +657,6 @@ npm run dev</pre>
         "f5-h": "VOXL Format & Local Error Report",
         "f5-p": "Reads and writes <code>.voxl</code> scenes (<code>application/vnd.dragonfruit.voxl+json</code>) both ways. Error reports in <em>Settings → Log</em> stay local and auto-mask paths, addresses, and names (still review before sharing).",
         "inst-title": "Installation (Windows)",
-        "inst-desc": "The installer <code>RayCraft_<version>_x64-setup.exe</code> uses German on German Windows, otherwise English.",
         "i1-h": "Unsigned Installer",
         "i1-p": "Without a code-signing certificate, Windows SmartScreen displays 'Windows protected your PC'. Verify the SHA-256 checksum from the release notes, then click 'More info → Run anyway'. From <code>0.4.0-beta.3</code>, in-app updates show only progress and restart automatically (tested beta.3 → beta.4 on 2026-12-27).",
         "i2-h": "Current Test Status",
@@ -713,15 +677,17 @@ npm run dev</pre>
         "b2-l": "2. Run tests",
         "b3-l": "3. UI only in browser",
         "b4-l": "4. Note for PowerShell 7",
-        "footer-license": "<strong>RayCraft</strong> (v0.4.0-beta.12) · License: <strong>AGPL-3.0-only</strong> (RayCraft code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) · <a href='https://github.com/hellraicer/RayCraft' target='_blank' rel='noopener'>GitHub</a>",
+        "footer-license": "<strong>RayCraft</strong> (v<span class='rc-version'>0.4.0-beta.12</span>) · License: <strong>AGPL-3.0-only</strong> (RayCraft code: AGPL-3.0-or-later, Hive/Encrust: AGPL-3.0-only) · <a href='https://github.com/hellraicer/RayCraft' target='_blank' rel='noopener'>GitHub</a>",
         "footer-notice": "Based on DragonFruit 0.3.3 (commit 968a73d9, Open Resin Alliance). Printer and vendor names are used strictly to describe compatibility."
       }
     };
 
-    let currentLang = 'de';
+    // English is the page's main language (the HTML above is English); German is the second.
+    let currentLang = 'en';
 
     function toggleLanguage() {
-      currentLang = currentLang === 'de' ? 'en' : 'de';
+      currentLang = currentLang === 'en' ? 'de' : 'en';
+      document.documentElement.lang = currentLang;
       document.getElementById('lang-de').classList.toggle('active', currentLang === 'de');
       document.getElementById('lang-en').classList.toggle('active', currentLang === 'en');
       document.querySelectorAll('[data-i18n]').forEach(el => {
