@@ -1,6 +1,3 @@
-[submodule "plugins/anycubic"]
-	path = plugins/anycubic
-	url = https://github.com/Open-Resin-Alliance/df-plugin-anycubic.git
 [submodule "plugins/sirayatech"]
 	path = plugins/sirayatech
 	url = https://github.com/Open-Resin-Alliance/df-plugin-sirayatech
@@ -13,7 +10,3 @@
 [submodule "plugins/chitubox-import"]
 	path = plugins/chitubox-import
 	url = https://github.com/Open-Resin-Alliance/df-plugin-chitubox
-[submodule "plugins/lumen"]
-	path = plugins/lumen
-	url = https://github.com/Open-Resin-Alliance/LumenFormat.git
-	branch = main
