@@ -189,7 +189,9 @@ def main():
             "positions": {"dtype": "f32", "components": 3, "byteOffset": 0, "byteLength": len(pos)},
             "indices": {"dtype": "u32", "components": 3, "byteOffset": len(pos), "byteLength": len(idx)},
             "bulkBytes": len(blob), "bulkSha256": hashlib.sha256(blob).hexdigest(),
-            "chunkCount": len(chunks), "chunks": chunks, "transform": transform})
+            "chunkCount": len(chunks), "chunks": chunks})
+        # No "transform": RayCraft does not send it (positions are model space;
+        # the scene model's transform places them). See read::mesh_read_header.
 
         world = [apply(matrix, v) for v in m["verts"]]
         world_tris = [(a, c, b) for a, b, c in m["tris"]] if mirrored else m["tris"]

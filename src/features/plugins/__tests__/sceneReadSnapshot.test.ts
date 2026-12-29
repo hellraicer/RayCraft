@@ -328,3 +328,29 @@ test('the answer payload carries the scene, only the fingerprint, or an error; i
   const broken = JSON.parse(sceneAnswerPayload('scene', () => { throw new TypeError('boom'); }));
   assert.deepEqual(broken.error, { code: 'internal', message: 'boom' });
 });
+
+/** Every key path of a JSON value; array elements share the path `[]`. Paths holding null go to `nulls`. */
+function keyPaths(value: unknown, at = '', out = new Set<string>(), nulls = new Set<string>()): Set<string> {
+  if (value === null) nulls.add(at);
+  if (Array.isArray(value)) value.forEach((item) => keyPaths(item, `${at}[]`, out, nulls));
+  else if (value !== null && typeof value === 'object') {
+    for (const [key, item] of Object.entries(value)) {
+      out.add(`${at}.${key}`);
+      keyPaths(item, `${at}.${key}`, out, nulls);
+    }
+  }
+  return out;
+}
+
+test('the SDK test data has exactly the fields RayCraft sends: snapshot plus the host fields', () => {
+  // The host adds these (src-tauri plugin_read_session.rs, scene answer).
+  const HOST = { type: 'sceneReadResult', id: 1, contract: 'raycraft.sceneRead', contractVersion: 1, appVersion: 'x', hostSessionId: 'hs', sceneRevision: 1 };
+  const { scene } = buildSceneReadSnapshot(exampleInputs());
+  const nulls = new Set<string>();
+  const sent = [...keyPaths({ ...HOST, ...scene }, '', new Set(), nulls)].sort();
+  const data = [...keyPaths(example)].sort();
+  // A value the contract allows to be null (e.g. resin.scaleCompensationPct) has no inner fields then.
+  const underNull = (path: string) => [...nulls].some((at) => path.startsWith(`${at}.`));
+  assert.deepEqual(sent.filter((path) => !data.includes(path)), [], 'RayCraft sends fields the test data lacks');
+  assert.deepEqual(data.filter((path) => !sent.includes(path) && !underNull(path)), [], 'the test data has fields RayCraft does not send');
+});

@@ -841,6 +841,24 @@ pub fn action_params(
     })
 }
 
+/// The `params` the host sends with `kind: "choices"` (no scene).
+pub fn choices_params(action: &str, option: &str, list_id: &Value, locale: &str) -> Value {
+    serde_json::json!({
+        "scope": { "kind": "none" },
+        "action": action,
+        "option": option,
+        "listId": list_id,
+        "locale": locale,
+    })
+}
+
+/// The `printSettings` attachment: the `printer` and `resin` objects of a
+/// `sceneReadResult` (read contract v1), nothing else. RayCraft sends it only
+/// when the user ticks it in the action's form.
+pub fn print_settings_attachment(scene: &Value) -> Value {
+    serde_json::json!({ "kind": "printSettings", "printer": scene["printer"], "resin": scene["resin"] })
+}
+
 // ------------------------------------------------------------- blocks ----
 
 /// What became of one block.

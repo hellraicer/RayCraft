@@ -187,7 +187,18 @@ same job, with a new request ID and the returned scene revision, for example
 
 Only model space is supported. Re-read the scene on `stale-revision`. Match
 `geometryRevision` to the scene and apply its transform including the center
-offset. The loaded mesh can be reduced, excludes separate supports and omits
+offset.
+
+**Coordinate space and `transform`.** The positions are in **model space**
+(`space: "model"`, millimetres, the model's own coordinates before placement).
+World = the scene model's `transform.modelToWorld` (column-major, includes
+`centerOffsetMm`) applied to each position; for a mirrored transform swap the
+2nd and 3rd index of each triangle. The header field `transform` is
+**optional** in the contract and **RayCraft does not send it at present**:
+take the transform from the `sceneReadResult` model with the same `modelId`.
+A host that adds it later sends the scene's value. The SDK builds the header
+with `read::mesh_read_header`, the function RayCraft sends with, and the test
+host plays exactly that (`--mesh-transform` adds the optional field). The loaded mesh can be reduced, excludes separate supports and omits
 unbaked hollowing. Check `geometryReduced`, `unbakedModifiers` and `supports`.
 The header describes little-endian f32 XYZ positions welded by exact bit
 patterns followed by u32 triangle indices. Verify each declared chunk SHA-256

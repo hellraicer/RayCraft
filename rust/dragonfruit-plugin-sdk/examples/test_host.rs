@@ -12,7 +12,7 @@
 //!           [--data <dir>] [--expect <expected_values.json>] [--scope all|plates:a,b|models:a,b|<other>]
 //!           [--include-hidden] [--proto 2|3|4] [--transport pipe|shm]
 //!           [--expect-outcome <outcome>] [--job-timeout-s N] [--handshake-timeout-s N]
-//!           [--ui-delay-ms N] [--work <dir>] [-- <plugin args>]
+//!           [--ui-delay-ms N] [--work <dir>] [--mesh-transform] [--print-settings] [-- <plugin args>]
 //! ```
 //! Actions contract v2: `--actions <actions.json>` (the manifest field) also
 //! offers `actions2`; `--action <id> [--options <json>] [--locale de|en]`
@@ -22,6 +22,14 @@
 //! without default takes the first entry its choices job lists; an empty list
 //! skips the action (with the reason), as do actions with `confirm` unless
 //! `--suite-confirm` is given. Blocks are checked like RayCraft checks them.
+//!
+//! Wire = RayCraft: the mesh header comes from the SDK's `mesh_read_header`
+//! (the function RayCraft sends with), so it has no `transform`; positions are
+//! model space and the scene model's `transform` places them. `--mesh-transform`
+//! adds the optional field (the suite runs `none` once with it). Choices params
+//! come from `choices_params`, action params from `action_params`.
+//! `--print-settings` attaches `printSettings` to an action that accepts it;
+//! the suite runs such actions once without and once with it.
 //!
 //! Plugin data: every run gets its own empty `DF_PLUGIN_DATA`
 //! (`<work>/testhost-plugin-data`, emptied before the run). The test host
@@ -41,7 +49,7 @@ use std::time::{Duration, Instant};
 
 use dragonfruit_plugin_sdk::frame::{read_frame, write_frame, Frame, FrameKind};
 use dragonfruit_plugin_sdk::actions::{self, check_block, BlockBudget, BlockContext, BlockVerdict, Menu};
-use dragonfruit_plugin_sdk::read::{check_job_done_with, limits};
+use dragonfruit_plugin_sdk::read::{check_job_done_with, limits, mesh_read_header, MeshReadRequest};
 use dragonfruit_plugin_sdk::sha256::sha256_hex;
 use serde_json::{json, Value};
 
@@ -119,6 +127,12 @@ struct Opts {
     locale: String,
     /// `--suite-confirm`: the suite also runs actions that ask first (`confirm`).
     suite_confirm: bool,
+    /// `--mesh-transform`: also put the scene model's `transform` into the mesh
+    /// header. Optional in the contract; RayCraft does not send it.
+    mesh_transform: bool,
+    /// `--print-settings`: attach `printSettings` (scene printer and resin) to
+    /// an action that accepts it, as RayCraft does when the user ticks it.
+    print_settings: bool,
 }
 
 impl Opts {
@@ -152,7 +166,7 @@ fn action_job(opts: &mut Opts) -> Result<(), String> {
         let option = opts.choice_option.clone().unwrap_or_default();
         let decl = action.options.iter().find(|o| o["id"] == option.as_str() && o["source"] == "plugin.list")
             .ok_or_else(|| format!("Option '{option}' ist keine plugin.list-Auswahl"))?;
-        opts.params = json!({"scope":{"kind":"none"},"action":id,"option":option,"listId":decl["listId"],"locale":opts.locale});
+        opts.params = actions::choices_params(&id, &option, &decl["listId"], &opts.locale);
         return Ok(());
     }
     let options = actions::check_options(action, &opts.options).map_err(|problems| format!("Start abgelehnt (invalid-options): {}", problems.join("; ")))?;
@@ -161,7 +175,7 @@ fn action_job(opts: &mut Opts) -> Result<(), String> {
 }
 
 fn usage(message: &str) -> ! {
-    eprintln!("FEHLER: {message}\nAufruf: test_host --plugin <exe> [--mesh-read] [--fault <{}>] [--suite [--suite-confirm]] [--expect <datei>] [-- <Plugin-Argumente>]", FAULTS.join("|"));
+    eprintln!("FEHLER: {message}\nAufruf: test_host --plugin <exe> [--mesh-read] [--fault <{}>] [--suite [--suite-confirm]] [--mesh-transform] [--print-settings] [--expect <datei>] [-- <Plugin-Argumente>]", FAULTS.join("|"));
     std::process::exit(2)
 }
 
@@ -214,6 +228,8 @@ fn parse() -> (Opts, bool) {
         choice_option: None,
         locale: value("--locale").unwrap_or_else(|| "en".into()),
         suite_confirm: flag("--suite-confirm"),
+        mesh_transform: flag("--mesh-transform"),
+        print_settings: flag("--print-settings"),
     };
     let mut opts = opts;
     if let Some(pair) = value("--choices") {
@@ -529,20 +545,33 @@ impl Session<'_> {
         let (template, bulk) = &self.data.meshes[model];
         let size = max.unwrap_or(limits::MAX_CHUNK_BYTES).min(limits::MAX_CHUNK_BYTES) as usize;
         let parts: Vec<&[u8]> = bulk.chunks(size).collect();
-        let mut header = template.clone();
+        // The header RayCraft builds (SDK `mesh_read_header`), so the wire is the same.
+        let request = MeshReadRequest::new(id.as_u64().unwrap_or(0), model, self.revision, Some(size as u64));
+        let number = |value: &Value| value.as_u64().unwrap_or(0);
+        let mut header = match mesh_read_header(
+            &request,
+            number(&template["geometryRevision"]),
+            number(&template["triangleCount"]),
+            number(&template["positions"]["byteLength"]),
+            size as u64,
+        ) {
+            Ok(header) => header,
+            Err((code, message)) => {
+                println!("  -> readError {code}");
+                self.plugin.send_json(&read_error(id, contract, code, message, false, json!({})));
+                return;
+            }
+        };
         header["id"] = id.clone();
-        header["sceneRevision"] = self.revision.into();
-        let mut offset = 0;
-        header["chunks"] = parts
-            .iter()
-            .enumerate()
-            .map(|(index, part)| {
-                let chunk = json!({"chunkIndex":index,"byteOffset":offset,"byteLength":part.len(),"sha256":sha256_hex(part)});
-                offset += part.len();
-                chunk
-            })
-            .collect();
-        header["chunkCount"] = parts.len().into();
+        for (index, part) in parts.iter().enumerate() {
+            header["chunks"][index]["sha256"] = sha256_hex(part).into();
+        }
+        header["bulkSha256"] = sha256_hex(bulk).into();
+        if self.opts.mesh_transform {
+            let placed = self.data.scene["models"].as_array().and_then(|models| models.iter().find(|m| m["modelId"] == model));
+            header["transform"] = placed.map(|m| m["transform"].clone()).unwrap_or(Value::Null);
+            println!("      (Test-Host: mit transform im Netzkopf, --mesh-transform)");
+        }
         println!("  -> meshReadResult {model}: {} Bytes in {} Chunks", bulk.len(), parts.len());
         self.plugin.send_json(&header);
         for part in parts {
@@ -798,7 +827,13 @@ fn run_session(s: &mut Session<'_>, proto: u32) {
         }
         s.pending.push(event);
     }
-    let job = json!({"type":"job","id":JOB_ID,"jobId":format!("testhost-{}-{}", std::process::id(), s.opts.fault),"kind":s.opts.kind,"params":s.opts.params});
+    let mut params = s.opts.params.clone();
+    let accepts = s.opts.menu.as_ref().zip(s.opts.action.as_deref()).and_then(|(menu, id)| menu.action(id)).is_some_and(|a| a.accepts.iter().any(|k| k == "printSettings"));
+    if s.opts.print_settings && s.opts.kind == actions::JOB_KIND_ACTION && accepts {
+        params["attachments"] = json!([actions::print_settings_attachment(&s.data.scene)]);
+        println!("  (Test-Host: Anlage printSettings aus Drucker und Harz der Szene, --print-settings)");
+    }
+    let job = json!({"type":"job","id":JOB_ID,"jobId":format!("testhost-{}-{}", std::process::id(), s.opts.fault),"kind":s.opts.kind,"params":params});
     println!("  -> {job}");
     s.plugin.send_json(&job);
     let deadline = Instant::now() + s.opts.job_timeout;
@@ -971,6 +1006,20 @@ fn main() {
         let (ok, _) = run_once(&run, &data);
         results.push((fault, if ok { Verdict::Passed } else { Verdict::Failed }));
     }
+    // `transform` in the mesh header is optional: one extra run with it, in
+    // case a later host sends it (RayCraft does not).
+    if suite && opts.mesh && opts.kind == "analyze" && !opts.mesh_transform {
+        let mut run = opts.clone();
+        run.fault = "none".into();
+        run.expect_outcome = None;
+        run.mesh_transform = true;
+        run.work = opts.work.join("none-transform");
+        fresh(&run.work);
+        println!("
+=== Zusatzlauf: Netzkopf MIT transform (optional, RayCraft sendet es nicht)");
+        let (ok, _) = run_once(&run, &data);
+        results.push(("none +transform".into(), if ok { Verdict::Passed } else { Verdict::Failed }));
+    }
     // Actions contract v2: every visible action, every plugin.list option.
     if suite {
         if let Some(menu) = &opts.menu {
@@ -1038,6 +1087,16 @@ fn main() {
                 }
                 let (ok, _) = run_once(&run, &data);
                 results.push((run.label(), if ok { Verdict::Passed } else { Verdict::Failed }));
+                // An attachment is the user's choice: also run once with it.
+                if action.accepts.iter().any(|kind| kind == "printSettings") && !opts.print_settings {
+                    let mut with = run.clone();
+                    with.print_settings = true;
+                    fresh(&with.work);
+                    println!("
+=== {} mit Anlage printSettings", with.label());
+                    let (ok, _) = run_once(&with, &data);
+                    results.push((format!("{} +printSettings", with.label()), if ok { Verdict::Passed } else { Verdict::Failed }));
+                }
             }
         }
     }

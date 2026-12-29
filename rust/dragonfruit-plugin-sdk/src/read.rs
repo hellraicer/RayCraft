@@ -806,8 +806,59 @@ pub struct MeshReadResult {
     pub bulk_sha256: String,
     pub chunk_count: u64,
     pub chunks: Vec<ChunkDecl>,
+    /// Optional. RayCraft does not send it (see [`mesh_read_header`]): the
+    /// positions are in model space, place them with the scene model's
+    /// `transform.modelToWorld`. A host may add it; it then equals the scene's.
     #[serde(default)]
     pub transform: Option<Transform>,
+}
+
+/// The `meshReadResult` header exactly as RayCraft sends it, before the
+/// hashes: every `sha256` and `bulkSha256` are 64 zeros for the sender to
+/// fill in. RayCraft and the test host both build the header here, so the
+/// test data cannot drift from what the real host sends. There is no
+/// `transform`: positions are model space (`space: "model"`, millimetres,
+/// welded little-endian f32 XYZ, then u32 triangle indices).
+///
+/// `position_bytes` is 12 × vertex count; `chunk_bytes` the chunk size the
+/// sender cuts the bulk into. With zero positions it is a lower bound of the
+/// final header (more vertices can only widen numbers and add chunks).
+pub fn mesh_read_header(
+    request: &MeshReadRequest,
+    geometry_revision: u64,
+    triangle_count: u64,
+    position_bytes: u64,
+    chunk_bytes: u64,
+) -> Result<serde_json::Value, (&'static str, &'static str)> {
+    const LARGE: (&str, &str) = (codes::MESH_TOO_LARGE, "mesh exceeds 2 GiB");
+    const SMALL: (&str, &str) = (codes::INVALID_REQUEST, "maxChunkBytes too small for this mesh; use at least 1048576");
+    let index_bytes = triangle_count.checked_mul(12).ok_or(LARGE)?;
+    let bytes = index_bytes.checked_add(position_bytes).ok_or(LARGE)?;
+    if bytes > limits::MAX_MESH_BYTES {
+        return Err(LARGE);
+    }
+    if chunk_bytes == 0 {
+        return Err(SMALL);
+    }
+    let count = bytes.div_ceil(chunk_bytes);
+    // Even just the mandatory hex digits would exceed the JSON budget.
+    if count * 64 > limits::MAX_RESULT_HEADER_BYTES as u64 {
+        return Err(SMALL);
+    }
+    let zeros = "0".repeat(64);
+    let chunks: Vec<_> = (0..count)
+        .map(|i| serde_json::json!({"chunkIndex":i,"byteOffset":i*chunk_bytes,"byteLength":chunk_bytes.min(bytes-i*chunk_bytes),"sha256":zeros}))
+        .collect();
+    let value = serde_json::json!({"type":"meshReadResult","id":request.id,"contract":request.contract,"contractVersion":request.contract_version,
+        "modelId":request.model_id,"sceneRevision":request.scene_revision,"geometryRevision":geometry_revision,"space":"model","units":"mm","byteOrder":"little-endian",
+        "vertexCount":position_bytes/12,"triangleCount":triangle_count,
+        "positions":{"dtype":"f32","components":3,"byteOffset":0,"byteLength":position_bytes},
+        "indices":{"dtype":"u32","components":3,"byteOffset":position_bytes,"byteLength":index_bytes},
+        "bulkBytes":bytes,"bulkSha256":zeros,"chunkCount":count,"chunks":chunks});
+    if serde_json::to_vec(&value).map(|b| b.len()).unwrap_or(usize::MAX) > limits::MAX_RESULT_HEADER_BYTES {
+        return Err(SMALL);
+    }
+    Ok(value)
 }
 
 fn is_hex_sha(text: &str) -> bool {
@@ -1085,12 +1136,48 @@ mod tests {
         assert!(scene.models.iter().all(|model| model.analysis.is_none()));
     }
 
+    /// The test data's headers are the ones [`mesh_read_header`] builds (the
+    /// function RayCraft sends with): same fields, same values, no `transform`.
+    #[test]
+    fn example_mesh_headers_are_what_the_host_builds() {
+        let dir = data_dir();
+        for index in 1..=4 {
+            let text = std::fs::read_to_string(dir.join(format!("mesh_read_response_{index}.json"))).unwrap();
+            let mut want: serde_json::Value = serde_json::from_str(&text).unwrap();
+            let request = MeshReadRequest::new(
+                want["id"].as_u64().unwrap(),
+                want["modelId"].as_str().unwrap(),
+                want["sceneRevision"].as_u64().unwrap(),
+                None,
+            );
+            let chunk = want["chunks"][0]["byteLength"].as_u64().unwrap();
+            let mut got = mesh_read_header(
+                &request,
+                want["geometryRevision"].as_u64().unwrap(),
+                want["triangleCount"].as_u64().unwrap(),
+                want["positions"]["byteLength"].as_u64().unwrap(),
+                chunk,
+            )
+            .unwrap();
+            for (index, part) in want["chunks"].as_array_mut().unwrap().iter_mut().enumerate() {
+                part.as_object_mut().unwrap().remove("bulkFile");
+                got["chunks"][index]["sha256"] = part["sha256"].clone();
+            }
+            got["bulkSha256"] = want["bulkSha256"].clone();
+            assert_eq!(got, want, "mesh_read_response_{index}.json");
+        }
+    }
+
     #[test]
     fn example_meshes_verify_and_match_expected_values() {
         let dir = data_dir();
         let expected: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(dir.join("expected_values.json")).unwrap()).unwrap();
         let tolerance = expected["tolerance"].as_f64().unwrap();
+        let mut scene: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(dir.join("scene_read_response.json")).unwrap()).unwrap();
+        scene.as_object_mut().unwrap().remove("type");
+        let scene: SceneReadResult = serde_json::from_value(scene).unwrap();
         for index in 1..=4 {
             let text = std::fs::read_to_string(dir.join(format!("mesh_read_response_{index}.json"))).unwrap();
             let raw: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -1102,7 +1189,10 @@ mod tests {
             let mesh = MeshData::new(result, bulk).expect("example mesh verifies");
             let want = &expected["models"][&mesh.result.model_id];
             assert_eq!(mesh.vertex_count() as u64, want["vertexCount"].as_u64().unwrap());
-            let transform = mesh.result.transform.clone().unwrap();
+            // Like the host: no transform in the header, the scene model places the mesh.
+            assert!(mesh.result.transform.is_none());
+            let model = scene.models.iter().find(|m| m.model_id == mesh.result.model_id).unwrap();
+            let transform = model.transform.clone();
             let mut min = [f64::MAX; 3];
             let mut max = [f64::MIN; 3];
             for vertex in 0..mesh.vertex_count() {

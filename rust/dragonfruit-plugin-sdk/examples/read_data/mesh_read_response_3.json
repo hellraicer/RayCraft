@@ -34,48 +34,5 @@
       "sha256": "2617d103e907f8f782e0e617ab5766f52695f87a6d2883c60012cc272d1e83d7",
       "bulkFile": "box_mirrored.chunk0.bin"
     }
-  ],
-  "transform": {
-    "positionMm": [
-      180.0,
-      20.0,
-      1.0
-    ],
-    "rotationRad": [
-      0.0,
-      0.0,
-      1.570796326795
-    ],
-    "rotationConvention": "extrinsic-xyz",
-    "scale": [
-      -1.0,
-      1.0,
-      1.0
-    ],
-    "centerOffsetMm": [
-      3.0,
-      2.0,
-      1.0
-    ],
-    "modelToWorld": [
-      0.0,
-      -1.0,
-      0.0,
-      0.0,
-      -1.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      1.0,
-      0.0,
-      182.0,
-      23.0,
-      0.0,
-      1.0
-    ],
-    "matrixOrder": "column-major",
-    "mirrored": true
-  }
+  ]
 }

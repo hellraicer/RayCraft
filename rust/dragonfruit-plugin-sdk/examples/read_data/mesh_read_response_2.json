@@ -41,48 +41,5 @@
       "sha256": "2f18531f6f406e4c6d3244961c197e7b9d5da31f072871d87032e09983a6e951",
       "bulkFile": "box_open.chunk1.bin"
     }
-  ],
-  "transform": {
-    "positionMm": [
-      -40.0,
-      10.0,
-      5.0
-    ],
-    "rotationRad": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "rotationConvention": "extrinsic-xyz",
-    "scale": [
-      1.0,
-      1.0,
-      1.0
-    ],
-    "centerOffsetMm": [
-      5.0,
-      5.0,
-      5.0
-    ],
-    "modelToWorld": [
-      1.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      1.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      1.0,
-      0.0,
-      -45.0,
-      5.0,
-      0.0,
-      1.0
-    ],
-    "matrixOrder": "column-major",
-    "mirrored": false
-  }
+  ]
 }

@@ -1452,13 +1452,7 @@ pub fn choices_spec(manifest: &package::Manifest, action_id: &str, option_id: &s
         .ok_or_else(|| format!("{}: option '{option_id}' is no plugin.list choice", codes::INVALID_REQUEST))?;
     Ok(JobSpec {
         kind: sdk::actions::JOB_KIND_CHOICES.to_string(),
-        params: json!({
-            "scope": { "kind": "none" },
-            "action": action.id,
-            "option": option_id,
-            "listId": option["listId"],
-            "locale": locale_of(locale),
-        }),
+        params: sdk::actions::choices_params(&action.id, option_id, &option["listId"], locale_of(locale)),
         actions2: true,
         sceneless: true,
         timeout: Some(sdk::actions::limits::CHOICES_TIMEOUT),

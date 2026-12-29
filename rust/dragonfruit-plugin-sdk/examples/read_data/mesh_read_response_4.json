@@ -34,48 +34,5 @@
       "sha256": "9bd45f98a5a8a1ddd3c2dc3a6c09235e82af7c96ee72cf4f792d03a9599ffa49",
       "bulkFile": "tetra_hidden.chunk0.bin"
     }
-  ],
-  "transform": {
-    "positionMm": [
-      160.0,
-      -20.0,
-      1.5
-    ],
-    "rotationRad": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "rotationConvention": "extrinsic-xyz",
-    "scale": [
-      1.0,
-      1.0,
-      1.0
-    ],
-    "centerOffsetMm": [
-      1.5,
-      1.5,
-      1.5
-    ],
-    "modelToWorld": [
-      1.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      1.0,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      1.0,
-      0.0,
-      158.5,
-      -21.5,
-      0.0,
-      1.0
-    ],
-    "matrixOrder": "column-major",
-    "mirrored": false
-  }
+  ]
 }

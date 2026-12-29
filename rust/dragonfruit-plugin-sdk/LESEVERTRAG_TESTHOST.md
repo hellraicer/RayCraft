@@ -12,6 +12,13 @@ Stand 28.12.2026, RayCraft 0.4.0-beta.10 (Schritt 1). Vertrag: `uebergabe/20_les
   Abbruch: `jobCancel{id}` → `jobCancelled{id}` innerhalb 2 s.
 - **beta.10 liefert nur `sceneRead`** (`hostApi` 1). `meshRead` (`hostApi` 2) kommt mit beta.12; der Test-Host
   kann es schon (`--mesh-read`). Ohne Netze: `jobDone` `partial` + Warnung `geometry-unavailable`.
+- Netzkopf wie RayCraft (SDK `read::mesh_read_header`): **ohne `transform`** (optional, RayCraft sendet es nicht).
+  Positionen im Modellraum (mm); Lage = `transform.modelToWorld` des Szenenmodells. Die Testdaten in
+  `examples/read_data` sind genau das, was der Host sendet; Tests in SDK, `src-tauri` (`plugin_mesh_read`) und
+  `sceneReadSnapshot.test.ts` vergleichen Host-Ausgabe und Testdaten (Netzkopf, Szene).
+- Anlage `printSettings` (`actions::print_settings_attachment`): `printer` und `resin` der Szene, sonst nichts.
+  RayCraft hängt sie nur an, wenn der Nutzer sie im Formular ankreuzt; die Suite startet solche Aktionen
+  einmal ohne und einmal mit Anlage.
 - Grenzen: Anfrage ≤ 64 KiB, Antwortkopf ≤ 1 MiB, Chunk ≤ 67 108 863 B, Netz ≤ 2 GiB, `jobDone` ≤ 64 KiB,
   `title` ≤ 120, `message` ≤ 2000 Zeichen, ≤ 50 Warnungen. Fristen: sceneRead 15 s, meshRead 300 s, Auftrag 30 min.
 - Frames: `u32 LE Länge (inkl. Art-Byte) | u8 Art (0 JSON, 1 Bulk) | Nutzdaten`, höchstens 64 MiB inkl. Art-Byte.
@@ -57,7 +64,9 @@ cargo test --offline --locked                     # SDK allein, ohne Repo baubar
 cargo build --offline --locked --examples
 target/debug/examples/test_host --plugin <deine.exe>                 # Normalfall wie beta.10
 target/debug/examples/test_host --plugin <deine.exe> --suite         # alle Störfälle
-target/debug/examples/test_host --plugin <deine.exe> --mesh-read --suite   # wie beta.12
+target/debug/examples/test_host --plugin <deine.exe> --mesh-read --suite   # wie beta.12, plus Zusatzlauf `none +transform`
+target/debug/examples/test_host --plugin <deine.exe> --mesh-read --mesh-transform   # Netzkopf MIT optionalem `transform`
+target/debug/examples/test_host --plugin <deine.exe> --actions <menü.json> --action <id> --print-settings   # Anlage printSettings
 target/debug/examples/test_host --plugin target/debug/examples/read_plugin.exe --expect examples/read_data/expected_values.json
 ```
 Weitere Schalter: `--fault <fall>`, `--scope all|plates:p-1,p-2|models:m-0001-box|<sonst>`, `--include-hidden`,

@@ -24,23 +24,9 @@ fn checked(v:&Value)->Result<Vec<u8>,Error>{
 }
 // With zero positions this is a lower bound. Adding vertices can only
 // increase numeric widths, chunk count and the last chunk's byte length.
+// The SDK builds the header, so the test host sends the same fields (no `transform`).
 fn header(r:&MeshReadRequest,rev:u64,tri:u64,pos:u64,chunk:u64)->Result<Value,Error>{
- let idx=tri.checked_mul(12).ok_or(LARGE)?;
- let bytes=idx.checked_add(pos).ok_or(LARGE)?;
- if bytes>limits::MAX_MESH_BYTES{return Err(LARGE)}
- let count=bytes.div_ceil(chunk);
- // Even just the mandatory hex digits would exceed the JSON budget.
- if count*64>limits::MAX_RESULT_HEADER_BYTES as u64{return Err(INVALID)}
- let hash="0".repeat(64);
- let chunks:Vec<_>=(0..count).map(|i|json!({"chunkIndex":i,"byteOffset":i*chunk,"byteLength":chunk.min(bytes-i*chunk),"sha256":hash})).collect();
- let value=json!({"type":"meshReadResult","id":r.id,"contract":r.contract,"contractVersion":r.contract_version,
- "modelId":r.model_id,"sceneRevision":r.scene_revision,"geometryRevision":rev,"space":"model","units":"mm","byteOrder":"little-endian",
- "vertexCount":pos/12,"triangleCount":tri,
- "positions":{"dtype":"f32","components":3,"byteOffset":0,"byteLength":pos},
- "indices":{"dtype":"u32","components":3,"byteOffset":pos,"byteLength":idx},
- "bulkBytes":bytes,"bulkSha256":hash,"chunkCount":count,"chunks":chunks});
- checked(&value)?;
- Ok(value)
+ dragonfruit_plugin_sdk::read::mesh_read_header(r,rev,tri,pos,chunk)
 }
 pub fn preflight(r:&MeshReadRequest,rev:u64,tri:u64)->Result<(),Error>{
  header(r,rev,tri,0,chunk_size(r)?)?; Ok(())
@@ -120,6 +106,35 @@ fn utf8_boundary(){
  assert_eq!(checked(&header(&r,1,1,36,64).unwrap()).unwrap().len(),n);
  r.model_id.push('x');
  assert_eq!(header(&r,1,1,36,64),Err(INVALID));
+}
+/// The SDK's test data must be what this host sends: same fields, same
+/// values. Guards the test host (it plays these files) against drifting from
+/// the real header, e.g. a `transform` RayCraft does not send.
+#[test]
+fn header_equals_the_sdk_test_data(){
+ let dir=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../rust/dragonfruit-plugin-sdk/examples/read_data");
+ for n in 1..=4{
+ let mut want:Value=serde_json::from_slice(&std::fs::read(dir.join(format!("mesh_read_response_{n}.json"))).unwrap()).unwrap();
+ let mut bulk=Vec::new();
+ for c in want["chunks"].as_array_mut().unwrap(){
+ bulk.extend(std::fs::read(dir.join(c["bulkFile"].as_str().unwrap())).unwrap());
+ c.as_object_mut().unwrap().remove("bulkFile");
+ }
+ // The triangle soup the renderer would hand over.
+ let pos=want["positions"]["byteLength"].as_u64().unwrap() as usize;
+ let soup:Vec<u8>=bulk[pos..].chunks_exact(4).flat_map(|i|{let o=u32::from_le_bytes(i.try_into().unwrap()) as usize*12;bulk[o..o+12].to_vec()}).collect();
+ let r=MeshReadRequest::new(want["id"].as_u64().unwrap(),want["modelId"].as_str().unwrap(),
+ want["sceneRevision"].as_u64().unwrap(),Some(want["chunks"][0]["byteLength"].as_u64().unwrap()));
+ let tri=want["triangleCount"].as_u64().unwrap();
+ let out=encode(&r,want["geometryRevision"].as_u64().unwrap(),tri,soup.clone(),||Ok(())).unwrap();
+ let mut got:Value=serde_json::from_slice(&out.header).unwrap();
+ // The host welds in first-use order, the data file in its own: only the hashes differ.
+ for (i,c) in want["chunks"].as_array().unwrap().iter().enumerate(){got["chunks"][i]["sha256"]=c["sha256"].clone();}
+ got["bulkSha256"]=want["bulkSha256"].clone();
+ assert_eq!(got,want,"mesh_read_response_{n}.json differs from the host's header");
+ let again:Vec<u8>=out.bulk[pos..].chunks_exact(4).flat_map(|i|{let o=u32::from_le_bytes(i.try_into().unwrap()) as usize*12;out.bulk[o..o+12].to_vec()}).collect();
+ assert_eq!(again,soup,"mesh {n}: same triangles");
+ }
 }
 #[test]
 fn default_handles_limit(){
