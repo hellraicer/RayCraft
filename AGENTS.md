@@ -140,8 +140,11 @@ Rust follows the same rule with rustfmt and Clippy together:
 `scripts/rust-lint-clean-dirs.json`. To add one, get
 `npm run check:rust-lint -- <dir>` to pass. Fix with
 `npm run check:rust-lint:fix`, which formats the covered files only;
-`cargo fmt` and `cargo clippy --fix` also rewrite the plugin submodules that
-`#[path]` pulls into our crates.
+`cargo fmt` and `cargo clippy --fix` also rewrite the plugin sources that
+`#[path]` pulls into our crates (the remaining plugin submodules, and the plugin folders). Do not run them
+over `plugins/lumen/rust`, `plugins/lumen/spec` or `plugins/lumen/test-vectors`: the LUMEN format library,
+specification and test vectors stay byte-identical to the original (`plugins/lumen/ORIGIN.md`). Formatting
+the other plugin folders is a separate commit, never mixed with a change.
 
 ## React Compiler skips
 
@@ -284,7 +287,7 @@ first commit. A crate counts as changed when the branch touches any of:
 - its source, tests or `build.rs`;
 - its `Cargo.toml` dependencies — a dependency-only bump for a CVE included;
 - code it compiles in through `#[path]`: `dragonfruit-slicing-engine` builds
-  `plugins/athena` and the `plugins/anycubic` submodule, so editing those
+  `plugins/athena` and `plugins/anycubic` (a normal folder since beta.13), so editing those
   changes the engine.
 
 A `Cargo.lock` that moved only because another crate's version changed does not
