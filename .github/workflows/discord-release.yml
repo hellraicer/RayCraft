@@ -73,7 +73,11 @@ jobs:
                 notes = releases[0].body;
               }
 
-              const description = (notes || "No release notes provided.").slice(0, 1800);
+              // English part only: cut before the German section ("## Deutsch")
+              let english = (notes || "No release notes provided.").replace(/\r\n/g, "\n");
+              const deIdx = english.search(/^#{1,3}\s*Deutsch\b/m);
+              if (deIdx > 0) english = english.slice(0, deIdx);
+              const description = english.trim().slice(0, 1800) || "No release notes provided.";
               const payload = {
                 embeds: [{
                   title: `🚀 New RayCraft Update: ${tag}`,
