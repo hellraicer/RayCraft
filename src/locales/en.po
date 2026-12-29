@@ -747,11 +747,11 @@ msgstr "About"
 msgid "About material presets"
 msgstr "About material presets"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:132
+#: src/components/controls/PluginAnalysisWorkspace.tsx:133
 msgid "Access"
 msgstr "Access"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:159
+#: src/components/controls/PluginAnalysisWorkspace.tsx:160
 msgctxt "AI Analysis menu entry: read permissions"
 msgid "Access"
 msgstr "Access"
@@ -766,7 +766,7 @@ msgstr "Access to model shapes is already on. Analyze again to include them."
 
 #. Badge next to the currently-selected printer in the fleet list (adjective describing the device, e.g. "the active one").
 #: src/components/controls/IslandListCard.tsx:129
-#: src/components/layout/TopBar.tsx:996
+#: src/components/layout/TopBar.tsx:1002
 #: src/features/slicing/components/SlicingPanel.tsx:2741
 msgid "Active"
 msgstr "Active"
@@ -1016,7 +1016,7 @@ msgstr "After updating .env, restart the app, then click “I configured it”."
 #. Title of the plugin menu panel in the AI Analysis workspace; same as the top bar step.
 #. Workflow step in the top bar, right of Printing. Opens the workspace where an installed analysis plugin checks the scene. Keep it short.
 #: src/components/controls/PluginAnalysisWorkspace.tsx:123
-#: src/components/layout/TopBar.tsx:671
+#: src/components/layout/TopBar.tsx:677
 msgid "AI Analysis"
 msgstr "AI Analysis"
 
@@ -1037,7 +1037,7 @@ msgstr "All Plates"
 msgid "All visible models are outside the build volume."
 msgstr "All visible models are outside the build volume."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:392
+#: src/components/controls/PluginAnalysisWorkspace.tsx:393
 msgid "Allow access to models"
 msgstr "Allow access to models"
 
@@ -1093,25 +1093,25 @@ msgstr "Analysing supports"
 msgid "Analysis"
 msgstr "Analysis"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:153
+#: src/components/controls/PluginAnalysisWorkspace.tsx:154
 msgctxt "AI Analysis menu entry"
 msgid "Analysis"
 msgstr "Analysis"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:128
+#: src/components/controls/PluginAnalysisWorkspace.tsx:129
 msgid "Analysis progress"
 msgstr "Analysis progress"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:397
-#: src/components/controls/PluginAnalysisWorkspace.tsx:506
+#: src/components/controls/PluginAnalysisWorkspace.tsx:398
+#: src/components/controls/PluginAnalysisWorkspace.tsx:507
 msgid "Analyze again"
 msgstr "Analyze again"
 
-#: src/components/layout/TopBar.tsx:674
+#: src/components/layout/TopBar.tsx:680
 msgid "Analyze the scene with an installed plugin"
 msgstr "Analyze the scene with an installed plugin"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:353
+#: src/components/controls/PluginAnalysisWorkspace.tsx:354
 msgid "Analyze with plugin"
 msgstr "Analyze with plugin"
 
@@ -1264,7 +1264,7 @@ msgstr "Arrange Distance"
 msgid "Arrange Mode"
 msgstr "Arrange Mode"
 
-#: src/components/layout/TopBar.tsx:641
+#: src/components/layout/TopBar.tsx:647
 msgid "Arrange model and transforms"
 msgstr "Arrange model and transforms"
 
@@ -1864,7 +1864,7 @@ msgstr "Bug report"
 msgid "Bug report saved:"
 msgstr "Bug report saved:"
 
-#: src/components/layout/TopBar.tsx:649
+#: src/components/layout/TopBar.tsx:655
 msgid "Build and tune supports"
 msgstr "Build and tune supports"
 
@@ -1978,7 +1978,7 @@ msgstr "Can't open this scene"
 #: src/components/controls/IslandScanCard.tsx:187
 #: src/components/controls/IslandsPanel.tsx:304
 #: src/components/controls/ModelManagerPanel.tsx:871
-#: src/components/controls/PluginAnalysisWorkspace.tsx:533
+#: src/components/controls/PluginAnalysisWorkspace.tsx:534
 #: src/components/modals/DestructiveTransformModal.tsx:44
 #: src/components/organisms/modals/PrintingModals.tsx:552
 #: src/components/organisms/modals/PrintingModals.tsx:794
@@ -2091,7 +2091,7 @@ msgstr "Cancelled"
 msgid "Cancelling"
 msgstr "Cancelling"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:533
+#: src/components/controls/PluginAnalysisWorkspace.tsx:534
 msgid "Cancelling…"
 msgstr "Cancelling…"
 
@@ -2176,11 +2176,11 @@ msgstr "Changes are applied immediately."
 msgid "Changing plugins reloads RayCraft. Unsaved changes to the current scene will be lost."
 msgstr "Changing plugins reloads RayCraft. Unsaved changes to the current scene will be lost."
 
-#: src/components/layout/TopBar.tsx:1219
+#: src/components/layout/TopBar.tsx:1224
 msgid "Changing print settings invalidates the current sliced file."
 msgstr "Changing print settings invalidates the current sliced file."
 
-#: src/components/layout/TopBar.tsx:1217
+#: src/components/layout/TopBar.tsx:1222
 msgid "Changing printer profile requires re-slice"
 msgstr "Changing printer profile requires re-slice"
 
@@ -2206,7 +2206,7 @@ msgstr "Check for Updates"
 msgid "Check for updates automatically"
 msgstr "Check for updates automatically"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:154
+#: src/components/controls/PluginAnalysisWorkspace.tsx:155
 msgctxt "AI Analysis menu entry subline"
 msgid "Check the scene"
 msgstr "Check the scene"
@@ -2472,7 +2472,7 @@ msgid "Client ID"
 msgstr "Client ID"
 
 #: src/components/controls/AutoSupportPanel.tsx:429
-#: src/components/layout/TopBar.tsx:1205
+#: src/components/layout/TopBar.tsx:1210
 #: src/components/modals/IslandHierarchyModal.tsx:93
 #: src/components/modals/SliceCompletedModal.tsx:80
 #: src/components/modals/SliceCompletedModal.tsx:106
@@ -2620,7 +2620,7 @@ msgstr "Close printer library"
 msgid "Close printer monitor"
 msgstr "Close printer monitor"
 
-#: src/components/layout/TopBar.tsx:723
+#: src/components/layout/TopBar.tsx:729
 msgid "Close program"
 msgstr "Close program"
 
@@ -2705,7 +2705,7 @@ msgstr "Close unsaved changes modal"
 msgid "Close update preview"
 msgstr "Close update preview"
 
-#: src/components/layout/TopBar.tsx:1223
+#: src/components/layout/TopBar.tsx:1228
 #: src/components/settings/ProfileSettingsModal.tsx:6889
 msgid "Close warning"
 msgstr "Close warning"
@@ -2714,7 +2714,7 @@ msgstr "Close warning"
 msgid "Close warning modal"
 msgstr "Close warning modal"
 
-#: src/components/layout/TopBar.tsx:1206
+#: src/components/layout/TopBar.tsx:1211
 msgid "Close window"
 msgstr "Close window"
 
@@ -3069,7 +3069,7 @@ msgstr "Contents"
 #. Confirms proceeding with the profile change despite the re-slice warning above (paired with "Keep current profiles", which cancels).
 #: src/app/page.tsx:11558
 #: src/components/layout/FirstRunOnboarding.tsx:287
-#: src/components/layout/TopBar.tsx:1244
+#: src/components/layout/TopBar.tsx:1249
 #: src/components/organisms/modals/SceneFileModals.tsx:542
 #: src/components/settings/PluginsSettingsTab.tsx:1405
 msgid "Continue"
@@ -4043,7 +4043,7 @@ msgctxt "Mesh analysis row"
 msgid "Duplicate tris"
 msgstr "Duplicate tris"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:127
+#: src/components/controls/PluginAnalysisWorkspace.tsx:128
 msgid "Duration"
 msgstr "Duration"
 
@@ -4394,7 +4394,7 @@ msgid "Expert"
 msgstr "Expert"
 
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:412
-#: src/components/layout/TopBar.tsx:654
+#: src/components/layout/TopBar.tsx:660
 #: src/components/settings/ProfileSettingsModal.tsx:4536
 #: src/components/settings/ProfileSettingsModal.tsx:5170
 #: src/features/export/components/ExportPanel.tsx:540
@@ -4640,7 +4640,7 @@ msgstr "Filtering supports"
 msgid "Filters"
 msgstr "Filters"
 
-#: src/components/layout/TopBar.tsx:657
+#: src/components/layout/TopBar.tsx:663
 msgid "Finalize and export output"
 msgstr "Finalize and export output"
 
@@ -4714,7 +4714,7 @@ msgid "Fleet Management"
 msgstr "Fleet Management"
 
 #. "Fleet" means the set of physical network printers discovered under the current printer profile, not a literal fleet of vehicles.
-#: src/components/layout/TopBar.tsx:934
+#: src/components/layout/TopBar.tsx:940
 msgid "Fleet quick switch"
 msgstr "Fleet quick switch"
 
@@ -4728,7 +4728,7 @@ msgid "Fleet unit"
 msgstr "Fleet unit"
 
 #. Section heading above the list of network printers belonging to the current profile. "Units" = individual printers.
-#: src/components/layout/TopBar.tsx:937
+#: src/components/layout/TopBar.tsx:943
 msgid "Fleet units"
 msgstr "Fleet units"
 
@@ -5384,7 +5384,7 @@ msgstr "Import complete. Click Print Now when ready."
 msgid "Import Geometry"
 msgstr "Import Geometry"
 
-#: src/components/layout/TopBar.tsx:710
+#: src/components/layout/TopBar.tsx:716
 msgid "Import mesh…"
 msgstr "Import mesh…"
 
@@ -5396,7 +5396,7 @@ msgstr "Import package"
 msgid "Import Scene"
 msgstr "Import Scene"
 
-#: src/components/layout/TopBar.tsx:717
+#: src/components/layout/TopBar.tsx:723
 msgid "Import scene…"
 msgstr "Import scene…"
 
@@ -5561,7 +5561,7 @@ msgstr "Initial Setup"
 msgid "Inner"
 msgstr "Inner"
 
-#: src/components/layout/TopBar.tsx:665
+#: src/components/layout/TopBar.tsx:671
 msgid "Inspect sliced layers before printing"
 msgstr "Inspect sliced layers before printing"
 
@@ -5797,7 +5797,7 @@ msgid "Keep Current"
 msgstr "Keep Current"
 
 #. Cancels the pending profile change and closes this warning dialog, leaving the previous profile selection untouched. Paired with the "Continue" button below.
-#: src/components/layout/TopBar.tsx:1233
+#: src/components/layout/TopBar.tsx:1238
 msgid "Keep current profiles"
 msgstr "Keep current profiles"
 
@@ -6151,7 +6151,7 @@ msgstr "Live Log"
 msgid "Load a model and scan for islands."
 msgstr "Load a model and scan for islands."
 
-#: src/components/layout/TopBar.tsx:1070
+#: src/components/layout/TopBar.tsx:1076
 msgid "Load a model in Prepare to unlock this stage"
 msgstr "Load a model in Prepare to unlock this stage"
 
@@ -6575,11 +6575,11 @@ msgstr "Max horizontal distance a fan-out leaf may span from a trunk shaft"
 msgid "Max Overhang"
 msgstr "Max Overhang"
 
-#: src/components/layout/TopBar.tsx:1183
+#: src/components/layout/TopBar.tsx:1188
 msgid "Maximize"
 msgstr "Maximize"
 
-#: src/components/layout/TopBar.tsx:1184
+#: src/components/layout/TopBar.tsx:1189
 msgid "Maximize window"
 msgstr "Maximize window"
 
@@ -6734,11 +6734,11 @@ msgstr "Minima"
 msgid "Minima Reinforcement"
 msgstr "Minima Reinforcement"
 
-#: src/components/layout/TopBar.tsx:1165
+#: src/components/layout/TopBar.tsx:1170
 msgid "Minimize"
 msgstr "Minimize"
 
-#: src/components/layout/TopBar.tsx:1166
+#: src/components/layout/TopBar.tsx:1171
 msgid "Minimize window"
 msgstr "Minimize window"
 
@@ -6866,6 +6866,7 @@ msgstr "Model-Scale Sizing"
 #. Title of the panel listing every model loaded into the scene.
 #: src/components/controls/ModelManagerPanel.tsx:838
 #: src/components/controls/ModelManagerPanel.tsx:1118
+#: src/components/controls/PluginAnalysisWorkspace.tsx:126
 #: src/components/controls/toolRailEntries.ts:71
 #: src/components/controls/toolRailEntries.ts:196
 msgid "Models"
@@ -6889,7 +6890,7 @@ msgid "Models Outside Build Volume"
 msgstr "Models Outside Build Volume"
 
 #. Topbar button that opens the live print-progress monitoring view for the active printer. Refers to the monitoring feature, not a display screen.
-#: src/components/layout/TopBar.tsx:558
+#: src/components/layout/TopBar.tsx:559
 msgid "Monitor"
 msgstr "Monitor"
 
@@ -7108,7 +7109,7 @@ msgstr "New Preset"
 msgid "New preset…"
 msgstr "New preset…"
 
-#: src/components/layout/TopBar.tsx:685
+#: src/components/layout/TopBar.tsx:691
 msgid "New scene"
 msgstr "New scene"
 
@@ -7152,9 +7153,9 @@ msgstr "No AA"
 msgid "No active print."
 msgstr "No active print."
 
-#: src/components/layout/TopBar.tsx:535
-#: src/components/layout/TopBar.tsx:542
-#: src/components/layout/TopBar.tsx:550
+#: src/components/layout/TopBar.tsx:536
+#: src/components/layout/TopBar.tsx:543
+#: src/components/layout/TopBar.tsx:551
 msgid "No active printer"
 msgstr "No active printer"
 
@@ -7241,7 +7242,7 @@ msgstr "No hive needed: no unsupported ceiling is wider than one hive cell."
 msgid "No image"
 msgstr "No image"
 
-#: src/components/layout/TopBar.tsx:991
+#: src/components/layout/TopBar.tsx:997
 #: src/components/organisms/modals/PrintingModals.tsx:1217
 #: src/components/organisms/modals/PrintingModals.tsx:1414
 msgid "No IP"
@@ -7490,7 +7491,7 @@ msgctxt "Mesh repair summary"
 msgid "not watertight"
 msgstr "not watertight"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:385
+#: src/components/controls/PluginAnalysisWorkspace.tsx:386
 msgid "Note from the plugin"
 msgstr "Note from the plugin"
 
@@ -7609,8 +7610,8 @@ msgstr "Official slicer profiles can't be edited directly."
 msgid "Officially verified by ORA"
 msgstr "Officially verified by ORA"
 
-#: src/components/layout/TopBar.tsx:558
-#: src/components/layout/TopBar.tsx:991
+#: src/components/layout/TopBar.tsx:559
+#: src/components/layout/TopBar.tsx:997
 #: src/components/organisms/modals/PrintingModals.tsx:656
 #: src/components/organisms/modals/PrintingModals.tsx:666
 #: src/components/organisms/modals/PrintingModals.tsx:1217
@@ -7736,7 +7737,7 @@ msgstr "One or more models have hole punches that haven’t been applied. Hole p
 msgid "One visible model outside the build volume will be excluded from this slice."
 msgstr "One visible model outside the build volume will be excluded from this slice."
 
-#: src/components/layout/TopBar.tsx:991
+#: src/components/layout/TopBar.tsx:997
 #: src/components/organisms/modals/PrintingModals.tsx:656
 #: src/components/organisms/modals/PrintingModals.tsx:1217
 #: src/components/settings/FleetManagement.tsx:179
@@ -7790,8 +7791,8 @@ msgstr "Opaque starts at 55% and ramps to 90%."
 msgid "Open <0>Settings → System → Display → Graphics</0>."
 msgstr "Open <0>Settings → System → Display → Graphics</0>."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:392
-#: src/components/controls/PluginAnalysisWorkspace.tsx:549
+#: src/components/controls/PluginAnalysisWorkspace.tsx:393
+#: src/components/controls/PluginAnalysisWorkspace.tsx:550
 msgid "Open Access"
 msgstr "Open Access"
 
@@ -7859,7 +7860,7 @@ msgstr "Open Monitor"
 msgid "Open Network Settings"
 msgstr "Open Network Settings"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:613
+#: src/components/controls/PluginAnalysisWorkspace.tsx:614
 msgid "Open plugin settings"
 msgstr "Open plugin settings"
 
@@ -7867,8 +7868,8 @@ msgstr "Open plugin settings"
 msgid "Open printer library and add one now."
 msgstr "Open printer library and add one now."
 
-#: src/components/layout/TopBar.tsx:876
-#: src/components/layout/TopBar.tsx:877
+#: src/components/layout/TopBar.tsx:882
+#: src/components/layout/TopBar.tsx:883
 msgid "Open printer monitor"
 msgstr "Open printer monitor"
 
@@ -7878,7 +7879,7 @@ msgid "Open printer profiles"
 msgstr "Open printer profiles"
 
 #. "RayCraft" is the product name and should stay untranslated/unchanged.
-#: src/components/layout/TopBar.tsx:790
+#: src/components/layout/TopBar.tsx:796
 msgid "Open RayCraft menu"
 msgstr "Open RayCraft menu"
 
@@ -7886,7 +7887,7 @@ msgstr "Open RayCraft menu"
 msgid "Open saved file location"
 msgstr "Open saved file location"
 
-#: src/components/layout/TopBar.tsx:704
+#: src/components/layout/TopBar.tsx:710
 msgid "Open scene…"
 msgstr "Open scene…"
 
@@ -7992,14 +7993,14 @@ msgstr "Outside plate"
 msgid "Overhangs"
 msgstr "Overhangs"
 
-#: src/components/layout/TopBar.tsx:1129
-#: src/components/layout/TopBar.tsx:1130
+#: src/components/layout/TopBar.tsx:1134
+#: src/components/layout/TopBar.tsx:1135
 msgid "Overhangs view: Off"
 msgstr "Overhangs view: Off"
 
 #. Tooltip for a toggle button showing its current state, format "Feature name: state". The Overhangs view colours surfaces by how steeply they overhang, which is where supports are needed.
-#: src/components/layout/TopBar.tsx:1129
-#: src/components/layout/TopBar.tsx:1130
+#: src/components/layout/TopBar.tsx:1134
+#: src/components/layout/TopBar.tsx:1135
 msgid "Overhangs view: On"
 msgstr "Overhangs view: On"
 
@@ -8406,7 +8407,7 @@ msgstr "Post-Processing"
 msgid "Pre-Slice Targeting"
 msgstr "Pre-Slice Targeting"
 
-#: src/components/layout/TopBar.tsx:638
+#: src/components/layout/TopBar.tsx:644
 msgid "Prepare"
 msgstr "Prepare"
 
@@ -8530,7 +8531,7 @@ msgid "Print started. Use <0>Monitor</0> in the top bar to view live progress an
 msgstr "Print started. Use <0>Monitor</0> in the top bar to view live progress and webcam."
 
 #. Static field-label shown above the printer name in the topbar badge (like "Printer: <name>"), not an instruction. Only shown when a profile has a single printer, so there is no fleet to pick from.
-#: src/components/layout/TopBar.tsx:531
+#: src/components/layout/TopBar.tsx:532
 #: src/components/organisms/modals/PrintingModals.tsx:413
 #: src/components/organisms/modals/PrintingModals.tsx:855
 #: src/features/printing/components/PrintingPanel.tsx:132
@@ -8544,7 +8545,7 @@ msgstr "Printer (firmware, e.g. CFW EFC)"
 
 #. Fallback shown only when a network printer has no display name, host name, or IP address yet. {0} is an internal device identifier, not a human-friendly value.
 #. placeholder {0}: device.id
-#: src/components/layout/TopBar.tsx:943
+#: src/components/layout/TopBar.tsx:949
 msgid "Printer {0}"
 msgstr "Printer {0}"
 
@@ -8655,7 +8656,7 @@ msgstr "Printer-aware smoothing."
 msgid "Printer:"
 msgstr "Printer:"
 
-#: src/components/layout/TopBar.tsx:662
+#: src/components/layout/TopBar.tsx:668
 #: src/components/organisms/modals/PrintingModals.tsx:1443
 msgid "Printing"
 msgstr "Printing"
@@ -8814,7 +8815,7 @@ msgid "RayCraft {0} or newer"
 msgstr "RayCraft {0} or newer"
 
 #. "RayCraft" is the product name and should stay untranslated/unchanged.
-#: src/components/layout/TopBar.tsx:903
+#: src/components/layout/TopBar.tsx:909
 msgid "RayCraft app menu"
 msgstr "RayCraft app menu"
 
@@ -8883,7 +8884,7 @@ msgid "RayCraft may run slowly"
 msgstr "RayCraft may run slowly"
 
 #. "RayCraft" is the product name and should stay untranslated/unchanged; only "menu" needs translating.
-#: src/components/layout/TopBar.tsx:789
+#: src/components/layout/TopBar.tsx:795
 msgid "RayCraft menu"
 msgstr "RayCraft menu"
 
@@ -8929,7 +8930,7 @@ msgid "Re-Slice Now"
 msgstr "Re-Slice Now"
 
 #. "Slice"/"re-slice" is the 3D-printing step that converts a model into printer instructions (G-code). This dialog warns that switching printer profile invalidates the already-sliced file.
-#: src/components/layout/TopBar.tsx:1218
+#: src/components/layout/TopBar.tsx:1223
 msgid "Re-slice required after profile change"
 msgstr "Re-slice required after profile change"
 
@@ -9648,7 +9649,7 @@ msgstr "Resolving..."
 msgid "Restart RayCraft, then click <0>I configured it</0>."
 msgstr "Restart RayCraft, then click <0>I configured it</0>."
 
-#: src/components/layout/TopBar.tsx:1183
+#: src/components/layout/TopBar.tsx:1188
 #: src/components/scene/SceneAutosaveRecoveryModal.tsx:175
 #: src/supports/Settings/components/PresetSelector.tsx:955
 msgid "Restore"
@@ -9695,7 +9696,7 @@ msgstr "Restore Snapshot"
 msgid "Restore to App"
 msgstr "Restore to App"
 
-#: src/components/layout/TopBar.tsx:1184
+#: src/components/layout/TopBar.tsx:1189
 msgid "Restore window"
 msgstr "Restore window"
 
@@ -9848,7 +9849,7 @@ msgstr "Run native Rust island scan (fastest)"
 msgid "Run Scanline"
 msgstr "Run Scanline"
 
-#: src/components/layout/TopBar.tsx:1069
+#: src/components/layout/TopBar.tsx:1075
 msgid "Run slicing in Export to unlock Printing preview"
 msgstr "Run slicing in Export to unlock Printing preview"
 
@@ -9939,11 +9940,11 @@ msgstr "Save Name"
 msgid "Save Over \"{presetName}\"?"
 msgstr "Save Over \"{presetName}\"?"
 
-#: src/components/layout/TopBar.tsx:691
+#: src/components/layout/TopBar.tsx:697
 msgid "Save scene"
 msgstr "Save scene"
 
-#: src/components/layout/TopBar.tsx:698
+#: src/components/layout/TopBar.tsx:704
 msgid "Save scene as…"
 msgstr "Save scene as…"
 
@@ -10344,12 +10345,12 @@ msgstr "Select monitored printer for profile {profile}"
 msgid "Select or type the path to {executableLabel}"
 msgstr "Select or type the path to {executableLabel}"
 
-#: src/components/layout/TopBar.tsx:537
+#: src/components/layout/TopBar.tsx:538
 msgid "Select printer"
 msgstr "Select printer"
 
-#: src/components/layout/TopBar.tsx:545
-#: src/components/layout/TopBar.tsx:553
+#: src/components/layout/TopBar.tsx:546
+#: src/components/layout/TopBar.tsx:554
 msgid "Select printer profile"
 msgstr "Select printer profile"
 
@@ -10357,9 +10358,9 @@ msgstr "Select printer profile"
 msgid "Select printers to add"
 msgstr "Select printers to add"
 
-#: src/components/layout/TopBar.tsx:529
-#: src/components/layout/TopBar.tsx:541
-#: src/components/layout/TopBar.tsx:549
+#: src/components/layout/TopBar.tsx:530
+#: src/components/layout/TopBar.tsx:542
+#: src/components/layout/TopBar.tsx:550
 msgid "Select profile"
 msgstr "Select profile"
 
@@ -10402,7 +10403,7 @@ msgstr "Selected point alpha"
 msgid "Selected point position"
 msgstr "Selected point position"
 
-#: src/components/layout/TopBar.tsx:838
+#: src/components/layout/TopBar.tsx:844
 #: src/components/organisms/modals/PrintingModals.tsx:415
 #: src/components/organisms/modals/PrintingModals.tsx:675
 #: src/components/organisms/modals/PrintingModals.tsx:1095
@@ -10410,8 +10411,8 @@ msgstr "Selected point position"
 msgid "Selected printer"
 msgstr "Selected printer"
 
-#: src/components/layout/TopBar.tsx:876
-#: src/components/layout/TopBar.tsx:877
+#: src/components/layout/TopBar.tsx:882
+#: src/components/layout/TopBar.tsx:883
 msgid "Selected printer is offline"
 msgstr "Selected printer is offline"
 
@@ -10557,8 +10558,8 @@ msgstr "Set up private backups"
 msgid "Setting"
 msgstr "Setting"
 
-#: src/components/layout/TopBar.tsx:1143
-#: src/components/layout/TopBar.tsx:1144
+#: src/components/layout/TopBar.tsx:1148
+#: src/components/layout/TopBar.tsx:1149
 #: src/components/settings/SettingsModal.tsx:1403
 msgid "Settings"
 msgstr "Settings"
@@ -10668,7 +10669,7 @@ msgstr "Show already-supported islands"
 msgid "Show child islands"
 msgstr "Show child islands"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:131
+#: src/components/controls/PluginAnalysisWorkspace.tsx:132
 msgid "Show fewer"
 msgstr "Show fewer"
 
@@ -10693,7 +10694,7 @@ msgid "Show low-level transport noise (tungstenite, reqwest…)"
 msgstr "Show low-level transport noise (tungstenite, reqwest…)"
 
 #. Opens the printer manager screen (printer profile settings), reached from this quick-switch popover. "Manager" refers to that screen.
-#: src/components/layout/TopBar.tsx:1013
+#: src/components/layout/TopBar.tsx:1019
 msgid "Show manager"
 msgstr "Show manager"
 
@@ -10923,7 +10924,7 @@ msgstr "Slicing completed"
 msgid "Slicing Finished"
 msgstr "Slicing Finished"
 
-#: src/components/layout/TopBar.tsx:1066
+#: src/components/layout/TopBar.tsx:1072
 msgid "Slicing in progress. Topbar actions are temporarily disabled."
 msgstr "Slicing in progress. Topbar actions are temporarily disabled."
 
@@ -11252,7 +11253,7 @@ msgstr "Suction Scale"
 msgid "Suggested starting values:"
 msgstr "Suggested starting values:"
 
-#: src/components/layout/TopBar.tsx:646
+#: src/components/layout/TopBar.tsx:652
 msgid "Support"
 msgstr "Support"
 
@@ -11457,7 +11458,7 @@ msgstr "Target material (matching sliced layer height)"
 msgid "Target printer"
 msgstr "Target printer"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:129
+#: src/components/controls/PluginAnalysisWorkspace.tsx:130
 #: src/components/scene/MeshRepairReportModal.tsx:496
 #: src/features/updater/UpdateCheckerSection.tsx:505
 msgid "Technical details"
@@ -11754,15 +11755,15 @@ msgstr "The plugin ended unexpectedly."
 msgid "The plugin list has changed, RayCraft has to reload."
 msgstr "The plugin list has changed, RayCraft has to reload."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:579
+#: src/components/controls/PluginAnalysisWorkspace.tsx:580
 msgid "The plugin may not read anything. Turn on “May read the scene” to analyze."
 msgstr "The plugin may not read anything. Turn on “May read the scene” to analyze."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:577
+#: src/components/controls/PluginAnalysisWorkspace.tsx:578
 msgid "The plugin may read the scene description and the shapes of the models."
 msgstr "The plugin may read the scene description and the shapes of the models."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:578
+#: src/components/controls/PluginAnalysisWorkspace.tsx:579
 msgid "The plugin may read the scene description, but not the shapes of the models."
 msgstr "The plugin may read the scene description, but not the shapes of the models."
 
@@ -11770,7 +11771,7 @@ msgstr "The plugin may read the scene description, but not the shapes of the mod
 msgid "The plugin only saw the scene description, not the shapes of the models. Checks that need the geometry are missing."
 msgstr "The plugin only saw the scene description, not the shapes of the models. Checks that need the geometry are missing."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:566
+#: src/components/controls/PluginAnalysisWorkspace.tsx:567
 msgid "The plugin receives a description of the scene: models, positions, plates, printer and resin settings. No file paths and no printer network access."
 msgstr "The plugin receives a description of the scene: models, positions, plates, printer and resin settings. No file paths and no printer network access."
 
@@ -12174,7 +12175,7 @@ msgstr "This plugin has stored its own data, for example settings or history. If
 msgid "This plugin package cannot read model shapes. A newer package of the plugin would be needed."
 msgstr "This plugin package cannot read model shapes. A newer package of the plugin would be needed."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:608
+#: src/components/controls/PluginAnalysisWorkspace.tsx:609
 msgid "This plugin package does not ask for the shapes of the models, so there is no switch for them."
 msgstr "This plugin package does not ask for the shapes of the models, so there is no switch for them."
 
@@ -12925,7 +12926,7 @@ msgstr "View in Settings"
 msgid "View island hierarchy tree"
 msgstr "View island hierarchy tree"
 
-#: src/components/layout/TopBar.tsx:1121
+#: src/components/layout/TopBar.tsx:1126
 msgid "View mode"
 msgstr "View mode"
 
@@ -13064,7 +13065,7 @@ msgctxt "Log level"
 msgid "Warn"
 msgstr "Warn"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:126
+#: src/components/controls/PluginAnalysisWorkspace.tsx:127
 msgid "Warnings"
 msgstr "Warnings"
 
@@ -13162,12 +13163,12 @@ msgstr "What needs support, and how close is too close"
 msgid "What RayCraft repaired"
 msgstr "What RayCraft repaired"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:160
+#: src/components/controls/PluginAnalysisWorkspace.tsx:161
 msgctxt "AI Analysis menu entry subline"
 msgid "What the plugin may read"
 msgstr "What the plugin may read"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:130
+#: src/components/controls/PluginAnalysisWorkspace.tsx:131
 msgid "What the plugin receives"
 msgstr "What the plugin receives"
 
@@ -13195,7 +13196,7 @@ msgstr "Window"
 msgid "Window context menu"
 msgstr "Window context menu"
 
-#: src/components/layout/TopBar.tsx:1151
+#: src/components/layout/TopBar.tsx:1156
 msgid "Window controls"
 msgstr "Window controls"
 
@@ -13213,7 +13214,7 @@ msgstr "Wireframe"
 msgid "With great resin comes great responsibility."
 msgstr "With great resin comes great responsibility."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:568
+#: src/components/controls/PluginAnalysisWorkspace.tsx:569
 msgid "With your separate permission, RayCraft also shares model meshes."
 msgstr "With your separate permission, RayCraft also shares model meshes."
 
@@ -13279,7 +13280,7 @@ msgstr "Yes"
 msgid "Yes, restore"
 msgstr "Yes, restore"
 
-#: src/components/layout/TopBar.tsx:1250
+#: src/components/layout/TopBar.tsx:1255
 msgid "You can continue to adjust profiles, but you’ll be prompted to re-slice before printing with the updated settings."
 msgstr "You can continue to adjust profiles, but you’ll be prompted to re-slice before printing with the updated settings."
 

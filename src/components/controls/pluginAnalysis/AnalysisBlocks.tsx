@@ -107,7 +107,8 @@ export function StatusCard({
 }
 
 /** One figure with a label. Only for values that were actually measured or reported. */
-export function MetricTile({ label, value, sub, tone = 'neutral', testId }: {
+export function MetricTile({ label, title, value, sub, tone = 'neutral', testId }: {
+  title?: string;
   label: string;
   value: React.ReactNode;
   sub?: React.ReactNode;
@@ -119,6 +120,7 @@ export function MetricTile({ label, value, sub, tone = 'neutral', testId }: {
       className="min-w-[84px] flex-1 basis-[84px] rounded-[var(--radius-sm)] border px-2 py-1.5"
       style={{ background: 'var(--surface-1)', borderColor: 'var(--border-subtle)' }}
       data-testid={testId}
+      title={title}
     >
       <div className="truncate text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>{label}</div>
       <div

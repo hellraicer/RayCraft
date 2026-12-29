@@ -123,6 +123,7 @@ const PLUGIN_LABEL = msg`Plugin`;
 const WORKSPACE_TITLE = msg({ message: 'AI Analysis', comment: 'Title of the plugin menu panel in the AI Analysis workspace; same as the top bar step.' });
 const MENU_LABEL = msg`Plugin menu`;
 const MODELS_LABEL = msg`Models checked`;
+const MODELS_SHORT_LABEL = msg`Models`;
 const WARNINGS_LABEL = msg`Warnings`;
 const DURATION_LABEL = msg`Duration`;
 const PROGRESS_LABEL = msg`Analysis progress`;
@@ -444,7 +445,7 @@ function ResultBody({ result, plugin, state, store }: {
       {summary && (summary.modelsTotal !== null || duration !== null || showPluginReport) && (
         <div className="flex flex-wrap gap-1.5" data-testid="plugin-analysis-metrics">
           {summary.modelsTotal !== null && (
-            <MetricTile label={_(MODELS_LABEL)} value={_(modelsOfMessage(summary.modelsProcessed, summary.modelsTotal))} testId="plugin-analysis-metric-models" />
+            <MetricTile label={_(MODELS_SHORT_LABEL)} title={_(MODELS_LABEL)} value={_(modelsOfMessage(summary.modelsProcessed, summary.modelsTotal))} testId="plugin-analysis-metric-models" />
           )}
           <MetricTile label={_(WARNINGS_LABEL)} value={warnings.length} tone={warnings.length > 0 ? 'warning' : 'success'} testId="plugin-analysis-metric-warnings" />
           {duration !== null && <MetricTile label={_(DURATION_LABEL)} value={formatDuration(i18n, _, duration)} testId="plugin-analysis-metric-duration" />}
