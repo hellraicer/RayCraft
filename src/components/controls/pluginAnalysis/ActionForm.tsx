@@ -14,12 +14,17 @@ import {
   subscribeToProfileStore,
 } from '@/features/profiles/profileStore';
 import {
+  acceptsPrintSettings,
   forgetOptions,
+  forgetScope,
   formProblems,
   initialFormValues,
   isSceneless,
   optionsForStart,
   pickText,
+  printSettingsAttachment,
+  rememberedScope,
+  rememberScope,
   snapNumber,
   visibleOptions,
   type ActionOption,
@@ -28,6 +33,7 @@ import {
   type MenuAction,
 } from '@/features/plugins/pluginActions';
 import { choiceListKey, type PluginAnalysisState, type PluginAnalysisStore } from '@/features/plugins/pluginAnalysis';
+import { describePrintSettings } from '@/features/plugins/sceneReadSnapshot';
 import { TONE_COLOR, toneSurface, wrapText } from './AnalysisBlocks';
 import { unitSymbol } from './ResultBlocks';
 
@@ -66,6 +72,15 @@ const NOT_A_NUMBER = msg`Enter a number.`;
 const NOT_WHOLE = msg`Enter a whole number.`;
 const CONTROL_CHARS = msg`Contains characters that are not allowed.`;
 const NOT_A_CHOICE = msg`Choose one of the entries.`;
+const ATTACH_TITLE = msg({ message: 'Attachment', context: 'AI Analysis: data RayCraft hands to the plugin with this start' });
+const ATTACH_PRINT_SETTINGS = msg`Attach the current print settings`;
+const ATTACH_HELP = msg`Only the printer and resin values RayCraft also shows the plugin with the scene. No file paths, network addresses or credentials. Sent only with this start.`;
+const ATTACH_NO_PRINTER = msg`No printer profile is active, so there is nothing to attach.`;
+const ATTACH_TOO_LARGE = msg`The print settings are larger than 64 KiB and cannot be attached.`;
+const ATTACH_SHOW = msg`Show the values that are sent`;
+const attachSummary = (printer: string, resin: string) => msg`Printer: ${printer} · Resin: ${resin}`;
+const attachSize = (size: string) => msg`Size: ${size} of at most 64 KiB`;
+const NOT_SET = msg({ message: 'none', context: 'AI Analysis: a value that is not set' });
 const rangeProblem = (min: string, max: string) => msg`Enter a value from ${min} to ${max}.`;
 const stepProblem = (step: string) => msg`Use steps of ${step}.`;
 const lengthProblem = (max: number) => msg`At most ${max} characters.`;
@@ -98,7 +113,9 @@ function useActiveProfiles() {
   return React.useMemo(() => ({
     ids: { printer: printer?.id ?? null, resin: resin?.id ?? null },
     names: { printer: printer?.name ?? null, resin: resin?.name ?? null },
-  }), [printer?.id, printer?.name, resin?.id, resin?.name]);
+    printer,
+    resin,
+  }), [printer, resin]);
 }
 
 const fieldStyle: React.CSSProperties = { borderColor: 'var(--border-subtle)', background: 'var(--surface-1)', color: 'var(--text-strong)' };
@@ -136,8 +153,13 @@ function NumberField({ option, value, onChange, id, invalid }: {
   id: string;
   invalid: boolean;
 }) {
+  const { i18n } = useLingui();
   const [draft, setDraft] = React.useState<string | null>(null);
-  const shown = draft ?? (typeof value === 'number' ? String(value) : String(value ?? ''));
+  // In the user's notation (1,5 in German); typing accepts a comma or a point.
+  const digits = option.type === 'number' ? Math.max(0, Math.min(6, option.decimals ?? 6)) : 0;
+  const shown = draft ?? (typeof value === 'number' && Number.isFinite(value)
+    ? i18n.number(value, { useGrouping: false, maximumFractionDigits: digits })
+    : String(value ?? ''));
   return (
     <Input
       id={id}
@@ -310,6 +332,71 @@ function OptionField({ option, value, onChange, problem, store, state, pluginId,
   );
 }
 
+/** `printer.display.resolutionX = 7680` lines: every value that is sent, under its contract name. */
+function flatValues(value: unknown, at: string, out: [string, unknown][]): [string, unknown][] {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    for (const [key, item] of Object.entries(value)) flatValues(item, at ? `${at}.${key}` : key, out);
+  } else {
+    out.push([at, value]);
+  }
+  return out;
+}
+
+/** The `printSettings` attachment (contract §5.2): off until the user ticks it, every value visible. */
+function AttachmentField({ attachment, on, onChange, disabled, printerName, resinName }: {
+  attachment: ReturnType<typeof printSettingsAttachment>;
+  on: boolean;
+  onChange: (on: boolean) => void;
+  disabled: boolean;
+  printerName: string | null;
+  resinName: string | null;
+}) {
+  const { _, i18n } = useLingui();
+  const size = attachment ? new TextEncoder().encode(JSON.stringify(attachment)).length : 0;
+  const reason = attachment ? null : _(printerName ? ATTACH_TOO_LARGE : ATTACH_NO_PRINTER);
+  const shown = (value: unknown) => (value === null || value === undefined
+    ? _(NOT_SET)
+    : typeof value === 'number' ? i18n.number(value, { maximumFractionDigits: 6 }) : String(value));
+  return (
+    <div className="space-y-1" data-testid="plugin-analysis-attachment">
+      <span className="block text-[11px] font-medium" style={{ color: 'var(--text-strong)' }}>{_(ATTACH_TITLE)}</span>
+      <div className="flex items-center justify-between gap-2">
+        <span id="ai-attach-print-settings" className="min-w-0 text-[11px]" style={{ ...wrapText, color: 'var(--text-strong)' }}>{_(ATTACH_PRINT_SETTINGS)}</span>
+        <Toggle
+          size="sm"
+          checked={on && attachment !== null}
+          disabled={disabled || attachment === null}
+          onChange={(checked) => onChange(checked)}
+          aria-labelledby="ai-attach-print-settings"
+          data-testid="plugin-analysis-attach-print-settings"
+        />
+      </div>
+      <p className="text-[11px] leading-snug" style={{ ...wrapText, color: 'var(--text-muted)' }}>{reason ?? _(ATTACH_HELP)}</p>
+      {on && attachment && (
+        <div className="space-y-1 rounded-md border px-2 py-1.5" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-2)' }} data-testid="plugin-analysis-attachment-content">
+          <p className="text-[11px]" style={{ ...wrapText, color: 'var(--text-strong)' }}>
+            {_(attachSummary(printerName ?? _(NOT_SET), resinName ?? _(NOT_SET)))}
+          </p>
+          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }} data-role="attachment-size">
+            {_(attachSize(i18n.number(size / 1024, { maximumFractionDigits: 1 }) + ' KiB'))}
+          </p>
+          <details>
+            <summary className="cursor-pointer text-[11px]" style={{ color: 'var(--text-muted)' }}>{_(ATTACH_SHOW)}</summary>
+            <dl className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-0.5 text-[10px] tabular-nums" data-role="attachment-values">
+              {flatValues({ printer: attachment.printer, resin: attachment.resin }, '', []).map(([key, value]) => (
+                <React.Fragment key={key}>
+                  <dt className="truncate" style={{ color: 'var(--text-muted)' }} title={key}>{key}</dt>
+                  <dd className="text-right" style={{ color: 'var(--text-strong)' }}>{shown(value)}</dd>
+                </React.Fragment>
+              ))}
+            </dl>
+          </details>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function scopeFor(kind: ActionScopeKind, state: PluginAnalysisState): ActionScope | null {
   if (kind === 'none') return { kind: 'none' };
   if (kind === 'all') return { kind: 'all' };
@@ -334,7 +421,18 @@ export function ActionForm({ store, state, pluginId, action, startable }: {
   const [confirming, setConfirming] = React.useState(false);
   const sceneless = isSceneless(action);
   const scopeChoices = action.scopes.filter((kind): kind is Exclude<ActionScopeKind, 'none'> => kind !== 'none');
-  const [scopeKind, setScopeKind] = React.useState<ActionScopeKind>(sceneless ? 'none' : action.defaultScope);
+  const [scopeKind, setScopeKindState] = React.useState<ActionScopeKind>(() => rememberedScope(pluginId, action));
+  // The form is rebuilt after a run: the chosen scope stays for this program run.
+  const setScopeKind = (kind: ActionScopeKind) => {
+    setScopeKindState(kind);
+    rememberScope(pluginId, action.id, kind);
+  };
+  const accepts = acceptsPrintSettings(action);
+  const [attach, setAttach] = React.useState(false);
+  const attachment = React.useMemo(
+    () => (accepts ? printSettingsAttachment(describePrintSettings(profiles.printer, profiles.resin)) : null),
+    [accepts, profiles.printer, profiles.resin],
+  );
 
   // host.* profiles always follow the active profile (contract F3).
   React.useEffect(() => {
@@ -380,21 +478,28 @@ export function ActionForm({ store, state, pluginId, action, startable }: {
       return;
     }
     setConfirming(false);
-    void store.startAction(pluginId, action, optionsForStart(action, values), sceneless ? undefined : scope ?? undefined, locale);
+    // Built at the click from the profiles active now (contract §5.2), only when ticked.
+    const fresh = getProfileStoreSnapshot();
+    const sent = attach && accepts
+      ? printSettingsAttachment(describePrintSettings(getActivePrinterProfile(fresh), getActiveMaterialProfile(fresh)))
+      : null;
+    void store.startAction(pluginId, action, optionsForStart(action, values), sceneless ? undefined : scope ?? undefined, locale, sent ? [sent] : []);
   };
 
   const reset = () => {
     forgetOptions(pluginId, action.id);
     const defaults = initialFormValues(pluginId, action, profiles.ids);
     setValues(defaults);
-    setScopeKind(sceneless ? 'none' : action.defaultScope);
+    forgetScope(pluginId, action.id);
+    setScopeKindState(sceneless ? 'none' : action.defaultScope);
+    setAttach(false);
     setTouched(false);
     setConfirming(false);
   };
 
   return (
     <div className="space-y-2" data-testid="plugin-analysis-form">
-      {(shown.length > 0 || (!sceneless && scopeChoices.length > 1)) && (
+      {(shown.length > 0 || accepts || (!sceneless && scopeChoices.length > 1)) && (
         <div className="space-y-2 rounded-[var(--radius-sm)] border p-2.5" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}>{_(OPTIONS_LABEL)}</span>
@@ -434,6 +539,16 @@ export function ActionForm({ store, state, pluginId, action, startable }: {
               profileNames={profiles.names}
             />
           ))}
+          {accepts && (
+            <AttachmentField
+              attachment={attachment}
+              on={attach}
+              onChange={setAttach}
+              disabled={running}
+              printerName={profiles.names.printer}
+              resinName={profiles.names.resin}
+            />
+          )}
         </div>
       )}
 

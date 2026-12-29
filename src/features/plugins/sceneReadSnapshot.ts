@@ -324,6 +324,24 @@ function describeModel(
   };
 }
 
+/**
+ * `printer` and `resin` exactly as `sceneRead` describes them, for the
+ * `printSettings` attachment of an action (contract v2 §5.2). `null` without a
+ * usable printer profile.
+ */
+export function describePrintSettings(
+  printer: PrinterProfile | null,
+  material: MaterialProfile | null,
+): { printer: SceneReadPrinter; resin: SceneReadResin } | null {
+  if (!printer) return null;
+  const job = material ? assembleProbeJob(printer, material) : null;
+  try {
+    return { printer: describePrinter(printer, job), resin: describeResin(material, job) };
+  } catch {
+    return null;
+  }
+}
+
 /** Two FNV-1a runs with different seeds: 64 bits, enough to tell scenes apart. */
 export function fingerprintText(text: string): string {
   let a = 0x811c9dc5;
@@ -375,6 +393,7 @@ export function buildSceneReadSnapshot(inputs: SceneReadInputs): SceneReadSnapsh
     axes: { x: 'right', y: 'back', z: 'up' },
     plateOriginMode: inputs.plateOriginMode,
     plates: describePlates(inputs.plateFrames),
+    // Same objects as describePrintSettings, the attachment of an action.
     printer: describePrinter(printer, job),
     resin: describeResin(inputs.materialProfile, job),
     supports: { includedInMesh: false },

@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  acceptsPrintSettings,
   forgetOptions,
+  forgetScope,
+  MAX_ATTACHMENT_BYTES,
+  printSettingsAttachment,
+  rememberedScope,
+  rememberScope,
   formProblems,
   initialFormValues,
   JOB_BLOCK_EVENT,
@@ -154,6 +160,34 @@ test('the store loads the menu and runs an action; its blocks come with the resu
   const result = store.getState().result;
   assert.equal(result?.actionId, 'layers.check');
   assert.deepEqual(result?.blockEvents?.map((event) => event.block.id), ['t1']);
+});
+
+test('startAction hands the chosen attachment to the host unchanged', async () => {
+  const { store, calls } = await actionStore();
+  const attachment = { kind: 'printSettings' as const, printer: { name: 'P' }, resin: { name: 'R' } };
+  await store.startAction('r.one', layers, { detail: 'fast' }, { kind: 'all' }, 'en', [attachment]);
+  const start = calls.find((call) => call.command === 'plugin_action_start')?.args as { start: { attachments: unknown[] } };
+  assert.deepEqual(start.start.attachments, [attachment]);
+});
+
+test('print settings attachment: none without a printer, refused above 64 KiB', () => {
+  assert.equal(printSettingsAttachment(null), null);
+  const small = printSettingsAttachment({ printer: { name: 'P' }, resin: {} });
+  assert.deepEqual(small, { kind: 'printSettings', printer: { name: 'P' }, resin: {} });
+  assert.equal(printSettingsAttachment({ printer: { name: 'x'.repeat(MAX_ATTACHMENT_BYTES) }, resin: {} }), null);
+  assert.equal(acceptsPrintSettings({ ...layers, accepts: ['printSettings'] } as MenuAction), true);
+  assert.equal(acceptsPrintSettings(layers), false);
+});
+
+test('the chosen scope is kept per plugin and action until reset', () => {
+  const other = layers.scopes.find((kind) => kind !== layers.defaultScope)!;
+  assert.ok(other);
+  assert.equal(rememberedScope('r.one', layers), layers.defaultScope);
+  rememberScope('r.one', 'layers.check', other);
+  assert.equal(rememberedScope('r.one', layers), other);
+  assert.equal(rememberedScope('r.two', layers), layers.defaultScope);
+  forgetScope('r.one', 'layers.check');
+  assert.equal(rememberedScope('r.one', layers), layers.defaultScope);
 });
 
 test('a refused start says why and keeps no job', async () => {

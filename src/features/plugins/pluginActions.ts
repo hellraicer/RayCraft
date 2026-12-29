@@ -408,6 +408,48 @@ export function forgetOptions(pluginId: string, actionId: string, memory: Option
   writeAll(memory, all);
 }
 
+/**
+ * The scope the user last chose per plugin and action, for this program run.
+ * The form is rebuilt after every run (and on a tab change), so it lives here.
+ */
+const chosenScopes = new Map<string, ActionScopeKind>();
+
+/** The remembered scope when the action still offers it, else its default. */
+export function rememberedScope(pluginId: string, action: MenuAction): ActionScopeKind {
+  if (isSceneless(action)) return 'none';
+  const chosen = chosenScopes.get(memoryKey(pluginId, action.id));
+  return chosen && action.scopes.includes(chosen) ? chosen : action.defaultScope;
+}
+
+export function rememberScope(pluginId: string, actionId: string, kind: ActionScopeKind): void {
+  chosenScopes.set(memoryKey(pluginId, actionId), kind);
+}
+
+export function forgetScope(pluginId: string, actionId: string): void {
+  chosenScopes.delete(memoryKey(pluginId, actionId));
+}
+
+/** Contract §5.2: at most one attachment of at most 64 KiB. */
+export const MAX_ATTACHMENT_BYTES = 64 * 1024;
+
+export function acceptsPrintSettings(action: MenuAction): boolean {
+  return action.accepts.includes('printSettings');
+}
+
+/**
+ * The `printSettings` attachment: only the `printer` and `resin` objects of
+ * `sceneRead` (profile ids, display, pixel size, build volume, resin values).
+ * No file paths, network addresses or credentials are in them. `null` when
+ * there is no printer or the attachment would exceed 64 KiB.
+ */
+export function printSettingsAttachment(
+  settings: { printer: Record<string, unknown>; resin: Record<string, unknown> } | null,
+): PrintSettingsAttachment | null {
+  if (!settings) return null;
+  const attachment: PrintSettingsAttachment = { kind: 'printSettings', printer: settings.printer, resin: settings.resin };
+  return new TextEncoder().encode(JSON.stringify(attachment)).length <= MAX_ATTACHMENT_BYTES ? attachment : null;
+}
+
 /** Form values: remembered ones where they still fit, defaults otherwise. */
 export function initialFormValues(
   pluginId: string,

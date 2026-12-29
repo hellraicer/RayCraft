@@ -18,6 +18,7 @@ import {
   type ActionsMenuView,
   type BlockEvent,
   type MenuAction,
+  type PrintSettingsAttachment,
   type StartRefusal,
   type Text2,
 } from './pluginActions';
@@ -418,6 +419,7 @@ export class PluginAnalysisStore {
     options: Record<string, unknown>,
     scope: ActionScope | undefined,
     locale: 'de' | 'en',
+    attachments: PrintSettingsAttachment[] = [],
   ): Promise<void> {
     if (this.state.job) return;
     const pluginName = this.nameOf(pluginId);
@@ -448,7 +450,7 @@ export class PluginAnalysisStore {
     try {
       const started = await this.host.invoke<{ jobId: string; hostSessionId: string }>('plugin_action_start', {
         pluginId,
-        start: { actionId, options, ...(scope ? { scope } : {}), includeHidden: false, locale, attachments: [] },
+        start: { actionId, options, ...(scope ? { scope } : {}), includeHidden: false, locale, attachments },
       });
       rememberOptions(pluginId, action, options);
       const job: RunningJob | null = this.getState().job;

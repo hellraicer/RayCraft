@@ -9,6 +9,8 @@ import { JOB_RESULT_EVENT, PluginAnalysisStore } from '@/features/plugins/plugin
 import { actionsMenu } from '@/features/plugins/__tests__/helpers/actionsMenuFakes';
 import { fakeHost, jobResult, readPlugin } from '@/features/plugins/__tests__/helpers/pluginAnalysisFakes';
 import { renderWithProviders, settle } from '@/utils/__tests__/helpers/renderDom';
+import { addPrinterProfileFromPreset, removePrinterProfile, setActivePrinterProfile } from '@/features/profiles/profileStore';
+import { installExternalProfilePlugin, uninstallExternalProfilePlugin } from '@/features/plugins/pluginRegistry';
 
 function Workspace({ store }: { store: PluginAnalysisStore }) {
   return (
@@ -283,4 +285,78 @@ test("curve: different units get their own labelled scale, a limit sits on its l
   assert.ok(series?.querySelector('li[data-line-key="peel"]')?.textContent?.includes('right scale'));
   assert.ok(series?.querySelector('[data-role="threshold"]')?.textContent?.includes('Limit Peel: 6.00 N'));
   await tree.unmount();
+});
+
+/** The menu with `layers.check` accepting print settings and a one-decimal number option. */
+function attachMenu() {
+  const view = actionsMenu();
+  const layersCheck = view.menu!.actions.find((action) => action.id === 'layers.check')!;
+  layersCheck.accepts = ['printSettings'];
+  layersCheck.options = [
+    ...layersCheck.options,
+    { id: 'gap', type: 'number', unit: 'mm', min: 0, max: 5, step: 0.1, decimals: 1, default: 1.5, label: { en: 'Gap', de: 'Abstand' } },
+  ];
+  return view;
+}
+
+test('print settings attachment: off by default, refused without a printer, the sent values visible when ticked', async () => {
+  const { store, tree, calls } = await setup({ plugin_actions_menu: () => attachMenu() });
+  await act(async () => store.selectEntry(actionEntryId('layers.check')));
+  const toggle = $('[data-testid="plugin-analysis-attach-print-settings"]');
+  assert.ok(toggle, 'shown for an action that accepts printSettings');
+  assert.ok(toggle.hasAttribute('disabled') || toggle.getAttribute('aria-disabled') === 'true', 'no printer: nothing to attach');
+  assert.ok($('[data-testid="plugin-analysis-attachment"]')?.textContent?.includes('No printer profile'));
+  await act(async () => store.selectEntry(actionEntryId('geometry.check')));
+  assert.ok(!$('[data-testid="plugin-analysis-attach-print-settings"]'), 'not offered when the action does not accept it');
+  await tree.unmount();
+
+  installExternalProfilePlugin({
+    schemaVersion: 1, id: 'test.ai-attach', name: 'Attach', version: '1.0.0',
+    printerPresets: [{ presetId: 'test.ai-attach-printer', profileVersion: 1, manufacturer: 'Test', name: 'Attach Printer',
+      buildVolumeMm: { width: 100, depth: 60, height: 120 }, display: { resolutionX: 2048, resolutionY: 1152, outputFormat: '.png' } }],
+  });
+  const printerId = addPrinterProfileFromPreset('test.ai-attach-printer');
+  setActivePrinterProfile(printerId);
+  try {
+    const second = await setup({ plugin_actions_menu: () => attachMenu() });
+    await act(async () => second.store.selectEntry(actionEntryId('layers.check')));
+    assert.ok(!$('[data-testid="plugin-analysis-attachment-content"]'), 'nothing shown or sent before the click');
+    await click($('[data-testid="plugin-analysis-attach-print-settings"]'));
+    const content = $('[data-testid="plugin-analysis-attachment-content"]');
+    assert.ok(content?.textContent?.includes('Attach Printer'));
+    assert.match(content?.querySelector('[data-role="attachment-size"]')?.textContent ?? '', /KiB of at most 64 KiB/);
+    const keys = Array.from(content!.querySelectorAll('[data-role="attachment-values"] dt')).map((dt) => dt.textContent ?? '');
+    assert.ok(keys.some((key) => key.startsWith('printer.')), 'printer values listed under their contract names');
+    assert.ok(!keys.some((key) => /path|host|ip|password|token/i.test(key)), 'no paths, addresses or credentials');
+    await click($('[data-testid="plugin-analysis-start"]'));
+    const start = second.calls.find((call) => call.command === 'plugin_action_start');
+    const attachments = (start?.args as { start: { attachments: { kind: string; printer: { display?: { resolutionX?: number } } }[] } }).start.attachments;
+    assert.equal(attachments.length, 1);
+    assert.equal(attachments[0].kind, 'printSettings');
+    assert.equal(attachments[0].printer.display?.resolutionX, 2048, 'the active printer as sceneRead describes it');
+    await second.tree.unmount();
+  } finally {
+    removePrinterProfile(printerId);
+    uninstallExternalProfilePlugin('test.ai-attach');
+  }
+  assert.ok(!calls.some((call) => call.command === 'plugin_action_start'), 'the first tree never started');
+});
+
+test('the chosen scope survives a rebuilt form; numbers read in the UI language', async () => {
+  await act(async () => i18n.activate('de'));
+  try {
+    const first = await setup({ plugin_actions_menu: () => attachMenu() });
+    await act(async () => first.store.selectEntry(actionEntryId('layers.check')));
+    assert.equal(($('[data-testid="plugin-analysis-option-gap"] input') as HTMLInputElement | null)?.value, '1,5');
+    await choose($('[data-testid="plugin-analysis-scope"] select'), 'models');
+    await first.tree.unmount();
+    const second = await setup({ plugin_actions_menu: () => attachMenu() });
+    await act(async () => second.store.selectEntry(actionEntryId('layers.check')));
+    assert.equal(($('[data-testid="plugin-analysis-scope"] select') as HTMLSelectElement | null)?.value, 'models');
+    await click($('[data-testid="plugin-analysis-reset"]'));
+    assert.equal(($('[data-testid="plugin-analysis-scope"] select') as HTMLSelectElement | null)?.value, 'all');
+    await second.tree.unmount();
+  } finally {
+    await act(async () => i18n.activate('en'));
+  }
 });
