@@ -34,6 +34,12 @@
   <a href="#lizenz-und-herkunft"><img src="https://img.shields.io/badge/Lizenz-334155?style=for-the-badge" alt="Lizenz und Herkunft" /></a>
 </p>
 
+<p>
+  <a href="https://discord.gg/QvQESnprV"><img src="https://img.shields.io/badge/Discord-News-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord: News" /></a>
+  <a href="https://discord.gg/ZUp783sB3"><img src="https://img.shields.io/badge/Discord-General-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord: General" /></a>
+  <a href="https://discord.gg/KUAX4QYZC"><img src="https://img.shields.io/badge/Discord-Bug%20report-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord: Bug report" /></a>
+  <a href="https://discord.gg/JJ3pHgDyQ"><img src="https://img.shields.io/badge/Discord-Feedback-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord: Feedback" /></a>
+</p>
 [English](README.md) · **Deutsch**
 
 </div>
@@ -266,7 +272,8 @@ cargo test --manifest-path src-tauri/Cargo.toml
 </details>
 
 ## Mitmachen
-Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Fehler und Ideen: [Issues](https://github.com/hellraicer/RayCraft/issues/new/choose).
+Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Fehler und Ideen: [Issues](https://github.com/hellraicer/RayCraft/issues/new/choose) – GitHub Issues bleiben der Weg für nachverfolgbare Fehlermeldungen.
+RayCraft-Discord: [News](https://discord.gg/QvQESnprV), [General](https://discord.gg/ZUp783sB3), [Bug-Report](https://discord.gg/KUAX4QYZC), [Feedback](https://discord.gg/JJ3pHgDyQ).
 Die Projektregeln des Originals stehen weiter in `AGENTS.md`, `docs/` und `CODE_OF_CONDUCT.md`; Adressen darin
 (Discord, Übersetzung, Spenden, Website) gehören zum Original-Projekt, nicht zu RayCraft.
 
