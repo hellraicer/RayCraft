@@ -435,14 +435,15 @@ function MenuEntryButton({ entry, selected, state, plugin, store }: {
         <Icon className="h-3.5 w-3.5" style={{ color: selected ? 'var(--accent)' : 'var(--text-muted)' }} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-semibold" style={{ color: lock ? 'var(--text-muted)' : 'var(--text-strong)' }}>{label}</span>
+        {/* Up to two lines each; the full text is the button's title. */}
+        <span className="line-clamp-2 break-words text-xs font-semibold leading-snug" style={{ color: lock ? 'var(--text-muted)' : 'var(--text-strong)' }} data-role="entry-title">{label}</span>
         {lock ? (
-          <span className="flex items-center gap-1 truncate text-[11px]" style={{ color: '#d97706' }} data-role="lock-reason">
-            <Lock className="h-3 w-3 shrink-0" aria-hidden />
-            <span className="truncate">{_(LOCK_MESSAGES[lock])}</span>
+          <span className="flex items-start gap-1 text-[11px] leading-snug" style={{ color: '#d97706' }} data-role="lock-reason">
+            <Lock className="mt-px h-3 w-3 shrink-0" aria-hidden />
+            <span className="line-clamp-2 break-words">{_(LOCK_MESSAGES[lock])}</span>
           </span>
         ) : description ? (
-          <span className="block truncate text-[11px]" style={{ color: 'var(--text-muted)' }}>{description}</span>
+          <span className="line-clamp-2 break-words text-[11px] leading-snug" style={{ color: 'var(--text-muted)' }} data-role="entry-subtitle">{description}</span>
         ) : null}
       </span>
       {entryBadge(entry.id, state, _)}
@@ -462,7 +463,7 @@ export function PluginAnalysisMenuPanel({ store = pluginAnalysisStore }: { store
   const status = workspaceStatus(state);
 
   return (
-    <Card>
+    <Card className="flex flex-col overflow-hidden" style={{ maxHeight: "calc(100vh - var(--topbar-height) - 12px)" }}>
       <CardHeader
         left={(
           <h3 className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: 'var(--text-strong)' }}>
@@ -471,7 +472,8 @@ export function PluginAnalysisMenuPanel({ store = pluginAnalysisStore }: { store
           </h3>
         )}
       />
-      <div className="space-y-2.5 px-2.5 pt-2 pb-3" data-testid="plugin-analysis-menu">
+      {/* Scrolls inside the card with RayCraft's scrollbar, like the detail column. */}
+      <div className="custom-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto px-2.5 pt-2 pb-3" data-testid="plugin-analysis-menu">
         {plugin && (
           <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border px-2 py-1.5" style={{ background: 'var(--surface-1)', borderColor: 'var(--border-subtle)' }}>
             <StatusDot tone={STATUS_TONE[status]} label={_(STATUS_WORD[status])} />

@@ -242,3 +242,45 @@ test('a v1 plugin without menu keeps Analysis and Access', async () => {
   assert.deepEqual($$('nav [data-entry]').map((entry) => entry.getAttribute('data-entry')), ['analyze', 'access']);
   await tree.unmount();
 });
+
+test('menu texts wrap to two lines and keep the full text as tooltip, also next to a status badge', async () => {
+  const long = 'A very long action title that does not fit into one line of the narrow menu column at all';
+  const menu = actionsMenu();
+  menu.menu!.actions[1] = { ...menu.menu!.actions[1], title: { en: long, de: long } };
+  const { tree, fire } = await setup({ plugin_actions_menu: () => menu });
+  await click($('[data-testid="plugin-analysis-start"]'));
+  await act(async () => { fire(JOB_RESULT_EVENT, jobResult('job-a')); });
+  const entry = $('[data-entry="action:geometry.check"]');
+  assert.ok(entry?.querySelector('[data-testid="plugin-analysis-badge-action:geometry.check"]'), 'badge shown');
+  const title = entry?.querySelector('[data-role="entry-title"]');
+  assert.ok(title?.className.includes('line-clamp-2') && !title.className.includes('truncate'));
+  assert.ok(entry?.querySelector('[data-role="entry-subtitle"]')?.className.includes('line-clamp-2'));
+  assert.ok(entry?.getAttribute('title')?.startsWith(long));
+  assert.ok($('[data-testid="plugin-analysis-menu"]')?.className.includes('custom-scrollbar'), 'RayCraft scrollbar in the card');
+  await tree.unmount();
+});
+
+test("curve: different units get their own labelled scale, a limit sits on its line's scale", async () => {
+  const { tree, fire } = await setup();
+  await click($('[data-testid="plugin-analysis-start"]'));
+  await act(async () => {
+    fire(JOB_BLOCK_EVENT, { jobId: 'job-a', index: 0, block: { type: 'series', id: 's1', x: { kind: 'layer', label: { en: 'Layer', de: 'Schicht' } },
+      lines: [
+        { key: 'area', label: { en: 'Area', de: 'Fläche' }, unit: 'mm2', values: [100, 1400, 700] },
+        { key: 'peel', label: { en: 'Peel', de: 'Abzug' }, unit: 'n', values: [2, 8, 5] },
+      ],
+      thresholds: [{ lineKey: 'peel', value: 6, rating: 'warn' }] } });
+    fire(JOB_RESULT_EVENT, jobResult('job-a'));
+  });
+  const series = $('[data-testid="plugin-analysis-block-series"]');
+  assert.equal(series?.getAttribute('data-scales'), '2');
+  assert.deepEqual($$('[data-role="axis-max"] [data-scale]').map((label) => label.textContent), ['1,400.00 mm²', '8.00 N']);
+  assert.deepEqual($$('[data-role="axis-min"] [data-scale]').map((label) => label.textContent), ['100.00 mm²', '2.00 N']);
+  const limit = series?.querySelector('line[data-line-key="peel"]');
+  assert.equal(limit?.getAttribute('data-scale'), '1');
+  // 6 N on the 2..8 N scale: 6 + (1 - 4/6) * 108 = 42.
+  assert.equal(Number(limit?.getAttribute('y1')).toFixed(1), '42.0');
+  assert.ok(series?.querySelector('li[data-line-key="peel"]')?.textContent?.includes('right scale'));
+  assert.ok(series?.querySelector('[data-role="threshold"]')?.textContent?.includes('Limit Peel: 6.00 N'));
+  await tree.unmount();
+});

@@ -257,7 +257,7 @@ msgstr "{materialId} (ID remoto)"
 msgid "{materialName} ({sourceName})"
 msgstr "{materialName} ({sourceName})"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:44
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:45
 msgid "{min} to {max}"
 msgstr ""
 
@@ -1053,7 +1053,7 @@ msgstr "Todas las placas"
 msgid "All visible models are outside the build volume."
 msgstr "Todos los modelos visibles están fuera del volumen de impresión."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:583
+#: src/components/controls/PluginAnalysisWorkspace.tsx:585
 msgid "Allow access to models"
 msgstr ""
 
@@ -1118,8 +1118,8 @@ msgstr ""
 msgid "Analysis progress"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:588
-#: src/components/controls/PluginAnalysisWorkspace.tsx:870
+#: src/components/controls/PluginAnalysisWorkspace.tsx:590
+#: src/components/controls/PluginAnalysisWorkspace.tsx:872
 msgid "Analyze again"
 msgstr ""
 
@@ -1127,7 +1127,7 @@ msgstr ""
 msgid "Analyze the scene with an installed plugin"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:542
+#: src/components/controls/PluginAnalysisWorkspace.tsx:544
 msgid "Analyze with plugin"
 msgstr ""
 
@@ -1156,7 +1156,7 @@ msgstr ""
 msgid "Another job is still running. Wait until it has finished."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:802
+#: src/components/controls/PluginAnalysisWorkspace.tsx:804
 msgid "Another job of the plugin is running. Start this one when it has finished."
 msgstr ""
 
@@ -2011,7 +2011,7 @@ msgstr "No se puede abrir esta escena"
 #: src/components/controls/IslandScanCard.tsx:187
 #: src/components/controls/IslandsPanel.tsx:304
 #: src/components/controls/ModelManagerPanel.tsx:871
-#: src/components/controls/PluginAnalysisWorkspace.tsx:708
+#: src/components/controls/PluginAnalysisWorkspace.tsx:710
 #: src/components/modals/DestructiveTransformModal.tsx:44
 #: src/components/organisms/modals/PrintingModals.tsx:552
 #: src/components/organisms/modals/PrintingModals.tsx:794
@@ -2124,7 +2124,7 @@ msgstr ""
 msgid "Cancelling"
 msgstr "Cancelando"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:708
+#: src/components/controls/PluginAnalysisWorkspace.tsx:710
 msgid "Cancelling…"
 msgstr ""
 
@@ -3408,7 +3408,7 @@ msgstr "Nombre de la curva"
 msgid "Curve Settings"
 msgstr "Ajustes de la curva"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:43
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:44
 msgid "Curve: {title}"
 msgstr ""
 
@@ -4731,7 +4731,7 @@ msgstr "Encuentra tu impresora en la red"
 msgid "Finding candidates"
 msgstr "Buscando candidatos"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:36
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:37
 msgid "Findings"
 msgstr ""
 
@@ -5746,7 +5746,7 @@ msgstr "Vista interior"
 msgid "Interior View Mode"
 msgstr "Modo de vista interior"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:45
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:50
 msgid "Invalid result parts, not shown: {count}"
 msgstr ""
 
@@ -6076,7 +6076,7 @@ msgstr "Perfil de capa:"
 msgid "Layer:"
 msgstr "Capa:"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:35
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:36
 msgctxt "AI Analysis unit"
 msgid "layers"
 msgstr ""
@@ -6123,6 +6123,11 @@ msgstr "Izq."
 
 #: src/components/settings/ProfileSettingsModal.tsx:5836
 msgid "Left Margin (mm)"
+msgstr ""
+
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:47
+msgctxt "AI Analysis curve: which y scale a line uses"
+msgid "left scale"
 msgstr ""
 
 #: src/components/modals/IslandHierarchyModal.tsx:115
@@ -6186,6 +6191,10 @@ msgstr "Ligero"
 #: src/components/settings/MeshSettingsTab.tsx:394
 msgid "Lightness"
 msgstr "Luminosidad"
+
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:46
+msgid "Limit {line}: {value}"
+msgstr ""
 
 #. Raft bottom mode. One of three narrow buttons: Off / Solid / Line.
 #: src/components/settings/GeneralSettingsTab.tsx:458
@@ -6892,7 +6901,7 @@ msgstr "Modelo"
 msgid "Model {index}/{total}: {modelName}"
 msgstr "Modelo {index}/{total}: {modelName}"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:42
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:43
 msgid "Model {modelId}"
 msgstr ""
 
@@ -7243,7 +7252,7 @@ msgstr "no"
 msgid "No"
 msgstr "No"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:34
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:35
 msgctxt "AI Analysis result value"
 msgid "No"
 msgstr ""
@@ -7613,7 +7622,7 @@ msgctxt "Mesh repair summary"
 msgid "not watertight"
 msgstr "no estanca"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:576
+#: src/components/controls/PluginAnalysisWorkspace.tsx:578
 msgid "Note from the plugin"
 msgstr ""
 
@@ -7913,9 +7922,9 @@ msgstr "Opaca empieza en el 55 % y sube hasta el 90 %."
 msgid "Open <0>Settings → System → Display → Graphics</0>."
 msgstr "Abre <0>Configuración → Sistema → Pantalla → Gráficos</0>."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:583
-#: src/components/controls/PluginAnalysisWorkspace.tsx:726
-#: src/components/controls/PluginAnalysisWorkspace.tsx:787
+#: src/components/controls/PluginAnalysisWorkspace.tsx:585
+#: src/components/controls/PluginAnalysisWorkspace.tsx:728
+#: src/components/controls/PluginAnalysisWorkspace.tsx:789
 msgid "Open Access"
 msgstr ""
 
@@ -7983,8 +7992,8 @@ msgstr "Abrir el monitor"
 msgid "Open Network Settings"
 msgstr "Abrir los ajustes de red"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:792
-#: src/components/controls/PluginAnalysisWorkspace.tsx:934
+#: src/components/controls/PluginAnalysisWorkspace.tsx:794
+#: src/components/controls/PluginAnalysisWorkspace.tsx:936
 msgid "Open plugin settings"
 msgstr ""
 
@@ -8169,6 +8178,11 @@ msgstr "Sobrescribir el preajuste"
 #: src/supports/Settings/components/PresetSelector.tsx:76
 msgid "Overwrite the preset <0>{0}</0> with the current scene settings?"
 msgstr "¿Sobrescribir el preajuste <0>{0}</0> con los ajustes actuales de la escena?"
+
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:49
+msgctxt "AI Analysis curve: a third or later y scale"
+msgid "own scale, not labelled"
+msgstr ""
 
 #: src/components/settings/ProfileSettingsModal.tsx:147
 msgid "Owned by {ownerName}"
@@ -9870,7 +9884,7 @@ msgstr "Restaurar ventana"
 msgid "Restored {modelName}"
 msgstr "{modelName} restaurado"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:46
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:51
 msgid "Result parts for a newer RayCraft, not shown: {count}"
 msgstr ""
 
@@ -9926,6 +9940,11 @@ msgstr "Dcha."
 
 #: src/components/settings/ProfileSettingsModal.tsx:5847
 msgid "Right Margin (mm)"
+msgstr ""
+
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:48
+msgctxt "AI Analysis curve: which y scale a line uses"
+msgid "right scale"
 msgstr ""
 
 #: src/features/slicing/components/LutCurveEditor.tsx:1354
@@ -10823,7 +10842,7 @@ msgstr "Menor tiempo de impresión"
 msgid "Show"
 msgstr "Mostrar"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:40
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:41
 #: src/components/controls/PluginAnalysisWorkspace.tsx:121
 msgid "Show {count} more"
 msgstr ""
@@ -10833,7 +10852,7 @@ msgctxt "Undo history entry"
 msgid "Show {modelName}"
 msgstr "Mostrar {modelName}"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:41
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:42
 msgid "Show all {count} rows"
 msgstr ""
 
@@ -10857,11 +10876,11 @@ msgstr "Mostrar las islas ya soportadas"
 msgid "Show child islands"
 msgstr "Mostrar las islas hijas"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:39
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:40
 msgid "Show curve"
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:37
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:38
 #: src/components/controls/PluginAnalysisWorkspace.tsx:192
 msgid "Show fewer"
 msgstr ""
@@ -10943,7 +10962,7 @@ msgstr ""
 msgid "Show Tuner"
 msgstr "Mostrar el afinador"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:38
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:39
 msgid "Show values as table"
 msgstr ""
 
@@ -11994,15 +12013,15 @@ msgstr ""
 msgid "The plugin list has changed, RayCraft has to reload."
 msgstr "La lista de complementos ha cambiado; RayCraft tiene que recargarse."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:900
+#: src/components/controls/PluginAnalysisWorkspace.tsx:902
 msgid "The plugin may not read anything. Turn on “May read the scene” to analyze."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:898
+#: src/components/controls/PluginAnalysisWorkspace.tsx:900
 msgid "The plugin may read the scene description and the shapes of the models."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:899
+#: src/components/controls/PluginAnalysisWorkspace.tsx:901
 msgid "The plugin may read the scene description, but not the shapes of the models."
 msgstr ""
 
@@ -12010,8 +12029,8 @@ msgstr ""
 msgid "The plugin only saw the scene description, not the shapes of the models. Checks that need the geometry are missing."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:838
-#: src/components/controls/PluginAnalysisWorkspace.tsx:887
+#: src/components/controls/PluginAnalysisWorkspace.tsx:840
+#: src/components/controls/PluginAnalysisWorkspace.tsx:889
 msgid "The plugin receives a description of the scene: models, positions, plates, printer and resin settings. No file paths and no printer network access."
 msgstr ""
 
@@ -12302,7 +12321,7 @@ msgstr "Esta acción no se puede deshacer. El preajuste de curva LUT seleccionad
 msgid "This action needs a newer RayCraft version."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:837
+#: src/components/controls/PluginAnalysisWorkspace.tsx:839
 msgid "This action receives no scene data. The plugin only works with its own data folder."
 msgstr ""
 
@@ -12447,7 +12466,7 @@ msgstr ""
 msgid "This plugin package cannot read model shapes. A newer package of the plugin would be needed."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:929
+#: src/components/controls/PluginAnalysisWorkspace.tsx:931
 msgid "This plugin package does not ask for the shapes of the models, so there is no switch for them."
 msgstr ""
 
@@ -13495,8 +13514,8 @@ msgstr "Malla de alambre"
 msgid "With great resin comes great responsibility."
 msgstr "Una gran resina conlleva una gran responsabilidad."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:840
-#: src/components/controls/PluginAnalysisWorkspace.tsx:889
+#: src/components/controls/PluginAnalysisWorkspace.tsx:842
+#: src/components/controls/PluginAnalysisWorkspace.tsx:891
 msgid "With your separate permission, RayCraft also shares model meshes."
 msgstr ""
 
@@ -13558,7 +13577,7 @@ msgstr "sí"
 msgid "Yes"
 msgstr "Sí"
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:33
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:34
 msgctxt "AI Analysis result value"
 msgid "Yes"
 msgstr ""

@@ -468,3 +468,47 @@ export function sortedFindings(items: FindingsBlock['items']): FindingsBlock['it
     .sort((left, right) => (SEVERITY_RANK[left.item.severity] ?? 3) - (SEVERITY_RANK[right.item.severity] ?? 3) || left.index - right.index)
     .map(({ item }) => item);
 }
+
+/** One y scale of a series block: all lines with the same unit share it. */
+export type SeriesScale = { unit: string; min: number; max: number; lineKeys: string[] };
+
+/**
+ * The y scales of a series block (contract §4): one per unit, in the order the
+ * units first appear; thresholds widen the scale of the line they belong to
+ * (unknown `lineKey`: left out). A flat range is opened by ±1, a scale without
+ * any number keeps `min`/`max` infinite and is not drawn.
+ */
+export function seriesScales(block: SeriesBlock): { scales: SeriesScale[]; scaleOfLine: Record<string, number> } {
+  const scales: SeriesScale[] = [];
+  const scaleOfLine: Record<string, number> = {};
+  for (const line of block.lines) {
+    const unit = line.unit ?? '';
+    let index = scales.findIndex((scale) => scale.unit === unit);
+    if (index < 0) {
+      index = scales.length;
+      scales.push({ unit, min: Number.POSITIVE_INFINITY, max: Number.NEGATIVE_INFINITY, lineKeys: [] });
+    }
+    const scale = scales[index];
+    scale.lineKeys.push(line.key);
+    scaleOfLine[line.key] = index;
+    for (const value of line.values) {
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        scale.min = Math.min(scale.min, value);
+        scale.max = Math.max(scale.max, value);
+      }
+    }
+  }
+  for (const threshold of block.thresholds ?? []) {
+    const index = scaleOfLine[threshold.lineKey];
+    if (index === undefined || !Number.isFinite(threshold.value)) continue;
+    scales[index].min = Math.min(scales[index].min, threshold.value);
+    scales[index].max = Math.max(scales[index].max, threshold.value);
+  }
+  for (const scale of scales) {
+    if (Number.isFinite(scale.min) && scale.min === scale.max) {
+      scale.min -= 1;
+      scale.max += 1;
+    }
+  }
+  return { scales, scaleOfLine };
+}

@@ -10,6 +10,7 @@ import {
   optionsForStart,
   orderedBlocks,
   rememberOptions,
+  seriesScales,
   snapNumber,
   sortedFindings,
   startRefusal,
@@ -209,4 +210,19 @@ test('the same block twice counts once; a result for no job leaves nothing behin
   fire(JOB_RESULT_EVENT, jobResult('job-a'));
   assert.equal(store.getState().result?.blockEvents?.length, 1);
   assert.notEqual(store.getState().result?.summary?.title, 'stale');
+});
+
+test("series: one scale per unit, the same unit shares one, thresholds widen their own line's scale", () => {
+  const line = (key: string, unit: string | undefined, values: (number | null)[]) => ({ key, label: { en: key, de: key }, unit, values });
+  const { scales, scaleOfLine } = seriesScales({
+    type: 'series',
+    x: { kind: 'layer', label: { en: 'L', de: 'S' } },
+    lines: [line('area', 'mm2', [100, 200, null]), line('peel', 'n', [3, 9, 5]), line('area2', 'mm2', [50, 150, 120]), line('flat', 'pct', [7, 7])],
+    thresholds: [{ lineKey: 'peel', value: 12, rating: 'warn' }, { lineKey: 'gone', value: 1e9 }],
+  });
+  assert.deepEqual(scales.map((scale) => scale.unit), ['mm2', 'n', 'pct']);
+  assert.deepEqual(scaleOfLine, { area: 0, peel: 1, area2: 0, flat: 2 });
+  assert.deepEqual([scales[0].min, scales[0].max], [50, 200]);
+  assert.deepEqual([scales[1].min, scales[1].max], [3, 12], 'the limit belongs to the newton scale');
+  assert.deepEqual([scales[2].min, scales[2].max], [6, 8], 'a flat line gets a range');
 });

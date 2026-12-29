@@ -9,6 +9,7 @@ import { Button } from '@/components/atoms';
 import {
   orderedBlocks,
   pickText,
+  seriesScales,
   sortedFindings,
   type BlockEvent,
   type FindingsBlock,
@@ -42,6 +43,10 @@ const moreRowsMessage = (count: number) => msg`Show all ${count} rows`;
 const modelMessage = (modelId: string) => msg`Model ${modelId}`;
 const curveLabelMessage = (title: string) => msg`Curve: ${title}`;
 const rangeMessage = (min: string, max: string) => msg`${min} to ${max}`;
+const thresholdMessage = (line: string, value: string) => msg`Limit ${line}: ${value}`;
+const AXIS_LEFT = msg({ message: 'left scale', context: 'AI Analysis curve: which y scale a line uses' });
+const AXIS_RIGHT = msg({ message: 'right scale', context: 'AI Analysis curve: which y scale a line uses' });
+const OWN_SCALE = msg({ message: 'own scale, not labelled', context: 'AI Analysis curve: a third or later y scale' });
 const invalidPartsMessage = (count: number) => msg`Invalid result parts, not shown: ${count}`;
 const hiddenPartsMessage = (count: number) => msg`Result parts for a newer RayCraft, not shown: ${count}`;
 
@@ -239,35 +244,27 @@ function SeriesView({ block, locale }: { block: SeriesBlock & { title?: Text2 };
   const [asTable, setAsTable] = React.useState(false);
   const length = Math.max(0, ...block.lines.map((line) => line.values.length));
   const xLabel = pickText(block.x.label, locale);
-
-  let min = Number.POSITIVE_INFINITY;
-  let max = Number.NEGATIVE_INFINITY;
-  for (const line of block.lines) {
-    for (const value of line.values) {
-      if (typeof value === 'number' && Number.isFinite(value)) {
-        min = Math.min(min, value);
-        max = Math.max(max, value);
-      }
-    }
-  }
-  for (const threshold of block.thresholds ?? []) {
-    min = Math.min(min, threshold.value);
-    max = Math.max(max, threshold.value);
-  }
-  const hasValues = Number.isFinite(min) && Number.isFinite(max);
-  if (hasValues && min === max) {
-    min -= 1;
-    max += 1;
-  }
+  // One scale per unit; lines with the same unit share it (contract §4).
+  const { scales, scaleOfLine } = seriesScales(block);
+  const drawn = (index: number | undefined) => index !== undefined && Number.isFinite(scales[index].min);
+  const hasValues = scales.some((scale) => Number.isFinite(scale.min));
+  const several = scales.length > 1;
+  const colorOfLine = (key: string) => LINE_COLORS[Math.max(0, block.lines.findIndex((line) => line.key === key)) % LINE_COLORS.length];
+  /** A scale's colour: its line's when it has one, else neutral. */
+  const colorOfScale = (index: number) => (scales[index].lineKeys.length === 1 ? colorOfLine(scales[index].lineKeys[0]) : 'var(--text-strong)');
+  const scaleValue = (index: number, value: number) => formatValue(value, 2, scales[index].unit || undefined, i18n, _);
 
   const width = 300;
   const height = 120;
   const pad = { left: 4, right: 4, top: 6, bottom: 6 };
   const x = (index: number) => pad.left + (length <= 1 ? 0 : (index / (length - 1)) * (width - pad.left - pad.right));
-  const y = (value: number) => pad.top + (1 - (value - min) / (max - min)) * (height - pad.top - pad.bottom);
+  const y = (scaleIndex: number, value: number) => {
+    const scale = scales[scaleIndex];
+    return pad.top + (1 - (value - scale.min) / (scale.max - scale.min)) * (height - pad.top - pad.bottom);
+  };
 
   /** One path per line; gaps (`null`) break it. Long series are thinned to about one point per pixel column. */
-  const pathOf = (values: (number | null)[]): string => {
+  const pathOf = (values: (number | null)[], scaleIndex: number): string => {
     const stride = Math.max(1, Math.floor(values.length / (width * 2)));
     let path = '';
     let open = false;
@@ -277,7 +274,7 @@ function SeriesView({ block, locale }: { block: SeriesBlock & { title?: Text2 };
         open = false;
         continue;
       }
-      path += `${open ? 'L' : 'M'}${x(index).toFixed(1)},${y(value).toFixed(1)}`;
+      path += `${open ? 'L' : 'M'}${x(index).toFixed(1)},${y(scaleIndex, value).toFixed(1)}`;
       open = true;
     }
     return path;
@@ -295,11 +292,24 @@ function SeriesView({ block, locale }: { block: SeriesBlock & { title?: Text2 };
       return row;
     })
     : [];
+  const thresholds = (block.thresholds ?? []).filter((threshold) => drawn(scaleOfLine[threshold.lineKey]));
+  // Axis labels: the first scale on the left, the second on the right; further ones only in the legend.
+  const axis = (row: 'max' | 'min') => (
+    <div className="flex items-baseline justify-between gap-2 text-[10.5px] tabular-nums" data-role={`axis-${row}`}>
+      {[0, 1].map((index) => (index < scales.length && drawn(index) ? (
+        <span key={index} className={index === 1 ? 'text-right' : ''} style={{ color: colorOfScale(index) }} data-scale={index}>
+          {scaleValue(index, scales[index][row])}
+        </span>
+      ) : <span key={index} />))}
+    </div>
+  );
+  const scaleWord = (index: number) => (index === 0 ? _(AXIS_LEFT) : index === 1 ? _(AXIS_RIGHT) : _(OWN_SCALE));
 
   return (
-    <div className="space-y-1.5" data-testid="plugin-analysis-block-series">
+    <div className="space-y-1.5" data-testid="plugin-analysis-block-series" data-scales={scales.length}>
       {!asTable && hasValues && (
         <div className="rounded-[var(--radius-sm)] border p-2" style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-1)' }}>
+          {axis('max')}
           <svg
             viewBox={`0 0 ${width} ${height}`}
             preserveAspectRatio="none"
@@ -308,45 +318,66 @@ function SeriesView({ block, locale }: { block: SeriesBlock & { title?: Text2 };
             aria-label={_(curveLabelMessage(title))}
           >
             <line x1={pad.left} x2={width - pad.right} y1={height - pad.bottom} y2={height - pad.bottom} stroke="var(--border-subtle)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-            {(block.thresholds ?? []).map((threshold, index) => (
+            {thresholds.map((threshold, index) => (
               <line
                 key={`t-${index}`}
+                data-line-key={threshold.lineKey}
+                data-scale={scaleOfLine[threshold.lineKey]}
                 x1={pad.left}
                 x2={width - pad.right}
-                y1={y(threshold.value)}
-                y2={y(threshold.value)}
-                stroke={TONE_COLOR[threshold.rating ? RATING_TONE[threshold.rating] ?? 'warning' : 'warning']}
+                y1={y(scaleOfLine[threshold.lineKey], threshold.value)}
+                y2={y(scaleOfLine[threshold.lineKey], threshold.value)}
+                stroke={colorOfLine(threshold.lineKey)}
+                strokeOpacity={0.9}
                 strokeWidth={1}
                 strokeDasharray="4 3"
                 vectorEffect="non-scaling-stroke"
               />
             ))}
-            {block.lines.map((line, index) => (
+            {block.lines.map((line) => (drawn(scaleOfLine[line.key]) ? (
               <path
                 key={line.key}
-                d={pathOf(line.values)}
+                data-line-key={line.key}
+                data-scale={scaleOfLine[line.key]}
+                d={pathOf(line.values, scaleOfLine[line.key])}
                 fill="none"
-                stroke={LINE_COLORS[index % LINE_COLORS.length]}
+                stroke={colorOfLine(line.key)}
                 strokeWidth={1.5}
                 strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
               />
-            ))}
+            ) : null))}
           </svg>
+          {axis('min')}
           <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
             <span className="min-w-0 truncate">{xLabel}: {length > 0 ? _(rangeMessage('0', String(length - 1))) : '–'}</span>
           </div>
-          <ul className="mt-1 space-y-0.5 text-[11px]">
-            {block.lines.map((line, index) => {
+          <ul className="mt-1 space-y-0.5 text-[11px]" data-role="series-legend">
+            {block.lines.map((line) => {
               const numbers = line.values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
               const low = numbers.length > 0 ? Math.min(...numbers) : null;
               const high = numbers.length > 0 ? Math.max(...numbers) : null;
+              const scaleIndex = scaleOfLine[line.key];
               return (
-                <li key={line.key} className="flex items-center gap-1.5">
-                  <span className="inline-block h-0.5 w-3 shrink-0 rounded" style={{ background: LINE_COLORS[index % LINE_COLORS.length] }} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate" style={{ color: 'var(--text-strong)' }}>{pickText(line.label, locale)}</span>
+                <li key={line.key} className="flex items-center gap-1.5" data-line-key={line.key}>
+                  <span className="inline-block h-0.5 w-3 shrink-0 rounded" style={{ background: colorOfLine(line.key) }} aria-hidden />
+                  <span className="min-w-0 flex-1 truncate" style={{ color: 'var(--text-strong)' }}>
+                    {pickText(line.label, locale)}
+                    {several && <span style={{ color: 'var(--text-muted)' }}> · {scaleWord(scaleIndex)}</span>}
+                  </span>
                   <span className="shrink-0 tabular-nums" style={{ color: 'var(--text-muted)' }}>
                     {low === null || high === null ? '–' : _(rangeMessage(formatValue(low, 2, line.unit, i18n, _), formatValue(high, 2, line.unit, i18n, _)))}
+                  </span>
+                </li>
+              );
+            })}
+            {thresholds.map((threshold, index) => {
+              const line = block.lines.find((entry) => entry.key === threshold.lineKey)!;
+              return (
+                <li key={`t-${index}`} className="flex items-center gap-1.5" data-role="threshold">
+                  <span className="inline-block w-3 shrink-0 border-t border-dashed" style={{ borderColor: colorOfLine(line.key) }} aria-hidden />
+                  <span className="min-w-0 flex-1 truncate" style={{ color: 'var(--text-muted)' }}>
+                    {_(thresholdMessage(pickText(line.label, locale), formatValue(threshold.value, 2, line.unit, i18n, _)))}
                   </span>
                 </li>
               );
