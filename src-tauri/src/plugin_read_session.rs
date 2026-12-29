@@ -36,6 +36,12 @@ use crate::plugin_sideload_runtime::{self as runtime, FrameStream};
 pub const JOB_PROGRESS_EVENT: &str = "dragonfruit://plugin-job-progress";
 /// Host → renderer: a [`JobResult`], exactly once per started job.
 pub const JOB_RESULT_EVENT: &str = "dragonfruit://plugin-job-result";
+/// Host → renderer (actions contract v2): one checked result block,
+/// `{ jobId, index, block }`, before the job's [`JOB_RESULT_EVENT`]. One event
+/// per block (at most 1 MiB each), never all blocks in one event.
+pub const JOB_BLOCK_EVENT: &str = "dragonfruit://plugin-job-block";
+/// Host features of the actions contract this RayCraft serves.
+pub const ACTIONS_HOST_FEATURES: [&str; 1] = [sdk::actions::FEATURE_ACTIONS];
 
 /// Deadlines of one job. [`Limits::default`] is the contract; tests shorten them.
 #[derive(Debug, Clone, Copy)]
@@ -99,6 +105,72 @@ pub struct Failure {
     /// Host text (English, for the log and as detail), never from the plugin
     /// unless it says "plugin error".
     pub message: String,
+    /// Actions contract v2 host code (`result-too-large`, `too-many-blocks`).
+    /// Absent for every v1 failure, so the v1 shape is unchanged.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+}
+
+/// What became of a job's result blocks (actions contract v2).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockCounts {
+    /// Sent to the UI as [`JOB_BLOCK_EVENT`].
+    pub shown: u32,
+    /// Unknown type or a later step's type: not shown.
+    pub hidden: u32,
+    /// Broke the contract (`invalid-block`): dropped.
+    pub invalid: u32,
+}
+
+/// Payload of [`JOB_BLOCK_EVENT`].
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockEvent {
+    pub job_id: String,
+    /// Order of arrival among the shown blocks, from 0.
+    pub index: u32,
+    pub block: Value,
+}
+
+/// What a job is: the v1 `analyze` job or an action of contract v2.
+pub struct JobSpec {
+    /// `analyze`, `action` or `choices`.
+    pub kind: String,
+    pub params: Value,
+    /// Offer `actions2` (the manifest's menu is valid).
+    pub actions2: bool,
+    /// Scope none / choices: no reads offered, every read refused.
+    pub sceneless: bool,
+    /// The action's own deadline; the job takes the shorter one.
+    pub timeout: Option<Duration>,
+    pub on_block: Box<dyn Fn(BlockEvent) + Send + Sync>,
+}
+
+impl std::fmt::Debug for JobSpec {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("JobSpec")
+            .field("kind", &self.kind)
+            .field("params", &self.params)
+            .field("actions2", &self.actions2)
+            .field("sceneless", &self.sceneless)
+            .field("timeout", &self.timeout)
+            .finish_non_exhaustive()
+    }
+}
+
+impl JobSpec {
+    /// The v1 job: `analyze` over the whole scene, nothing new offered.
+    pub fn analyze() -> Self {
+        Self {
+            kind: sdk::read::JOB_KIND_ANALYZE.to_string(),
+            params: job_params(),
+            actions2: false,
+            sceneless: false,
+            timeout: None,
+            on_block: Box::new(|_| {}),
+        }
+    }
 }
 
 /// `jobDone.summary` after the contract check. `title`, `message` and warning
@@ -146,6 +218,9 @@ pub struct JobResult {
     pub stale: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub failure: Option<Failure>,
+    /// Actions contract v2 only; absent in v1 jobs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blocks: Option<BlockCounts>,
 }
 
 impl JobResult {
@@ -159,15 +234,19 @@ impl JobResult {
             host_session_id: bridge::host_session_id().to_string(),
             stale: None,
             failure: None,
+            blocks: None,
         }
     }
 
     fn failed(mut self, kind: FailureKind, message: impl Into<String>) -> Self {
+        let message = message.into();
+        // A limit of the actions contract names its code first (see `handle`).
+        let code = [sdk::actions::codes::RESULT_TOO_LARGE, sdk::actions::codes::TOO_MANY_BLOCKS]
+            .into_iter()
+            .find(|code| message.starts_with(&format!("{code}:")))
+            .map(str::to_string);
         self.outcome = Outcome::Failed;
-        self.failure = Some(Failure {
-            kind,
-            message: message.into(),
-        });
+        self.failure = Some(Failure { kind, message, code });
         self
     }
 }
@@ -543,16 +622,18 @@ pub fn new_job_id() -> String {
     format!("{}-j{}", bridge::host_session_id(), NEXT_JOB.fetch_add(1, Ordering::Relaxed))
 }
 
-/// Runs one job of plugin `plugin_id` to its end and returns the result. Never
-/// panics on plugin behaviour; the process is gone when this returns.
-pub fn run_job(
+/// Runs one job of plugin `plugin_id` to its end and returns the result
+/// ([`JobSpec::analyze`] = the v1 job). Never panics on plugin behaviour; the
+/// process is gone when this returns.
+pub fn run_job_spec(
     root: &Path,
     plugin_id: &str,
     manifest: &package::Manifest,
     job_id: &str,
     ctx: &JobContext,
+    spec: &JobSpec,
 ) -> JobResult {
-    run_job_inner(root, plugin_id, manifest, job_id, ctx).0
+    run_job_inner(root, plugin_id, manifest, job_id, ctx, spec).0
 }
 
 /// [`run_job`] plus whether the process was confirmed gone (tests).
@@ -562,6 +643,7 @@ fn run_job_inner(
     manifest: &package::Manifest,
     job_id: &str,
     ctx: &JobContext,
+    spec: &JobSpec,
 ) -> (JobResult, bool) {
     let result = JobResult::new(job_id, plugin_id);
     if let Some(reason) = job_block(manifest) {
@@ -573,6 +655,10 @@ fn run_job_inner(
     };
     let mut session = Session {
         ctx,
+        spec,
+        blocks: sdk::actions::BlockBudget::default(),
+        counts: BlockCounts::default(),
+        scene_models: std::collections::HashSet::new(),
         job_id,
         seq: NEXT_JOB.fetch_add(1, Ordering::Relaxed),
         served: HashMap::new(),
@@ -584,6 +670,10 @@ fn run_job_inner(
     let ended = session.drive(&mut process, manifest);
     let graceful = matches!(ended, Ok(End::Done { .. }));
     let (late, gone) = process.close(graceful);
+    let result = JobResult {
+        blocks: spec.actions2.then_some(session.counts),
+        ..result
+    };
     let result = match ended {
         Ok(End::Done { revision, summary }) => {
             if let Some(kind) = late.iter().find_map(|frame| late_violation(frame)) {
@@ -623,6 +713,7 @@ fn late_violation(frame: &sdk::Frame) -> Option<&'static str> {
     match message.get("type").and_then(Value::as_str)? {
         "jobDone" => Some("a second jobDone"),
         "sceneRead" | "meshRead" => Some("a request"),
+        "resultBlock" => Some("a result block"),
         _ => None,
     }
 }
@@ -634,6 +725,11 @@ enum End {
 
 struct Session<'c> {
     ctx: &'c JobContext,
+    spec: &'c JobSpec,
+    blocks: sdk::actions::BlockBudget,
+    counts: BlockCounts,
+    /// Every model id of every scene served in this job (block `modelId`s).
+    scene_models: std::collections::HashSet<String>,
     job_id: &'c str,
     /// The `id` of the `job` message.
     seq: u64,
@@ -650,7 +746,9 @@ impl Session<'_> {
         let limits = self.ctx.limits;
         // Offer sceneRead only with the permission on; the SDK then answers
         // not-permitted itself, and a request anyway is still refused below.
-        let mut features = if (self.ctx.permitted)() {
+        // A sceneless action (scope none, choices) gets no reads at all,
+        // whatever the permission says (contract v2 §2.3).
+        let mut features = if !self.spec.sceneless && (self.ctx.permitted)() {
             vec![sdk::read::FEATURE_SCENE_READ.to_string()]
         } else {
             Vec::new()
@@ -660,6 +758,9 @@ impl Session<'_> {
             && (self.ctx.mesh_permitted)();
         if self.mesh_offered {
             features.push(sdk::read::FEATURE_MESH_READ.to_string());
+        }
+        if self.spec.actions2 {
+            features.push(sdk::actions::FEATURE_ACTIONS.to_string());
         }
         process
             .writer
@@ -689,13 +790,14 @@ impl Session<'_> {
             &sdk::HostMessage::Job {
                 id: self.seq,
                 job_id: self.job_id.to_string(),
-                kind: sdk::read::JOB_KIND_ANALYZE.to_string(),
-                params: job_params(),
+                kind: self.spec.kind.clone(),
+                params: self.spec.params.clone(),
             },
             limits.write,
         )?;
 
-        let job_deadline = Instant::now() + limits.job;
+        let job_limit = self.spec.timeout.map_or(limits.job, |own| own.min(limits.job));
+        let job_deadline = Instant::now() + job_limit;
         self.job_deadline = job_deadline;
         loop {
             if let Some(end) = self.cancel_step(process)? {
@@ -705,7 +807,10 @@ impl Session<'_> {
             if now >= job_deadline {
                 return Err((
                     FailureKind::Timeout,
-                    format!("the job did not finish within {} min", limits.job.as_secs() / 60),
+                    match job_limit.as_secs() {
+                        secs if secs % 60 == 0 => format!("the job did not finish within {} min", secs / 60),
+                        secs => format!("the job did not finish within {secs} s"),
+                    },
                 ));
             }
             let wait = job_deadline.saturating_duration_since(now).min(Duration::from_millis(50));
@@ -774,6 +879,16 @@ impl Session<'_> {
                     summary,
                 }))
             }
+            sdk::PluginMessage::ResultBlock { id, block } => {
+                if !self.spec.actions2 {
+                    return Err((FailureKind::Protocol, "resultBlock, but actions2 was not offered".to_string()));
+                }
+                if id != self.seq {
+                    return Err((FailureKind::Protocol, format!("resultBlock for job {id}, expected {}", self.seq)));
+                }
+                self.result_block(frame.payload.len(), block)?;
+                Ok(None)
+            }
             sdk::PluginMessage::JobCancelled { id } => {
                 if self.cancel_sent.is_some() && id == self.seq {
                     Ok(Some(End::Cancelled))
@@ -787,6 +902,43 @@ impl Session<'_> {
             )),
             other => Err((FailureKind::Protocol, format!("unexpected message in a job: {}", kind_of(&other)))),
         }
+    }
+
+    /// One `resultBlock`: the budget may end the job; a bad block is only
+    /// dropped and counted, an unknown or later type only hidden.
+    fn result_block(&mut self, raw_len: usize, block: Value) -> Result<(), Fail> {
+        use sdk::actions::BlockVerdict;
+        if let Err(code) = self.blocks.admit(raw_len) {
+            return Err((
+                FailureKind::Protocol,
+                format!("{code}: block {} of {raw_len} bytes ({} bytes so far)", self.blocks.blocks + 1, self.blocks.bytes),
+            ));
+        }
+        let id = block.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+        let ctx = sdk::actions::BlockContext {
+            model_ids: Some(self.scene_models.clone()),
+            choices_job: self.spec.kind == sdk::actions::JOB_KIND_CHOICES,
+        };
+        let verdict = if self.blocks.claim_id(&id) {
+            sdk::actions::check_block(&block, &ctx)
+        } else {
+            BlockVerdict::Invalid(vec![format!("block id '{id}' used twice")])
+        };
+        match verdict {
+            BlockVerdict::Valid(_) => {
+                (self.spec.on_block)(BlockEvent { job_id: self.job_id.to_string(), index: self.counts.shown, block });
+                self.counts.shown += 1;
+            }
+            BlockVerdict::Hidden(kind) => {
+                log::info!("[plugin-job] block '{id}' of type '{kind}' hidden");
+                self.counts.hidden += 1;
+            }
+            BlockVerdict::Invalid(problems) => {
+                log::warn!("[plugin-job] {}: block '{id}' dropped: {}", sdk::actions::codes::INVALID_BLOCK, problems.join("; "));
+                self.counts.invalid += 1;
+            }
+        }
+        Ok(())
     }
 
     /// The answer to one `sceneRead`, as JSON bytes. While the source works,
@@ -919,6 +1071,9 @@ impl Session<'_> {
         if let Some(reply) = contract_mismatch(request.id, &request.contract, request.contract_version, sdk::read::SCENE_READ_CONTRACT) {
             return Ok(reply);
         }
+        if self.spec.sceneless {
+            return Ok(error(codes::NOT_PERMITTED, "This action needs no scene; RayCraft hands none out.", false));
+        }
         if !(self.ctx.permitted)() {
             return Ok(error(codes::NOT_PERMITTED, "Reading the scene is turned off for this plugin in RayCraft.", false));
         }
@@ -990,6 +1145,11 @@ impl Session<'_> {
         if bytes.len() > limits::MAX_RESULT_HEADER_BYTES {
             return Ok(error(codes::INTERNAL, "the scene is larger than 1 MiB", false));
         }
+        for model in scene["models"].as_array().into_iter().flatten() {
+            if let Some(id) = model["modelId"].as_str() {
+                self.scene_models.insert(id.to_string());
+            }
+        }
         if self.mesh_offered {
             let models = scene["models"].as_array().into_iter().flatten().filter_map(|m| {
                 Some((m["modelId"].as_str()?.to_owned(), (m["geometryRevision"].as_u64()?, m["triangleCount"].as_u64()?)))
@@ -1003,7 +1163,7 @@ impl Session<'_> {
     /// Checks `jobDone` like the contract does. Texts are kept as the plugin
     /// sent them; the UI shows them as plain text.
     fn check_job_done(&self, raw: &Value, raw_len: usize, revision: Option<u64>) -> Result<Summary, Fail> {
-        let problems: Vec<String> = sdk::read::check_job_done(raw, raw_len)
+        let problems: Vec<String> = sdk::read::check_job_done_with(raw, raw_len, self.spec.sceneless)
             .into_iter()
             // Shown as plain text anyway; angle brackets are no reason to drop a result.
             .filter(|problem| !problem.ends_with("looks like HTML"))
@@ -1025,6 +1185,7 @@ impl Session<'_> {
         let code_known = code.as_deref().is_none_or(|code| {
             codes::READ_ERROR_CODES.contains(&code)
                 || [codes::UNSUPPORTED_SCOPE, codes::NO_MODELS, codes::ANALYSIS_FAILED].contains(&code)
+                || (self.spec.actions2 && sdk::actions::codes::PLUGIN_CODES.contains(&code))
         });
         let warnings = summary
             .get("warnings")
@@ -1148,12 +1309,202 @@ pub fn plugin_job_start<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     plugin_id: String,
 ) -> Result<JobStarted, String> {
+    start_job(app, plugin_id, |_, _| Ok(JobSpec::analyze()))
+}
+
+/// Answer of `plugin_actions_menu`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActionsMenuView {
+    /// `none` (no `actions` field: v1 plugin), `invalid`
+    /// (`actions-manifest-invalid`: no menu, the package stays) or `ok`.
+    pub state: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub menu: Option<sdk::actions::Menu>,
+    /// Why the field is unusable (English, for the detail text).
+    pub problems: Vec<String>,
+    /// Host features this RayCraft serves (`actions2`, …).
+    pub host_features: Vec<&'static str>,
+}
+
+/// The checked menu of plugin `manifest` for this host.
+pub fn actions_view(manifest: &package::Manifest) -> ActionsMenuView {
+    let (state, menu, problems) = match package::actions_menu(manifest, &ACTIONS_HOST_FEATURES) {
+        None => ("none", None, Vec::new()),
+        Some(Ok(menu)) => ("ok", Some(menu), Vec::new()),
+        Some(Err(problems)) => {
+            log::warn!("[plugin-job] {}: {}: {}", manifest.id, sdk::actions::codes::ACTIONS_MANIFEST_INVALID, problems.join("; "));
+            ("invalid", None, problems)
+        }
+    };
+    ActionsMenuView { state, menu, problems, host_features: ACTIONS_HOST_FEATURES.to_vec() }
+}
+
+/// The menu an installed plugin declares (actions contract v2).
+#[tauri::command]
+pub fn plugin_actions_menu<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    plugin_id: String,
+) -> Result<ActionsMenuView, String> {
+    let root: PathBuf = plugin_sideload::plugin_root(&app)?;
+    let manifest = plugin_sideload::installed_manifest(&root, &plugin_id)
+        .ok_or_else(|| format!("plugin '{plugin_id}' is not installed or not readable"))?;
+    Ok(actions_view(&manifest))
+}
+
+/// What the UI asks for when it starts an action.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActionStart {
+    pub action_id: String,
+    #[serde(default)]
+    pub options: Value,
+    /// `{ "kind": "all" | "plates" | "models" | "none", … }`; absent = the
+    /// action's default scope.
+    #[serde(default)]
+    pub scope: Option<Value>,
+    #[serde(default)]
+    pub include_hidden: bool,
+    #[serde(default)]
+    pub locale: Option<String>,
+    /// Only after the user's click in this form (contract §5.2).
+    #[serde(default)]
+    pub attachments: Value,
+    #[serde(default)]
+    pub scene_revision_at_start: Option<u64>,
+}
+
+fn locale_of(locale: Option<&str>) -> &'static str {
+    if locale == Some("de") { "de" } else { "en" }
+}
+
+fn menu_action(manifest: &package::Manifest, action_id: &str) -> Result<sdk::actions::MenuAction, String> {
+    let view = actions_view(manifest);
+    let Some(menu) = view.menu else {
+        return Err(format!("{}: {}", sdk::actions::codes::ACTIONS_MANIFEST_INVALID, view.problems.join("; ")));
+    };
+    let action = menu.action(action_id).cloned().ok_or_else(|| format!("{}: '{action_id}'", sdk::actions::codes::UNKNOWN_ACTION))?;
+    if let Some(reason) = &action.locked {
+        return Err(format!("action '{action_id}' is locked: {reason}"));
+    }
+    Ok(action)
+}
+
+/// The checked scope of an action start.
+fn action_scope(action: &sdk::actions::MenuAction, scope: Option<&Value>) -> Result<Value, String> {
+    if action.sceneless() {
+        return Ok(json!({ "kind": "none" }));
+    }
+    let scope = scope.cloned().unwrap_or_else(|| json!({ "kind": action.default_scope }));
+    let kind = scope.get("kind").and_then(Value::as_str).unwrap_or("");
+    if !action.scopes.iter().any(|allowed| allowed == kind) {
+        return Err(format!("{}: scope '{kind}' is not allowed for '{}'", codes::INVALID_REQUEST, action.id));
+    }
+    let ids = |key: &str| -> Result<Vec<Value>, String> {
+        let list = scope.get(key).and_then(Value::as_array).ok_or_else(|| format!("scope {kind} needs {key}"))?;
+        if list.len() > 10_000 || list.iter().any(|id| id.as_str().is_none_or(|id| id.is_empty() || id.len() > 200)) {
+            return Err(format!("scope {key} must be at most 10000 plain ids"));
+        }
+        Ok(list.clone())
+    };
+    Ok(match kind {
+        "plates" => json!({ "kind": "plates", "plateIds": ids("plateIds")? }),
+        "models" => json!({ "kind": "models", "modelIds": ids("modelIds")? }),
+        _ => json!({ "kind": "all" }),
+    })
+}
+
+/// The [`JobSpec`] of an action start, checked like the contract says.
+pub fn action_spec(manifest: &package::Manifest, start: &ActionStart) -> Result<JobSpec, String> {
+    let action = menu_action(manifest, &start.action_id)?;
+    let options = sdk::actions::check_options(&action, &start.options)
+        .map_err(|problems| format!("{}: {}", sdk::actions::codes::INVALID_OPTIONS, problems.join("; ")))?;
+    sdk::actions::check_attachments(&action, &start.attachments)
+        .map_err(|problem| format!("{}: {problem}", sdk::actions::codes::INVALID_ATTACHMENT))?;
+    let scope = action_scope(&action, start.scope.as_ref())?;
+    let attachments = start.attachments.as_array().cloned().unwrap_or_default();
+    Ok(JobSpec {
+        kind: sdk::actions::JOB_KIND_ACTION.to_string(),
+        params: sdk::actions::action_params(
+            &action.id,
+            options,
+            scope,
+            start.include_hidden && !action.sceneless(),
+            start.scene_revision_at_start,
+            bridge::host_session_id(),
+            locale_of(start.locale.as_deref()),
+            attachments,
+        ),
+        actions2: true,
+        sceneless: action.sceneless(),
+        timeout: Some(Duration::from_secs(action.timeout_s)),
+        on_block: Box::new(|_| {}),
+    })
+}
+
+/// The [`JobSpec`] of a `choices` job for option `option_id` (`plugin.list`).
+pub fn choices_spec(manifest: &package::Manifest, action_id: &str, option_id: &str, locale: Option<&str>) -> Result<JobSpec, String> {
+    let action = menu_action(manifest, action_id)?;
+    let option = action
+        .options
+        .iter()
+        .find(|option| option["id"] == option_id && option["source"] == "plugin.list")
+        .ok_or_else(|| format!("{}: option '{option_id}' is no plugin.list choice", codes::INVALID_REQUEST))?;
+    Ok(JobSpec {
+        kind: sdk::actions::JOB_KIND_CHOICES.to_string(),
+        params: json!({
+            "scope": { "kind": "none" },
+            "action": action.id,
+            "option": option_id,
+            "listId": option["listId"],
+            "locale": locale_of(locale),
+        }),
+        actions2: true,
+        sceneless: true,
+        timeout: Some(sdk::actions::limits::CHOICES_TIMEOUT),
+        on_block: Box::new(|_| {}),
+    })
+}
+
+/// Starts one action of a plugin's menu (actions contract v2). Refused (Err)
+/// before any process starts when the menu, the options, the attachments or
+/// the scope do not check out. Blocks arrive as [`JOB_BLOCK_EVENT`].
+#[tauri::command]
+pub fn plugin_action_start<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    plugin_id: String,
+    start: ActionStart,
+) -> Result<JobStarted, String> {
+    start_job(app, plugin_id, move |manifest, _| action_spec(manifest, &start))
+}
+
+/// Starts a short `choices` job that lists the entries of a `plugin.list`
+/// option (15 s). The UI keeps the list per action until the next run of an
+/// `input`/`history` action or "Refresh" (contract §3.1).
+#[tauri::command]
+pub fn plugin_choices_start<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    plugin_id: String,
+    action_id: String,
+    option_id: String,
+    locale: Option<String>,
+) -> Result<JobStarted, String> {
+    start_job(app, plugin_id, move |manifest, _| choices_spec(manifest, &action_id, &option_id, locale.as_deref()))
+}
+
+/// Shared start of every job: checks, the one-job lock, the thread.
+fn start_job<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    plugin_id: String,
+    spec_for: impl FnOnce(&package::Manifest, &str) -> Result<JobSpec, String>,
+) -> Result<JobStarted, String> {
     let root: PathBuf = plugin_sideload::plugin_root(&app)?;
     let manifest = plugin_sideload::installed_manifest(&root, &plugin_id)
         .ok_or_else(|| format!("plugin '{plugin_id}' is not installed or not readable"))?;
     if let Some(reason) = job_block(&manifest) {
         return Err(format!("plugin '{plugin_id}' cannot run a job: {reason}"));
     }
+    let mut spec = spec_for(&manifest, &plugin_id)?;
     let job_id = new_job_id();
     let cancel = Arc::new(AtomicBool::new(false));
     {
@@ -1179,6 +1530,10 @@ pub fn plugin_job_start<R: tauri::Runtime>(
         let permission_id = plugin_id.clone();
         let progress_app = app.clone();
         let progress_job = job_id.clone();
+        let block_app = app.clone();
+        spec.on_block = Box::new(move |event| {
+            let _ = block_app.emit(JOB_BLOCK_EVENT, &event);
+        });
         let ctx = JobContext {
             source: Arc::new(bridge::AppSceneSource { app: app.clone() }),
             revisions: app_revisions(),
@@ -1197,7 +1552,7 @@ pub fn plugin_job_start<R: tauri::Runtime>(
             }),
             limits: Limits::default(),
         };
-        let result = run_job(&root, &plugin_id, &manifest, &job_id, &ctx);
+        let result = run_job_spec(&root, &plugin_id, &manifest, &job_id, &ctx, &spec);
         if let Some(failure) = &result.failure {
             log::warn!("[plugin-job] {plugin_id}: {:?}: {}", failure.kind, failure.message);
         }

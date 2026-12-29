@@ -124,6 +124,11 @@ fn quick_limits() -> Limits {
     }
 }
 
+thread_local! {
+    /// The next run's [`JobSpec`]; `None` = the v1 `analyze` job.
+    static SPEC: std::cell::RefCell<Option<JobSpec>> = const { std::cell::RefCell::new(None) };
+}
+
 struct Run {
     result: JobResult,
     gone: bool,
@@ -160,7 +165,8 @@ fn run_with(
     };
     runtime::TEST_ARGS.with(|slot| *slot.borrow_mut() = args.iter().map(|arg| arg.to_string()).collect());
     let started = Instant::now();
-    let (result, gone) = run_job_inner(root, PLUGIN, manifest, &new_job_id(), &ctx);
+    let spec = SPEC.with(|slot| slot.borrow_mut().take()).unwrap_or_else(JobSpec::analyze);
+    let (result, gone) = run_job_inner(root, PLUGIN, manifest, &new_job_id(), &ctx, &spec);
     runtime::TEST_ARGS.with(|slot| slot.borrow_mut().clear());
     let progress = progress.lock().unwrap().clone();
     Run {
@@ -589,8 +595,9 @@ fn oversized_header_does_not_send_bulk_and_the_job_can_retry() {
         permitted: Box::new(||true), mesh_permitted: Box::new(||true),
         cancel: Arc::new(AtomicBool::new(false)),on_progress:Box::new(|_,_|{}),limits:quick_limits(),
     };
+    let spec = JobSpec::analyze();
     let mut session = Session {
-        ctx:&ctx, job_id:"retry", seq:1, cancel_sent:None, mesh_offered:false,
+        ctx:&ctx, spec:&spec, blocks:Default::default(), counts:Default::default(), scene_models:Default::default(), job_id:"retry", seq:1, cancel_sent:None, mesh_offered:false,
         served:HashMap::from([(1,"fp".to_string())]),
         models:HashMap::from([(1,HashMap::from([("large".to_string(),(7,174762))]))]),
         job_deadline:Instant::now()+Duration::from_secs(30),
@@ -673,4 +680,201 @@ fn oversized_header_does_not_send_bulk_and_the_job_can_retry() {
     }
     assert!(process.close(false).1);
     let _ = std::fs::remove_dir_all(&base);
+}
+
+// ------------------------------------------------- actions contract v2 ----
+
+fn actions_field() -> Value {
+    serde_json::from_slice(&std::fs::read(sdk_dir().join("examples").join("read_plugin_actions.json")).unwrap()).unwrap()
+}
+
+fn actions_manifest() -> package::Manifest {
+    let mut manifest = read_manifest(3);
+    manifest.actions = Some(actions_field());
+    manifest
+}
+
+/// Runs `spec` and returns the run plus the blocks the UI would receive.
+fn run_spec(root: &Path, manifest: &package::Manifest, args: &[&str], fake: Arc<Fake>, permitted: bool, mut spec: JobSpec) -> (Run, Vec<BlockEvent>) {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let sink = seen.clone();
+    spec.on_block = Box::new(move |event| sink.lock().unwrap().push(event));
+    SPEC.with(|slot| *slot.borrow_mut() = Some(spec));
+    let run = run(root, manifest, args, fake, permitted);
+    let blocks = seen.lock().unwrap().clone();
+    (run, blocks)
+}
+
+fn start(action: &str, options: Value) -> ActionStart {
+    serde_json::from_value(json!({ "actionId": action, "options": options, "locale": "de" })).unwrap()
+}
+
+#[test]
+fn an_action_job_offers_actions2_and_forwards_each_checked_block() {
+    let manifest = actions_manifest();
+    let (base, root) = installed("act-ok", &manifest);
+    let fake = Arc::new(Fake::new());
+    let spec = action_spec(&manifest, &start("demo.overview", json!({"limit": true, "limit-count": 5}))).unwrap();
+    assert_eq!(spec.params["options"], json!({"detail": "normal", "limit": true, "limit-count": 5, "resin": null}));
+    assert_eq!(spec.timeout, Some(Duration::from_secs(120)));
+    let (run, blocks) = run_spec(&root, &manifest, &[], fake.clone(), true, spec);
+    assert_eq!(run.result.outcome, Outcome::Done, "{:?}", run.result);
+    assert!(run.gone);
+    let summary = run.result.summary.clone().unwrap();
+    assert_eq!(summary.status, "ok");
+    assert!(summary.title.contains("Modelle"), "locale de: {}", summary.title);
+    assert_eq!(run.result.blocks, Some(BlockCounts { shown: 5, hidden: 0, invalid: 0 }));
+    let kinds: Vec<&str> = blocks.iter().map(|b| b.block["type"].as_str().unwrap()).collect();
+    assert_eq!(kinds, ["metrics", "findings", "table", "series", "text"]);
+    assert_eq!(blocks.iter().map(|b| b.index).collect::<Vec<_>>(), [0, 1, 2, 3, 4]);
+    assert_eq!(run.result.stale, Some(false));
+    let wire = serde_json::to_value(&run.result).unwrap();
+    assert_eq!(wire["blocks"], json!({"shown": 5, "hidden": 0, "invalid": 0}));
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn v1_jobs_keep_their_shape_also_for_a_v2_plugin() {
+    // A v2 plugin started the v1 way (no actions2): the old analyze answer.
+    let manifest = actions_manifest();
+    let (base, root) = installed("act-v1", &manifest);
+    let run = run(&root, &manifest, &[], Arc::new(Fake::new()), true);
+    let summary = run.result.summary.clone().expect("summary");
+    assert_eq!(summary.status, "partial");
+    assert!(summary.warnings.iter().any(|w| w.code == codes::GEOMETRY_UNAVAILABLE));
+    let wire = serde_json::to_value(&run.result).unwrap();
+    assert!(wire.get("blocks").is_none(), "no v2 field in a v1 result");
+    assert!(wire.get("failure").is_none());
+    let _ = std::fs::remove_dir_all(&base);
+    // A v1 manifest has no menu.
+    assert_eq!(actions_view(&read_manifest(3)).state, "none");
+    assert!(action_spec(&read_manifest(3), &start("demo.overview", json!({}))).is_err());
+}
+
+#[test]
+fn scope_none_needs_no_read_permission_and_gets_no_scene() {
+    let manifest = actions_manifest();
+    let (base, root) = installed("act-none", &manifest);
+    for args in [&[][..], &["--misbehave", "read-in-none"][..]] {
+        let fake = Arc::new(Fake::new());
+        let mut start = start("demo.notes", json!({"note": "erste\nZeile"}));
+        start.attachments = json!([{ "kind": "printSettings", "printer": { "name": "P" }, "resin": {} }]);
+        let spec = action_spec(&manifest, &start).unwrap();
+        assert!(spec.sceneless);
+        assert_eq!(spec.params["scope"], json!({"kind": "none"}));
+        let (run, blocks) = run_spec(&root, &manifest, args, fake.clone(), false, spec);
+        assert_eq!(run.result.outcome, Outcome::Done, "{args:?} {:?}", run.result);
+        let summary = run.result.summary.clone().unwrap();
+        assert_eq!((summary.status.as_str(), summary.code.as_deref()), ("ok", None), "permission off is no obstacle");
+        assert_eq!(run.result.scene_revision, None);
+        assert_eq!(run.result.stale, None);
+        assert_eq!(fake.calls.load(Ordering::SeqCst), 0, "{args:?}: the scene source is never asked");
+        assert_eq!(blocks.len(), 1);
+    }
+    let notes = std::fs::read_to_string(base.join("plugin-data").join(PLUGIN).join("notes.jsonl")).unwrap();
+    assert_eq!(notes.lines().count(), 2);
+    assert!(notes.contains("\"printer\":\"P\""), "the attachment arrived: {notes}");
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn a_choices_job_answers_one_list() {
+    let manifest = actions_manifest();
+    let (base, root) = installed("act-choices", &manifest);
+    let spec = choices_spec(&manifest, "demo.history", "rating", Some("en")).unwrap();
+    assert_eq!(spec.timeout, Some(Duration::from_secs(15)));
+    let fake = Arc::new(Fake::new());
+    let (run, blocks) = run_spec(&root, &manifest, &[], fake.clone(), true, spec);
+    assert_eq!(run.result.outcome, Outcome::Done, "{:?}", run.result);
+    assert_eq!(blocks.len(), 1);
+    assert_eq!(blocks[0].block["type"], "choices");
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 0);
+    assert!(choices_spec(&manifest, "demo.history", "nope", None).is_err());
+    assert!(choices_spec(&manifest, "demo.overview", "detail", None).is_err(), "only plugin.list options");
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn bad_and_unknown_blocks_are_counted_limits_end_the_job() {
+    let manifest = actions_manifest();
+    let (base, root) = installed("act-limits", &manifest);
+    let spec = || action_spec(&manifest, &start("demo.overview", json!({}))).unwrap();
+    let (run, blocks) = run_spec(&root, &manifest, &["--misbehave", "bad-block"], Arc::new(Fake::new()), true, spec());
+    assert_eq!(run.result.outcome, Outcome::Done);
+    assert_eq!(run.result.blocks, Some(BlockCounts { shown: 5, hidden: 0, invalid: 1 }));
+    assert_eq!(blocks.len(), 5);
+    let (run, _) = run_spec(&root, &manifest, &["--misbehave", "unknown-block"], Arc::new(Fake::new()), true, spec());
+    assert_eq!(run.result.blocks, Some(BlockCounts { shown: 5, hidden: 1, invalid: 0 }));
+    for (fault, code) in [("huge-block", "result-too-large"), ("many-blocks", "too-many-blocks")] {
+        let (run, _) = run_spec(&root, &manifest, &["--misbehave", fault], Arc::new(Fake::new()), true, spec());
+        assert_eq!(run.result.outcome, Outcome::Failed, "{fault}");
+        let failure = run.result.failure.clone().unwrap();
+        assert_eq!(failure.code.as_deref(), Some(code), "{fault}: {}", failure.message);
+        assert!(run.gone);
+    }
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn starts_are_refused_before_a_process_for_bad_input() {
+    let manifest = actions_manifest();
+    let refused = |start: ActionStart| action_spec(&manifest, &start).err().unwrap_or_else(|| panic!("accepted"));
+    assert!(refused(start("demo.overview", json!({"detail": "slow"}))).starts_with("invalid-options"));
+    assert!(refused(start("demo.overview", json!({"limit": true, "limit-count": 0}))).starts_with("invalid-options"));
+    assert!(refused(start("demo.nothing", json!({}))).starts_with("unknown-action"));
+    let mut with_attachment = start("demo.overview", json!({}));
+    with_attachment.attachments = json!([{ "kind": "printSettings", "printer": {}, "resin": {} }]);
+    assert!(refused(with_attachment).starts_with("invalid-attachment"), "overview does not accept it");
+    let mut bad_scope = start("demo.overview", json!({}));
+    bad_scope.scope = Some(json!({"kind": "none"}));
+    assert!(refused(bad_scope).starts_with("invalid-request"));
+    let mut models = start("demo.overview", json!({}));
+    models.scope = Some(json!({"kind": "models", "modelIds": ["m-0001-box"]}));
+    assert_eq!(action_spec(&manifest, &models).unwrap().params["scope"], json!({"kind":"models","modelIds":["m-0001-box"]}));
+
+    let mut broken = read_manifest(3);
+    broken.actions = Some(json!({"contractVersion": 2, "groups": "nope"}));
+    let view = actions_view(&broken);
+    assert_eq!(view.state, "invalid");
+    assert!(view.menu.is_none() && !view.problems.is_empty());
+    assert!(action_spec(&broken, &start("demo.overview", json!({}))).unwrap_err().starts_with("actions-manifest-invalid"));
+    assert!(job_block(&broken).is_none(), "a broken menu never blocks the v1 job");
+}
+
+#[test]
+fn an_action_deadline_is_shorter_than_the_job_limit() {
+    let manifest = actions_manifest();
+    let (base, root) = installed("act-timeout", &manifest);
+    let mut spec = JobSpec::analyze();
+    spec.timeout = Some(Duration::from_secs(2));
+    let (run, _) = run_spec(&root, &manifest, &["--misbehave", "hang"], Arc::new(Fake::new()), true, spec);
+    let (kind, message) = failure(&run);
+    assert_eq!(kind, FailureKind::Timeout);
+    assert!(message.contains("2 s"), "{message}");
+    assert!(run.elapsed < Duration::from_secs(20), "{:?}", run.elapsed);
+    assert!(run.gone);
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+/// F10: cost of checking and serialising a full job of blocks (8 MiB in
+/// 1 MiB blocks). Run with `--ignored --nocapture`; prints the times.
+#[test]
+#[ignore]
+fn measure_block_forwarding() {
+    let line = |key: usize| json!({"key": format!("l{key}"), "label": {"en": "L", "de": "L"}, "unit": "mm",
+        "values": (0..20_000).map(|i| i as f64 * 0.012_345_6).collect::<Vec<_>>()});
+    let block = json!({"type": "series", "id": "s", "x": {"kind": "index", "label": {"en": "i", "de": "i"}},
+        "lines": (0..3).map(line).collect::<Vec<_>>()});
+    let bytes = serde_json::to_vec(&block).unwrap().len();
+    let started = Instant::now();
+    let mut total = 0;
+    for _ in 0..8 {
+        assert!(matches!(sdk::actions::check_block(&block, &Default::default()), sdk::actions::BlockVerdict::Valid(_)));
+        total += serde_json::to_string(&BlockEvent { job_id: "j".into(), index: 0, block: block.clone() }).unwrap().len();
+    }
+    let per_block = started.elapsed() / 8;
+    let started = Instant::now();
+    let all: Vec<Value> = (0..8).map(|_| block.clone()).collect();
+    let one = serde_json::to_string(&all).unwrap().len();
+    println!("F10: block {bytes} B, 8 blocks {total} B: check+serialise {per_block:?} per block; one event of {one} B: {:?}", started.elapsed());
 }
