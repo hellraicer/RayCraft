@@ -14,6 +14,8 @@ Installers: `https://github.com/hellraicer/RayCraft/releases/download/v<version>
    `node scripts/release/updateFeed.mjs build --installer <exe> --sig <exe>.sig --notes-file notes.md --previous-feed <altes latest.json> --out latest.json`
    prüft Version, Dateiname, https-Adresse, kein Downgrade und die Signatur gegen den pubkey in `tauri.conf.json`.
 4. Erst das Release mit Installer + `.sig` veröffentlichen, **danach** `latest.json` auf den Branch `update-feed` legen.
+   Die neueste Beta immer als normales Release mit „Latest“ veröffentlichen, nicht als Pre-release:
+   `gh release edit v<version> --draft=false --prerelease=false --latest` (bzw. `gh release create … --latest`).
 5. Gegenprobe: `node scripts/release/updateFeed.mjs check --feed latest.json --installer <exe>`.
 
 ## EN – per release
@@ -21,6 +23,8 @@ Bump the version, build with `createUpdaterArtifacts: true` and the signing key 
 `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, run `updateFeed.mjs build …`, publish
 the release assets first and the feed file last, then `updateFeed.mjs check …`. Release notes (one file for
 the GitHub release and the feed): `## English` first, `## Deutsch` below (see `AGENTS.md`, "Languages").
+The newest beta is always published as a normal release marked "Latest", not as a pre-release
+(`gh release edit v<version> --draft=false --prerelease=false --latest`).
 
 ## Local test feed (test builds only)
 - Build with `--features updater-test-feed` (Cargo) and `--config scripts/release/updater-test-feed.conf.json`

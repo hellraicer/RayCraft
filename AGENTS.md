@@ -126,6 +126,7 @@ RayCraft has no documentation website; the Markdown in `docs/` is read in the re
 
 - English is the main language, German the second, everywhere: `README.md` is English, `README.de.md` is the German version (each links to the other at the top), and the project page `index.html` opens in English.
 - Release notes (`RELEASE_NOTES.md`, the GitHub release text and the `notes` of the update feed `latest.json`, which come from the same file): `# RayCraft <version>`, then `## English` with bullet points, then `## Deutsch` with the same bullet points. `scripts/update-index.mjs` reads exactly these two sections; it fails if one is missing or empty.
+- The newest beta is always published as a normal GitHub release marked "Latest", not as a pre-release (`--prerelease=false --latest`; see `scripts/release/README.md`). The in-app updater reads the feed on the `update-feed` branch and does not depend on this flag.
 - Discord gets one message per release, in English: `.github/workflows/discord-release.yml` posts the release text. No other workflow posts to Discord.
 - The project page is filled from the published release by `.github/workflows/update-site.yml` (`scripts/update-index.mjs`: version, download link, size, SHA-256, date, "New in" notes in both languages). The rest of the page (feature cards, test status) is written by hand.
 
