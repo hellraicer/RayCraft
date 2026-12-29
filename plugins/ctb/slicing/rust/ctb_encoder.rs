@@ -122,9 +122,12 @@ fn write_ctb_print_parameters(out: &mut Vec<u8>, timing: CtbTimingModel) {
     push_f32(out, lift_total_mm.max(0.0));
     push_f32(out, timing.lift_speed_mm_min);
     push_f32(out, timing.retract_speed_mm_min);
-    push_f32(out, timing.retract_distance_mm);
-    push_f32(out, timing.retract_distance2_mm);
-    push_f32(out, timing.retract_speed2_mm_min);
+    // UVtools ChituboxFile.cs PrintParameters [5..7]: VolumeMl, WeightG, CostDollars
+    // (sn4k3/UVtools @ 7793720b). RayCraft has no real values for them -> 0.
+    // Retract 2 / speed 2 belong to SlicerInfo [4]/[5] (write_ctb_slicer_info_fixed).
+    push_f32(out, 0.0);
+    push_f32(out, 0.0);
+    push_f32(out, 0.0);
     push_f32(out, timing.bottom_light_off_delay_sec);
     push_f32(out, timing.light_off_delay_sec);
     push_u32(out, timing.bottom_layer_count);
@@ -320,34 +323,38 @@ pub(super) fn transition_layer_exposure_sec(
 }
 
 fn interpolate_transition_layer_exposure(
-    layer: &CtbPreparedLayer,
+    layer_index: u32,
     timing: &CtbTimingModel
 ) -> f32 {
     transition_layer_exposure_sec(
         timing.bottom_exposure_sec,
         timing.normal_exposure_sec,
         timing.transition_layer_count,
-        layer.index as u32 - timing.bottom_layer_count + 1,
+        layer_index - timing.bottom_layer_count + 1,
     )
 }
 
-fn write_layer_def_ex(
-    out: &mut Vec<u8>,
-    layer: &CtbPreparedLayer,
-    position_z_mm: f32,
-    timing: CtbTimingModel,
-    layer_data_abs_offset: u64,
-    layout: LayerDefLayout,
-    is_bottom: bool,
-) {
-    let (page_number, data_offset) = page_number_and_offset(layer_data_abs_offset);
+/// Per-layer values exactly as `write_layer_def_ex` writes them into the layer
+/// table. The header print time is computed from the same values.
+#[derive(Debug, Clone, Copy)]
+struct CtbLayerValues {
+    exposure_sec: f32,
+    light_off_sec: f32,
+    /// LiftHeight in the table: total of stage 1 + stage 2.
+    lift_height_total: f32,
+    lift_speed: f32,
+    lift_height_2: f32,
+    lift_speed2: f32,
+    retract_speed: f32,
+    retract_height_2: f32,
+    retract_speed2: f32,
+    wait_time_after_cure: f32,
+    wait_time_after_lift: f32,
+    wait_time_before_cure: f32,
+    projector_duty_cycle_pwm: f32,
+}
 
-    let table_size = match layout {
-        LayerDefLayout::Encrypted => CTB_ENCRYPTED_LAYER_DEF_SIZE,
-        LayerDefLayout::Extended  => CTB_LAYER_DEF_EX_SIZE,
-        LayerDefLayout::Basic     => CTB_LAYER_DEF_SIZE,
-    };
-
+fn ctb_layer_values(layer_index: u32, is_bottom: bool, timing: &CtbTimingModel) -> CtbLayerValues {
     let clamp_non_negative = |value: f32| {
         if !value.is_finite() || value <= 0.0 {
             0.0
@@ -356,7 +363,7 @@ fn write_layer_def_ex(
         }
     };
 
-    let is_bottom_wait = (layer.index as u32) < timing.wait_time_bottom_layer_count;
+    let is_bottom_wait = layer_index < timing.wait_time_bottom_layer_count;
 
     // Use bottom lift distance for bottom layers, normal for others
     let lift_distance = if is_bottom {
@@ -412,8 +419,8 @@ fn write_layer_def_ex(
     let exposure_sec = if is_bottom {
         timing.bottom_exposure_sec
     } else {
-        if (layer.index as u32) < (timing.bottom_layer_count + timing.transition_layer_count as u32) {
-                interpolate_transition_layer_exposure(layer, &timing)
+        if layer_index < (timing.bottom_layer_count + timing.transition_layer_count as u32) {
+                interpolate_transition_layer_exposure(layer_index, timing)
             } else { timing.normal_exposure_sec } //Layer exposure time
     };
     let light_off_sec = if is_bottom {
@@ -429,8 +436,45 @@ fn write_layer_def_ex(
     let lift_height_2 = clamp_non_negative(lift_distance2);
     let lift_height_total = clamp_non_negative(lift_height_1 + lift_height_2);
     let retract_height_2 = clamp_non_negative(timing.retract_distance2_mm).min(lift_height_total);
-    
-    
+
+    CtbLayerValues {
+        exposure_sec,
+        light_off_sec,
+        lift_height_total,
+        lift_speed: clamp_non_negative(lift_speed),
+        lift_height_2,
+        lift_speed2: clamp_non_negative(lift_speed2),
+        retract_speed: clamp_non_negative(retract_speed),
+        retract_height_2,
+        retract_speed2: clamp_non_negative(retract_speed2),
+        wait_time_after_cure: clamp_non_negative(wait_time_after_cure),
+        wait_time_after_lift: clamp_non_negative(wait_time_after_lift),
+        wait_time_before_cure: clamp_non_negative(wait_time_before_cure),
+        projector_duty_cycle_pwm: clamp_non_negative(projector_duty_cycle_pwm as f32), //test as u32/u16
+    }
+}
+
+fn write_layer_def_ex(
+    out: &mut Vec<u8>,
+    layer: &CtbPreparedLayer,
+    position_z_mm: f32,
+    timing: CtbTimingModel,
+    layer_data_abs_offset: u64,
+    layout: LayerDefLayout,
+    is_bottom: bool,
+) {
+    let (page_number, data_offset) = page_number_and_offset(layer_data_abs_offset);
+
+    let table_size = match layout {
+        LayerDefLayout::Encrypted => CTB_ENCRYPTED_LAYER_DEF_SIZE,
+        LayerDefLayout::Extended  => CTB_LAYER_DEF_EX_SIZE,
+        LayerDefLayout::Basic     => CTB_LAYER_DEF_SIZE,
+    };
+
+    let v = ctb_layer_values(layer.index as u32, is_bottom, &timing);
+    let exposure_sec = v.exposure_sec;
+    let light_off_sec = v.light_off_sec;
+
     match layout {
         LayerDefLayout::Encrypted => {
             push_u32(out, table_size);
@@ -459,43 +503,63 @@ fn write_layer_def_ex(
         }
     }
 
-    push_f32(out, lift_height_total);
-    push_f32(out, clamp_non_negative(lift_speed));
-    push_f32(out, lift_height_2);
-    push_f32(out, clamp_non_negative(lift_speed2));
-    push_f32(out, clamp_non_negative(retract_speed));
-    push_f32(out, retract_height_2);
-    push_f32(out, clamp_non_negative(retract_speed2));
-    push_f32(out, clamp_non_negative(wait_time_after_cure));
-    push_f32(out, clamp_non_negative(wait_time_after_lift));
-    push_f32(out, clamp_non_negative(wait_time_before_cure));
-    push_f32(out, clamp_non_negative(projector_duty_cycle_pwm as f32)); //test as u32/u16
+    push_f32(out, v.lift_height_total);
+    push_f32(out, v.lift_speed);
+    push_f32(out, v.lift_height_2);
+    push_f32(out, v.lift_speed2);
+    push_f32(out, v.retract_speed);
+    push_f32(out, v.retract_height_2);
+    push_f32(out, v.retract_speed2);
+    push_f32(out, v.wait_time_after_cure);
+    push_f32(out, v.wait_time_after_lift);
+    push_f32(out, v.wait_time_before_cure);
+    push_f32(out, v.projector_duty_cycle_pwm);
 
-    
+
     if matches!(layout, LayerDefLayout::Encrypted) { push_u32(out, 0); }
 }
 
-fn compute_print_time_seconds(prepared_count: usize, timing: CtbTimingModel) -> u32 {
-    let mut total = 0.0_f32;
-    for i in 0..prepared_count {
-        let is_bottom = (i as u32) < timing.bottom_layer_count;
-        let exposure = if is_bottom {
-            timing.bottom_exposure_sec
-        } else {
-            timing.normal_exposure_sec
-        };
-        let light_off = if is_bottom {
-            timing.bottom_light_off_delay_sec
-        } else {
-            timing.light_off_delay_sec
-        };
-
-        total += exposure.max(0.0)
-            + light_off.max(0.0)
-            + timing.lift_distance_mm.max(0.0)
-            + timing.retract_speed_mm_min.max(0.0) * 0.0;
+/// Seconds to travel `distance_mm` at `speed_mm_min` (CTB speeds are mm/min).
+/// Distance or speed 0 (or not finite) contributes nothing instead of dividing by zero.
+fn travel_seconds(distance_mm: f32, speed_mm_min: f32) -> f64 {
+    if distance_mm.is_finite() && speed_mm_min.is_finite() && distance_mm > 0.0 && speed_mm_min > 0.0 {
+        distance_mm as f64 / (speed_mm_min as f64 / 60.0)
+    } else {
+        0.0
     }
-    total.round().max(0.0) as u32
+}
+
+/// Header print time from the per-layer values written into the layer table
+/// (`ctb_layer_values`, same bottom/transition/normal choice as the encoders).
+/// Per layer as UVtools Layer.CalculatePrintTime for a CTB (no G-code), see
+/// sn4k3/UVtools @ 7793720b, Layers/Layer.cs and Operations/OperationCalculator.cs
+/// (LightOffDelayC): exposure + wait before cure + wait after cure + wait after lift
+/// + max(motion, light-off delay), motion = lift 1 + lift 2 + retract 2 + retract 1,
+/// each distance / speed. Retract 1 is the rest of the total lift after retract 2.
+/// UVtools' fixed 300 s extra and its 4 s tilt-vat constant are not taken over.
+fn compute_print_time_seconds(prepared_count: usize, timing: CtbTimingModel) -> u32 {
+    let mut total = 0.0_f64;
+    for i in 0..prepared_count {
+        let index = i as u32;
+        let v = ctb_layer_values(index, index < timing.bottom_layer_count, &timing);
+        let lift_height_1 = (v.lift_height_total - v.lift_height_2).max(0.0);
+        let retract_height_1 = (v.lift_height_total - v.retract_height_2).max(0.0);
+        let motion = travel_seconds(lift_height_1, v.lift_speed)
+            + travel_seconds(v.lift_height_2, v.lift_speed2)
+            + travel_seconds(v.retract_height_2, v.retract_speed2)
+            + travel_seconds(retract_height_1, v.retract_speed);
+        let light_off = if v.light_off_sec.is_finite() { v.light_off_sec.max(0.0) as f64 } else { 0.0 };
+        let exposure = if v.exposure_sec.is_finite() { v.exposure_sec.max(0.0) as f64 } else { 0.0 };
+        total += exposure
+            + v.wait_time_before_cure as f64
+            + v.wait_time_after_cure as f64
+            + v.wait_time_after_lift as f64
+            + motion.max(light_off);
+    }
+    if !total.is_finite() {
+        return 0;
+    }
+    total.round().clamp(0.0, u32::MAX as f64) as u32
 }
 
 pub(super) fn build_ctb_container_bytes_with_progress(
@@ -761,9 +825,12 @@ fn write_encrypted_settings(
     push_f32(out, lift_total_mm.max(0.0));
     push_f32(out, timing.lift_speed_mm_min);
     push_f32(out, timing.retract_speed_mm_min);
-    push_f32(out, timing.retract_distance_mm);
-    push_f32(out, timing.retract_distance2_mm);
-    push_f32(out, timing.retract_speed2_mm_min);
+    // UVtools CTBEncryptedFile.cs SlicerSettings [25..27]: MaterialMilliliters,
+    // MaterialGrams, MaterialCost (sn4k3/UVtools @ 7793720b). No real values -> 0.
+    // Retract 2 / speed 2 are written to [37]/[38] below.
+    push_f32(out, 0.0);
+    push_f32(out, 0.0);
+    push_f32(out, 0.0);
     push_f32(out, timing.bottom_light_off_delay_sec);
     push_u32(out, 1);
     push_u16(out, timing.projector_duty_cycle_pwm);
@@ -962,4 +1029,265 @@ pub(super) fn build_ctb_encrypted_container_bytes_with_progress(
     out[..CTB_ENCRYPTED_HEADER_SIZE as usize].copy_from_slice(&header);
 
     Ok(out)
+}
+
+#[cfg(test)]
+mod print_time_and_header_tests {
+    // R21 S2: print time from the values in the layer table, header slots after
+    // the UVtools layout (ChituboxFile.cs PrintParameters, CTBEncryptedFile.cs
+    // SlicerSettings, sn4k3/UVtools @ 7793720b). Expected times worked out by hand.
+    use super::*;
+    use crate::types::SliceJobV3;
+
+    fn base_timing() -> CtbTimingModel {
+        let mut t = parse_timing_model_from_metadata("{}");
+        t.normal_exposure_sec = 2.0;
+        t.bottom_exposure_sec = 20.0;
+        t.light_off_delay_sec = 0.0;
+        t.bottom_light_off_delay_sec = 0.0;
+        t.bottom_layer_count = 0;
+        t.transition_layer_count = 0;
+        t.lift_distance_mm = 0.0;
+        t.lift_distance2_mm = 0.0;
+        t.lift_speed_mm_min = 0.0;
+        t.lift_speed2_mm_min = 0.0;
+        t.retract_distance_mm = 0.0;
+        t.retract_distance2_mm = 0.0;
+        t.retract_speed_mm_min = 0.0;
+        t.retract_speed2_mm_min = 0.0;
+        t.bottom_lift_distance_mm = 0.0;
+        t.bottom_lift_distance2_mm = 0.0;
+        t.bottom_lift_speed_mm_min = 0.0;
+        t.bottom_lift_speed2_mm_min = 0.0;
+        t.bottom_retract_speed_mm_min = 0.0;
+        t.bottom_retract_speed2_mm_min = 0.0;
+        t.bottom_retract_height2_mm = 0.0;
+        t.wait_time_before_cure_sec = 0.0;
+        t.wait_time_after_cure_sec = 0.0;
+        t.wait_time_after_lift_sec = 0.0;
+        t.wait_time_bottom_layer_count = 0;
+        t.bottom_wait_time_before_cure_sec = 0.0;
+        t.bottom_wait_time_after_cure_sec = 0.0;
+        t.bottom_wait_time_after_lift_sec = 0.0;
+        t
+    }
+
+    #[test]
+    fn print_time_single_stage_with_bottom_layers() {
+        // 2 bottom: 20 s + 6 mm @ 30 mm/min (12 s) + 6 mm back @ 100 mm/min (3.6 s) = 35.6 s
+        // 8 normal:  2 s + 5 mm @ 60 mm/min (5 s)  + 5 mm back @ 150 mm/min (2 s)  = 9 s
+        // 71.2 + 72 = 143.2 -> 143 (before: 2*20 + 8*2 + 10*5 "mm as s" = 106)
+        let mut t = base_timing();
+        t.bottom_layer_count = 2;
+        t.wait_time_bottom_layer_count = 2;
+        t.bottom_lift_distance_mm = 6.0;
+        t.bottom_lift_speed_mm_min = 30.0;
+        t.bottom_retract_speed_mm_min = 100.0;
+        t.lift_distance_mm = 5.0;
+        t.lift_speed_mm_min = 60.0;
+        t.retract_speed_mm_min = 150.0;
+        assert_eq!(compute_print_time_seconds(10, t), 143);
+    }
+
+    #[test]
+    fn print_time_two_stage_with_all_waits() {
+        // lift 2 mm @ 60 (2 s) + 4 mm @ 240 (1 s); retract 3 mm @ 60 (3 s) + rest 3 mm @ 120 (1.5 s);
+        // waits 0.5 + 0.25 + 0.75; exposure 2 -> 11 s per layer, 10 layers = 110 (before: 40)
+        let mut t = base_timing();
+        t.lift_distance_mm = 2.0;
+        t.lift_speed_mm_min = 60.0;
+        t.lift_distance2_mm = 4.0;
+        t.lift_speed2_mm_min = 240.0;
+        t.retract_distance2_mm = 3.0;
+        t.retract_speed2_mm_min = 60.0;
+        t.retract_speed_mm_min = 120.0;
+        t.wait_time_before_cure_sec = 0.5;
+        t.wait_time_after_cure_sec = 0.25;
+        t.wait_time_after_lift_sec = 0.75;
+        assert_eq!(compute_print_time_seconds(10, t), 110);
+    }
+
+    #[test]
+    fn print_time_uses_transition_exposures_and_bottom_waits() {
+        // 2 bottom x 30 s, T = 3: step 28/4 = 7 -> 23, 16, 9 s, then 3 x 2 s. Exposure 114 s.
+        // Every layer 1 mm @ 60 up and down = 2 s (16 s); bottom wait before cure 1 s x 2.
+        // 114 + 16 + 2 = 132 (before: 60 + 6*2 + 8*1 = 80)
+        let mut t = base_timing();
+        t.bottom_layer_count = 2;
+        t.wait_time_bottom_layer_count = 2;
+        t.bottom_exposure_sec = 30.0;
+        t.transition_layer_count = 3;
+        t.bottom_lift_distance_mm = 1.0;
+        t.bottom_lift_speed_mm_min = 60.0;
+        t.bottom_retract_speed_mm_min = 60.0;
+        t.lift_distance_mm = 1.0;
+        t.lift_speed_mm_min = 60.0;
+        t.retract_speed_mm_min = 60.0;
+        t.bottom_wait_time_before_cure_sec = 1.0;
+        assert_eq!(compute_print_time_seconds(8, t), 132);
+    }
+
+    #[test]
+    fn print_time_speed_zero_adds_no_travel_and_stays_finite() {
+        // Speeds 0: travel counts 0 s (no division by zero), only exposure: 10 x 2 = 20 (before: 70)
+        let mut t = base_timing();
+        t.lift_distance_mm = 5.0;
+        t.lift_distance2_mm = 2.0;
+        t.retract_distance2_mm = 2.0;
+        assert_eq!(compute_print_time_seconds(10, t), 20);
+        assert_eq!(compute_print_time_seconds(0, t), 0);
+    }
+
+    #[test]
+    fn print_time_light_off_delay_covers_motion_like_uvtools() {
+        // UVtools Layer.CalculatePrintTime (no G-code): max(motion, light-off delay).
+        // motion 1 mm @ 60 up + 1 mm @ 60 down = 2 s; light-off 5 s -> 2 + 5 = 7 s; light-off 1 s -> 2 + 2 = 4 s
+        let mut t = base_timing();
+        t.lift_distance_mm = 1.0;
+        t.lift_speed_mm_min = 60.0;
+        t.retract_speed_mm_min = 60.0;
+        t.light_off_delay_sec = 5.0;
+        assert_eq!(compute_print_time_seconds(10, t), 70);
+        t.light_off_delay_sec = 1.0;
+        assert_eq!(compute_print_time_seconds(10, t), 40);
+    }
+
+    fn job(version_hint: &str) -> SliceJobV3 {
+        SliceJobV3 {
+            output_format: ".ctb".to_string(),
+            source_width_px: 4,
+            source_height_px: 4,
+            width_px: 4,
+            height_px: 4,
+            build_width_mm: 10.0,
+            build_depth_mm: 20.0,
+            layer_height_mm: 0.05,
+            total_layers: 9,
+            anti_aliasing_level: "Off".to_string(),
+            format_version: Some(version_hint.to_string()),
+            metadata_json: r#"{ "ctb": {
+                "version": 5, "settingsMode": "twostage",
+                "normalExposureSec": 2.5, "bottomExposureSec": 20.0, "bottomLayerCount": 2,
+                "transitionLayerCount": 3, "lightOffDelaySec": 0.5, "bottomLightOffDelaySec": 1.0,
+                "liftDistanceMm": 1.5, "liftSpeedMmMin": 65.0, "liftDistance2Mm": 4.0, "liftSpeed2MmMin": 240.0,
+                "bottomLiftDistanceMm": 2.0, "bottomLiftSpeedMmMin": 45.0,
+                "bottomLiftDistance2Mm": 5.0, "bottomLiftSpeed2MmMin": 180.0,
+                "retractDistanceMm": 4.5, "retractDistance2Mm": 1.25, "retractSpeedMmMin": 150.0,
+                "retractSpeed2MmMin": 70.0, "bottomRetractSpeedMmMin": 110.0, "bottomRetractSpeed2MmMin": 55.0,
+                "waitTimeBeforeCureSec": 0.4, "waitTimeAfterCureSec": 0.3, "waitTimeAfterLiftSec": 0.2,
+                "bottomWaitTimeBeforeCureSec": 1.1, "bottomWaitTimeAfterCureSec": 0.9, "bottomWaitTimeAfterLiftSec": 0.7
+            } }"#
+                .to_string(),
+            ..Default::default()
+        }
+    }
+
+    fn layers(n: usize) -> Vec<CtbPreparedLayer> {
+        (0..n)
+            .map(|i| CtbPreparedLayer { index: i, source_len: 16, encoded: vec![2, (i % 7) as u8, 255] })
+            .collect()
+    }
+
+    fn f32_at(b: &[u8], o: usize) -> f32 {
+        f32::from_le_bytes(b[o..o + 4].try_into().unwrap())
+    }
+    fn u32_at(b: &[u8], o: usize) -> u32 {
+        u32::from_le_bytes(b[o..o + 4].try_into().unwrap())
+    }
+
+    fn decrypted_settings(bytes: &[u8]) -> Vec<u8> {
+        let mut s = bytes[CTB_ENCRYPTED_SETTINGS_OFFSET as usize
+            ..(CTB_ENCRYPTED_SETTINGS_OFFSET + CTB_ENCRYPTED_SETTINGS_SIZE) as usize]
+            .to_vec();
+        let (key, iv) = ctb_default_key_iv();
+        super::super::ctb_crypto::ctb_decrypt_in_place_no_padding(&mut s, &key, &iv).unwrap();
+        s
+    }
+
+    /// Time from the per-layer values read back out of a plain v5 file's
+    /// extended layer definitions (UVtools OperationCalculator.LightOffDelayC +
+    /// Layer.CalculatePrintTime, without its fixed 300 s extra and tilt 4 s).
+    fn time_from_plain_layer_table(bytes: &[u8]) -> f64 {
+        let defs = u32_at(bytes, 64) as usize;
+        let count = u32_at(bytes, 68) as usize;
+        let travel = |d: f32, v: f32| if d > 0.0 && v > 0.0 { d as f64 / (v as f64 / 60.0) } else { 0.0 };
+        let mut total = 0.0;
+        for i in 0..count {
+            let basic = defs + i * CTB_LAYER_DEF_SIZE as usize;
+            let ex = u32_at(bytes, basic + 12) as usize - CTB_LAYER_DEF_EX_SIZE as usize;
+            assert_eq!(&bytes[basic..basic + 36], &bytes[ex..ex + 36]);
+            let exposure = f32_at(bytes, ex + 4) as f64;
+            let light_off = f32_at(bytes, ex + 8) as f64;
+            let (lift_total, lift_v, lift2, lift2_v) =
+                (f32_at(bytes, ex + 40), f32_at(bytes, ex + 44), f32_at(bytes, ex + 48), f32_at(bytes, ex + 52));
+            let (ret_v, ret2, ret2_v) = (f32_at(bytes, ex + 56), f32_at(bytes, ex + 60), f32_at(bytes, ex + 64));
+            let waits = (f32_at(bytes, ex + 68) + f32_at(bytes, ex + 72) + f32_at(bytes, ex + 76)) as f64;
+            let motion = travel(lift_total - lift2, lift_v)
+                + travel(lift2, lift2_v)
+                + travel(ret2, ret2_v)
+                + travel(lift_total - ret2, ret_v);
+            total += exposure + waits + motion.max(light_off);
+        }
+        total
+    }
+
+    #[test]
+    fn header_print_time_matches_the_layer_table() {
+        let bytes = build_ctb_container_bytes_with_progress(&job("v5"), &layers(9), None).unwrap();
+        let want = time_from_plain_layer_table(&bytes).round() as u32;
+        assert_eq!(u32_at(&bytes, 76), want, "plain header PrintTime");
+        let enc = build_ctb_encrypted_container_bytes_with_progress(&job("v5enc"), &layers(9), None).unwrap();
+        assert_eq!(u32_at(&decrypted_settings(&enc), 76), want, "encrypted SlicerSettings PrintTime");
+    }
+
+    #[test]
+    fn plain_print_parameters_follow_uvtools_layout() {
+        let bytes = build_ctb_container_bytes_with_progress(&job("v5"), &layers(9), None).unwrap();
+        let pp = u32_at(bytes.as_slice(), 84) as usize;
+        assert_eq!(f32_at(&bytes, pp), 7.0); // BottomLiftHeight (total 2 + 5)
+        assert_eq!(f32_at(&bytes, pp + 4), 45.0); // BottomLiftSpeed
+        assert_eq!(f32_at(&bytes, pp + 8), 5.5); // LiftHeight (total 1.5 + 4)
+        assert_eq!(f32_at(&bytes, pp + 12), 65.0); // LiftSpeed
+        assert_eq!(f32_at(&bytes, pp + 16), 150.0); // RetractSpeed
+        assert_eq!(f32_at(&bytes, pp + 20), 0.0); // VolumeMl: no real value -> 0
+        assert_eq!(f32_at(&bytes, pp + 24), 0.0); // WeightG
+        assert_eq!(f32_at(&bytes, pp + 28), 0.0); // CostDollars
+        assert_eq!(f32_at(&bytes, pp + 32), 1.0); // BottomLightOffDelay
+        assert_eq!(f32_at(&bytes, pp + 36), 0.5); // LightOffDelay
+        assert_eq!(u32_at(&bytes, pp + 40), 2); // BottomLayerCount
+        // Retract 2 / speed 2 live in SlicerInfo [4]/[5].
+        let si = u32_at(&bytes, 104) as usize; // SlicerOffset (after two u16 PWM fields)
+        assert_eq!(f32_at(&bytes, si + 16), 1.25); // RetractHeight2
+        assert_eq!(f32_at(&bytes, si + 20), 70.0); // RetractSpeed2
+    }
+
+    #[test]
+    fn encrypted_settings_follow_uvtools_layout() {
+        let enc = build_ctb_encrypted_container_bytes_with_progress(&job("v5enc"), &layers(9), None).unwrap();
+        let s = decrypted_settings(&enc);
+        assert_eq!(f32_at(&s, 100), 150.0); // RetractSpeed
+        assert_eq!(f32_at(&s, 104), 0.0); // MaterialMilliliters
+        assert_eq!(f32_at(&s, 108), 0.0); // MaterialGrams
+        assert_eq!(f32_at(&s, 112), 0.0); // MaterialCost
+        assert_eq!(f32_at(&s, 116), 1.0); // BottomLightOffDelay
+        assert_eq!(u32_at(&s, 120), 1); // Unknown3
+        assert_eq!(f32_at(&s, 148), 1.25); // RetractHeight2
+        assert_eq!(f32_at(&s, 152), 70.0); // RetractSpeed2
+    }
+
+    fn sha_hex(b: &[u8]) -> String {
+        Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
+    }
+
+    #[test]
+    fn layer_table_bytes_unchanged() {
+        // Hashes taken from the code before R21 S2: the layer definitions and
+        // everything after the header must stay byte-identical.
+        let plain = build_ctb_container_bytes_with_progress(&job("v5"), &layers(9), None).unwrap();
+        let defs = u32_at(&plain, 64) as usize;
+        let enc = build_ctb_encrypted_container_bytes_with_progress(&job("v5enc"), &layers(9), None).unwrap();
+        let after_settings = (CTB_ENCRYPTED_SETTINGS_OFFSET + CTB_ENCRYPTED_SETTINGS_SIZE) as usize;
+        assert_eq!(sha_hex(&plain[defs..]), "22f4b586da6a6b4316e9cabacadf31a0ba6f0171d6cc34f2d2d3efa3b0d3e224", "plain layer table + data");
+        assert_eq!(sha_hex(&enc[after_settings..]), "c334d223a848ca6aec85de6652e6976150f382299d3b5ada5766bd6e315b1e55", "encrypted body");
+    }
 }
