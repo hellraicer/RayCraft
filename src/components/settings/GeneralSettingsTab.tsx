@@ -165,10 +165,10 @@ export function GeneralSettingsTab({
           </span>
           <div className="flex-1">
             <h3 className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}>
-              Language
+              {_(msg`Language`)}
             </h3>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Choose the interface language. Detected from your system on first run; your choice is remembered.
+              {_(msg`Choose the interface language. Detected from your system on first run; your choice is remembered.`)}
             </p>
           </div>
         </div>
@@ -177,7 +177,7 @@ export function GeneralSettingsTab({
           bordered
           className="mt-3"
           label={_(msg`Interface language`)}
-          description={_(msg`Applied immediately across the app.`)}
+          description={_(msg`Takes effect for the whole app when you click Apply.`)}
         >
           <LanguageSwitcher value={language} onChange={onLanguageChange} />
         </SettingRow>
@@ -275,10 +275,10 @@ export function GeneralSettingsTab({
           </span>
           <div className="flex-1">
             <h3 className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}>
-              Toolbar
+              {_(msg`Toolbar`)}
             </h3>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Park the tools in a column on the left edge, or in a bar centred under the app bar.
+              {_(msg`Park the tools in a column on the left edge, or in a bar centred under the app bar.`)}
             </p>
           </div>
         </div>
@@ -326,10 +326,10 @@ export function GeneralSettingsTab({
           </span>
           <div className="flex-1">
             <h3 className="text-xs font-semibold" style={{ color: 'var(--text-strong)' }}>
-              Floating Windows
+              {_(msg`Floating Windows`)}
             </h3>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Keep moved panel positions between sessions, or always start from the default workspace layout.
+              {_(msg`Keep moved panel positions between sessions, or always start from the default workspace layout.`)}
             </p>
           </div>
         </div>

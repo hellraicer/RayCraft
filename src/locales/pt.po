@@ -337,7 +337,7 @@ msgstr ""
 msgid "{pluginName} is reading the scene…"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:124
+#: src/components/controls/PluginAnalysisWorkspace.tsx:125
 msgid "{pluginName} is working on “{action}”…"
 msgstr ""
 
@@ -755,11 +755,11 @@ msgstr "Sobre"
 msgid "About material presets"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:193
+#: src/components/controls/PluginAnalysisWorkspace.tsx:201
 msgid "Access"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:247
+#: src/components/controls/PluginAnalysisWorkspace.tsx:255
 msgctxt "AI Analysis menu entry: read permissions"
 msgid "Access"
 msgstr ""
@@ -798,7 +798,7 @@ msgstr "O modelo ativo não possui geometria legível."
 msgid "Active print thumbnail"
 msgstr "Miniatura da impressão ativa"
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:62
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:68
 msgid "Active profile"
 msgstr ""
 
@@ -840,7 +840,7 @@ msgstr ""
 msgid "Add a material profile to assign it to a tank."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:177
+#: src/components/controls/PluginAnalysisWorkspace.tsx:185
 msgid "Add a model to the scene first."
 msgstr ""
 
@@ -1031,7 +1031,7 @@ msgstr "Após atualizar o arquivo .env, reinicie o aplicativo e clique em “Já
 
 #. Title of the plugin menu panel in the AI Analysis workspace; same as the top bar step.
 #. Workflow step in the top bar, right of Printing. Opens the workspace where an installed analysis plugin checks the scene. Keep it short.
-#: src/components/controls/PluginAnalysisWorkspace.tsx:183
+#: src/components/controls/PluginAnalysisWorkspace.tsx:191
 #: src/components/layout/TopBar.tsx:677
 msgid "AI Analysis"
 msgstr ""
@@ -1053,7 +1053,7 @@ msgstr "Todas as mesas"
 msgid "All visible models are outside the build volume."
 msgstr "Todos os modelos visíveis estão fora do volume de impressão."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:585
+#: src/components/controls/PluginAnalysisWorkspace.tsx:594
 msgid "Allow access to models"
 msgstr ""
 
@@ -1109,17 +1109,17 @@ msgstr ""
 msgid "Analysis"
 msgstr "Análise"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:241
+#: src/components/controls/PluginAnalysisWorkspace.tsx:249
 msgctxt "AI Analysis menu entry"
 msgid "Analysis"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:189
+#: src/components/controls/PluginAnalysisWorkspace.tsx:197
 msgid "Analysis progress"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:590
-#: src/components/controls/PluginAnalysisWorkspace.tsx:872
+#: src/components/controls/PluginAnalysisWorkspace.tsx:599
+#: src/components/controls/PluginAnalysisWorkspace.tsx:881
 msgid "Analyze again"
 msgstr ""
 
@@ -1127,7 +1127,7 @@ msgstr ""
 msgid "Analyze the scene with an installed plugin"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:544
+#: src/components/controls/PluginAnalysisWorkspace.tsx:553
 msgid "Analyze with plugin"
 msgstr ""
 
@@ -1148,15 +1148,15 @@ msgstr "Menu de contexto da pré-visualização de anatomia"
 msgid "Anchor"
 msgstr "Âncora"
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:60
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:66
 msgid "Another job is running. Load the list again when it has finished."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:167
+#: src/components/controls/PluginAnalysisWorkspace.tsx:175
 msgid "Another job is still running. Wait until it has finished."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:804
+#: src/components/controls/PluginAnalysisWorkspace.tsx:813
 msgid "Another job of the plugin is running. Start this one when it has finished."
 msgstr ""
 
@@ -1173,10 +1173,6 @@ msgstr "Anti-aliasing: nada a suavizar."
 #: src/components/scene/MeshRepairReportModal.tsx:195
 msgid "Applied {0, plural, one {# automated repair step} other {# automated repair steps}} and re-validated the mesh."
 msgstr "Aplicou {0, plural, one {# etapa de reparo automática} other {# etapas de reparo automáticas}} e revalidou a malha."
-
-#: src/components/settings/GeneralSettingsTab.tsx:180
-msgid "Applied immediately across the app."
-msgstr "Aplicado imediatamente em todo o aplicativo."
 
 #: src/components/settings/ProfileSettingsModal.tsx:375
 msgid "Applies to {modeLabel} profile on the printer (all scalar parameters from this profile)."
@@ -1358,12 +1354,21 @@ msgstr ""
 msgid "at {time}"
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:71
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:86
 msgid "At most {max} characters."
 msgstr ""
 
 #: src/features/updater/UpdatesSettingsTab.tsx:39
 msgid "At start and every few hours RayCraft reads its update feed on GitHub. It only shows a notice; downloading and installing always need your confirmation."
+msgstr ""
+
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:76
+msgid "Attach the current print settings"
+msgstr ""
+
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:75
+msgctxt "AI Analysis: data RayCraft hands to the plugin with this start"
+msgid "Attachment"
 msgstr ""
 
 #: src/components/settings/PluginsSettingsTab.tsx:1179
@@ -1623,7 +1628,7 @@ msgid "Avg island area"
 msgstr "Área média da ilha"
 
 #. View cube face (the side opposite Front), rendered uppercase inside a small 3D cube. Keep it as short as possible.
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:53
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:59
 #: src/components/layout/FirstRunOnboarding.tsx:279
 #: src/components/layout/OnboardingPrinterLibrary.tsx:280
 #: src/components/modals/PrintingResliceModal.tsx:38
@@ -2011,7 +2016,7 @@ msgstr "Não é possível abrir esta cena"
 #: src/components/controls/IslandScanCard.tsx:187
 #: src/components/controls/IslandsPanel.tsx:304
 #: src/components/controls/ModelManagerPanel.tsx:871
-#: src/components/controls/PluginAnalysisWorkspace.tsx:710
+#: src/components/controls/PluginAnalysisWorkspace.tsx:719
 #: src/components/modals/DestructiveTransformModal.tsx:44
 #: src/components/organisms/modals/PrintingModals.tsx:552
 #: src/components/organisms/modals/PrintingModals.tsx:794
@@ -2124,7 +2129,7 @@ msgstr ""
 msgid "Cancelling"
 msgstr "Cancelando"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:710
+#: src/components/controls/PluginAnalysisWorkspace.tsx:719
 msgid "Cancelling…"
 msgstr ""
 
@@ -2239,11 +2244,11 @@ msgstr "Verificar atualizações"
 msgid "Check for updates automatically"
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:54
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:60
 msgid "Check the marked options first."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:242
+#: src/components/controls/PluginAnalysisWorkspace.tsx:250
 msgctxt "AI Analysis menu entry subline"
 msgid "Check the scene"
 msgstr ""
@@ -2317,7 +2322,7 @@ msgstr "Escolher pasta"
 msgid "Choose how to place imported models."
 msgstr "Escolha como posicionar os modelos importados."
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:68
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:74
 msgid "Choose one of the entries."
 msgstr ""
 
@@ -2336,6 +2341,10 @@ msgstr "Escolha o destino antes de fatiar"
 #: src/components/organisms/modals/PrintingModals.tsx:590
 msgid "Choose target printer"
 msgstr "Escolher impressora de destino"
+
+#: src/components/settings/GeneralSettingsTab.tsx:171
+msgid "Choose the interface language. Detected from your system on first run; your choice is remembered."
+msgstr ""
 
 #: src/features/printing/components/PrintingPanel.tsx:255
 #: src/features/printing/components/PrintingPanel.tsx:256
@@ -2358,7 +2367,7 @@ msgstr ""
 msgid "Choose your theme"
 msgstr "Escolha seu tema"
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:56
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:62
 msgctxt "AI Analysis: placeholder of a list"
 msgid "Choose…"
 msgstr ""
@@ -3108,7 +3117,7 @@ msgstr "Disco de contato"
 msgid "Contact point is lower than the stump root — the shaft would extend below the root joint."
 msgstr "O ponto de contato está mais baixo que a raiz do toco — a haste se estenderia abaixo da junta da raiz."
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:67
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:73
 msgid "Contains characters that are not allowed."
 msgstr ""
 
@@ -3378,7 +3387,7 @@ msgstr "Algoritmo de organização atual"
 msgid "Current material"
 msgstr "Material atual"
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:45
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:51
 msgctxt "AI Analysis scope"
 msgid "Current plate"
 msgstr ""
@@ -4102,7 +4111,7 @@ msgctxt "Mesh analysis row"
 msgid "Duplicate tris"
 msgstr "Triângulos duplicados"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:188
+#: src/components/controls/PluginAnalysisWorkspace.tsx:196
 msgid "Duration"
 msgstr ""
 
@@ -4317,7 +4326,7 @@ msgstr "Motor"
 msgid "Enlarges {axisName} by this percentage before slicing: 0.25 prints at 100.25 %. XY scales about the plate centre, Z from the plate."
 msgstr "Aumenta {axisName} nesta porcentagem antes do fatiamento: 0,25 imprime a 100,25 %. XY é escalado em torno do centro da plataforma, Z a partir da plataforma."
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:65
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:71
 msgid "Enter a number."
 msgstr ""
 
@@ -4325,11 +4334,11 @@ msgstr ""
 msgid "Enter a printer IP address or host first."
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:69
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:84
 msgid "Enter a value from {min} to {max}."
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:66
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:72
 msgid "Enter a whole number."
 msgstr ""
 
@@ -4819,6 +4828,10 @@ msgstr "Virar cartão de estatísticas do modelo"
 msgid "Flip Tenon"
 msgstr "Inverter espiga"
 
+#: src/components/settings/GeneralSettingsTab.tsx:329
+msgid "Floating Windows"
+msgstr ""
+
 #: src/features/headless/McpApiSettingsTab.tsx:95
 msgid "Folders"
 msgstr ""
@@ -4868,7 +4881,7 @@ msgstr ""
 msgid "Found!"
 msgstr "Encontrado!"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:123
+#: src/components/controls/PluginAnalysisWorkspace.tsx:124
 msgid "From {pluginName}:"
 msgstr ""
 
@@ -5905,6 +5918,10 @@ msgstr "Continuar sem uma impressora. Você pode adicionar uma mais tarde."
 msgid "Keep Hollow"
 msgstr "Manter Oco"
 
+#: src/components/settings/GeneralSettingsTab.tsx:332
+msgid "Keep moved panel positions between sessions, or always start from the default workspace layout."
+msgstr ""
+
 #: src/components/organisms/modals/MeshRepairModals.tsx:379
 msgid "Keep Original"
 msgstr "Manter Original"
@@ -5946,6 +5963,7 @@ msgstr "Atalhos de teclado e predefinições"
 msgid "Knot"
 msgstr "Nó"
 
+#: src/components/settings/GeneralSettingsTab.tsx:168
 #: src/components/ui/LanguageSwitcher.tsx:38
 #: src/components/ui/LanguageSwitcher.tsx:39
 msgid "Language"
@@ -6269,7 +6287,7 @@ msgstr "Distribuição de carga"
 msgid "Load Support Data (V2)"
 msgstr "Carregar Dados de Suporte (V2)"
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:61
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:67
 msgid "Load the list again"
 msgstr ""
 
@@ -6344,7 +6362,7 @@ msgstr "Carregando conteúdo do instantâneo…"
 msgid "Loading snapshot..."
 msgstr "Carregando instantâneo..."
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:57
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:63
 msgid "Loading the list…"
 msgstr ""
 
@@ -6971,7 +6989,7 @@ msgstr "Dimensionamento na escala do modelo"
 #. Title of the panel listing every model loaded into the scene.
 #: src/components/controls/ModelManagerPanel.tsx:838
 #: src/components/controls/ModelManagerPanel.tsx:1118
-#: src/components/controls/PluginAnalysisWorkspace.tsx:186
+#: src/components/controls/PluginAnalysisWorkspace.tsx:194
 #: src/components/controls/toolRailEntries.ts:71
 #: src/components/controls/toolRailEntries.ts:196
 msgid "Models"
@@ -6982,7 +7000,7 @@ msgctxt "Dialog field"
 msgid "Models"
 msgstr "Modelos"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:185
+#: src/components/controls/PluginAnalysisWorkspace.tsx:193
 msgid "Models checked"
 msgstr ""
 
@@ -7132,15 +7150,15 @@ msgstr "Nativo"
 msgid "Need at least 2 visible models to arrange"
 msgstr "É necessário ter pelo menos 2 modelos visíveis para organizar"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:174
+#: src/components/controls/PluginAnalysisWorkspace.tsx:182
 msgid "Needs a newer RayCraft version."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:176
+#: src/components/controls/PluginAnalysisWorkspace.tsx:184
 msgid "Needs permission to read the model shapes (Access)."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:175
+#: src/components/controls/PluginAnalysisWorkspace.tsx:183
 msgid "Needs permission to read the scene (Access)."
 msgstr ""
 
@@ -7285,7 +7303,7 @@ msgstr "Nenhuma impressora ativa"
 msgid "No active printer selected"
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:63
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:69
 msgid "No active profile"
 msgstr ""
 
@@ -7467,6 +7485,10 @@ msgstr "Nenhum endereço IP de impressora disponível para Imprimir Agora."
 msgid "No printer IP address available for send operation."
 msgstr "Nenhum endereço IP de impressora disponível para a operação de envio."
 
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:78
+msgid "No printer profile is active, so there is nothing to attach."
+msgstr ""
+
 #: src/components/settings/BackupsSettingsTab.tsx:1521
 #: src/components/settings/LocalBackupsSettingsTab.tsx:1253
 msgid "No printer profiles."
@@ -7564,7 +7586,12 @@ msgctxt "Mesh analysis row"
 msgid "Non-manifold verts"
 msgstr "Vértices não-manifold"
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:55
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:83
+msgctxt "AI Analysis: a value that is not set"
+msgid "none"
+msgstr ""
+
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:61
 msgctxt "AI Analysis: no entry chosen in a list"
 msgid "None"
 msgstr ""
@@ -7622,7 +7649,7 @@ msgctxt "Mesh repair summary"
 msgid "not watertight"
 msgstr "não estanque"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:578
+#: src/components/controls/PluginAnalysisWorkspace.tsx:587
 msgid "Note from the plugin"
 msgstr ""
 
@@ -7902,6 +7929,10 @@ msgstr ""
 msgid "Only the geometry will be imported. Install the plugin, then reopen the scene, to restore its printer and materials."
 msgstr ""
 
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:77
+msgid "Only the printer and resin values RayCraft also shows the plugin with the scene. No file paths, network addresses or credentials. Sent only with this start."
+msgstr ""
+
 #: src/components/controls/IslandOverlayControls.tsx:155
 #: src/components/controls/IslandVoxelControls.tsx:100
 #: src/components/controls/TerritoryVoxelControls.tsx:84
@@ -7922,9 +7953,9 @@ msgstr "Opaca começa em 55% e sobe até 90%."
 msgid "Open <0>Settings → System → Display → Graphics</0>."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:585
-#: src/components/controls/PluginAnalysisWorkspace.tsx:728
-#: src/components/controls/PluginAnalysisWorkspace.tsx:789
+#: src/components/controls/PluginAnalysisWorkspace.tsx:594
+#: src/components/controls/PluginAnalysisWorkspace.tsx:737
+#: src/components/controls/PluginAnalysisWorkspace.tsx:798
 msgid "Open Access"
 msgstr ""
 
@@ -7992,8 +8023,8 @@ msgstr "Abrir monitor"
 msgid "Open Network Settings"
 msgstr "Abrir configurações de rede"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:794
-#: src/components/controls/PluginAnalysisWorkspace.tsx:936
+#: src/components/controls/PluginAnalysisWorkspace.tsx:803
+#: src/components/controls/PluginAnalysisWorkspace.tsx:945
 msgid "Open plugin settings"
 msgstr ""
 
@@ -8053,7 +8084,7 @@ msgstr "Operação"
 msgid "Optional details if you want them."
 msgstr "Detalhes opcionais, caso queira."
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:40
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:46
 msgid "Options"
 msgstr ""
 
@@ -8219,13 +8250,17 @@ msgstr "Pintar bloqueador de suportes"
 msgid "Parent-child merges across detected islands"
 msgstr "Fusões pai-filho entre ilhas detectadas"
 
+#: src/components/settings/GeneralSettingsTab.tsx:281
+msgid "Park the tools in a column on the left edge, or in a bar centred under the app bar."
+msgstr ""
+
 #. placeholder {0}: part.index + 1
 #. placeholder {1}: part.triangles_after
 #: src/components/scene/MeshRepairReportModal.tsx:371
 msgid "Part {0}: {1} triangles"
 msgstr "Parte {0}: {1} triângulos"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:140
+#: src/components/controls/PluginAnalysisWorkspace.tsx:141
 msgid "Part of the scene could not be checked. The warnings below say why."
 msgstr ""
 
@@ -8440,11 +8475,11 @@ msgstr "Por favor, aguarde enquanto reconstruímos o modelo."
 msgid "Please check for updates again first."
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:64
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:70
 msgid "Please choose an entry."
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:51
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:57
 msgid "Please confirm"
 msgstr ""
 
@@ -8489,7 +8524,7 @@ msgstr "Por favor, aguarde."
 msgid "Please wait…"
 msgstr "Por favor, aguarde…"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:182
+#: src/components/controls/PluginAnalysisWorkspace.tsx:190
 msgid "Plugin"
 msgstr ""
 
@@ -8511,7 +8546,7 @@ msgstr "Aviso de recurso experimental de importação de plugins"
 msgid "Plugin Import is Experimental"
 msgstr "A importação por plugins é experimental"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:184
+#: src/components/controls/PluginAnalysisWorkspace.tsx:192
 msgid "Plugin menu"
 msgstr ""
 
@@ -8806,6 +8841,10 @@ msgstr "Suavização adaptada à impressora."
 msgid "Printer:"
 msgstr "Impressora:"
 
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:81
+msgid "Printer: {printer} · Resin: {resin}"
+msgstr ""
+
 #: src/components/layout/TopBar.tsx:668
 #: src/components/organisms/modals/PrintingModals.tsx:1443
 msgid "Printing"
@@ -8950,7 +8989,7 @@ msgstr "Sair sem salvar"
 msgid "Raft"
 msgstr "Raft"
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:42
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:48
 msgctxt "AI Analysis: which part of the scene an action works on"
 msgid "Range"
 msgstr ""
@@ -8990,7 +9029,7 @@ msgstr ""
 msgid "RayCraft closes now. Follow the steps in the installer window."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:164
+#: src/components/controls/PluginAnalysisWorkspace.tsx:172
 msgid "RayCraft could not attach the print settings."
 msgstr ""
 
@@ -8998,7 +9037,7 @@ msgstr ""
 msgid "RayCraft could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow."
 msgstr "O RayCraft não conseguiu reparar totalmente esta malha — ela ainda não é um manifold válido e pode causar problemas no seu fluxo de trabalho."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:165
+#: src/components/controls/PluginAnalysisWorkspace.tsx:173
 msgid "RayCraft could not prepare this range for the plugin."
 msgstr ""
 
@@ -9010,16 +9049,16 @@ msgstr ""
 msgid "RayCraft did not share this data because the permission is off."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:125
+#: src/components/controls/PluginAnalysisWorkspace.tsx:126
 msgid "RayCraft did not start {pluginName}:"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:146
+#: src/components/controls/PluginAnalysisWorkspace.tsx:154
 msgid "RayCraft did not start the plugin."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:168
-#: src/components/controls/PluginAnalysisWorkspace.tsx:178
+#: src/components/controls/PluginAnalysisWorkspace.tsx:176
+#: src/components/controls/PluginAnalysisWorkspace.tsx:186
 msgid "RayCraft does not run this plugin at the moment."
 msgstr ""
 
@@ -9141,7 +9180,7 @@ msgstr "Pronto para sua próxima aventura?"
 msgid "Ready to print"
 msgstr "Pronto para imprimir"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:126
+#: src/components/controls/PluginAnalysisWorkspace.tsx:127
 msgid "Reason given by RayCraft: {detail}"
 msgstr ""
 
@@ -9735,7 +9774,7 @@ msgstr "Redefinir esvaziamento"
 msgid "Reset Layout"
 msgstr "Redefinir layout"
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:41
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:47
 msgid "Reset options"
 msgstr ""
 
@@ -10506,7 +10545,7 @@ msgstr "Selecione um perfil de impressora para ver detalhes."
 msgid "Select a printer to detect its model."
 msgstr "Selecione uma impressora para detectar seu modelo."
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:48
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:54
 msgid "Select at least one model in the scene for this range."
 msgstr ""
 
@@ -10588,7 +10627,7 @@ msgstr "Material selecionado"
 msgid "Selected material on this printer does not match sliced layer height {layerHeight} mm."
 msgstr "O material selecionado nesta impressora não corresponde à altura de camada fatiada de {layerHeight} mm."
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:46
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:52
 msgctxt "AI Analysis scope"
 msgid "Selected models"
 msgstr ""
@@ -10734,7 +10773,7 @@ msgstr "Defina a <0>Homepage URL</0> como <1>{oauthHomepageUrl}</1>."
 msgid "Set it to <0>High performance</0>, then restart RayCraft."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:180
+#: src/components/controls/PluginAnalysisWorkspace.tsx:188
 msgid "Set the options and start. RayCraft only shows the result; nothing in the scene is changed."
 msgstr ""
 
@@ -10881,7 +10920,7 @@ msgid "Show curve"
 msgstr ""
 
 #: src/components/controls/pluginAnalysis/ResultBlocks.tsx:38
-#: src/components/controls/PluginAnalysisWorkspace.tsx:192
+#: src/components/controls/PluginAnalysisWorkspace.tsx:200
 msgid "Show fewer"
 msgstr ""
 
@@ -10953,6 +10992,10 @@ msgstr "Mostrar dicas de suporte"
 #: src/features/organicCut/OrganicCutPanel.tsx:420
 msgid "Show the cut preview"
 msgstr "Mostrar a pré-visualização de corte"
+
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:80
+msgid "Show the values that are sent"
+msgstr ""
 
 #: src/components/settings/RayCraftLicenseSection.tsx:90
 msgid "Show third-party licences"
@@ -11055,6 +11098,10 @@ msgstr ""
 
 #: src/components/settings/profileFormAtoms.tsx:1178
 msgid "Six 10 × 10 × 5 mm cubes in one print, each with its own bottom tolerance. The zone number is raised on top of each cube; seen from the front of the plate the order is 1 2 3 in the back row and 4 5 6 in the front row."
+msgstr ""
+
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:82
+msgid "Size: {size} of at most 64 KiB"
 msgstr ""
 
 #: src/components/controls/autoSupport/AutoSupportRunDiagnostics.tsx:52
@@ -11339,7 +11386,7 @@ msgstr "Padrão"
 msgid "Standing Autosave Error"
 msgstr "Erro persistente de salvamento automático"
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:50
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:56
 msgctxt "AI Analysis: start an action"
 msgid "Start"
 msgstr ""
@@ -11348,7 +11395,7 @@ msgstr ""
 msgid "Start a new scene now?"
 msgstr "Iniciar uma nova cena agora?"
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:52
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:58
 msgid "Start anyway"
 msgstr ""
 
@@ -11629,6 +11676,10 @@ msgstr "Intervalo de sincronização"
 msgid "Take me back!"
 msgstr "Leve-me de volta!"
 
+#: src/components/settings/GeneralSettingsTab.tsx:180
+msgid "Takes effect for the whole app when you click Apply."
+msgstr ""
+
 #. placeholder {0}: row.tankNumber
 #: src/components/modals/SceneMaterialReassignModal.tsx:196
 msgid "Tank {0}"
@@ -11683,7 +11734,7 @@ msgstr "Material de destino (correspondente à altura de camada fatiada)"
 msgid "Target printer"
 msgstr "Impressora de destino"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:190
+#: src/components/controls/PluginAnalysisWorkspace.tsx:198
 #: src/components/scene/MeshRepairReportModal.tsx:496
 #: src/features/updater/UpdateCheckerSection.tsx:505
 msgid "Technical details"
@@ -11749,11 +11800,15 @@ msgstr ""
 msgid "The \"{pluginName}\" plugin is missing."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:153
+#: src/components/controls/PluginAnalysisWorkspace.tsx:150
+msgid "The action was cancelled."
+msgstr ""
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:161
 msgid "The analysis failed."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:141
+#: src/components/controls/PluginAnalysisWorkspace.tsx:142
 msgid "The analysis was cancelled."
 msgstr ""
 
@@ -11858,7 +11913,7 @@ msgstr "Os dados de entrada e fatores com os quais a última execução dimensio
 msgid "The licence file could not be loaded."
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:59
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:65
 msgid "The list could not be loaded."
 msgstr ""
 
@@ -11924,7 +11979,7 @@ msgstr "Não foi possível cortar a abertura. O modelo foi esvaziado fechado. Es
 msgid "The opening was cut flat: the model is {cutMm} mm shorter on the open face. An opening through the cavity ceiling alone would have left the rim thinner than the shell."
 msgstr "A abertura foi cortada plana: o modelo fica {cutMm} mm mais curto na face aberta. Uma abertura apenas pelo teto da cavidade teria deixado a borda mais fina que a casca."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:161
+#: src/components/controls/PluginAnalysisWorkspace.tsx:169
 msgid "The options do not fit what the plugin declares. Check them and start again."
 msgstr ""
 
@@ -11964,12 +12019,12 @@ msgstr ""
 msgid "The plugin checked the scene and reported {count} warnings."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:139
+#: src/components/controls/PluginAnalysisWorkspace.tsx:140
 msgid "The plugin checked the scene and reported no problems."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:147
-#: src/components/controls/PluginAnalysisWorkspace.tsx:170
+#: src/components/controls/PluginAnalysisWorkspace.tsx:155
+#: src/components/controls/PluginAnalysisWorkspace.tsx:178
 msgid "The plugin could not be started."
 msgstr ""
 
@@ -11981,11 +12036,11 @@ msgstr ""
 msgid "The plugin did not accept the options. Check the values and start again."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:149
+#: src/components/controls/PluginAnalysisWorkspace.tsx:157
 msgid "The plugin did not answer in time and was stopped."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:151
+#: src/components/controls/PluginAnalysisWorkspace.tsx:159
 msgid "The plugin did not follow the protocol and was stopped."
 msgstr ""
 
@@ -11993,11 +12048,23 @@ msgstr ""
 msgid "The plugin does not know this action. It may need an update."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:148
+#: src/components/controls/PluginAnalysisWorkspace.tsx:156
 msgid "The plugin ended unexpectedly."
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:58
+#: src/components/controls/PluginAnalysisWorkspace.tsx:149
+msgid "The plugin finished only part of the action. The warnings below say why."
+msgstr ""
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:123
+msgid "The plugin finished the action and reported {count} warnings."
+msgstr ""
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:148
+msgid "The plugin finished the action."
+msgstr ""
+
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:64
 msgid "The plugin has no entries for this list yet."
 msgstr ""
 
@@ -12005,7 +12072,7 @@ msgstr ""
 msgid "The plugin has no saved data for this yet."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:169
+#: src/components/controls/PluginAnalysisWorkspace.tsx:177
 msgid "The plugin is no longer installed."
 msgstr ""
 
@@ -12013,15 +12080,15 @@ msgstr ""
 msgid "The plugin list has changed, RayCraft has to reload."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:902
+#: src/components/controls/PluginAnalysisWorkspace.tsx:911
 msgid "The plugin may not read anything. Turn on “May read the scene” to analyze."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:900
+#: src/components/controls/PluginAnalysisWorkspace.tsx:909
 msgid "The plugin may read the scene description and the shapes of the models."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:901
+#: src/components/controls/PluginAnalysisWorkspace.tsx:910
 msgid "The plugin may read the scene description, but not the shapes of the models."
 msgstr ""
 
@@ -12029,8 +12096,8 @@ msgstr ""
 msgid "The plugin only saw the scene description, not the shapes of the models. Checks that need the geometry are missing."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:840
-#: src/components/controls/PluginAnalysisWorkspace.tsx:889
+#: src/components/controls/PluginAnalysisWorkspace.tsx:849
+#: src/components/controls/PluginAnalysisWorkspace.tsx:898
 msgid "The plugin receives a description of the scene: models, positions, plates, printer and resin settings. No file paths and no printer network access."
 msgstr ""
 
@@ -12038,15 +12105,15 @@ msgstr ""
 msgid "The plugin reported an error RayCraft does not know ({code}). Its own description follows."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:156
+#: src/components/controls/PluginAnalysisWorkspace.tsx:164
 msgid "The plugin sent more result data than RayCraft accepts and was stopped."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:157
+#: src/components/controls/PluginAnalysisWorkspace.tsx:165
 msgid "The plugin sent more result parts than RayCraft accepts and was stopped."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:150
+#: src/components/controls/PluginAnalysisWorkspace.tsx:158
 msgid "The plugin stopped reading RayCraft's messages and was stopped."
 msgstr ""
 
@@ -12054,11 +12121,11 @@ msgstr ""
 msgid "The plugin was removed, but its data could not be deleted and is still there: {detail}"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:163
+#: src/components/controls/PluginAnalysisWorkspace.tsx:171
 msgid "The plugin's menu is faulty, so RayCraft cannot start its actions."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:162
+#: src/components/controls/PluginAnalysisWorkspace.tsx:170
 msgid "The plugin's menu no longer has this action. Reopen the AI Analysis."
 msgstr ""
 
@@ -12088,6 +12155,10 @@ msgstr "A pré-visualização mostra apenas a cavidade. A abertura na face escol
 
 #: src/features/plugins/uploadRejection.ts:29
 msgid "The print file has no file extension, so it cannot be named on the printer."
+msgstr ""
+
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:79
+msgid "The print settings are larger than 64 KiB and cannot be attached."
 msgstr ""
 
 #: src/components/settings/profileFormAtoms.tsx:1122
@@ -12187,7 +12258,7 @@ msgstr ""
 msgid "The scene could not be autosaved: autosave is turned off or writing failed."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:142
+#: src/components/controls/PluginAnalysisWorkspace.tsx:143
 msgid "The scene has changed since this result. Analyze again for a current one."
 msgstr ""
 
@@ -12284,7 +12355,7 @@ msgstr "Tema e personalização dos tokens de interface"
 msgid "Theme name"
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:49
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:55
 msgid "There is no current plate."
 msgstr ""
 
@@ -12317,15 +12388,15 @@ msgstr "Esta ação não pode ser desfeita."
 msgid "This action cannot be undone. The selected LUT curve preset will be permanently removed."
 msgstr "Esta ação não pode ser desfeita. A predefinição de curva LUT selecionada será removida permanentemente."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:166
+#: src/components/controls/PluginAnalysisWorkspace.tsx:174
 msgid "This action needs a newer RayCraft version."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:839
+#: src/components/controls/PluginAnalysisWorkspace.tsx:848
 msgid "This action receives no scene data. The plugin only works with its own data folder."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:181
+#: src/components/controls/PluginAnalysisWorkspace.tsx:189
 msgid "This action works with the plugin's own data, not with the scene."
 msgstr ""
 
@@ -12466,7 +12537,7 @@ msgstr ""
 msgid "This plugin package cannot read model shapes. A newer package of the plugin would be needed."
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:931
+#: src/components/controls/PluginAnalysisWorkspace.tsx:940
 msgid "This plugin package does not ask for the shapes of the models, so there is no switch for them."
 msgstr ""
 
@@ -12641,6 +12712,10 @@ msgstr "Muito próximo de um suporte existente."
 #: src/components/controls/ToolRail.tsx:583
 msgid "Tool layout"
 msgstr "Layout das ferramentas"
+
+#: src/components/settings/GeneralSettingsTab.tsx:278
+msgid "Toolbar"
+msgstr ""
 
 #: src/components/settings/GeneralSettingsTab.tsx:289
 msgid "Toolbar position"
@@ -13090,7 +13165,7 @@ msgstr ""
 msgid "Use RayCraft from AI clients, without a window"
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:70
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:85
 msgid "Use steps of {step}."
 msgstr ""
 
@@ -13360,7 +13435,7 @@ msgctxt "Log level"
 msgid "Warn"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:187
+#: src/components/controls/PluginAnalysisWorkspace.tsx:195
 msgid "Warnings"
 msgstr ""
 
@@ -13458,12 +13533,12 @@ msgstr "O que precisa de suporte e qual distância é próxima demais"
 msgid "What RayCraft repaired"
 msgstr "O que o RayCraft reparou"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:248
+#: src/components/controls/PluginAnalysisWorkspace.tsx:256
 msgctxt "AI Analysis menu entry subline"
 msgid "What the plugin may read"
 msgstr ""
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:191
+#: src/components/controls/PluginAnalysisWorkspace.tsx:199
 msgid "What the plugin receives"
 msgstr ""
 
@@ -13471,7 +13546,7 @@ msgstr ""
 msgid "Where contacts land, and how far members fan"
 msgstr "Onde os contatos tocam e até onde os elementos se ramificam"
 
-#: src/components/controls/pluginAnalysis/ActionForm.tsx:44
+#: src/components/controls/pluginAnalysis/ActionForm.tsx:50
 msgctxt "AI Analysis scope"
 msgid "Whole scene"
 msgstr ""
@@ -13514,8 +13589,8 @@ msgstr "Aramado"
 msgid "With great resin comes great responsibility."
 msgstr "Com grandes resinas vêm grandes responsabilidades."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:842
-#: src/components/controls/PluginAnalysisWorkspace.tsx:891
+#: src/components/controls/PluginAnalysisWorkspace.tsx:851
+#: src/components/controls/PluginAnalysisWorkspace.tsx:900
 msgid "With your separate permission, RayCraft also shares model meshes."
 msgstr ""
 
