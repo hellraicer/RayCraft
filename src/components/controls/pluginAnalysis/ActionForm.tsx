@@ -424,7 +424,7 @@ export function ActionForm({ store, state, pluginId, action, startable }: {
               option={option}
               value={values[option.id]}
               onChange={(value) => setValues((current) => ({ ...current, [option.id]: value }))}
-              problem={problems[option.id] && (touched || option.type === 'number' || option.type === 'integer' || option.type === 'text')
+              problem={problems[option.id] && (touched || option.type !== 'profile' || state.choiceLists[choiceListKey(action.id, option.id)]?.status === 'ready' || state.choiceLists[choiceListKey(action.id, option.id)]?.status === 'error')
                 ? problemText(option, values[option.id], _, formatNumber)
                 : null}
               store={store}

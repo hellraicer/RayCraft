@@ -202,7 +202,7 @@ test('all five blocks render as plain text in the tile and card design', async (
   assert.ok(blocks.textContent?.includes(html), 'markup shown as text');
   assert.equal(blocks.querySelector('img'), null);
   assert.equal(blocks.querySelector('a'), null);
-  assert.ok($('[data-testid="plugin-analysis-blocks-invalid"]')?.textContent?.includes('2 result parts'));
+  assert.ok($('[data-testid="plugin-analysis-blocks-invalid"]')?.textContent?.includes('not shown: 2'));
   assert.ok($('[data-testid="plugin-analysis-blocks-hidden"]'));
   await tree.unmount();
 });

@@ -202,14 +202,6 @@ msgctxt "Undo history entry"
 msgid "{count, plural, one {Unlink # model} other {Unlink # models}}"
 msgstr ""
 
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:46
-msgid "{count} result parts need a newer RayCraft and are not shown."
-msgstr ""
-
-#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:45
-msgid "{count} result parts were invalid and are not shown."
-msgstr ""
-
 #: src/features/scene/sceneImportMessages.ts:237
 msgid "{count} very large STL files were reduced on import: {list}. Slicing and export also use the reduced meshes."
 msgstr ""
@@ -5759,6 +5751,10 @@ msgstr ""
 msgid "Interior View Mode"
 msgstr ""
 
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:45
+msgid "Invalid result parts, not shown: {count}"
+msgstr ""
+
 #: src/components/settings/ProfileSettingsModal.tsx:5263
 msgid "IP Address"
 msgstr ""
@@ -9877,6 +9873,10 @@ msgstr "Obnoviť okno"
 
 #: src/features/scene/sceneImportMessages.ts:78
 msgid "Restored {modelName}"
+msgstr ""
+
+#: src/components/controls/pluginAnalysis/ResultBlocks.tsx:46
+msgid "Result parts for a newer RayCraft, not shown: {count}"
 msgstr ""
 
 #: src/components/organisms/modals/PrintingModals.tsx:1871

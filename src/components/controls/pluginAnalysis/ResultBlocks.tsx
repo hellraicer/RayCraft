@@ -42,8 +42,8 @@ const moreRowsMessage = (count: number) => msg`Show all ${count} rows`;
 const modelMessage = (modelId: string) => msg`Model ${modelId}`;
 const curveLabelMessage = (title: string) => msg`Curve: ${title}`;
 const rangeMessage = (min: string, max: string) => msg`${min} to ${max}`;
-const invalidPartsMessage = (count: number) => msg`${count} result parts were invalid and are not shown.`;
-const hiddenPartsMessage = (count: number) => msg`${count} result parts need a newer RayCraft and are not shown.`;
+const invalidPartsMessage = (count: number) => msg`Invalid result parts, not shown: ${count}`;
+const hiddenPartsMessage = (count: number) => msg`Result parts for a newer RayCraft, not shown: ${count}`;
 
 /** Contract §3.2. `count` and `none` show no unit. */
 const UNIT_SYMBOL: Record<string, string | MessageDescriptor> = {
