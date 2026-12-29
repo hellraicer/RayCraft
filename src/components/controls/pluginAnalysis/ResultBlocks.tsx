@@ -359,9 +359,9 @@ function SeriesView({ block, locale }: { block: SeriesBlock & { title?: Text2 };
               const high = numbers.length > 0 ? Math.max(...numbers) : null;
               const scaleIndex = scaleOfLine[line.key];
               return (
-                <li key={line.key} className="flex items-center gap-1.5" data-line-key={line.key}>
-                  <span className="inline-block h-0.5 w-3 shrink-0 rounded" style={{ background: colorOfLine(line.key) }} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate" style={{ color: 'var(--text-strong)' }}>
+                <li key={line.key} className="flex items-baseline gap-1.5" data-line-key={line.key}>
+                  <span className="inline-block h-0.5 w-3 shrink-0 translate-y-[-3px] rounded" style={{ background: colorOfLine(line.key) }} aria-hidden />
+                  <span className="min-w-0 flex-1" style={{ ...wrapText, color: 'var(--text-strong)' }}>
                     {pickText(line.label, locale)}
                     {several && <span style={{ color: 'var(--text-muted)' }}> · {scaleWord(scaleIndex)}</span>}
                   </span>
