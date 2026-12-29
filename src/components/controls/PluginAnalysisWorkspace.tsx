@@ -120,6 +120,7 @@ const secondsMessage = (seconds: string) => msg`${seconds} s`;
 const minutesMessage = (minutes: number, seconds: number) => msg`${minutes} min ${seconds} s`;
 const moreWarningsMessage = (count: number) => msg`Show ${count} more`;
 const doneWarningsMessage = (count: number) => msg`The plugin checked the scene and reported ${count} warnings.`;
+const doneWarningsScenelessMessage = (count: number) => msg`The plugin finished the action and reported ${count} warnings.`;
 const pluginSaysMessage = (pluginName: string) => msg`From ${pluginName}:`;
 const actionRunningMessage = (pluginName: string, action: string) => msg`${pluginName} is working on “${action}”…`;
 const refusedMessage = (pluginName: string) => msg`RayCraft did not start ${pluginName}:`;
@@ -140,6 +141,13 @@ const STATUS_SENTENCE: Partial<Record<WorkspaceStatus, MessageDescriptor>> = {
   partial: msg`Part of the scene could not be checked. The warnings below say why.`,
   cancelled: msg`The analysis was cancelled.`,
   stale: msg`The scene has changed since this result. Analyze again for a current one.`,
+};
+
+/** For actions without a scene (scope `none`): nothing was checked in the scene. */
+const STATUS_SENTENCE_SCENELESS: Partial<Record<WorkspaceStatus, MessageDescriptor>> = {
+  done: msg`The plugin finished the action.`,
+  partial: msg`The plugin finished only part of the action. The warnings below say why.`,
+  cancelled: msg`The action was cancelled.`,
 };
 
 const HOST_FAILURE_MESSAGES: Record<string, MessageDescriptor> = {
@@ -350,7 +358,7 @@ function noticeLines(notice: StartNotice, translate: Translate): string[] {
 }
 
 /** The sentence under the status word. */
-function statusSentence(status: WorkspaceStatus, state: PluginAnalysisState, plugin: AnalysisPlugin | null, translate: Translate): string {
+function statusSentence(status: WorkspaceStatus, state: PluginAnalysisState, plugin: AnalysisPlugin | null, translate: Translate, sceneless = false): string {
   const result = state.result;
   if (status === 'ready') return translate(readyMessage(plugin?.name ?? translate(PLUGIN_LABEL)));
   if (status === 'running') return translate(runningMessage(state.job?.pluginName ?? ''));
@@ -368,9 +376,10 @@ function statusSentence(status: WorkspaceStatus, state: PluginAnalysisState, plu
     }
   }
   if (status === 'done' && result?.summary && result.summary.warnings.length > 0) {
-    return translate(doneWarningsMessage(result.summary.warnings.length));
+    const count = result.summary.warnings.length;
+    return translate(sceneless ? doneWarningsScenelessMessage(count) : doneWarningsMessage(count));
   }
-  const sentence = STATUS_SENTENCE[status];
+  const sentence = (sceneless ? STATUS_SENTENCE_SCENELESS[status] : undefined) ?? STATUS_SENTENCE[status];
   return sentence ? translate(sentence) : '';
 }
 
@@ -756,7 +765,7 @@ function ActionSection({ store, state, plugin, action }: {
     ? _(sceneless ? ACTION_READY_SCENELESS : ACTION_READY)
     : status === 'running'
       ? _(actionRunningMessage(job?.pluginName ?? '', title))
-      : statusSentence(status, own, plugin, _);
+      : statusSentence(status, own, plugin, _, sceneless);
   const notice = state.notice && (state.notice.kind !== 'refused' || state.notice.actionId === action.id) ? state.notice : null;
 
   return (
