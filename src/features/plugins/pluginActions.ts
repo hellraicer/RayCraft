@@ -258,3 +258,213 @@ export class ChoicesCache {
     }
   }
 }
+
+// -------------------------------------------------------------- the menu ----
+
+export type MenuSection = { group: MenuGroup; actions: MenuAction[] };
+
+/**
+ * Groups and actions in display order: `order`, then manifest order. Groups
+ * without an action are left out; actions of an unknown group were already
+ * hidden by the host.
+ */
+export function menuSections(menu: ActionsMenu): MenuSection[] {
+  const byOrder = <T extends { order: number }>(list: T[]) =>
+    list.map((entry, index) => ({ entry, index }))
+      .sort((left, right) => left.entry.order - right.entry.order || left.index - right.index)
+      .map(({ entry }) => entry);
+  return byOrder(menu.groups)
+    .map((group) => ({ group, actions: byOrder(menu.actions.filter((action) => action.group === group.id)) }))
+    .filter((section) => section.actions.length > 0);
+}
+
+/** Menu entry ids of plugin actions; RayCraft's own entries have no prefix. */
+export const ACTION_ENTRY_PREFIX = 'action:';
+export const actionEntryId = (actionId: string) => `${ACTION_ENTRY_PREFIX}${actionId}`;
+
+export function isSceneless(action: Pick<MenuAction, 'scopes'>): boolean {
+  return action.scopes.length > 0 && action.scopes.every((scope) => scope === 'none');
+}
+
+// ----------------------------------------------------------- the form ----
+
+/** The value a fresh form starts with; `host.*` profiles take the active one. */
+export function defaultValue(option: ActionOption, activeProfiles: { printer: string | null; resin: string | null }): unknown {
+  if (option.type === 'profile') {
+    if (option.source === 'host.printer') return activeProfiles.printer ? { source: option.source, id: activeProfiles.printer } : null;
+    if (option.source === 'host.resin') return activeProfiles.resin ? { source: option.source, id: activeProfiles.resin } : null;
+    return option.default ?? null;
+  }
+  return option.default;
+}
+
+/** Problems of the shown options, by option id; empty = the start may go. */
+export function formProblems(action: MenuAction, values: Record<string, unknown>): Record<string, string> {
+  const problems: Record<string, string> = {};
+  for (const option of visibleOptions(action, values)) {
+    const problem = optionProblem(option, values[option.id] ?? null);
+    if (problem) problems[option.id] = problem;
+  }
+  return problems;
+}
+
+/** What goes into `start.options`: only shown options (hidden ones are not sent). */
+export function optionsForStart(action: MenuAction, values: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const option of visibleOptions(action, values)) out[option.id] = values[option.id] ?? null;
+  return out;
+}
+
+/** Rounds a typed number onto the option's grid the way the host does. */
+export function snapNumber(option: Extract<ActionOption, { type: 'number' }>, value: number): number {
+  const steps = Math.round((value - option.min) / option.step);
+  const snapped = option.min + steps * option.step;
+  const digits = Math.max(0, Math.min(4, option.decimals ?? 4));
+  return Number(Math.min(option.max, Math.max(option.min, snapped)).toFixed(digits));
+}
+
+// -------------------------------------------------------- remembering ----
+
+/**
+ * Contract §3.4: the last started options per plugin id + action id, kept in
+ * RayCraft's own settings (never with the plugin). A stored value counts only
+ * while the option still has the same type and the value still checks out
+ * (choices, min/max, step); otherwise the default applies.
+ */
+export const REMEMBERED_OPTIONS_KEY = 'ai-analysis-options-v1';
+const MAX_REMEMBERED_ACTIONS = 200;
+
+export type OptionMemory = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+};
+
+type StoredOptions = Record<string, { type: string; value: unknown }>;
+
+function browserMemory(): OptionMemory | null {
+  try {
+    return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function readAll(memory: OptionMemory | null): Record<string, StoredOptions> {
+  if (!memory) return {};
+  try {
+    const parsed: unknown = JSON.parse(memory.getItem(REMEMBERED_OPTIONS_KEY) ?? '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, StoredOptions> : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeAll(memory: OptionMemory | null, all: Record<string, StoredOptions>): void {
+  if (!memory) return;
+  const keys = Object.keys(all);
+  for (const key of keys.slice(0, Math.max(0, keys.length - MAX_REMEMBERED_ACTIONS))) delete all[key];
+  try {
+    memory.setItem(REMEMBERED_OPTIONS_KEY, JSON.stringify(all));
+  } catch {
+    // Full or blocked storage: the form still works, it just forgets.
+  }
+}
+
+const memoryKey = (pluginId: string, actionId: string) => `${pluginId}\u0000${actionId}`;
+
+/** Remembered values that still fit the declaration; the rest stays out. */
+export function rememberedOptions(pluginId: string, action: MenuAction, memory: OptionMemory | null = browserMemory()): Record<string, unknown> {
+  const stored = readAll(memory)[memoryKey(pluginId, action.id)];
+  const out: Record<string, unknown> = {};
+  if (!stored || typeof stored !== 'object') return out;
+  for (const option of action.options) {
+    const entry = stored[option.id];
+    if (!entry || entry.type !== option.type) continue;
+    if (option.type === 'profile' && option.source !== 'plugin.list') continue; // host.* = always the active profile
+    if (optionProblem(option, entry.value) !== null) continue;
+    out[option.id] = entry.value;
+  }
+  return out;
+}
+
+export function rememberOptions(pluginId: string, action: MenuAction, values: Record<string, unknown>, memory: OptionMemory | null = browserMemory()): void {
+  const stored: StoredOptions = {};
+  for (const option of action.options) {
+    if (!(option.id in values)) continue;
+    if (option.type === 'text' && option.remember === false) continue;
+    if (option.type === 'profile' && option.source !== 'plugin.list') continue;
+    stored[option.id] = { type: option.type, value: values[option.id] };
+  }
+  const all = readAll(memory);
+  delete all[memoryKey(pluginId, action.id)];
+  all[memoryKey(pluginId, action.id)] = stored;
+  writeAll(memory, all);
+}
+
+export function forgetOptions(pluginId: string, actionId: string, memory: OptionMemory | null = browserMemory()): void {
+  const all = readAll(memory);
+  if (!(memoryKey(pluginId, actionId) in all)) return;
+  delete all[memoryKey(pluginId, actionId)];
+  writeAll(memory, all);
+}
+
+/** Form values: remembered ones where they still fit, defaults otherwise. */
+export function initialFormValues(
+  pluginId: string,
+  action: MenuAction,
+  activeProfiles: { printer: string | null; resin: string | null },
+  memory: OptionMemory | null = browserMemory(),
+): Record<string, unknown> {
+  const remembered = rememberedOptions(pluginId, action, memory);
+  const values: Record<string, unknown> = {};
+  for (const option of action.options) {
+    values[option.id] = option.id in remembered ? remembered[option.id] : defaultValue(option, activeProfiles);
+  }
+  return values;
+}
+
+// ------------------------------------------------------- host errors ----
+
+/**
+ * Why the host refused a start, from its error text. The host prefixes the
+ * contract's codes (`invalid-options: …`); the rest are fixed sentences.
+ */
+export type StartRefusal =
+  | 'invalid-options'
+  | 'unknown-action'
+  | 'actions-manifest-invalid'
+  | 'invalid-attachment'
+  | 'invalid-request'
+  | 'locked'
+  | 'busy'
+  | 'blocked'
+  | 'not-installed'
+  | 'other';
+
+export function startRefusal(error: unknown): { code: StartRefusal; detail: string } {
+  const detail = String(error instanceof Error ? error.message : error ?? '');
+  const prefixed = /^(invalid-options|unknown-action|actions-manifest-invalid|invalid-attachment|invalid-request):\s*/.exec(detail);
+  if (prefixed) return { code: prefixed[1] as StartRefusal, detail: detail.slice(prefixed[0].length) };
+  if (/^action '.*' is locked:/.test(detail)) return { code: 'locked', detail };
+  if (/^a job of '.*' is already running/.test(detail)) return { code: 'busy', detail };
+  if (/cannot run a job:/.test(detail)) return { code: 'blocked', detail };
+  if (/is not installed or not readable/.test(detail)) return { code: 'not-installed', detail };
+  return { code: 'other', detail };
+}
+
+// ------------------------------------------------------------- blocks ----
+
+/** Blocks in display order: `order` when given, else as they came. */
+export function orderedBlocks(events: readonly BlockEvent[]): BlockEvent[] {
+  return [...events].sort((left, right) =>
+    (left.block.order ?? Number.MAX_SAFE_INTEGER) - (right.block.order ?? Number.MAX_SAFE_INTEGER) || left.index - right.index);
+}
+
+const SEVERITY_RANK = { error: 0, warning: 1, info: 2 } as const;
+
+/** Findings by severity (errors first), stable within one severity. */
+export function sortedFindings(items: FindingsBlock['items']): FindingsBlock['items'] {
+  return items.map((item, index) => ({ item, index }))
+    .sort((left, right) => (SEVERITY_RANK[left.item.severity] ?? 3) - (SEVERITY_RANK[right.item.severity] ?? 3) || left.index - right.index)
+    .map(({ item }) => item);
+}

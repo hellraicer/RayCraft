@@ -17,6 +17,9 @@ export type SceneReadSource = {
   plateFrames: readonly PlateFrame[];
   view3dSettings: { originMode: PlateOriginMode };
   importProgress: { active: boolean };
+  /** For the scope of an action (actions contract v2). */
+  selectedModelIds?: readonly string[];
+  activePlateId?: string;
 };
 
 // Per program start, like the host's revisions; survives the page remounting.
@@ -30,6 +33,11 @@ export function usePluginSceneReadBridge(source: SceneReadSource): void {
   const latest = React.useRef(source);
   React.useEffect(() => {
     latest.current = source;
+    pluginAnalysisStore.noteScene({
+      hasModels: source.models.length > 0,
+      selectedModelIds: [...(source.selectedModelIds ?? [])],
+      activePlateId: source.activePlateId ?? null,
+    });
   });
   React.useEffect(() => {
     if (!isTauriRuntime()) return undefined;

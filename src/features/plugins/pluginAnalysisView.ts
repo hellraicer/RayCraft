@@ -159,6 +159,11 @@ const FAILURE_CODES: Record<string, MessageDescriptor> = {
   'not-permitted': msg`RayCraft did not share the scene because the permission is off.`,
   'no-scene': msg`There was no scene to read.`,
   'geometry-pending': msg`A model was still loading. Analyze again when it has loaded.`,
+  // Actions contract v2.
+  'unknown-action': msg`The plugin does not know this action. It may need an update.`,
+  'invalid-options': msg`The plugin did not accept the options. Check the values and start again.`,
+  'no-history': msg`The plugin has no saved data for this yet.`,
+  'unsupported-option': msg`The plugin cannot use one of the chosen options.`,
 };
 
 export function describeFailureCode(code: string | null): MessageDescriptor | null {
