@@ -20,6 +20,7 @@
 </p>
 
 <p>
+  <a href="#bilder"><img src="https://img.shields.io/badge/Bilder-5B21B6?style=for-the-badge" alt="Bilder" /></a>
   <a href="#funktionen"><img src="https://img.shields.io/badge/Funktionen-5B21B6?style=for-the-badge" alt="Funktionen" /></a>
   <a href="#drucker-und-formate"><img src="https://img.shields.io/badge/Drucker%20%26%20Formate-5B21B6?style=for-the-badge" alt="Drucker und Formate" /></a>
   <a href="#installation"><img src="https://img.shields.io/badge/Installation-5B21B6?style=for-the-badge" alt="Installation" /></a>
@@ -57,6 +58,23 @@ Fehler zu RayCraft bitte nur hier melden: <https://github.com/hellraicer/RayCraf
 - Maß- und Fußausgleich, Hive-Infill (standardmäßig aus).
 - Läuft als eigene App neben einer vorhandenen Installation des Originals; Updates nur nach Zustimmung.
 - Ehrlicher Stand: was am Gerät erprobt ist und was nicht, steht unter [Drucker und Formate](#drucker-und-formate).
+
+## Bilder
+
+<p align="center">
+  <a href="docs/images/readme/main_de.png"><img src="docs/images/readme/main_de.png" width="100%" alt="RayCraft-Hauptfenster" /></a>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><a href="docs/images/readme/supports_de.png"><img src="docs/images/readme/supports_de.png" width="440" alt="Stützenbearbeitung in RayCraft" /></a><br /><sub>Stützen</sub></td>
+    <td align="center" width="50%"><a href="docs/images/readme/preview_de.png"><img src="docs/images/readme/preview_de.png" width="440" alt="Schichtvorschau in RayCraft" /></a><br /><sub>Schichtvorschau</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><a href="docs/images/readme/printers_de.png"><img src="docs/images/readme/printers_de.png" width="440" alt="Druckerbibliothek in RayCraft" /></a><br /><sub>Druckerbibliothek</sub></td>
+    <td align="center" width="50%"><a href="docs/images/readme/material_de.png"><img src="docs/images/readme/material_de.png" width="440" alt="Materialprofil in RayCraft" /></a><br /><sub>Materialprofil</sub></td>
+  </tr>
+</table>
 
 ## Funktionen
 

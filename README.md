@@ -20,6 +20,7 @@
 </p>
 
 <p>
+  <a href="#screenshots"><img src="https://img.shields.io/badge/Screenshots-5B21B6?style=for-the-badge" alt="Screenshots" /></a>
   <a href="#features"><img src="https://img.shields.io/badge/Features-5B21B6?style=for-the-badge" alt="Features" /></a>
   <a href="#printers-and-formats"><img src="https://img.shields.io/badge/Printers%20%26%20formats-5B21B6?style=for-the-badge" alt="Printers and formats" /></a>
   <a href="#installation"><img src="https://img.shields.io/badge/Installation-5B21B6?style=for-the-badge" alt="Installation" /></a>
@@ -57,6 +58,23 @@ questions and bugs only here: <https://github.com/hellraicer/RayCraft/issues>.
 - Dimensional and elephant-foot compensation, Hive infill (off by default).
 - Runs as its own app next to an existing installation of the original; updates only after you confirm.
 - Honest status: what has and has not been tried on a device is listed under [Printers and formats](#printers-and-formats).
+
+## Screenshots
+
+<p align="center">
+  <a href="docs/images/readme/main_en.png"><img src="docs/images/readme/main_en.png" width="100%" alt="RayCraft main window" /></a>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><a href="docs/images/readme/supports_en.png"><img src="docs/images/readme/supports_en.png" width="440" alt="Support editing in RayCraft" /></a><br /><sub>Supports</sub></td>
+    <td align="center" width="50%"><a href="docs/images/readme/preview_en.png"><img src="docs/images/readme/preview_en.png" width="440" alt="Layer preview in RayCraft" /></a><br /><sub>Layer preview</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><a href="docs/images/readme/printers_en.png"><img src="docs/images/readme/printers_en.png" width="440" alt="Printer library in RayCraft" /></a><br /><sub>Printer library</sub></td>
+    <td align="center" width="50%"><a href="docs/images/readme/material_en.png"><img src="docs/images/readme/material_en.png" width="440" alt="Material profile in RayCraft" /></a><br /><sub>Material profile</sub></td>
+  </tr>
+</table>
 
 ## Features
 
