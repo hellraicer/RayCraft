@@ -91,6 +91,7 @@ Fehler zu RayCraft bitte nur hier melden: <https://github.com/hellraicer/RayCraf
 | Eigene App | App-Kennung `io.github.hellraicer.raycraft`: eigener Daten-/Einstellungsordner und eigener Eintrag unter „Apps & Features“ |
 | Updates | Eigene signierte Updates von `github.com/hellraicer/RayCraft`, installiert erst nach Bestätigung eines Dialogs |
 | Szenen | `.voxl` im selben Format wie das Original – siehe VOXL-Kompatibilität unten |
+| AI Analyse | Eigener Reiter neben *Drucken* (ab beta.14): Menü, Optionen und Ergebnisse eines installierten Analyse-Plug-ins; nur Anzeige |
 | Plugins | Eigener Datenordner je Plugin; wahlweise Lesezugriff auf Szene und Modell-Meshes, standardmäßig aus |
 | Automatisierung | MCP-Server und lokale HTTP-API ohne Fenster – siehe [API, MCP und Plugins](#api-mcp-und-plugins) |
 | Fehlerberichte | Protokoll mit Fehlerbericht (*Einstellungen → Protokoll*), nur als lokale Datei gespeichert, nichts wird gesendet |
@@ -155,11 +156,13 @@ Seiten erschienen und ob RayCraft selbst neu startete, wurde nicht festgehalten.
 </details>
 
 ## Neu in 0.4.0-beta.14
-- Reiter AI Analyse: ein installiertes Analyse-Plug-in kann sein eigenes Menü beschreiben (Gruppen, Aktionen, Optionen).
-  RayCraft zeigt die Optionsmaske, prüft die Werte, merkt sich die letzten und zeigt die Ergebnisse als Kennzahlen,
-  Befunde, Tabellen, Kurven und Text. RayCraft zeigt nur an; an der Szene ändert sich nichts. Plug-ins ohne Menü
-  funktionieren wie bisher.
-- **Noch nicht mit einem echten Plug-in in der App getestet.**
+- Neuer Reiter *AI Analyse* neben *Drucken*: links das Menü des Plug-ins, rechts Optionen und Ergebnisse
+  (Kacheln, Befunde, Tabellen, Kurven). RayCraft zeigt die Ergebnisse nur an; an der Szene ändert sich nichts.
+- Druckeinstellungen lassen sich freiwillig ans Plug-in anhängen; vorher sehen Sie, was gesendet wird. Plug-ins ohne Menü funktionieren wie bisher.
+- Mehr deutsche Übersetzungen. Für Entwickler: Plug-in-Vertrag v2, SDK und Test-Host.
+- Der Reiter braucht ein installiertes Plug-in; das passende RayCraft AI Plug-in mit dem neuen Menü erscheint getrennt.
+  3D-Vorschau und Übernehmen der Ergebnisse in die Szene kommen später.
+- **Bekannt:** Die in der App angezeigte Druckzeit wird aus Standardwerten gerechnet und kann von der Zeit auf dem Drucker abweichen.
 
 ## Neu in 0.4.0-beta.13
 - LUMEN und Anycubic sind jetzt normale Ordner im Repository (Herkunft und Lizenz bleiben, siehe `plugins/lumen/ORIGIN.md`,

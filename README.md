@@ -91,6 +91,7 @@ questions and bugs only here: <https://github.com/hellraicer/RayCraft/issues>.
 | Own app | App identifier `io.github.hellraicer.raycraft`: own data/settings folder and own entry in "Apps & features" |
 | Updates | Own signed updates from `github.com/hellraicer/RayCraft`, installed only after you confirm a dialog |
 | Scenes | `.voxl` in the same format as the original – see [VOXL compatibility](#voxl-compatibility) |
+| AI Analysis | Own tab next to *Printing* (from beta.14): menu, options and results of an installed analysis plug-in; display only |
 | Plugins | Own data folder per plugin; optional read access to the scene and model meshes, off by default |
 | Automation | MCP server and local HTTP API without a window – see [API, MCP and plugins](#api-mcp-and-plugins) |
 | Bug reports | Log with bug report (*Settings → Logging*), saved only as a local file, nothing is sent |
@@ -155,10 +156,13 @@ appeared and whether RayCraft restarted by itself was not recorded.
 </details>
 
 ## New in 0.4.0-beta.14
-- AI Analysis tab: an installed analysis plug-in can describe its own menu (groups, actions, options). RayCraft shows
-  the options form, checks the values, remembers the last ones and shows the results as figures, findings, tables,
-  curves and text. RayCraft only shows the results; nothing in the scene is changed. Plug-ins without a menu work as before.
-- **Not yet tested with a real plug-in in the app.**
+- New *AI Analysis* tab next to *Printing*: the plug-in's own menu on the left, options and results on the right
+  (tiles, findings, tables, curves). RayCraft only shows the results; nothing in the scene is changed.
+- Print settings can optionally be attached to the plug-in; you see beforehand what is sent. Plug-ins without a menu work as before.
+- More German translations. For developers: plug-in contract v2, SDK and test host.
+- The tab needs an installed plug-in; the matching RayCraft AI plug-in with the new menu is released separately.
+  3D preview and applying results to the scene will follow later.
+- **Known:** the print time shown in the app is calculated from default values and can differ from the time on the printer.
 
 ## New in 0.4.0-beta.13
 - LUMEN and Anycubic are now normal folders in the repository (origin and licence stay, see `plugins/lumen/ORIGIN.md`,
