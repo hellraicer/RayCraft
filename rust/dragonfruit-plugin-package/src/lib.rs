@@ -393,6 +393,33 @@ pub struct Manifest {
     /// Left out of the JSON when absent, so older manifests keep their bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host_api: Option<u32>,
+    /// Actions contract v2: the plugin's menu with typed options. Opaque here
+    /// and never a reason to refuse a package; the host checks it with
+    /// [`actions_menu`] and hides the menu when it is unusable. Older hosts
+    /// ignore the field. Left out of the JSON when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actions: Option<serde_json::Value>,
+}
+
+/// The checked menu of `manifest.actions` for a host serving
+/// `host_features`. `None` without the field; `Some(Err)` when it is unusable
+/// (`actions-manifest-invalid`): show no menu, keep the package.
+pub fn actions_menu(
+    manifest: &Manifest,
+    host_features: &[&str],
+) -> Option<Result<dragonfruit_plugin_sdk::actions::Menu, Vec<String>>> {
+    let actions = manifest.actions.as_ref()?;
+    let capabilities: Vec<&str> = manifest
+        .capabilities
+        .iter()
+        .map(|capability| match capability {
+            Capability::SceneRead => "sceneRead",
+            Capability::MeshRead => "meshRead",
+            _ => "",
+        })
+        .filter(|name| !name.is_empty())
+        .collect();
+    Some(dragonfruit_plugin_sdk::actions::parse_menu(actions, &capabilities, host_features))
 }
 
 /// A package whose manifest parsed and whose signature verified. The payload is
@@ -1332,6 +1359,7 @@ mod tests {
             material_settings: MaterialSettingsDecl::default(),
             job_metadata_payloads: Vec::new(),
             host_api: None,
+            actions: None,
         }
     }
 
@@ -1588,6 +1616,40 @@ mod tests {
         assert_eq!(inspected.manifest.host_api, Some(1));
         let text = serde_json::to_string(&inspected.manifest).expect("json");
         assert!(text.contains("\"hostApi\":1"), "{text}");
+    }
+
+    #[test]
+    fn actions_are_optional_and_a_broken_menu_never_refuses_the_package() {
+        let key = signing_key();
+        let old = serde_json::to_vec_pretty(&manifest_for(&key)).expect("json");
+        assert!(!String::from_utf8_lossy(&old).contains("actions"), "old manifests keep their bytes");
+        assert!(actions_menu(&manifest_for(&key), &["actions2"]).is_none());
+
+        let mut capabilities = manifest_for(&key).capabilities;
+        capabilities.push(Capability::SceneRead);
+        for (actions, usable) in [
+            (
+                serde_json::json!({"contractVersion": 2, "groups": [{"id": "g", "title": {"en": "G", "de": "G"}}],
+                    "items": [{"id": "a", "group": "g", "title": {"en": "A", "de": "A"}, "category": "analysis",
+                        "requires": ["sceneRead"], "scopes": ["all"]}]}),
+                true,
+            ),
+            (serde_json::json!({"contractVersion": 99, "garbage": true}), false),
+            (serde_json::json!("not even an object"), false),
+        ] {
+            let mut with = Manifest {
+                actions: Some(actions),
+                capabilities: capabilities.clone(),
+                host_api: Some(1),
+                ..manifest_for(&key)
+            };
+            with.entry.proto = 3;
+            let bytes = build_package(&with, &payload(), None, [1u8; NONCE_BYTES], [2u8; SALT_BYTES], &key)
+                .expect("package");
+            let inspected = inspect(&bytes).expect("a menu never refuses the package");
+            let menu = actions_menu(&inspected.manifest, &["actions2"]).expect("field kept");
+            assert_eq!(menu.is_ok(), usable, "{menu:?}");
+        }
     }
 
     fn payload() -> Vec<u8> {

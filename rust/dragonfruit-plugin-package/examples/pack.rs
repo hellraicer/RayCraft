@@ -20,6 +20,11 @@
 //! `--scene-read` (and `--mesh-read`), which need `--proto 3`; `hostApi` then
 //! defaults to 1 (scene) or 2 (meshes, RayCraft beta.12).
 //!
+//! `--actions FILE` adds the actions menu (contract v2, JSON object). It is
+//! checked here like RayCraft checks it and refused when unusable, so a vendor
+//! sees the problem before shipping; RayCraft itself never refuses a package
+//! for it but hides the menu.
+//!
 //! A universal package repeats `--binary` once per platform, each followed by
 //! `--binary-platform windows|macos|linux`; the host runs the one for its own OS.
 //! A single `--binary` with no platform defaults to the build host.
@@ -143,6 +148,7 @@ fn main() {
         Some(other) => panic!("--transport accepts 'shm' or 'pipe', not '{other}'"),
     };
     let job_metadata_path = arg("--job-metadata");
+    let actions_path = arg("--actions");
     let network_monitoring_path = arg("--network-monitoring");
     let format_extension = format.clone().unwrap_or_else(|| ".apf".to_string());
     // An empty passphrase is not a passphrase: sealing with "" only looks like
@@ -281,6 +287,10 @@ fn main() {
             .map(|path| read_job_metadata(&path))
             .unwrap_or_default(),
         host_api,
+        actions: actions_path.map(|path| {
+            let text = std::fs::read_to_string(&path).expect("read actions");
+            serde_json::from_str(&text).expect("actions must be JSON")
+        }),
         network: network.then(|| package::NetworkDecl {
             plugin_id: id.clone(),
             mode: network_mode.clone().unwrap_or_else(|| {
@@ -330,6 +340,9 @@ fn main() {
         );
     }
 
+    if let Some(Err(problems)) = package::actions_menu(&manifest, &["actions2"]) {
+        panic!("--actions is unusable: {}", problems.join("; "));
+    }
     let payload = package::build_payload_zip(&payload_files).expect("payload zip");
     let package_bytes = match passphrase {
         Some(passphrase) => package::build_package_sealed(&manifest, &payload, &passphrase, &key),

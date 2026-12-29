@@ -1124,6 +1124,7 @@ mod tests {
             material_settings: Default::default(),
             job_metadata_payloads: Vec::new(),
             host_api: None,
+            actions: None,
         }
     }
 
