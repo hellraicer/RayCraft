@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use crate::frame::{write_json, FrameError, FrameKind};
 use crate::link::{BlockingSource, FrameSource, HostLink, Incoming, Leftovers, ThreadedSource};
 use crate::protocol::{Capability, FormatDecl, HostMessage, PluginMessage, Transport};
-use crate::read::{codes, normalize_job_done, JobOutcome, JobRequest, JobSummary};
+use crate::read::{codes, normalize_job_done_with, JobOutcome, JobRequest, JobSummary};
 use crate::ring::{read_layout, release_slot, slot_view, RingLayout, SlotKind};
 use crate::{MIN_PROTOCOL_VERSION, PROTOCOL_VERSION};
 
@@ -647,6 +647,7 @@ fn serve_source<W: Write, C: PluginCapabilities>(
                     threaded,
                     next_request,
                 );
+                let sceneless = request.sceneless() && host_features.iter().any(|f| f == crate::actions::FEATURE_ACTIONS);
                 let outcome = capabilities.job(&request, &mut link);
                 let (cancelled, closed, broken) = (link.cancelled, link.closed, link.broken.take());
                 next_request = link.next_request_id();
@@ -660,7 +661,7 @@ fn serve_source<W: Write, C: PluginCapabilities>(
                 let message = match (cancelled, outcome) {
                     (true, _) => PluginMessage::JobCancelled { id },
                     (false, JobOutcome::Done { mut scene_revision, mut summary }) => {
-                        for fix in normalize_job_done(&mut scene_revision, &mut summary) {
+                        for fix in normalize_job_done_with(&mut scene_revision, &mut summary, sceneless) {
                             eprintln!("jobDone corrected by the SDK: {fix}");
                         }
                         PluginMessage::JobDone { id, scene_revision, summary }

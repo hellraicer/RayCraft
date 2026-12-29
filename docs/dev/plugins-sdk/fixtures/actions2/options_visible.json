@@ -1,0 +1,13 @@
+{
+ "menu": "menu_valid.json",
+ "action": "geometry.check",
+ "options": {
+  "limit": true,
+  "limit-n": 12.5,
+  "unknownKey": 1,
+  "resin": {
+   "source": "host.resin",
+   "id": "r-1"
+  }
+ }
+}

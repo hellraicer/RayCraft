@@ -29,6 +29,7 @@
 //! }
 //! ```
 
+pub mod actions;
 pub mod frame;
 pub mod harness;
 pub mod link;
@@ -69,7 +70,8 @@ pub use harness::{
     serve, serve_stdio, serve_threaded, EncodeStart, Encoder, Importer, LayerRef, NoCapabilities,
     PluginCapabilities, PluginIdentity, PreviewTank,
 };
-pub use link::{HostLink, ReadFailure};
+pub use actions::{BlockBudget, BlockContext, BlockVerdict, Menu, MenuAction, MenuGroup, Text2};
+pub use link::{BlockFailure, HostLink, ReadFailure};
 pub use read::{
     JobOutcome, JobRequest, JobScope, JobStatus, JobSummary, JobWarning, MeshData,
     MeshReadResult, ReadError, SceneModel, SceneReadResult,

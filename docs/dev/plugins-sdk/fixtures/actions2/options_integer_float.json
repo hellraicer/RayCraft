@@ -1,0 +1,7 @@
+{
+ "menu": "menu_valid.json",
+ "action": "geometry.check",
+ "options": {
+  "passes": 2.5
+ }
+}

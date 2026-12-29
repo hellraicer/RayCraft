@@ -1,0 +1,38 @@
+{
+ "block": {
+  "type": "metrics",
+  "id": "m1",
+  "title": {
+   "en": "Geometry",
+   "de": "Geometrie"
+  },
+  "items": [
+   {
+    "key": "k0",
+    "label": {
+     "en": "M0",
+     "de": "M0"
+    },
+    "value": 0,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "tight",
+    "label": {
+     "en": "Watertight",
+     "de": "Dicht"
+    },
+    "value": true,
+    "unit": "none",
+    "rating": null,
+    "modelId": "m-1"
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": [
+  "m-1"
+ ]
+}

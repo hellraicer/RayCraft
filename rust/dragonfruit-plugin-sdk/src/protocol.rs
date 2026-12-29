@@ -217,6 +217,10 @@ pub enum PluginMessage {
     },
     #[serde(rename_all = "camelCase")]
     JobCancelled { id: u64 },
+    /// Actions contract v2, only inside a job and only to a host that offered
+    /// `actions2`: one typed result block, before `jobDone`.
+    #[serde(rename_all = "camelCase")]
+    ResultBlock { id: u64, block: serde_json::Value },
 }
 
 #[cfg(test)]

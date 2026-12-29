@@ -1,0 +1,7 @@
+{
+ "menu": "menu_valid.json",
+ "action": "feedback.add",
+ "options": {
+  "text": "line 1\nline 2"
+ }
+}

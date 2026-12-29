@@ -1,0 +1,366 @@
+{
+ "capabilities": [
+  "sceneRead",
+  "meshRead"
+ ],
+ "hostFeatures": [
+  "actions2"
+ ],
+ "actions": {
+  "contractVersion": 2,
+  "groups": [
+   {
+    "id": "overview",
+    "order": 10,
+    "title": {
+     "en": "Overview",
+     "de": "Übersicht"
+    }
+   },
+   {
+    "id": "history",
+    "order": 20,
+    "title": {
+     "en": "History",
+     "de": "Verlauf"
+    }
+   }
+  ],
+  "items": [
+   {
+    "id": "geometry.check",
+    "group": "overview",
+    "order": 10,
+    "icon": "cube",
+    "title": {
+     "en": "Geometry check",
+     "de": "Geometrie prüfen"
+    },
+    "subtitle": {
+     "en": "Volume, area, overhang",
+     "de": "Volumen, Fläche, Überhang"
+    },
+    "category": "analysis",
+    "requires": [
+     "sceneRead",
+     "meshRead"
+    ],
+    "scopes": [
+     "all",
+     "plates",
+     "models"
+    ],
+    "defaultScope": "all",
+    "timeoutS": 600,
+    "needs": [],
+    "options": [
+     {
+      "id": "c",
+      "type": "choice",
+      "default": "c0",
+      "label": {
+       "en": "C",
+       "de": "C"
+      },
+      "choices": [
+       {
+        "value": "c0",
+        "label": {
+         "en": "C0",
+         "de": "C0"
+        }
+       },
+       {
+        "value": "c1",
+        "label": {
+         "en": "C1",
+         "de": "C1"
+        }
+       },
+       {
+        "value": "c2",
+        "label": {
+         "en": "C2",
+         "de": "C2"
+        }
+       },
+       {
+        "value": "c3",
+        "label": {
+         "en": "C3",
+         "de": "C3"
+        }
+       },
+       {
+        "value": "c4",
+        "label": {
+         "en": "C4",
+         "de": "C4"
+        }
+       },
+       {
+        "value": "c5",
+        "label": {
+         "en": "C5",
+         "de": "C5"
+        }
+       },
+       {
+        "value": "c6",
+        "label": {
+         "en": "C6",
+         "de": "C6"
+        }
+       },
+       {
+        "value": "c7",
+        "label": {
+         "en": "C7",
+         "de": "C7"
+        }
+       },
+       {
+        "value": "c8",
+        "label": {
+         "en": "C8",
+         "de": "C8"
+        }
+       },
+       {
+        "value": "c9",
+        "label": {
+         "en": "C9",
+         "de": "C9"
+        }
+       },
+       {
+        "value": "c10",
+        "label": {
+         "en": "C10",
+         "de": "C10"
+        }
+       },
+       {
+        "value": "c11",
+        "label": {
+         "en": "C11",
+         "de": "C11"
+        }
+       },
+       {
+        "value": "c12",
+        "label": {
+         "en": "C12",
+         "de": "C12"
+        }
+       },
+       {
+        "value": "c13",
+        "label": {
+         "en": "C13",
+         "de": "C13"
+        }
+       },
+       {
+        "value": "c14",
+        "label": {
+         "en": "C14",
+         "de": "C14"
+        }
+       },
+       {
+        "value": "c15",
+        "label": {
+         "en": "C15",
+         "de": "C15"
+        }
+       },
+       {
+        "value": "c16",
+        "label": {
+         "en": "C16",
+         "de": "C16"
+        }
+       },
+       {
+        "value": "c17",
+        "label": {
+         "en": "C17",
+         "de": "C17"
+        }
+       },
+       {
+        "value": "c18",
+        "label": {
+         "en": "C18",
+         "de": "C18"
+        }
+       },
+       {
+        "value": "c19",
+        "label": {
+         "en": "C19",
+         "de": "C19"
+        }
+       },
+       {
+        "value": "c20",
+        "label": {
+         "en": "C20",
+         "de": "C20"
+        }
+       },
+       {
+        "value": "c21",
+        "label": {
+         "en": "C21",
+         "de": "C21"
+        }
+       },
+       {
+        "value": "c22",
+        "label": {
+         "en": "C22",
+         "de": "C22"
+        }
+       },
+       {
+        "value": "c23",
+        "label": {
+         "en": "C23",
+         "de": "C23"
+        }
+       },
+       {
+        "value": "c24",
+        "label": {
+         "en": "C24",
+         "de": "C24"
+        }
+       },
+       {
+        "value": "c25",
+        "label": {
+         "en": "C25",
+         "de": "C25"
+        }
+       },
+       {
+        "value": "c26",
+        "label": {
+         "en": "C26",
+         "de": "C26"
+        }
+       },
+       {
+        "value": "c27",
+        "label": {
+         "en": "C27",
+         "de": "C27"
+        }
+       },
+       {
+        "value": "c28",
+        "label": {
+         "en": "C28",
+         "de": "C28"
+        }
+       },
+       {
+        "value": "c29",
+        "label": {
+         "en": "C29",
+         "de": "C29"
+        }
+       },
+       {
+        "value": "c30",
+        "label": {
+         "en": "C30",
+         "de": "C30"
+        }
+       },
+       {
+        "value": "c31",
+        "label": {
+         "en": "C31",
+         "de": "C31"
+        }
+       },
+       {
+        "value": "c32",
+        "label": {
+         "en": "C32",
+         "de": "C32"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "feedback.add",
+    "group": "history",
+    "order": 10,
+    "icon": "feedback",
+    "title": {
+     "en": "Print feedback",
+     "de": "Druck bewerten"
+    },
+    "category": "input",
+    "requires": [
+     "pluginData"
+    ],
+    "scopes": [
+     "none"
+    ],
+    "accepts": [
+     "printSettings"
+    ],
+    "confirm": {
+     "en": "Save this feedback?",
+     "de": "Rückmeldung speichern?"
+    },
+    "options": [
+     {
+      "id": "result",
+      "type": "choice",
+      "default": "ok",
+      "label": {
+       "en": "Result",
+       "de": "Ergebnis"
+      },
+      "choices": [
+       {
+        "value": "ok",
+        "label": {
+         "en": "Good",
+         "de": "Gut"
+        }
+       },
+       {
+        "value": "failed",
+        "label": {
+         "en": "Failed",
+         "de": "Fehlgeschlagen"
+        }
+       }
+      ]
+     },
+     {
+      "id": "text",
+      "type": "text",
+      "maxLength": 500,
+      "multiline": true,
+      "default": "",
+      "remember": false,
+      "label": {
+       "en": "Note",
+       "de": "Notiz"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

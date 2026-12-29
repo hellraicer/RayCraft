@@ -1,0 +1,725 @@
+{
+ "block": {
+  "type": "metrics",
+  "id": "m",
+  "items": [
+   {
+    "key": "k0",
+    "label": {
+     "en": "M0",
+     "de": "M0"
+    },
+    "value": 0,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k1",
+    "label": {
+     "en": "M1",
+     "de": "M1"
+    },
+    "value": 1,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k2",
+    "label": {
+     "en": "M2",
+     "de": "M2"
+    },
+    "value": 2,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k3",
+    "label": {
+     "en": "M3",
+     "de": "M3"
+    },
+    "value": 3,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k4",
+    "label": {
+     "en": "M4",
+     "de": "M4"
+    },
+    "value": 4,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k5",
+    "label": {
+     "en": "M5",
+     "de": "M5"
+    },
+    "value": 5,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k6",
+    "label": {
+     "en": "M6",
+     "de": "M6"
+    },
+    "value": 6,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k7",
+    "label": {
+     "en": "M7",
+     "de": "M7"
+    },
+    "value": 7,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k8",
+    "label": {
+     "en": "M8",
+     "de": "M8"
+    },
+    "value": 8,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k9",
+    "label": {
+     "en": "M9",
+     "de": "M9"
+    },
+    "value": 9,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k10",
+    "label": {
+     "en": "M10",
+     "de": "M10"
+    },
+    "value": 10,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k11",
+    "label": {
+     "en": "M11",
+     "de": "M11"
+    },
+    "value": 11,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k12",
+    "label": {
+     "en": "M12",
+     "de": "M12"
+    },
+    "value": 12,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k13",
+    "label": {
+     "en": "M13",
+     "de": "M13"
+    },
+    "value": 13,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k14",
+    "label": {
+     "en": "M14",
+     "de": "M14"
+    },
+    "value": 14,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k15",
+    "label": {
+     "en": "M15",
+     "de": "M15"
+    },
+    "value": 15,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k16",
+    "label": {
+     "en": "M16",
+     "de": "M16"
+    },
+    "value": 16,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k17",
+    "label": {
+     "en": "M17",
+     "de": "M17"
+    },
+    "value": 17,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k18",
+    "label": {
+     "en": "M18",
+     "de": "M18"
+    },
+    "value": 18,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k19",
+    "label": {
+     "en": "M19",
+     "de": "M19"
+    },
+    "value": 19,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k20",
+    "label": {
+     "en": "M20",
+     "de": "M20"
+    },
+    "value": 20,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k21",
+    "label": {
+     "en": "M21",
+     "de": "M21"
+    },
+    "value": 21,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k22",
+    "label": {
+     "en": "M22",
+     "de": "M22"
+    },
+    "value": 22,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k23",
+    "label": {
+     "en": "M23",
+     "de": "M23"
+    },
+    "value": 23,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k24",
+    "label": {
+     "en": "M24",
+     "de": "M24"
+    },
+    "value": 24,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k25",
+    "label": {
+     "en": "M25",
+     "de": "M25"
+    },
+    "value": 25,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k26",
+    "label": {
+     "en": "M26",
+     "de": "M26"
+    },
+    "value": 26,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k27",
+    "label": {
+     "en": "M27",
+     "de": "M27"
+    },
+    "value": 27,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k28",
+    "label": {
+     "en": "M28",
+     "de": "M28"
+    },
+    "value": 28,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k29",
+    "label": {
+     "en": "M29",
+     "de": "M29"
+    },
+    "value": 29,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k30",
+    "label": {
+     "en": "M30",
+     "de": "M30"
+    },
+    "value": 30,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k31",
+    "label": {
+     "en": "M31",
+     "de": "M31"
+    },
+    "value": 31,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k32",
+    "label": {
+     "en": "M32",
+     "de": "M32"
+    },
+    "value": 32,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k33",
+    "label": {
+     "en": "M33",
+     "de": "M33"
+    },
+    "value": 33,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k34",
+    "label": {
+     "en": "M34",
+     "de": "M34"
+    },
+    "value": 34,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k35",
+    "label": {
+     "en": "M35",
+     "de": "M35"
+    },
+    "value": 35,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k36",
+    "label": {
+     "en": "M36",
+     "de": "M36"
+    },
+    "value": 36,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k37",
+    "label": {
+     "en": "M37",
+     "de": "M37"
+    },
+    "value": 37,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k38",
+    "label": {
+     "en": "M38",
+     "de": "M38"
+    },
+    "value": 38,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k39",
+    "label": {
+     "en": "M39",
+     "de": "M39"
+    },
+    "value": 39,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k40",
+    "label": {
+     "en": "M40",
+     "de": "M40"
+    },
+    "value": 40,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k41",
+    "label": {
+     "en": "M41",
+     "de": "M41"
+    },
+    "value": 41,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k42",
+    "label": {
+     "en": "M42",
+     "de": "M42"
+    },
+    "value": 42,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k43",
+    "label": {
+     "en": "M43",
+     "de": "M43"
+    },
+    "value": 43,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k44",
+    "label": {
+     "en": "M44",
+     "de": "M44"
+    },
+    "value": 44,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k45",
+    "label": {
+     "en": "M45",
+     "de": "M45"
+    },
+    "value": 45,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k46",
+    "label": {
+     "en": "M46",
+     "de": "M46"
+    },
+    "value": 46,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k47",
+    "label": {
+     "en": "M47",
+     "de": "M47"
+    },
+    "value": 47,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k48",
+    "label": {
+     "en": "M48",
+     "de": "M48"
+    },
+    "value": 48,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k49",
+    "label": {
+     "en": "M49",
+     "de": "M49"
+    },
+    "value": 49,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k50",
+    "label": {
+     "en": "M50",
+     "de": "M50"
+    },
+    "value": 50,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k51",
+    "label": {
+     "en": "M51",
+     "de": "M51"
+    },
+    "value": 51,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k52",
+    "label": {
+     "en": "M52",
+     "de": "M52"
+    },
+    "value": 52,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k53",
+    "label": {
+     "en": "M53",
+     "de": "M53"
+    },
+    "value": 53,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k54",
+    "label": {
+     "en": "M54",
+     "de": "M54"
+    },
+    "value": 54,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k55",
+    "label": {
+     "en": "M55",
+     "de": "M55"
+    },
+    "value": 55,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k56",
+    "label": {
+     "en": "M56",
+     "de": "M56"
+    },
+    "value": 56,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k57",
+    "label": {
+     "en": "M57",
+     "de": "M57"
+    },
+    "value": 57,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k58",
+    "label": {
+     "en": "M58",
+     "de": "M58"
+    },
+    "value": 58,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k59",
+    "label": {
+     "en": "M59",
+     "de": "M59"
+    },
+    "value": 59,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k60",
+    "label": {
+     "en": "M60",
+     "de": "M60"
+    },
+    "value": 60,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k61",
+    "label": {
+     "en": "M61",
+     "de": "M61"
+    },
+    "value": 61,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k62",
+    "label": {
+     "en": "M62",
+     "de": "M62"
+    },
+    "value": 62,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k63",
+    "label": {
+     "en": "M63",
+     "de": "M63"
+    },
+    "value": 63,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   },
+   {
+    "key": "k64",
+    "label": {
+     "en": "M64",
+     "de": "M64"
+    },
+    "value": 64,
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

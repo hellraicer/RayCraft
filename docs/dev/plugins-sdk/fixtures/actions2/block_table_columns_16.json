@@ -1,0 +1,139 @@
+{
+ "block": {
+  "type": "table",
+  "id": "t",
+  "rows": [],
+  "columns": [
+   {
+    "key": "c0",
+    "label": {
+     "en": "C0",
+     "de": "C0"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c1",
+    "label": {
+     "en": "C1",
+     "de": "C1"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c2",
+    "label": {
+     "en": "C2",
+     "de": "C2"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c3",
+    "label": {
+     "en": "C3",
+     "de": "C3"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c4",
+    "label": {
+     "en": "C4",
+     "de": "C4"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c5",
+    "label": {
+     "en": "C5",
+     "de": "C5"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c6",
+    "label": {
+     "en": "C6",
+     "de": "C6"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c7",
+    "label": {
+     "en": "C7",
+     "de": "C7"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c8",
+    "label": {
+     "en": "C8",
+     "de": "C8"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c9",
+    "label": {
+     "en": "C9",
+     "de": "C9"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c10",
+    "label": {
+     "en": "C10",
+     "de": "C10"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c11",
+    "label": {
+     "en": "C11",
+     "de": "C11"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c12",
+    "label": {
+     "en": "C12",
+     "de": "C12"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c13",
+    "label": {
+     "en": "C13",
+     "de": "C13"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c14",
+    "label": {
+     "en": "C14",
+     "de": "C14"
+    },
+    "kind": "number"
+   },
+   {
+    "key": "c15",
+    "label": {
+     "en": "C15",
+     "de": "C15"
+    },
+    "kind": "number"
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

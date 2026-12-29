@@ -1,0 +1,21 @@
+{
+ "block": {
+  "type": "metrics",
+  "id": "m",
+  "items": [
+   {
+    "key": "k0",
+    "label": {
+     "en": "M0",
+     "de": "M0"
+    },
+    "value": "12",
+    "unit": "mm3",
+    "decimals": 1,
+    "rating": "ok"
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

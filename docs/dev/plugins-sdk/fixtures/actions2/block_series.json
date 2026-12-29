@@ -1,0 +1,39 @@
+{
+ "block": {
+  "type": "series",
+  "id": "s",
+  "layerHeightMm": 0.05,
+  "x": {
+   "kind": "layer",
+   "label": {
+    "en": "Layer",
+    "de": "Schicht"
+   },
+   "unit": "layers"
+  },
+  "lines": [
+   {
+    "key": "area",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   }
+  ],
+  "thresholds": [
+   {
+    "lineKey": "area",
+    "value": 2,
+    "rating": "warn"
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

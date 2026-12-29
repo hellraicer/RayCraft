@@ -1,0 +1,40 @@
+{
+ "block": {
+  "type": "table",
+  "id": "t",
+  "columns": [
+   {
+    "key": "name",
+    "label": {
+     "en": "Name",
+     "de": "Name"
+    },
+    "kind": "text"
+   },
+   {
+    "key": "v",
+    "label": {
+     "en": "Volume",
+     "de": "Volume"
+    },
+    "unit": "ml",
+    "kind": "number"
+   },
+   {
+    "key": "ok",
+    "label": {
+     "en": "OK",
+     "de": "OK"
+    },
+    "kind": "bool"
+   }
+  ],
+  "rows": [
+   {
+    "v": "1.5"
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

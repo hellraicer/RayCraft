@@ -1,0 +1,41 @@
+{
+ "block": {
+  "type": "series",
+  "id": "s",
+  "x": {
+   "kind": "index",
+   "label": {
+    "en": "i",
+    "de": "i"
+   }
+  },
+  "lines": [
+   {
+    "key": "area",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   },
+   {
+    "key": "b",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1
+    ]
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

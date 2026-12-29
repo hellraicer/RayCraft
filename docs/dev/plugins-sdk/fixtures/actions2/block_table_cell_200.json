@@ -1,0 +1,23 @@
+{
+ "block": {
+  "type": "table",
+  "id": "t",
+  "columns": [
+   {
+    "key": "name",
+    "label": {
+     "en": "Name",
+     "de": "Name"
+    },
+    "kind": "text"
+   }
+  ],
+  "rows": [
+   {
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

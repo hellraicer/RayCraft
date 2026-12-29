@@ -1,0 +1,7 @@
+{
+ "menu": "menu_valid.json",
+ "action": "geometry.check",
+ "options": {
+  "note": "xxxxxxxxxxxxxxxxxxxx"
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "type": "jobDone",
+ "id": 7,
+ "sceneRevision": null,
+ "summary": {
+  "status": "ok",
+  "code": null,
+  "title": "Gespeichert",
+  "message": "Rückmeldung gespeichert.",
+  "modelsTotal": null,
+  "modelsProcessed": 0,
+  "warnings": [],
+  "resultId": null
+ }
+}

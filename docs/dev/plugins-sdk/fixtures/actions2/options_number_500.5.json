@@ -1,0 +1,8 @@
+{
+ "menu": "menu_valid.json",
+ "action": "geometry.check",
+ "options": {
+  "limit": true,
+  "limit-n": 500.5
+ }
+}

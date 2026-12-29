@@ -1,0 +1,15 @@
+{
+ "type": "job",
+ "id": 8,
+ "jobId": "hs-1-j4",
+ "kind": "choices",
+ "params": {
+  "scope": {
+   "kind": "none"
+  },
+  "action": "models.status",
+  "option": "profile",
+  "listId": "profiles",
+  "locale": "en"
+ }
+}

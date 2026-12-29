@@ -1,0 +1,15 @@
+{
+ "block": {
+  "type": "markers",
+  "id": "mk",
+  "points": [
+   [
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

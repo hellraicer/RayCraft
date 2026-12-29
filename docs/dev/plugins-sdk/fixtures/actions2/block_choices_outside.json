@@ -1,0 +1,9 @@
+{
+ "block": {
+  "type": "choices",
+  "id": "c",
+  "items": []
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

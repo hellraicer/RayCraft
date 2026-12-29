@@ -1,0 +1,520 @@
+[
+ {
+  "file": "menu_valid.json",
+  "kind": "menu",
+  "expect": "valid",
+  "expectActions": [
+   "geometry.check",
+   "feedback.add"
+  ]
+ },
+ {
+  "file": "menu_soft_problems.json",
+  "kind": "menu",
+  "expect": "valid",
+  "expectHidden": [
+   "orient.preview",
+   "weird.group",
+   "weird.category"
+  ],
+  "expectLocked": [
+   "future.option"
+  ],
+  "expectIcons": {
+   "weird.icon": "dot"
+  }
+ },
+ {
+  "file": "menu_needs_served.json",
+  "kind": "menu",
+  "expect": "valid",
+  "expectHidden": [
+   "weird.group",
+   "weird.category"
+  ]
+ },
+ {
+  "file": "menu_bad_version.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_not_object.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_requires_undeclared.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_none_with_scene.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_none_not_alone.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_default_scope_missing.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_duplicate_action.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_bad_default.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_visible_if_later.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_html_is_text.json",
+  "kind": "menu",
+  "expect": "valid"
+ },
+ {
+  "file": "menu_control_char.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_groups_16.json",
+  "kind": "menu",
+  "expect": "valid"
+ },
+ {
+  "file": "menu_groups_17.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_actions_64.json",
+  "kind": "menu",
+  "expect": "valid"
+ },
+ {
+  "file": "menu_actions_65.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_options_32.json",
+  "kind": "menu",
+  "expect": "valid"
+ },
+ {
+  "file": "menu_options_33.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_choices_1.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_choices_2.json",
+  "kind": "menu",
+  "expect": "valid"
+ },
+ {
+  "file": "menu_choices_32.json",
+  "kind": "menu",
+  "expect": "valid"
+ },
+ {
+  "file": "menu_choices_33.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_timeout_9.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_timeout_10.json",
+  "kind": "menu",
+  "expect": "valid"
+ },
+ {
+  "file": "menu_timeout_1800.json",
+  "kind": "menu",
+  "expect": "valid"
+ },
+ {
+  "file": "menu_timeout_1801.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_id_48.json",
+  "kind": "menu",
+  "expect": "valid"
+ },
+ {
+  "file": "menu_title_48.json",
+  "kind": "menu",
+  "expect": "valid"
+ },
+ {
+  "file": "menu_id_49.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_title_49.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_needs_8.json",
+  "kind": "menu",
+  "expect": "valid"
+ },
+ {
+  "file": "menu_needs_9.json",
+  "kind": "menu",
+  "expect": "invalid"
+ },
+ {
+  "file": "menu_bytes_262144.json",
+  "kind": "menu",
+  "expect": "valid",
+  "note": "unknown field x-pad only pads the size"
+ },
+ {
+  "file": "menu_bytes_262145.json",
+  "kind": "menu",
+  "expect": "invalid",
+  "note": "unknown field x-pad only pads the size"
+ },
+ {
+  "file": "options_defaults.json",
+  "kind": "options",
+  "expect": "valid",
+  "normalized": {
+   "detail": "normal",
+   "limit": false,
+   "passes": 3,
+   "note": "",
+   "resin": null
+  }
+ },
+ {
+  "file": "options_visible.json",
+  "kind": "options",
+  "expect": "valid",
+  "normalized": {
+   "detail": "normal",
+   "limit": true,
+   "limit-n": 12.5,
+   "passes": 3,
+   "note": "",
+   "resin": {
+    "source": "host.resin",
+    "id": "r-1"
+   }
+  }
+ },
+ {
+  "file": "options_hidden_dropped.json",
+  "kind": "options",
+  "expect": "valid",
+  "normalized": {
+   "detail": "normal",
+   "limit": false,
+   "passes": 3,
+   "note": "",
+   "resin": null
+  }
+ },
+ {
+  "file": "options_number_1.json",
+  "kind": "options",
+  "expect": "valid"
+ },
+ {
+  "file": "options_number_500.json",
+  "kind": "options",
+  "expect": "valid"
+ },
+ {
+  "file": "options_number_0.5.json",
+  "kind": "options",
+  "expect": "invalid"
+ },
+ {
+  "file": "options_number_500.5.json",
+  "kind": "options",
+  "expect": "invalid"
+ },
+ {
+  "file": "options_number_12.25.json",
+  "kind": "options",
+  "expect": "invalid"
+ },
+ {
+  "file": "options_text_20.json",
+  "kind": "options",
+  "expect": "valid"
+ },
+ {
+  "file": "options_text_21.json",
+  "kind": "options",
+  "expect": "invalid"
+ },
+ {
+  "file": "options_text_newline.json",
+  "kind": "options",
+  "expect": "invalid"
+ },
+ {
+  "file": "options_multiline.json",
+  "kind": "options",
+  "expect": "valid"
+ },
+ {
+  "file": "options_choice_unknown.json",
+  "kind": "options",
+  "expect": "invalid"
+ },
+ {
+  "file": "options_integer_float.json",
+  "kind": "options",
+  "expect": "invalid"
+ },
+ {
+  "file": "options_profile_wrong_source.json",
+  "kind": "options",
+  "expect": "invalid"
+ },
+ {
+  "file": "options_not_object.json",
+  "kind": "options",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_metrics.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_metrics_foreign_model.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_metrics_64.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_metrics_65.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_metrics_string_value.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_findings_500.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_findings_501.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_findings_severity.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_finding_text_400.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_finding_text_401.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_table.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_table_wrong_cell.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_table_columns_16.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_table_columns_17.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_table_rows_1000.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_table_rows_1001.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_table_cell_200.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_table_cell_201.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_series.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_series_no_height.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_series_lengths.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_series_lines_8.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_series_lines_9.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_series_points_20000.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_series_points_20001.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_text.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_text_paragraphs_20.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_text_paragraphs_21.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_text_chars_4000.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_text_chars_4001.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_title_80.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_title_81.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_text_missing_de.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_bad_id.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_unknown_type.json",
+  "kind": "block",
+  "expect": "hidden"
+ },
+ {
+  "file": "block_later_markers.json",
+  "kind": "block",
+  "expect": "hidden"
+ },
+ {
+  "file": "block_choices.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_choices_outside.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "block_choices_200.json",
+  "kind": "block",
+  "expect": "valid"
+ },
+ {
+  "file": "block_choices_201.json",
+  "kind": "block",
+  "expect": "invalid"
+ },
+ {
+  "file": "jobdone_sceneless_ok.json",
+  "kind": "jobDone",
+  "expect": "valid",
+  "sceneless": true
+ },
+ {
+  "file": "jobdone_v1_null_ok.json",
+  "kind": "jobDone",
+  "expect": "invalid",
+  "sceneless": false
+ }
+]

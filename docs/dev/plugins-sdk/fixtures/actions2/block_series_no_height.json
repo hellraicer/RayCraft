@@ -1,0 +1,31 @@
+{
+ "block": {
+  "type": "series",
+  "id": "s",
+  "x": {
+   "kind": "layer",
+   "label": {
+    "en": "Layer",
+    "de": "Layer"
+   },
+   "unit": "layers"
+  },
+  "lines": [
+   {
+    "key": "area",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

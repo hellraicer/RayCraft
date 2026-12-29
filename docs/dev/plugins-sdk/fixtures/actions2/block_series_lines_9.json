@@ -1,0 +1,134 @@
+{
+ "block": {
+  "type": "series",
+  "id": "s",
+  "x": {
+   "kind": "index",
+   "label": {
+    "en": "i",
+    "de": "i"
+   }
+  },
+  "lines": [
+   {
+    "key": "l0",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   },
+   {
+    "key": "l1",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   },
+   {
+    "key": "l2",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   },
+   {
+    "key": "l3",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   },
+   {
+    "key": "l4",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   },
+   {
+    "key": "l5",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   },
+   {
+    "key": "l6",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   },
+   {
+    "key": "l7",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   },
+   {
+    "key": "l8",
+    "label": {
+     "en": "Area",
+     "de": "Fläche"
+    },
+    "unit": "mm2",
+    "values": [
+     1.0,
+     null,
+     3
+    ]
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

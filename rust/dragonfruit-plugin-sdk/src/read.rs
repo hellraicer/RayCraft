@@ -145,6 +145,8 @@ impl JobRequest {
             Some("models") => JobScope::Models {
                 model_ids: ids("modelIds"),
             },
+            // Actions contract v2 only: the job needs no scene.
+            Some("none") => JobScope::NoScene,
             other => JobScope::Unsupported {
                 kind: other.unwrap_or("").to_string(),
             },
@@ -160,6 +162,9 @@ pub enum JobScope {
     Plates { plate_ids: Vec<String>, include_hidden: bool },
     /// Explicit choice: hidden models count. No plate-wide totals.
     Models { model_ids: Vec<String> },
+    /// `{"kind":"none"}` (actions contract v2): the action needs no scene. The
+    /// host offers no reads in such a job and refuses them with `not-permitted`.
+    NoScene,
     /// Unknown `kind`: compute nothing, `failed` with `unsupported-scope`.
     Unsupported { kind: String },
 }
@@ -277,8 +282,19 @@ fn is_plain_id(id: &str) -> bool {
 /// Brings a plugin's `jobDone` inside the contract, so a careless plugin still
 /// sends a message RayCraft accepts. Returns what was corrected.
 pub fn normalize_job_done(scene_revision: &mut Option<u64>, summary: &mut JobSummary) -> Vec<String> {
+    normalize_job_done_with(scene_revision, summary, false)
+}
+
+/// [`normalize_job_done`] for a job that never needs the scene (actions
+/// contract v2: `kind: "choices"`, or `kind: "action"` with scope `none`).
+/// There `sceneRevision: null` is allowed with every status.
+pub fn normalize_job_done_with(
+    scene_revision: &mut Option<u64>,
+    summary: &mut JobSummary,
+    sceneless: bool,
+) -> Vec<String> {
     let mut fixed = Vec::new();
-    if scene_revision.is_none() && summary.status != JobStatus::Failed {
+    if !sceneless && scene_revision.is_none() && summary.status != JobStatus::Failed {
         summary.status = JobStatus::Failed;
         summary.code = Some(codes::ANALYSIS_FAILED.to_string());
         fixed.push("sceneRevision null is only allowed with failed".to_string());
@@ -354,6 +370,12 @@ pub fn normalize_job_done(scene_revision: &mut Option<u64>, summary: &mut JobSum
 /// Checks a raw `jobDone` message against the contract without fixing it.
 /// Empty when it conforms. Used by the test host on any plugin's output.
 pub fn check_job_done(message: &serde_json::Value, raw_len: usize) -> Vec<String> {
+    check_job_done_with(message, raw_len, false)
+}
+
+/// [`check_job_done`] for a job that never needs the scene (see
+/// [`normalize_job_done_with`]): `sceneRevision: null` is allowed with every status.
+pub fn check_job_done_with(message: &serde_json::Value, raw_len: usize, sceneless: bool) -> Vec<String> {
     use serde_json::Value;
     let mut problems = Vec::new();
     if raw_len > limits::MAX_JOB_DONE_BYTES {
@@ -375,7 +397,7 @@ pub fn check_job_done(message: &serde_json::Value, raw_len: usize) -> Vec<String
     if !matches!(status, "ok" | "partial" | "failed") {
         problems.push(format!("status '{status}' is not ok/partial/failed"));
     }
-    if revision_null && status != "failed" {
+    if revision_null && status != "failed" && !sceneless {
         problems.push("sceneRevision null is only allowed with failed".to_string());
     }
     match summary.get("code") {

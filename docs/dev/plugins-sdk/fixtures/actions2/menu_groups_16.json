@@ -1,0 +1,143 @@
+{
+ "capabilities": [
+  "sceneRead",
+  "meshRead"
+ ],
+ "hostFeatures": [
+  "actions2"
+ ],
+ "actions": {
+  "contractVersion": 2,
+  "groups": [
+   {
+    "id": "g0",
+    "order": 0,
+    "title": {
+     "en": "G0",
+     "de": "G0"
+    }
+   },
+   {
+    "id": "g1",
+    "order": 1,
+    "title": {
+     "en": "G1",
+     "de": "G1"
+    }
+   },
+   {
+    "id": "g2",
+    "order": 2,
+    "title": {
+     "en": "G2",
+     "de": "G2"
+    }
+   },
+   {
+    "id": "g3",
+    "order": 3,
+    "title": {
+     "en": "G3",
+     "de": "G3"
+    }
+   },
+   {
+    "id": "g4",
+    "order": 4,
+    "title": {
+     "en": "G4",
+     "de": "G4"
+    }
+   },
+   {
+    "id": "g5",
+    "order": 5,
+    "title": {
+     "en": "G5",
+     "de": "G5"
+    }
+   },
+   {
+    "id": "g6",
+    "order": 6,
+    "title": {
+     "en": "G6",
+     "de": "G6"
+    }
+   },
+   {
+    "id": "g7",
+    "order": 7,
+    "title": {
+     "en": "G7",
+     "de": "G7"
+    }
+   },
+   {
+    "id": "g8",
+    "order": 8,
+    "title": {
+     "en": "G8",
+     "de": "G8"
+    }
+   },
+   {
+    "id": "g9",
+    "order": 9,
+    "title": {
+     "en": "G9",
+     "de": "G9"
+    }
+   },
+   {
+    "id": "g10",
+    "order": 10,
+    "title": {
+     "en": "G10",
+     "de": "G10"
+    }
+   },
+   {
+    "id": "g11",
+    "order": 11,
+    "title": {
+     "en": "G11",
+     "de": "G11"
+    }
+   },
+   {
+    "id": "g12",
+    "order": 12,
+    "title": {
+     "en": "G12",
+     "de": "G12"
+    }
+   },
+   {
+    "id": "g13",
+    "order": 13,
+    "title": {
+     "en": "G13",
+     "de": "G13"
+    }
+   },
+   {
+    "id": "g14",
+    "order": 14,
+    "title": {
+     "en": "G14",
+     "de": "G14"
+    }
+   },
+   {
+    "id": "g15",
+    "order": 15,
+    "title": {
+     "en": "G15",
+     "de": "G15"
+    }
+   }
+  ],
+  "items": []
+ }
+}

@@ -1,0 +1,421 @@
+{
+ "capabilities": [
+  "sceneRead",
+  "meshRead"
+ ],
+ "hostFeatures": [
+  "actions2"
+ ],
+ "actions": {
+  "contractVersion": 2,
+  "groups": [
+   {
+    "id": "overview",
+    "order": 10,
+    "title": {
+     "en": "Overview",
+     "de": "Übersicht"
+    }
+   },
+   {
+    "id": "history",
+    "order": 20,
+    "title": {
+     "en": "History",
+     "de": "Verlauf"
+    }
+   }
+  ],
+  "items": [
+   {
+    "id": "geometry.check",
+    "group": "overview",
+    "order": 10,
+    "icon": "cube",
+    "title": {
+     "en": "Geometry check",
+     "de": "Geometrie prüfen"
+    },
+    "subtitle": {
+     "en": "Volume, area, overhang",
+     "de": "Volumen, Fläche, Überhang"
+    },
+    "category": "analysis",
+    "requires": [
+     "sceneRead",
+     "meshRead"
+    ],
+    "scopes": [
+     "all",
+     "plates",
+     "models"
+    ],
+    "defaultScope": "all",
+    "timeoutS": 600,
+    "needs": [],
+    "options": [
+     {
+      "id": "o0",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O0",
+       "de": "O0"
+      }
+     },
+     {
+      "id": "o1",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O1",
+       "de": "O1"
+      }
+     },
+     {
+      "id": "o2",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O2",
+       "de": "O2"
+      }
+     },
+     {
+      "id": "o3",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O3",
+       "de": "O3"
+      }
+     },
+     {
+      "id": "o4",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O4",
+       "de": "O4"
+      }
+     },
+     {
+      "id": "o5",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O5",
+       "de": "O5"
+      }
+     },
+     {
+      "id": "o6",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O6",
+       "de": "O6"
+      }
+     },
+     {
+      "id": "o7",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O7",
+       "de": "O7"
+      }
+     },
+     {
+      "id": "o8",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O8",
+       "de": "O8"
+      }
+     },
+     {
+      "id": "o9",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O9",
+       "de": "O9"
+      }
+     },
+     {
+      "id": "o10",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O10",
+       "de": "O10"
+      }
+     },
+     {
+      "id": "o11",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O11",
+       "de": "O11"
+      }
+     },
+     {
+      "id": "o12",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O12",
+       "de": "O12"
+      }
+     },
+     {
+      "id": "o13",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O13",
+       "de": "O13"
+      }
+     },
+     {
+      "id": "o14",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O14",
+       "de": "O14"
+      }
+     },
+     {
+      "id": "o15",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O15",
+       "de": "O15"
+      }
+     },
+     {
+      "id": "o16",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O16",
+       "de": "O16"
+      }
+     },
+     {
+      "id": "o17",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O17",
+       "de": "O17"
+      }
+     },
+     {
+      "id": "o18",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O18",
+       "de": "O18"
+      }
+     },
+     {
+      "id": "o19",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O19",
+       "de": "O19"
+      }
+     },
+     {
+      "id": "o20",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O20",
+       "de": "O20"
+      }
+     },
+     {
+      "id": "o21",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O21",
+       "de": "O21"
+      }
+     },
+     {
+      "id": "o22",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O22",
+       "de": "O22"
+      }
+     },
+     {
+      "id": "o23",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O23",
+       "de": "O23"
+      }
+     },
+     {
+      "id": "o24",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O24",
+       "de": "O24"
+      }
+     },
+     {
+      "id": "o25",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O25",
+       "de": "O25"
+      }
+     },
+     {
+      "id": "o26",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O26",
+       "de": "O26"
+      }
+     },
+     {
+      "id": "o27",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O27",
+       "de": "O27"
+      }
+     },
+     {
+      "id": "o28",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O28",
+       "de": "O28"
+      }
+     },
+     {
+      "id": "o29",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O29",
+       "de": "O29"
+      }
+     },
+     {
+      "id": "o30",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O30",
+       "de": "O30"
+      }
+     },
+     {
+      "id": "o31",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O31",
+       "de": "O31"
+      }
+     },
+     {
+      "id": "o32",
+      "type": "toggle",
+      "default": false,
+      "label": {
+       "en": "O32",
+       "de": "O32"
+      }
+     }
+    ]
+   },
+   {
+    "id": "feedback.add",
+    "group": "history",
+    "order": 10,
+    "icon": "feedback",
+    "title": {
+     "en": "Print feedback",
+     "de": "Druck bewerten"
+    },
+    "category": "input",
+    "requires": [
+     "pluginData"
+    ],
+    "scopes": [
+     "none"
+    ],
+    "accepts": [
+     "printSettings"
+    ],
+    "confirm": {
+     "en": "Save this feedback?",
+     "de": "Rückmeldung speichern?"
+    },
+    "options": [
+     {
+      "id": "result",
+      "type": "choice",
+      "default": "ok",
+      "label": {
+       "en": "Result",
+       "de": "Ergebnis"
+      },
+      "choices": [
+       {
+        "value": "ok",
+        "label": {
+         "en": "Good",
+         "de": "Gut"
+        }
+       },
+       {
+        "value": "failed",
+        "label": {
+         "en": "Failed",
+         "de": "Fehlgeschlagen"
+        }
+       }
+      ]
+     },
+     {
+      "id": "text",
+      "type": "text",
+      "maxLength": 500,
+      "multiline": true,
+      "default": "",
+      "remember": false,
+      "label": {
+       "en": "Note",
+       "de": "Notiz"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

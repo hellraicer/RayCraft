@@ -1,0 +1,14 @@
+{
+ "block": {
+  "type": "text",
+  "id": "x",
+  "paragraphs": [
+   {
+    "en": "First line\nsecond",
+    "de": "Erste\nzweite"
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

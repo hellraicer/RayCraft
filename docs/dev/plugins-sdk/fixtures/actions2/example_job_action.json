@@ -1,0 +1,24 @@
+{
+ "type": "job",
+ "id": 7,
+ "jobId": "hs-1-j3",
+ "kind": "action",
+ "params": {
+  "scope": {
+   "kind": "all"
+  },
+  "includeHidden": false,
+  "action": "geometry.check",
+  "options": {
+   "detail": "normal",
+   "limit": false,
+   "passes": 3,
+   "note": "",
+   "resin": null
+  },
+  "sceneRevisionAtStart": 42,
+  "hostSessionId": "hs-1",
+  "locale": "de",
+  "attachments": []
+ }
+}

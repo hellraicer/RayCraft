@@ -1,0 +1,14 @@
+{
+ "block": {
+  "type": "text",
+  "id": "Bad Id",
+  "paragraphs": [
+   {
+    "en": "p",
+    "de": "p"
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

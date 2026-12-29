@@ -1,0 +1,10 @@
+{
+ "menu": "menu_valid.json",
+ "action": "geometry.check",
+ "options": {
+  "resin": {
+   "source": "host.printer",
+   "id": "p"
+  }
+ }
+}

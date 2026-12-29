@@ -181,6 +181,33 @@ impl std::fmt::Display for ReadFailure {
 
 impl std::error::Error for ReadFailure {}
 
+/// Why [`HostLink::send_block`] did not send.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum BlockFailure {
+    /// The host did not offer `actions2`: answer like a v1 job.
+    NotOffered,
+    /// The block breaks the contract; nothing was sent.
+    Invalid(Vec<String>),
+    /// A job limit (`result-too-large`, `too-many-blocks`); nothing was sent.
+    Limit(&'static str),
+    /// The host closed the channel.
+    Closed,
+}
+
+impl std::fmt::Display for BlockFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotOffered => write!(f, "the host does not offer actions2"),
+            Self::Invalid(problems) => write!(f, "invalid block: {}", problems.join("; ")),
+            Self::Limit(code) => write!(f, "block limit: {code}"),
+            Self::Closed => write!(f, "the host closed the channel"),
+        }
+    }
+}
+
+impl std::error::Error for BlockFailure {}
+
 /// The job's connection to the host. Only exists inside a job.
 pub struct HostLink<'a> {
     source: &'a mut dyn FrameSource,
@@ -190,6 +217,7 @@ pub struct HostLink<'a> {
     features: &'a [String],
     threaded: bool,
     next_request: u64,
+    blocks: crate::actions::BlockBudget,
     pub(crate) cancelled: bool,
     pub(crate) closed: bool,
     pub(crate) broken: Option<(String, String)>,
@@ -213,6 +241,7 @@ impl<'a> HostLink<'a> {
             features,
             threaded,
             next_request: first_request,
+            blocks: crate::actions::BlockBudget::default(),
             cancelled: false,
             closed: false,
             broken: None,
@@ -307,6 +336,32 @@ impl<'a> HostLink<'a> {
             id: self.job_message_id,
             done,
             total,
+        })
+    }
+
+    /// Sends one result block (actions contract v2) before `jobDone`. Checked
+    /// first with [`crate::actions::check_block`] and the job's budget; a
+    /// block that would break the contract is not sent.
+    pub fn send_block(&mut self, block: serde_json::Value) -> Result<(), BlockFailure> {
+        use crate::actions::{check_block, BlockContext, BlockVerdict, FEATURE_ACTIONS};
+        if !self.host_offers(FEATURE_ACTIONS) {
+            return Err(BlockFailure::NotOffered);
+        }
+        let ctx = BlockContext { model_ids: None, choices_job: true };
+        if let BlockVerdict::Invalid(problems) = check_block(&block, &ctx) {
+            return Err(BlockFailure::Invalid(problems));
+        }
+        let id = block.get("id").and_then(serde_json::Value::as_str).unwrap_or("").to_string();
+        let message = PluginMessage::ResultBlock { id: self.job_message_id, block };
+        let bytes = serde_json::to_vec(&message).map_err(|e| BlockFailure::Invalid(vec![e.to_string()]))?;
+        // Frame length = payload + kind byte; the host counts the payload.
+        self.blocks.admit(bytes.len()).map_err(BlockFailure::Limit)?;
+        if !self.blocks.claim_id(&id) {
+            return Err(BlockFailure::Invalid(vec![format!("block id '{id}' used twice")]));
+        }
+        crate::frame::write_frame(&mut self.output, FrameKind::Json, &bytes).map_err(|_| {
+            self.closed = true;
+            BlockFailure::Closed
         })
     }
 

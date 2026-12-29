@@ -1,0 +1,17 @@
+{
+ "block": {
+  "type": "choices",
+  "id": "c",
+  "items": [
+   {
+    "value": "p:1",
+    "label": {
+     "en": "Profile 1",
+     "de": "Profil 1"
+    }
+   }
+  ]
+ },
+ "choicesJob": true,
+ "modelIds": null
+}

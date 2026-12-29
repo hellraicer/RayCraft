@@ -1,0 +1,19 @@
+{
+ "block": {
+  "type": "findings",
+  "id": "f",
+  "items": [
+   {
+    "severity": "fatal",
+    "code": "island",
+    "text": {
+     "en": "New island",
+     "de": "Neue Insel"
+    },
+    "modelId": null
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}

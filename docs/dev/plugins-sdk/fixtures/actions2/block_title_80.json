@@ -1,0 +1,18 @@
+{
+ "block": {
+  "type": "text",
+  "id": "x",
+  "title": {
+   "en": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+   "de": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  },
+  "paragraphs": [
+   {
+    "en": "p",
+    "de": "p"
+   }
+  ]
+ },
+ "choicesJob": false,
+ "modelIds": null
+}
