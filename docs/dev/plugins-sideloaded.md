@@ -34,7 +34,7 @@ Read this page before changing anything in this tier. "Protocol" and
 | pipe transport | `entry.transport: "pipe"` | done: bulk frames, no ring, no shared memory |
 | imported scene modifiers | per-model `meshModifiers` / `skipClassification` in the container | done: hollowing and punches arrive with the model |
 | monitoring policy | `network.monitoring` | done: grace windows and webcam cooldowns per mode |
-| read job (protocol 3) | `src-tauri/src/plugin_read_session.rs`, `plugin_scene_bridge.rs`, `src/features/plugins/sceneReadSnapshot.ts` | done for `sceneRead` (`hostApi` 1); `meshRead` is not served yet; permission off by default |
+| read job (protocol 3) | `src-tauri/src/plugin_read_session.rs`, `plugin_scene_bridge.rs`, `src/features/plugins/sceneReadSnapshot.ts` | `sceneRead` (hostApi 1) and `meshRead` (hostApi 2), separate permissions off by default |
 
 `cargo test` in the package crate and `cargo test --bin dragonfruit-desktop
 plugin_sideload` cover the verification matrix below except the process cases.
@@ -173,15 +173,17 @@ Optional manifest fields that older hosts ignore:
 
 - `hostApi` (integer): lowest host interface level the package needs: `1` = read
   the scene (`sceneRead`), `2` = also meshes (`meshRead`). For `proto: 3` packages
-  RayCraft refuses a level above the one it serves (today 1) at import and before
+  RayCraft refuses a level above the one it serves (currently 2) at import and before
   every start, and the packer requires a level that covers the declared read
   capabilities. A `proto: 2` manifest keeps any value without effect. Left out of
   the stored manifest when absent, so older manifests keep their bytes.
 - `capabilities` may contain `sceneRead` and `meshRead` (only with `proto: 3`;
   `meshRead` only together with `sceneRead`). The import sheet names them. Reading
-  is off after import and is switched on per plugin in Settings → Plugins; it is
-  stored in `settings.json` next to the plugin folders, with the publisher
-  fingerprint, and a changed key or a newly declared capability turns it off.
+  starts disabled for both capabilities. Settings → Plugins has separate switches.
+  Grants in `settings.json` are tied to the publisher fingerprint. A key change
+  invalidates both. Adding mesh access preserves the existing scene setting and
+  leaves the new mesh switch off. Mesh access requires scene access. Turning
+  scene access off also clears the mesh grant.
   This is a release switch for what RayCraft hands out, not a sandbox (see "Threat
   model"). An installed folder with a capability this build does not know stays in
   the list with a `disabledReason` and is never started.
@@ -368,7 +370,7 @@ plugin → {"type":"ready","pluginId":"alphabeta.alphaprint","version":"1.0.0",
 so a later host keeps speaking protocol 2 to a protocol-2 plugin, byte for byte as
 before. `hello` and `ready` may carry an optional `features` string list (left out
 when empty, unknown names ignored). Only protocol 3 uses it: the host offers
-`sceneRead` when the manifest declares it and the user allowed reading. See
+`sceneRead` and `meshRead` individually when declared and allowed. See
 `docs/dev/plugins-sdk/protocol.md`.
 
 A capability or format the manifest did not declare ends the session with
@@ -386,7 +388,7 @@ runs one process per job and ends it with the job. The plugin may ask for the sc
 printer network data) only inside a job, one request at a time; elsewhere a request
 ends the session. With the permission off the answer is `not-permitted` and the user
 interface is not asked. Limits: request 64 KiB, answer header 1 MiB, `sceneRead` 15 s,
-job 30 min, cancel 2 s; then the process tree is ended. Details, messages and error
+`meshRead` 300 s for a single model after scene access, job 30 min, cancel 2 s; then the process tree is ended. Details, messages and error
 codes: `docs/dev/plugins-sdk/protocol.md` (Read job); contract and test host:
 `rust/dragonfruit-plugin-sdk/LESEVERTRAG_TESTHOST.md`.
 

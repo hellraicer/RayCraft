@@ -2,13 +2,16 @@
 //!
 //! One process per job, ended afterwards (pattern of `import_with_plugin`).
 //! Only here may a plugin ask for data: `sceneRead` is answered from a
-//! [`SceneSource`], `meshRead` is refused in beta.10 (`hostApi` 1). In encode,
+//! [`SceneSource`], `meshRead` requires a separate grant (`hostApi` 2). In encode,
 //! import, preview and network sessions any request stays a protocol error.
 //!
 //! Every write goes through a writer thread with a deadline, so a plugin that
 //! stops reading cannot hang the host. Reads have deadlines, the whole job has
 //! 30 minutes, a cancel gets 2 s, then the process and its children are ended.
 //! At most one job runs at a time.
+
+#[path = "plugin_mesh_read.rs"]
+mod mesh;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -175,6 +178,7 @@ pub struct JobContext {
     pub revisions: Arc<Revisions>,
     /// Asked before every request; `false` answers `not-permitted` without
     /// asking the source.
+    pub mesh_permitted: Box<dyn Fn() -> bool + Send + Sync>,
     pub permitted: Box<dyn Fn() -> bool + Send + Sync>,
     pub cancel: Arc<AtomicBool>,
     pub on_progress: Box<dyn Fn(u32, u32) + Send + Sync>,
@@ -392,12 +396,16 @@ impl Writer {
 
     /// Writes one JSON frame and waits at most `deadline` for it to go out.
     fn send_json(&mut self, payload: Vec<u8>, deadline: Duration) -> Result<(), Fail> {
+        self.send_frame(sdk::FrameKind::Json, payload, deadline)
+    }
+
+    fn send_frame(&mut self, kind: sdk::FrameKind, payload: Vec<u8>, deadline: Duration) -> Result<(), Fail> {
         let sender = self
             .frames
             .as_ref()
             .ok_or((FailureKind::NotReading, "the writer is closed".to_string()))?;
         sender
-            .send((sdk::FrameKind::Json, payload))
+            .send((kind, payload))
             .map_err(|_| (FailureKind::Crash, "the plugin's input is closed".to_string()))?;
         match self.acks.recv_timeout(deadline) {
             Ok(Ok(())) => Ok(()),
@@ -568,6 +576,9 @@ fn run_job_inner(
         job_id,
         seq: NEXT_JOB.fetch_add(1, Ordering::Relaxed),
         served: HashMap::new(),
+        models: HashMap::new(),
+        mesh_offered: false,
+        job_deadline: Instant::now() + ctx.limits.job,
         cancel_sent: None,
     };
     let ended = session.drive(&mut process, manifest);
@@ -628,6 +639,9 @@ struct Session<'c> {
     seq: u64,
     /// Revisions handed to the plugin in this job, with their fingerprints.
     served: HashMap<u64, String>,
+    models: HashMap<u64, HashMap<String, (u64, u64)>>,
+    mesh_offered: bool,
+    job_deadline: Instant,
     cancel_sent: Option<Instant>,
 }
 
@@ -636,11 +650,17 @@ impl Session<'_> {
         let limits = self.ctx.limits;
         // Offer sceneRead only with the permission on; the SDK then answers
         // not-permitted itself, and a request anyway is still refused below.
-        let features = if (self.ctx.permitted)() {
+        let mut features = if (self.ctx.permitted)() {
             vec![sdk::read::FEATURE_SCENE_READ.to_string()]
         } else {
             Vec::new()
         };
+        self.mesh_offered = !features.is_empty()
+            && manifest.capabilities.contains(&package::Capability::MeshRead)
+            && (self.ctx.mesh_permitted)();
+        if self.mesh_offered {
+            features.push(sdk::read::FEATURE_MESH_READ.to_string());
+        }
         process
             .writer
             .send(&runtime::hello_with_features(manifest, features), limits.handshake)
@@ -676,6 +696,7 @@ impl Session<'_> {
         )?;
 
         let job_deadline = Instant::now() + limits.job;
+        self.job_deadline = job_deadline;
         loop {
             if let Some(end) = self.cancel_step(process)? {
                 return Ok(end);
@@ -739,8 +760,7 @@ impl Session<'_> {
                 if self.cancel_sent.is_some() {
                     return Ok(None);
                 }
-                let reply = mesh_read_reply(&request, (self.ctx.permitted)());
-                process.writer.send(&reply, self.ctx.limits.write)?;
+                self.mesh_read(process, &request, frame.payload.len())?;
                 Ok(None)
             }
             sdk::PluginMessage::JobDone { id, scene_revision, .. } => {
@@ -771,6 +791,119 @@ impl Session<'_> {
 
     /// The answer to one `sceneRead`, as JSON bytes. While the source works,
     /// only `progress` may arrive; anything else is a second open request.
+    fn check_open(&self, process: &Process) -> Result<(), Fail> {
+        while let Some(frame) = process.next(Duration::ZERO)? {
+            match serde_json::from_slice::<sdk::PluginMessage>(&frame.payload) {
+                Ok(sdk::PluginMessage::Progress { done, total, .. }) if frame.kind == sdk::FrameKind::Json =>
+                    (self.ctx.on_progress)(done, total),
+                _ => return Err((FailureKind::Protocol, "only one open request during meshRead".into())),
+            }
+        }
+        Ok(())
+    }
+
+    fn mesh_read(&mut self, process: &mut Process, r: &sdk::read::MeshReadRequest, len: usize) -> Result<(), Fail> {
+        let deadline = self.job_deadline.min(Instant::now() + limits::MESH_READ_TIMEOUT);
+        let write = self.ctx.limits.write;
+        let error = |process: &mut Process, code: &str, msg: &str, retry| {
+            process.writer.send_json(read_error_json(r.id, sdk::read::MESH_READ_CONTRACT, code, msg, retry), write)
+        };
+        if len > limits::MAX_REQUEST_BYTES {
+            return error(process, codes::INVALID_REQUEST, "request above 64 KiB", false);
+        }
+        if let Some(reply) = contract_mismatch(r.id, &r.contract, r.contract_version, sdk::read::MESH_READ_CONTRACT) {
+            return process.writer.send_json(reply, write);
+        }
+        if !self.mesh_offered || !(self.ctx.mesh_permitted)() {
+            return error(process, codes::NOT_PERMITTED, "Reading model meshes is turned off.", false);
+        }
+        if let Err((code,msg)) = mesh::chunk_size(r) {
+            return error(process, code, msg, false);
+        }
+        let Some(fp) = self.served.get(&r.scene_revision) else {
+            return error(process, codes::INVALID_REQUEST, "sceneRevision not read by this job", false);
+        };
+        let Some(&(rev, tri)) = self.models.get(&r.scene_revision).and_then(|m| m.get(&r.model_id)) else {
+            return error(process, codes::UNKNOWN_MODEL, "unknown model", false);
+        };
+        if let Err((code,msg)) = mesh::preflight(r, rev, tri) {
+            return error(process, code, msg, false);
+        }
+
+        let source = self.ctx.source.clone();
+        let job = self.job_id.to_owned();
+        let model = r.model_id.clone();
+        let fingerprint = fp.clone();
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            // Consume accepted handles even when the session has already ended.
+            let result = source.mesh(&job, &model, &fingerprint, deadline.saturating_duration_since(Instant::now()))
+                .and_then(|snapshot| {
+                    let fail = || bridge::SourceError::new(codes::INTERNAL, "invalid mesh upload", false);
+                    let handle = snapshot.scene.ok_or_else(fail)?;
+                    let id = handle["meshId"].as_str().ok_or_else(fail)?;
+                    let soup = crate::mesh_store::global().take_soup(id).map_err(|_| fail())?;
+                    if handle["geometryRevision"].as_u64() != Some(rev) || handle["triangleCount"].as_u64() != Some(tri) {
+                        return Err(fail());
+                    }
+                    Ok((snapshot.fingerprint, soup))
+                });
+            let _ = tx.send(result);
+        });
+        let (current, soup) = loop {
+            if self.ctx.cancel.load(Ordering::SeqCst) || Instant::now() >= deadline {
+                self.ctx.source.cancel_mesh(self.job_id);
+                if self.ctx.cancel.load(Ordering::SeqCst) { return Ok(()); }
+                return error(process, codes::INTERNAL, "mesh upload timed out", true);
+            }
+            if let Err(problem) = self.check_open(process) {
+                self.ctx.source.cancel_mesh(self.job_id);
+                return Err(problem);
+            }
+            match rx.recv_timeout(Duration::from_millis(10)) {
+                Ok(Ok(data)) => break data,
+                Ok(Err(e)) => return error(process, &e.code, &e.message, e.retryable),
+                Err(RecvTimeoutError::Disconnected) => return error(process, codes::INTERNAL, "mesh source stopped", false),
+                Err(RecvTimeoutError::Timeout) => {}
+            }
+        };
+        if current != *fp {
+            let mut e = sdk::read::ReadError::new(r.id, &r.contract, codes::STALE_REVISION, "scene changed", true);
+            e.current_scene_revision = Some(self.ctx.revisions.observe(&current));
+            return process.writer.send(&sdk::HostMessage::ReadError(e), write);
+        }
+        let mut violation = None;
+        let encoded = mesh::encode(r, rev, tri, soup, || {
+            if self.ctx.cancel.load(Ordering::SeqCst) || Instant::now() >= deadline {
+                return Err((codes::INTERNAL, "mesh encoding interrupted"));
+            }
+            if let Err(problem) = self.check_open(process) {
+                violation = Some(problem);
+                return Err((codes::INTERNAL, "plugin stopped"));
+            }
+            Ok(())
+        });
+        if let Some(problem) = violation { return Err(problem); }
+        if self.ctx.cancel.load(Ordering::SeqCst) { return Ok(()); }
+        let out = match encoded {
+            Ok(out) => out,
+            Err((code,msg)) => return error(process, code, msg, false),
+        };
+        if !(self.ctx.mesh_permitted)() {
+            return error(process, codes::NOT_PERMITTED, "Mesh permission withdrawn", false);
+        }
+        let remaining = || write.min(deadline.saturating_duration_since(Instant::now()));
+        self.check_open(process)?;
+        process.writer.send_json(out.header, remaining())?;
+        for bytes in out.bulk.chunks(out.chunk) {
+            if self.ctx.cancel.load(Ordering::SeqCst) { return Ok(()); }
+            self.check_open(process)?;
+            if Instant::now() >= deadline { return Err((FailureKind::Timeout, "mesh transfer timed out".into())); }
+            process.writer.send_frame(sdk::FrameKind::Bulk, bytes.to_vec(), remaining())?;
+        }
+        Ok(())
+    }
+
     fn scene_read(
         &mut self,
         process: &mut Process,
@@ -856,6 +989,12 @@ impl Session<'_> {
         let bytes = serde_json::to_vec(&scene).unwrap_or_default();
         if bytes.len() > limits::MAX_RESULT_HEADER_BYTES {
             return Ok(error(codes::INTERNAL, "the scene is larger than 1 MiB", false));
+        }
+        if self.mesh_offered {
+            let models = scene["models"].as_array().into_iter().flatten().filter_map(|m| {
+                Some((m["modelId"].as_str()?.to_owned(), (m["geometryRevision"].as_u64()?, m["triangleCount"].as_u64()?)))
+            }).collect();
+            self.models.insert(revision, models);
         }
         self.served.insert(revision, snapshot.fingerprint);
         Ok(bytes)
@@ -950,22 +1089,6 @@ fn contract_mismatch(id: u64, contract: &str, version: u32, expected: &str) -> O
     serde_json::to_vec(&sdk::HostMessage::ReadError(error)).ok()
 }
 
-/// beta.10 serves no meshes (`hostApi` 1, `meshRead` not offered in hello):
-/// `not-permitted`, after the contract check.
-fn mesh_read_reply(request: &sdk::read::MeshReadRequest, _permitted: bool) -> Value {
-    if let Some(bytes) = contract_mismatch(request.id, &request.contract, request.contract_version, sdk::read::MESH_READ_CONTRACT) {
-        return serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-    }
-    let error = sdk::read::ReadError::new(
-        request.id,
-        sdk::read::MESH_READ_CONTRACT,
-        codes::NOT_PERMITTED,
-        "This RayCraft does not hand out meshes yet (hostApi 1).",
-        false,
-    );
-    serde_json::to_value(sdk::HostMessage::ReadError(error)).unwrap_or(Value::Null)
-}
-
 fn kind_of(message: &sdk::PluginMessage) -> String {
     serde_json::to_value(message)
         .ok()
@@ -1050,6 +1173,8 @@ pub fn plugin_job_start<R: tauri::Runtime>(
     };
     std::thread::spawn(move || {
         use tauri::Emitter as _;
+        let mesh_root = root.clone();
+        let mesh_id = plugin_id.clone();
         let permission_root = root.clone();
         let permission_id = plugin_id.clone();
         let progress_app = app.clone();
@@ -1057,6 +1182,7 @@ pub fn plugin_job_start<R: tauri::Runtime>(
         let ctx = JobContext {
             source: Arc::new(bridge::AppSceneSource { app: app.clone() }),
             revisions: app_revisions(),
+            mesh_permitted: Box::new(move || plugin_sideload::permission_for(&mesh_root, &mesh_id, "meshRead").granted),
             permitted: Box::new(move || plugin_sideload::read_permitted(&permission_root, &permission_id)),
             cancel,
             on_progress: Box::new(move |done, total| {

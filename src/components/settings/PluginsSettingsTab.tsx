@@ -1436,10 +1436,19 @@ export function PluginsSettingsTab() {
           >
             <InfoIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: '#d97706' }} />
             <div className="space-y-1">
-              <p style={{ color: 'var(--text-strong)' }}>
-                <Trans>This plugin asks to read the scene. RayCraft hands nothing out until you turn on “May read the scene” for it in the plugin list; it is off after installing.</Trans>
-              </p>
-              <p style={{ color: 'var(--text-muted)' }}><ReadPermissionExplanation /></p>
+              {pendingSideload?.info.manifest.capabilities.includes('meshRead') ? (
+                <ReadPermissionExplanation
+                  meshImport={pendingSideload.info}
+                  previous={sideloadPlugins.find((plugin) => plugin.manifest.id === pendingSideload.info.manifest.id)}
+                />
+              ) : (
+                <>
+                  <p style={{ color: 'var(--text-strong)' }}>
+                    <Trans>This plugin asks to read the scene. RayCraft hands nothing out until you turn on “May read the scene” for it in the plugin list; it is off after installing.</Trans>
+                  </p>
+                  <p style={{ color: 'var(--text-muted)' }}><ReadPermissionExplanation /></p>
+                </>
+              )}
             </div>
           </div>
         )}

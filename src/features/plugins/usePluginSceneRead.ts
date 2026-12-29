@@ -47,7 +47,7 @@ export function usePluginSceneReadBridge(source: SceneReadSource): void {
         geometryPending: current.importProgress.active,
         revisions,
       });
-    }).then((unlisten) => {
+    }, undefined, (id) => latest.current.models.find((model) => model.id === id)?.geometry.geometry).then((unlisten) => {
       if (stopped) unlisten();
       else stop = unlisten;
     }).catch((error) => console.warn('[plugin-job] scene bridge not installed', error));

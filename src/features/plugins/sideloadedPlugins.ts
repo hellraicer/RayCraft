@@ -189,12 +189,12 @@ export type PluginReadPermission = {
   revokedBecause?: 'keyChanged' | 'newCapability';
 };
 
-export function getPluginReadPermission(pluginId: string): Promise<PluginReadPermission> {
-  return invoke<PluginReadPermission>('plugin_read_permission_get', { pluginId });
+export function getPluginReadPermission(pluginId: string, capability?: 'meshRead'): Promise<PluginReadPermission> {
+  return invoke<PluginReadPermission>('plugin_read_permission_get', capability ? { pluginId, capability } : { pluginId });
 }
 
-export function setPluginReadPermission(pluginId: string, granted: boolean): Promise<PluginReadPermission> {
-  return invoke<PluginReadPermission>('plugin_read_permission_set', { pluginId, granted });
+export function setPluginReadPermission(pluginId: string, granted: boolean, capability?: 'meshRead'): Promise<PluginReadPermission> {
+  return invoke<PluginReadPermission>('plugin_read_permission_set', capability ? { pluginId, granted, capability } : { pluginId, granted });
 }
 
 /** A plugin that can run "Analyze with plugin": proto 3 and `sceneRead`. */

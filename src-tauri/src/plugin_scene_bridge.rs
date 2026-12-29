@@ -33,6 +33,7 @@ pub enum Want {
     Scene,
     /// Only the fingerprint (end-of-job "stale" check).
     Fingerprint,
+    Mesh,
 }
 
 /// Payload of [`SCENE_REQUEST_EVENT`].
@@ -72,6 +73,10 @@ impl SourceError {
 
 /// Where a job's scene data comes from: the renderer in the app, a fake in tests.
 pub trait SceneSource: Send + Sync {
+    fn mesh(&self, _job: &str, _model: &str, _fingerprint: &str, _timeout: Duration) -> Result<Snapshot, SourceError> {
+        Err(internal("mesh source unavailable"))
+    }
+    fn cancel_mesh(&self, _job: &str) {}
     fn snapshot(&self, job_id: &str, want: Want, timeout: Duration) -> Result<Snapshot, SourceError>;
 }
 
@@ -85,6 +90,7 @@ struct AnswerBody {
     scene: Option<Value>,
     #[serde(default)]
     error: Option<AnswerError>,
+    mesh: Option<Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -159,30 +165,42 @@ impl SceneBridge {
                 Err(RecvTimeoutError::Disconnected) => Err(internal("the scene request was dropped")),
             },
         };
-        // Whatever happened, the id is closed now: a later answer is discarded.
-        if let Ok(mut pending) = self.pending.lock() {
-            pending.remove(&request_id);
-        }
-        outcome
+        self.close_request(&request_id, receiver, outcome)
+    }
+
+    fn close_request(
+        &self,
+        id: &str,
+        receiver: mpsc::Receiver<Result<Snapshot, SourceError>>,
+        outcome: Result<Snapshot, SourceError>,
+    ) -> Result<Snapshot, SourceError> {
+        // Serialize expiry with try_send. An accepted mesh belongs to the job
+        // even if recv_timeout returned just before the sender won the lock.
+        self.pending.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
+        receiver.try_recv().unwrap_or(outcome)
     }
 
     /// Delivers the renderer's answer `payload` (JSON text) for `request_id`.
     pub fn answer(&self, request_id: &str, payload: &str) -> AnswerStatus {
-        let Some((want, sender)) = self
-            .pending
-            .lock()
-            .ok()
-            .and_then(|mut pending| pending.remove(request_id))
+        let Some(want) = self.pending.lock().ok()
+            .and_then(|pending| pending.get(request_id).map(|(want, _)| *want))
         else {
             return AnswerStatus::Discarded;
         };
+        // Parse outside the lock. Expiry or a duplicate may win meanwhile.
         let parsed = parse_answer(want, payload);
+        let Ok(mut pending) = self.pending.lock() else {
+            return AnswerStatus::Discarded;
+        };
+        let Some((_, sender)) = pending.remove(request_id) else {
+            return AnswerStatus::Discarded;
+        };
         let status = if parsed.is_ok() {
             AnswerStatus::Accepted
         } else {
             AnswerStatus::Rejected
         };
-        // The receiver may have just timed out; then the answer is simply late.
+        // Keep the pending lock through the nonblocking send.
         match sender.try_send(parsed) {
             Ok(()) => status,
             Err(_) => AnswerStatus::Discarded,
@@ -224,6 +242,7 @@ fn parse_answer(want: Want, payload: &str) -> Result<Snapshot, SourceError> {
         .ok_or_else(|| internal("the scene answer has no usable fingerprint"))?;
     let scene = match want {
         Want::Fingerprint => None,
+        Want::Mesh => Some(body.mesh.ok_or_else(|| internal("missing mesh handle"))?),
         Want::Scene => match body.scene {
             Some(scene @ Value::Object(_)) => Some(scene),
             _ => return Err(internal("the scene answer has no scene object")),
@@ -281,6 +300,21 @@ pub struct AppSceneSource<R: tauri::Runtime> {
 }
 
 impl<R: tauri::Runtime> SceneSource for AppSceneSource<R> {
+    fn mesh(&self, job: &str, model: &str, fingerprint: &str, timeout: Duration) -> Result<Snapshot, SourceError> {
+        use tauri::Emitter as _;
+        BRIDGE.ask(job, Want::Mesh, timeout, &|request| {
+            self.app.emit(SCENE_REQUEST_EVENT, serde_json::json!({
+                "requestId": request.request_id, "jobId": job, "want":"mesh",
+                "modelId":model, "fingerprint":fingerprint
+            })).map_err(|error| error.to_string())
+        })
+    }
+
+    fn cancel_mesh(&self, job: &str) {
+        use tauri::Emitter as _;
+        let _ = self.app.emit("dragonfruit://plugin-mesh-cancel", job);
+    }
+
     fn snapshot(&self, job_id: &str, want: Want, timeout: Duration) -> Result<Snapshot, SourceError> {
         use tauri::Emitter as _;
         BRIDGE.ask(job_id, want, timeout, &|request| {
@@ -339,6 +373,28 @@ mod tests {
         assert_eq!(bridge.answer(&late_id, r#"{"fingerprint":"a"}"#), AnswerStatus::Discarded);
         assert_eq!(bridge.answer("foreign-id", r#"{"fingerprint":"a"}"#), AnswerStatus::Discarded);
         assert_eq!(bridge.pending_count(), 0);
+    }
+
+    #[test]
+    fn mesh_at_timeout_has_exactly_one_owner() {
+        let bridge = SceneBridge::new();
+        let payload = r#"{"fingerprint":"f","mesh":{"meshId":42}}"#;
+        for answer_first in [true, false] {
+            let (tx, rx) = mpsc::sync_channel(1);
+            bridge.pending.lock().unwrap().insert("id".into(), (Want::Mesh, tx));
+            assert_eq!(rx.recv_timeout(Duration::ZERO), Err(RecvTimeoutError::Timeout));
+            if answer_first {
+                assert_eq!(bridge.answer("id", payload), AnswerStatus::Accepted);
+            }
+            let result = bridge.close_request("id", rx, Err(internal("timeout")));
+            if answer_first {
+                assert_eq!(result.unwrap().scene.unwrap()["meshId"], 42);
+            } else {
+                assert_eq!(result.unwrap_err().message, "timeout");
+            }
+            assert_eq!(bridge.answer("id", payload), AnswerStatus::Discarded);
+            assert_eq!(bridge.pending_count(), 0);
+        }
     }
 
     #[test]

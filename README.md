@@ -7,7 +7,7 @@ RayCraft ist eine geänderte Fassung von [DragonFruit](https://github.com/Open-R
 und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Fragen und Fehler zu RayCraft
 bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** Version `0.4.0-beta.11`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
+> **Beta:** Version `0.4.0-beta.12`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
 > sind mit Tests und Dateivergleichen geprüft, aber **noch nicht im echten Druck erprobt**. Bitte zuerst mit
 > einem Testteil drucken.
 
@@ -37,6 +37,7 @@ bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
   Netze). Das ist **standardmäßig aus** und wird pro Plugin unter *Einstellungen → Plugins* eingeschaltet. Im Modus *Vorbereiten*
   gibt es dann die Karte „Plugin-Analyse“ mit Fortschritt und Abbruch. Plugins laufen **nicht in einer abgeschirmten Umgebung**
   (kein Sandboxing): nur Plugins installieren, denen du vertraust. Slicing und Dateiformate sind unverändert.
+- Neu in `0.4.0-beta.12`: Plugins können mit eigener Erlaubnis auch die Modellnetze der Szene lesen (Schalter „Darf Modellnetze lesen“ pro Plugin unter *Einstellungen → Plugins*, **standardmäßig aus**, nur zusammen mit „Darf die Szene lesen“; Plugin-Schnittstelle `hostApi` 2). Plugins laufen mit deinen Benutzerrechten, der Schalter ist **keine Abschirmung**. Slicing und Druckdateien sind unverändert.
 - Neu in `0.4.0-beta.11`: Jupiter 2 (GOO V5.1) fährt beim Rückzug jetzt fast den ganzen Hub zurück (wie CHITUBOX);
   neue Profile „Saturn 4 · GOO V3.0“ und „Mars 5 · GOO V3.0“ neben den unveränderten V1.2-Profilen; Druckzeit in der GOO-Datei
   bei zweistufigem Hub genauer (weiter etwa 6–13 % unter CHITUBOX); beim Import und Entfernen von Plugins wird die Szene vor dem

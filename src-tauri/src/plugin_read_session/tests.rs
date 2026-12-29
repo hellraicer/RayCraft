@@ -63,6 +63,40 @@ impl Fake {
 }
 
 impl SceneSource for Fake {
+    fn mesh(&self, _: &str, model: &str, fp: &str, _: Duration) -> Result<Snapshot, SourceError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        let (soup, rev) = if model == "large" {
+            (vec![0; 174762 * 36], 7)
+        } else {
+            let (n, name) = match model {
+                "m-0001-box" => (1, "box_closed"),
+                "m-0002-openbox" => (2, "box_open"),
+                "m-0003-mirrored" => (3, "box_mirrored"),
+                _ => return Err(SourceError::new(codes::UNKNOWN_MODEL, "unknown model", false)),
+            };
+            let h = read_data(&format!("mesh_read_response_{n}.json"));
+            let mut bulk = Vec::new();
+            for i in 0..h["chunkCount"].as_u64().unwrap() {
+                bulk.extend(std::fs::read(sdk_dir().join("examples/read_data")
+                    .join(format!("{name}.chunk{i}.bin"))).unwrap());
+            }
+            let mut soup = Vec::new();
+            for index in bulk[h["indices"]["byteOffset"].as_u64().unwrap() as usize..].chunks_exact(4) {
+                let offset = u32::from_le_bytes(index.try_into().unwrap()) as usize * 12;
+                soup.extend_from_slice(&bulk[offset..offset+12]);
+            }
+            (soup, h["geometryRevision"].as_u64().unwrap())
+        };
+        let store = crate::mesh_store::global();
+        let id = store.begin_upload(crate::mesh_store::Owner::Frontend("mesh-test".into()), soup.len());
+        store.append_upload(&id, &soup).unwrap();
+        let handle = store.finish_upload(&id).unwrap();
+        Ok(Snapshot {
+            fingerprint: fp.into(),
+            scene: Some(json!({"meshId":handle.mesh_id,"geometryRevision":rev,"triangleCount":soup.len()/36})),
+        })
+    }
+
     fn snapshot(&self, _job: &str, want: Want, timeout: Duration) -> Result<Snapshot, SourceError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         if self.silent {
@@ -113,6 +147,7 @@ fn run_with(
     let ctx = JobContext {
         source,
         revisions: Arc::new(Revisions::new()),
+        mesh_permitted: Box::new(move || permitted),
         permitted: Box::new(move || permitted),
         cancel,
         on_progress: Box::new(move |done, total| {
@@ -289,7 +324,8 @@ fn a_wrong_contract_version_and_a_mesh_request_get_read_errors() {
     assert!(contract_mismatch(7, "raycraft.other", 1, sdk::read::SCENE_READ_CONTRACT).is_some());
     assert!(contract_mismatch(7, sdk::read::SCENE_READ_CONTRACT, 1, sdk::read::SCENE_READ_CONTRACT).is_none());
 
-    let mesh = mesh_read_reply(&sdk::read::MeshReadRequest::new(9, "m-0001-box", 1, None), true);
+    let mesh: Value = serde_json::from_slice(&read_error_json(9, sdk::read::MESH_READ_CONTRACT,
+        codes::NOT_PERMITTED, "Reading model meshes is turned off.", false)).unwrap();
     assert_eq!((mesh["type"].as_str(), mesh["id"].as_u64(), mesh["code"].as_str()), (Some("readError"), Some(9), Some(codes::NOT_PERMITTED)));
 }
 
@@ -304,10 +340,10 @@ fn protocols_outside_jobs_are_refused_before_a_process_starts() {
     }
     let mut needs_meshes = read_manifest(3);
     needs_meshes.capabilities.push(package::Capability::MeshRead);
-    needs_meshes.host_api = Some(2);
+    needs_meshes.host_api = Some(3);
     let (kind, message) = failure(&run(&root, &needs_meshes, &[], Arc::new(Fake::new()), true));
     assert_eq!(kind, FailureKind::Refused);
-    assert!(message.contains("hostApi 2"), "{message}");
+    assert!(message.contains("hostApi 3"), "{message}");
     let mut no_read = read_manifest(3);
     no_read.capabilities = vec![package::Capability::NetworkOperations];
     assert_eq!(failure(&run(&root, &no_read, &[], Arc::new(Fake::new()), true)).0, FailureKind::Refused);
@@ -502,4 +538,139 @@ fn after_a_clean_end_a_started_program_may_stay() {
     // It ends on its own a few seconds later; wait so no process is left.
     assert!(eof.recv_timeout(Duration::from_secs(15)).is_ok());
     let _ = child.wait();
+}
+
+#[test]
+fn sdk_mesh_read_64() {
+    let mut m = read_manifest(3);
+    m.host_api = Some(2);
+    m.capabilities.push(package::Capability::MeshRead);
+    let (base,root) = installed("mesh64",&m);
+    let job = run(&root,&m,&["--with-mesh","--max-chunk","64"],Arc::new(Fake::new()),true);
+    assert!(job.gone);
+    assert_eq!(job.result.outcome, Outcome::Done, "{:?}",job.result);
+    let summary = job.result.summary.unwrap();
+    assert_eq!(summary.status,"ok","{summary:?}");
+    let id = summary.result_id.unwrap();
+    let result:Value = serde_json::from_slice(&std::fs::read(base.join("plugin-data").join(PLUGIN)
+        .join("results").join(format!("{id}.json"))).unwrap()).unwrap();
+    let expected = read_data("expected_values.json");
+    for id in ["m-0001-box","m-0002-openbox","m-0003-mirrored"] {
+        let got = &result["models"][id];
+        let want = &expected["models"][id];
+        for field in ["vertexCount","triangleCount"] { assert_eq!(got[field],want[field]); }
+        let near = |a:&Value,b:&Value| assert!((a.as_f64().unwrap()-b.as_f64().unwrap()).abs()<1e-4);
+        near(&got["signedVolumeWorldMm3"], &want["signedVolumeWorldMm3"]);
+        for axis in 0..3 {
+            for edge in ["min","max"] {
+                near(&got["bboxWorldMm"][edge][axis],&want["bboxWorldMm"][edge][axis]);
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn oversized_header_does_not_send_bulk_and_the_job_can_retry() {
+    let mut m = read_manifest(3);
+    m.host_api = Some(2);
+    m.capabilities.push(package::Capability::MeshRead);
+    let (base,root) = installed("mesh-retry",&m);
+    runtime::TEST_ARGS.with(|a| *a.borrow_mut() = vec!["--misbehave".into(),"no-stdin".into()]);
+    let mut process = Process::spawn(&root,PLUGIN,&m).unwrap();
+    runtime::TEST_ARGS.with(|a| a.borrow_mut().clear());
+    let (tx,rx) = mpsc::channel();
+    let (ack,acks) = mpsc::channel();
+    process.writer = Writer{frames:Some(tx),acks};
+
+    let fake = Arc::new(Fake::new());
+    let ctx = JobContext {
+        source: fake.clone(), revisions: Arc::new(Revisions::new()),
+        permitted: Box::new(||true), mesh_permitted: Box::new(||true),
+        cancel: Arc::new(AtomicBool::new(false)),on_progress:Box::new(|_,_|{}),limits:quick_limits(),
+    };
+    let mut session = Session {
+        ctx:&ctx, job_id:"retry", seq:1, cancel_sent:None, mesh_offered:false,
+        served:HashMap::from([(1,"fp".to_string())]),
+        models:HashMap::from([(1,HashMap::from([("large".to_string(),(7,174762))]))]),
+        job_deadline:Instant::now()+Duration::from_secs(30),
+    };
+    let mut r = sdk::read::MeshReadRequest::new(1,"large",1,Some(64));
+    let reject = |session:&mut Session,process:&mut Process,r:&sdk::read::MeshReadRequest,code:&str| {
+        ack.send(Ok(())).unwrap();
+        session.mesh_read(process,r,200).unwrap();
+        let (kind,payload) = rx.try_recv().unwrap();
+        assert_eq!(kind,sdk::FrameKind::Json);
+        let err: Value = serde_json::from_slice(&payload).unwrap();
+        assert_eq!(err["code"],code);
+        assert_eq!(err["retryable"],false);
+        assert!(err.get("limitBytes").is_none());
+        assert!(rx.try_recv().is_err());
+        assert_eq!(fake.calls.load(Ordering::SeqCst),0);
+    };
+    reject(&mut session,&mut process,&r,codes::NOT_PERMITTED);
+    session.mesh_offered = true;
+    r.space = Some("world".into());
+    reject(&mut session, &mut process, &r, codes::INVALID_REQUEST);
+    r.space = None;
+    for size in [0, 63, 67_108_864] {
+        r.max_chunk_bytes = Some(size);
+        reject(&mut session, &mut process, &r, codes::INVALID_REQUEST);
+    }
+    r.max_chunk_bytes = Some(64);
+    r.scene_revision = 99;
+    reject(&mut session, &mut process, &r, codes::INVALID_REQUEST);
+    r.scene_revision = 1;
+    r.model_id = "missing".into();
+    reject(&mut session, &mut process, &r, codes::UNKNOWN_MODEL);
+    r.model_id = "large".into();
+    reject(&mut session,&mut process,&r,codes::INVALID_REQUEST);
+    r.id=2;
+    r.max_chunk_bytes=Some(1048576);
+    // One header plus three bulk frames.
+    for _ in 0..4 { ack.send(Ok(())).unwrap(); }
+    session.mesh_read(&mut process,&r,200).unwrap();
+    let (_,payload) = rx.try_recv().unwrap();
+    let h:sdk::read::MeshReadResult=serde_json::from_slice(&payload).unwrap();
+    sdk::read::check_mesh_header(&h).unwrap();
+    assert_eq!(h.bulk_bytes,2097156);
+    for c in h.chunks {
+        let (kind,bytes) = rx.try_recv().unwrap();
+        assert_eq!(kind,sdk::FrameKind::Bulk);
+        assert_eq!(bytes.len() as u64,c.byte_length);
+    }
+    assert!(rx.try_recv().is_err());
+
+    // A real acknowledgement boundary after the first bulk frame. Interrupt
+    // the transfer before the second chunk can leave the host.
+    for cancel in [true, false] {
+        let (frames, received) = mpsc::channel();
+        let (confirm, acks) = mpsc::channel();
+        process.writer = Writer { frames: Some(frames), acks };
+        let trigger = ctx.cancel.clone();
+        let reader = std::thread::spawn(move || {
+            assert_eq!(received.recv().unwrap().0, sdk::FrameKind::Json);
+            confirm.send(Ok(())).unwrap();
+            assert_eq!(received.recv().unwrap().0, sdk::FrameKind::Bulk);
+            if cancel {
+                trigger.store(true, Ordering::SeqCst);
+                confirm.send(Ok(())).unwrap();
+            } else {
+                confirm.send(Err("closed pipe".into())).unwrap();
+            }
+            received
+        });
+        r.id += 1;
+        let result = session.mesh_read(&mut process, &r, 200);
+        let rest = reader.join().unwrap();
+        assert!(rest.try_recv().is_err());
+        if cancel {
+            result.unwrap();
+            ctx.cancel.store(false, Ordering::SeqCst);
+        } else {
+            assert_eq!(result.unwrap_err().0, FailureKind::Crash);
+        }
+    }
+    assert!(process.close(false).1);
+    let _ = std::fs::remove_dir_all(&base);
 }

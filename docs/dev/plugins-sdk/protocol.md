@@ -84,7 +84,8 @@ two names, `sceneRead` and `meshRead`, offered by the **host** in `hello`:
 ```
 
 The host offers a name only when the manifest declares the capability **and** the
-user has switched reading on for this plugin. A plugin's `ready` in protocol 3
+user has enabled that capability for this plugin. The host offers `meshRead`
+only alongside `sceneRead`. A plugin's `ready` in protocol 3
 carries no `features`; the host decides from the manifest.
 
 `shutdown` between operations ends the session; the process exits 0. The host
@@ -140,7 +141,7 @@ session and makes the host restart the process.
 
 ### Read job (protocol 3)
 
-A plugin with the capability `sceneRead` (later `meshRead`) may read the loaded
+A plugin with the capability `sceneRead` may read the loaded
 scene and the printer and resin profile. It never changes anything in RayCraft.
 The user starts a job with "Analyze with plugin" (the "Plugin Analysis" card in Prepare mode); RayCraft starts
 one process per job and it ends with the job. Requests are only valid inside a job;
@@ -172,10 +173,30 @@ in encode, import, preview and network sessions they are protocol errors.
 
 **Permission.** Reading is **off by default** per plugin and switched on in
 Settings → Plugins. It is stored in `plugins-sideloaded/settings.json` with the
-publisher fingerprint, so a different key or a newly declared capability turns it
-off again. RayCraft checks it before every request; with the switch off the user
+publisher fingerprint. A key change invalidates both grants. Adding mesh access
+preserves the scene setting and starts with mesh reading disabled. RayCraft checks it before every request; with the switch off the user
 interface is never asked. This regulates what RayCraft hands out. It is not a
 sandbox: the plugin is still a normal program with the user's rights.
+
+**Model meshes (hostApi 2).** Request only after a successful scene read in the
+same job, with a new request ID and the returned scene revision, for example
+
+```json
+{"type":"meshRead","contract":"raycraft.meshRead","contractVersion":1,"id":2,"modelId":"m-0001-box","sceneRevision":42,"space":"model","maxChunkBytes":1048576}
+```
+
+Only model space is supported. Re-read the scene on `stale-revision`. Match
+`geometryRevision` to the scene and apply its transform including the center
+offset. The loaded mesh can be reduced, excludes separate supports and omits
+unbaked hollowing. Check `geometryReduced`, `unbakedModifiers` and `supports`.
+The header describes little-endian f32 XYZ positions welded by exact bit
+patterns followed by u32 triangle indices. Verify each declared chunk SHA-256
+and the entire bulk SHA-256 before use. Cancellation can interrupt the transfer.
+
+The optional chunk maximum accepts 64 through 67,108,863 bytes. Default 1 MiB.
+If the resulting JSON header would exceed 1 MiB the host replies only with
+`invalid-request` and `retryable: false`. Use a larger maximum in a new request
+in the same job. The host never increases a requested maximum silently.
 
 **`hostApi`.** The manifest field `hostApi` names the host interface a package
 needs: `1` = scene (`sceneRead`), `2` = also meshes (`meshRead`, not in beta.10).

@@ -81,7 +81,7 @@ body:
     attributes:
       label: RayCraft version (optional)
       description: The version you're using, in case the feature already partly exists. Copied from Settings->About
-      placeholder: RayCraft 0.4.0-beta.11 (beta) — dev @ 5362aed · macOS/arm64
+      placeholder: RayCraft 0.4.0-beta.12 (beta) — dev @ 5362aed · macOS/arm64
 
   - type: textarea
     id: attachments

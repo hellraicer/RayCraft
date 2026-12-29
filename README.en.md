@@ -7,7 +7,7 @@ RayCraft is a modified version of [DragonFruit](https://github.com/Open-Resin-Al
 and is neither published nor supported by the Open Resin Alliance. Please report RayCraft questions and bugs
 only here: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** version `0.4.0-beta.11`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
+> **Beta:** version `0.4.0-beta.12`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
 > Hive infill) are covered by tests and file comparisons but have **not yet been tried in real prints**.
 > Please start with a test part.
 
@@ -38,6 +38,7 @@ only here: <https://github.com/hellraicer/RayCraft/issues>.
   meshes yet). This is **off by default** and is switched on per plugin under *Settings → Plugins*. In *Prepare* mode a
   "Plugin Analysis" card then offers progress and cancel. Plugins do **not run in a sandbox**: only install plugins you trust.
   Slicing and file formats are unchanged.
+- New in `0.4.0-beta.12`: plugins can, with their own permission, also read the scene's model meshes (per-plugin switch "May read model meshes" under *Settings → Plugins*, **off by default**, only together with "May read the scene"; plugin interface `hostApi` 2). Plugins run with your user rights; the switch is **not a sandbox**. Slicing and print files are unchanged.
 - New in `0.4.0-beta.11`: Jupiter 2 (GOO V5.1) now retracts almost the whole lift (like CHITUBOX); new profiles
   "Saturn 4 · GOO V3.0" and "Mars 5 · GOO V3.0" next to the unchanged V1.2 profiles; more accurate print time in the GOO file
   for two-stage motion (still about 6–13 % below CHITUBOX); on plugin import and removal the scene is saved before the reload and

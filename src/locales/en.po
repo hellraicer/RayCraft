@@ -28,7 +28,7 @@ msgid "{0, plural, one {# material template} other {# material templates}}"
 msgstr "{0, plural, one {# material template} other {# material templates}}"
 
 #. placeholder {0}: installedRows.length
-#: src/components/settings/PluginsSettingsTab.tsx:1547
+#: src/components/settings/PluginsSettingsTab.tsx:1556
 msgid "{0, plural, one {# plugin in this profile.} other {# plugins in this profile.}}"
 msgstr "{0, plural, one {# plugin in this profile.} other {# plugins in this profile.}}"
 
@@ -328,7 +328,11 @@ msgstr "{pluginName} could not be started: {detail}"
 msgid "{pluginName} may not read the scene yet. Turn on “May read the scene” for it in Settings › Plugins, then try again."
 msgstr "{pluginName} may not read the scene yet. Turn on “May read the scene” for it in Settings › Plugins, then try again."
 
-#: src/components/settings/PluginReadPermissionControl.tsx:20
+#: src/components/settings/PluginReadPermissionControl.tsx:23
+msgid "{pluginName} may read model meshes"
+msgstr "{pluginName} may read model meshes"
+
+#: src/components/settings/PluginReadPermissionControl.tsx:22
 msgid "{pluginName} may read the scene"
 msgstr "{pluginName} may read the scene"
 
@@ -970,6 +974,10 @@ msgstr "After"
 msgid "After an autosave, defer further automatic saves until this interval ends."
 msgstr "After an autosave, defer further automatic saves until this interval ends."
 
+#: src/components/settings/PluginReadPermissionControl.tsx:45
+msgid "After installation, both “May read the scene” and “May read model meshes” are off."
+msgstr "After installation, both “May read the scene” and “May read model meshes” are off."
+
 #: src/components/settings/BackupsSettingsTab.tsx:1052
 msgid "After updating .env, restart the app, then click “I configured it”."
 msgstr "After updating .env, restart the app, then click “I configured it”."
@@ -1031,7 +1039,7 @@ msgstr "Ambient Occlusion"
 msgid "Amount of Tanks"
 msgstr "Amount of Tanks"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1501
+#: src/components/settings/PluginsSettingsTab.tsx:1510
 msgid "An older install with this ID and publisher is replaced."
 msgstr "An older install with this ID and publisher is replaced."
 
@@ -1856,7 +1864,7 @@ msgstr "Built for Multi-Material"
 #: src/components/controls/autoSupport/AutoSupportPresets.tsx:287
 #: src/components/controls/autoSupport/AutoSupportPresetSelect.tsx:57
 #: src/components/controls/autoSupport/AutoSupportSizingTierField.tsx:110
-#: src/components/settings/PluginsSettingsTab.tsx:1604
+#: src/components/settings/PluginsSettingsTab.tsx:1613
 msgid "Built-in"
 msgstr "Built-in"
 
@@ -2030,7 +2038,7 @@ msgstr "Cannot Place Support"
 msgid "Cannot remove hollowing: original geometry is unavailable."
 msgstr "Cannot remove hollowing: original geometry is unavailable."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1656
+#: src/components/settings/PluginsSettingsTab.tsx:1665
 msgid "Capabilities"
 msgstr "Capabilities"
 
@@ -2110,6 +2118,10 @@ msgstr "Changing printer profile requires re-slice"
 #: src/features/updater/UpdateCheckerSection.tsx:146
 msgid "Check Again"
 msgstr "Check Again"
+
+#: src/components/settings/PluginReadPermissionControl.tsx:49
+msgid "Check both read permissions in the plugin list after the update."
+msgstr "Check both read permissions in the plugin list after the update."
 
 #: src/components/settings/SettingsModal.tsx:1330
 msgid "Check for new versions"
@@ -2393,7 +2405,7 @@ msgstr "Client ID"
 #: src/components/organisms/modals/PrintingModals.tsx:983
 #: src/components/printers/PrinterVariantPickerModal.tsx:471
 #: src/components/scene/MeshRepairReportModal.tsx:306
-#: src/components/settings/PluginsSettingsTab.tsx:1593
+#: src/components/settings/PluginsSettingsTab.tsx:1602
 #: src/components/settings/ProfileSettingsModal.tsx:4001
 #: src/components/settings/SettingsModal.tsx:1412
 #: src/features/slicing/components/LutCurveEditor.tsx:1276
@@ -2479,7 +2491,7 @@ msgstr "Close material reassignment"
 #: src/components/settings/PluginsSettingsTab.tsx:1261
 #: src/components/settings/PluginsSettingsTab.tsx:1317
 #: src/components/settings/PluginsSettingsTab.tsx:1379
-#: src/components/settings/PluginsSettingsTab.tsx:1588
+#: src/components/settings/PluginsSettingsTab.tsx:1597
 #: src/components/settings/SideloadedPluginDialogs.tsx:82
 #: src/components/settings/SideloadedPluginDialogs.tsx:153
 #: src/components/settings/SideloadedPluginDialogs.tsx:204
@@ -3032,7 +3044,7 @@ msgstr "Converting support data and model metadata"
 msgid "Cool"
 msgstr "Cool"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1615
+#: src/components/settings/PluginsSettingsTab.tsx:1624
 #: src/features/headless/McpApiSettingsTab.tsx:86
 msgid "Copied"
 msgstr "Copied"
@@ -3060,8 +3072,8 @@ msgstr "Copy JSON"
 msgid "Copy path"
 msgstr "Copy path"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1615
-#: src/components/settings/PluginsSettingsTab.tsx:1619
+#: src/components/settings/PluginsSettingsTab.tsx:1624
+#: src/components/settings/PluginsSettingsTab.tsx:1628
 msgid "Copy signing key"
 msgstr "Copy signing key"
 
@@ -4799,7 +4811,7 @@ msgstr "Get started"
 msgid "Get Started"
 msgstr "Get Started"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1605
+#: src/components/settings/PluginsSettingsTab.tsx:1614
 msgid "GitHub"
 msgstr "GitHub"
 
@@ -5533,7 +5545,7 @@ msgstr "Install unverified plugin"
 msgid "Install…"
 msgstr "Install…"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1545
+#: src/components/settings/PluginsSettingsTab.tsx:1554
 msgid "Installed plugins"
 msgstr "Installed plugins"
 
@@ -5946,7 +5958,7 @@ msgstr "Legend"
 msgid "Length"
 msgstr "Length"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1670
+#: src/components/settings/PluginsSettingsTab.tsx:1679
 msgid "Less"
 msgstr "Less"
 
@@ -5954,7 +5966,7 @@ msgstr "Less"
 msgid "Letting RayCraft finish its startup animation before loading your scene."
 msgstr "Letting RayCraft finish its startup animation before loading your scene."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1639
+#: src/components/settings/PluginsSettingsTab.tsx:1648
 msgid "Liability accepted"
 msgstr "Liability accepted"
 
@@ -6488,7 +6500,11 @@ msgstr "Maximum autosave interval"
 msgid "Maximum verbosity — may impact performance"
 msgstr "Maximum verbosity — may impact performance"
 
-#: src/components/settings/PluginReadPermissionControl.tsx:71
+#: src/components/settings/PluginReadPermissionControl.tsx:100
+msgid "May read model meshes"
+msgstr "May read model meshes"
+
+#: src/components/settings/PluginReadPermissionControl.tsx:100
 msgid "May read the scene"
 msgstr "May read the scene"
 
@@ -6999,7 +7015,7 @@ msgstr "NME {edgesBefore} → {edgesAfter}"
 msgid "no"
 msgstr "no"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1470
+#: src/components/settings/PluginsSettingsTab.tsx:1479
 msgid "No"
 msgstr "No"
 
@@ -7830,7 +7846,7 @@ msgstr "Output"
 msgid "Output Format"
 msgstr "Output Format"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1473
+#: src/components/settings/PluginsSettingsTab.tsx:1482
 msgid "Output formats"
 msgstr "Output formats"
 
@@ -7900,8 +7916,8 @@ msgstr "Overwrite the preset <0>{0}</0> with the current scene settings?"
 msgid "Owned by {ownerName}"
 msgstr "Owned by {ownerName}"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1463
-#: src/components/settings/PluginsSettingsTab.tsx:1601
+#: src/components/settings/PluginsSettingsTab.tsx:1472
+#: src/components/settings/PluginsSettingsTab.tsx:1610
 msgid "Package ID"
 msgstr "Package ID"
 
@@ -8203,7 +8219,7 @@ msgstr "Plugin data"
 
 #: src/components/settings/PluginsSettingsTab.tsx:929
 #: src/components/settings/PluginsSettingsTab.tsx:933
-#: src/components/settings/PluginsSettingsTab.tsx:1581
+#: src/components/settings/PluginsSettingsTab.tsx:1590
 msgid "Plugin details"
 msgstr "Plugin details"
 
@@ -8610,8 +8626,8 @@ msgstr "Projected area each support carries — smaller = more, tighter supports
 msgid "Projection and navigation behavior"
 msgstr "Projection and navigation behavior"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1451
-#: src/components/settings/PluginsSettingsTab.tsx:1609
+#: src/components/settings/PluginsSettingsTab.tsx:1460
+#: src/components/settings/PluginsSettingsTab.tsx:1618
 msgid "Publisher"
 msgstr "Publisher"
 
@@ -8672,6 +8688,10 @@ msgstr "RayCraft app menu"
 #: src/features/headless/McpApiSettingsTab.tsx:52
 msgid "RayCraft can check, repair, hollow and slice models without a window: through an MCP server for AI clients such as Claude Desktop, or through a local HTTP API. Neither can send anything to a printer."
 msgstr "RayCraft can check, repair, hollow and slice models without a window: through an MCP server for AI clients such as Claude Desktop, or through a local HTTP API. Neither can send anything to a printer."
+
+#: src/components/settings/PluginReadPermissionControl.tsx:111
+msgid "RayCraft can share model geometry when you enable this switch. This only controls what RayCraft shares."
+msgstr "RayCraft can share model geometry when you enable this switch. This only controls what RayCraft shares."
 
 #: src/components/settings/PluginsSettingsTab.tsx:1087
 msgid "RayCraft cannot confirm who published this repository."
@@ -8935,7 +8955,7 @@ msgstr "Reload Now"
 msgid "Reload Now ({seconds}s)"
 msgstr "Reload Now ({seconds}s)"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1709
+#: src/components/settings/PluginsSettingsTab.tsx:1718
 msgid "Reload RayCraft now"
 msgstr "Reload RayCraft now"
 
@@ -8943,23 +8963,23 @@ msgstr "Reload RayCraft now"
 msgid "Reload RayCraft now to apply your experiment changes? Any unsaved changes to the current scene will be lost."
 msgstr "Reload RayCraft now to apply your experiment changes? Any unsaved changes to the current scene will be lost."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1702
+#: src/components/settings/PluginsSettingsTab.tsx:1711
 msgid "Reload required"
 msgstr "Reload required"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1703
+#: src/components/settings/PluginsSettingsTab.tsx:1712
 msgid "Reload Required"
 msgstr "Reload Required"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1741
+#: src/components/settings/PluginsSettingsTab.tsx:1750
 msgid "Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types."
 msgstr "Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1742
+#: src/components/settings/PluginsSettingsTab.tsx:1751
 msgid "Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types. Unsaved changes to the current scene are lost."
 msgstr "Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types. Unsaved changes to the current scene are lost."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1739
+#: src/components/settings/PluginsSettingsTab.tsx:1748
 msgid "Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types. Your scene was autosaved and will be offered for restore after the reload."
 msgstr "Reloading loads an installed plugin's code, or releases a removed one's formats, network mode and file types. Your scene was autosaved and will be offered for restore after the reload."
 
@@ -9328,7 +9348,7 @@ msgstr "Replace supports"
 
 #: src/components/settings/BackupsSettingsTab.tsx:1133
 #: src/components/settings/PluginsSettingsTab.tsx:1191
-#: src/components/settings/PluginsSettingsTab.tsx:1642
+#: src/components/settings/PluginsSettingsTab.tsx:1651
 msgid "Repository"
 msgstr "Repository"
 
@@ -9340,7 +9360,7 @@ msgstr "Repository <0>{selectedBackupRepoName}</0> is ready. Run your first back
 msgid "Required for self-compiled builds that do not ship with backup OAuth env values."
 msgstr "Required for self-compiled builds that do not ship with backup OAuth env values."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1466
+#: src/components/settings/PluginsSettingsTab.tsx:1475
 msgid "Requires"
 msgstr "Requires"
 
@@ -10016,7 +10036,7 @@ msgstr "Scene was hollowed before export"
 msgid "Sculpt and smooth surface"
 msgstr "Sculpt and smooth surface"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1469
+#: src/components/settings/PluginsSettingsTab.tsx:1478
 msgid "Sealed"
 msgstr "Sealed"
 
@@ -10455,7 +10475,7 @@ msgctxt "Undo history entry"
 msgid "Show {modelName}"
 msgstr "Show {modelName}"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1688
+#: src/components/settings/PluginsSettingsTab.tsx:1697
 msgid "Show all capabilities"
 msgstr "Show all capabilities"
 
@@ -10475,7 +10495,7 @@ msgstr "Show already-supported islands"
 msgid "Show child islands"
 msgstr "Show child islands"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1664
+#: src/components/settings/PluginsSettingsTab.tsx:1673
 msgid "Show fewer capabilities"
 msgstr "Show fewer capabilities"
 
@@ -10589,7 +10609,7 @@ msgstr "Shrink-Wrapped {inputTriangles} → {outputTriangles} triangles in {elap
 msgid "Shrinkage {axisName} (+%)"
 msgstr "Shrinkage {axisName} (+%)"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1605
+#: src/components/settings/PluginsSettingsTab.tsx:1614
 msgid "Sideloaded"
 msgstr "Sideloaded"
 
@@ -10618,8 +10638,8 @@ msgctxt "Mesh analysis row"
 msgid "Signed volume"
 msgstr "Signed volume"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1454
-#: src/components/settings/PluginsSettingsTab.tsx:1612
+#: src/components/settings/PluginsSettingsTab.tsx:1463
+#: src/components/settings/PluginsSettingsTab.tsx:1621
 msgid "Signing key"
 msgstr "Signing key"
 
@@ -10835,7 +10855,7 @@ msgstr "Some models have unapplied hollowing"
 msgid "Something other than its calibration cube lies within 2 mm of a foot calibration cube on the first layers (another part, supports or a raft). Move other parts away and print the calibration cubes without supports or raft."
 msgstr "Something other than its calibration cube lies within 2 mm of a foot calibration cube on the first layers (another part, supports or a raft). Move other parts away and print the calibration cubes without supports or raft."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1602
+#: src/components/settings/PluginsSettingsTab.tsx:1611
 msgid "Source"
 msgstr "Source"
 
@@ -11520,7 +11540,7 @@ msgstr "The plugin did not follow the protocol and was stopped."
 msgid "The plugin ended unexpectedly."
 msgstr "The plugin ended unexpectedly."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1704
+#: src/components/settings/PluginsSettingsTab.tsx:1713
 msgid "The plugin list has changed, RayCraft has to reload."
 msgstr "The plugin list has changed, RayCraft has to reload."
 
@@ -11689,7 +11709,7 @@ msgstr "The selected preset is renamed; its settings are not touched."
 msgid "The selected printer is missing the scene's materials"
 msgstr "The selected printer is missing the scene's materials"
 
-#: src/components/settings/PluginReadPermissionControl.tsx:21
+#: src/components/settings/PluginReadPermissionControl.tsx:24
 msgid "The setting could not be changed: {detail}"
 msgstr "The setting could not be changed: {detail}"
 
@@ -11880,7 +11900,7 @@ msgstr "This package needs host interface {needed}, but this RayCraft version of
 msgid "This package needs the capability \"{name}\", which this RayCraft version does not know. Install a newer RayCraft to use it."
 msgstr "This package needs the capability \"{name}\", which this RayCraft version does not know. Install a newer RayCraft to use it."
 
-#: src/components/settings/PluginsSettingsTab.tsx:1506
+#: src/components/settings/PluginsSettingsTab.tsx:1515
 msgid "This package runs native code with your user account. It can read your files and open network connections. Only install packages from a vendor you trust."
 msgstr "This package runs native code with your user account. It can read your files and open network connections. Only install packages from a vendor you trust."
 
@@ -11892,11 +11912,15 @@ msgstr "This package uses plugin protocol {proto}, but this RayCraft version sup
 msgid "This Plate"
 msgstr "This Plate"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1440
+#: src/components/settings/PluginReadPermissionControl.tsx:43
+msgid "This plugin asks to read model meshes. The switches only control what RayCraft shares. Plugins run with your user rights."
+msgstr "This plugin asks to read model meshes. The switches only control what RayCraft shares. Plugins run with your user rights."
+
+#: src/components/settings/PluginsSettingsTab.tsx:1447
 msgid "This plugin asks to read the scene. RayCraft hands nothing out until you turn on “May read the scene” for it in the plugin list; it is off after installing."
 msgstr "This plugin asks to read the scene. RayCraft hands nothing out until you turn on “May read the scene” for it in the plugin list; it is off after installing."
 
-#: src/components/settings/PluginReadPermissionControl.tsx:86
+#: src/components/settings/PluginReadPermissionControl.tsx:115
 msgid "This plugin cannot read the scene with this RayCraft version, so the switch stays off."
 msgstr "This plugin cannot read the scene with this RayCraft version, so the switch stays off."
 
@@ -11970,7 +11994,7 @@ msgstr "This self-compiled build needs your own GitHub OAuth app in .env before 
 msgid "This setting applies to every app that uses WebView2."
 msgstr "This setting applies to every app that uses WebView2."
 
-#: src/components/settings/PluginReadPermissionControl.tsx:33
+#: src/components/settings/PluginReadPermissionControl.tsx:55
 msgid "This switch only controls what RayCraft hands out: a description of the scene (models, positions, plates, printer and resin settings), never file paths or printer network access. It is not a sandbox. A plugin is a normal program with your user rights and can read your files without asking RayCraft."
 msgstr "This switch only controls what RayCraft hands out: a description of the scene (models, positions, plates, printer and resin settings), never file paths or printer network access. It is not a sandbox. A plugin is a normal program with your user rights and can read your files without asking RayCraft."
 
@@ -12153,11 +12177,11 @@ msgstr "Trunk Diameter"
 msgid "Trusted sources"
 msgstr "Trusted sources"
 
-#: src/components/settings/PluginReadPermissionControl.tsx:96
+#: src/components/settings/PluginReadPermissionControl.tsx:125
 msgid "Turned off because an update asks for more access than you allowed."
 msgstr "Turned off because an update asks for more access than you allowed."
 
-#: src/components/settings/PluginReadPermissionControl.tsx:91
+#: src/components/settings/PluginReadPermissionControl.tsx:120
 msgid "Turned off because the plugin is now signed with a different key."
 msgstr "Turned off because the plugin is now signed with a different key."
 
@@ -12598,7 +12622,7 @@ msgstr "Verify Repo"
 msgid "Verifying previously discovered printers…"
 msgstr "Verifying previously discovered printers…"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1607
+#: src/components/settings/PluginsSettingsTab.tsx:1616
 msgid "Version"
 msgstr "Version"
 
@@ -12929,6 +12953,10 @@ msgstr "Wireframe"
 msgid "With great resin comes great responsibility."
 msgstr "With great resin comes great responsibility."
 
+#: src/components/controls/PluginAnalysisCard.tsx:245
+msgid "With your separate permission, RayCraft also shares model meshes."
+msgstr "With your separate permission, RayCraft also shares model meshes."
+
 #: src/components/settings/ProfileSettingsModal.tsx:4744
 msgid "Work in progress"
 msgstr "Work in progress"
@@ -12983,7 +13011,7 @@ msgstr "Y Min"
 msgid "yes"
 msgstr "yes"
 
-#: src/components/settings/PluginsSettingsTab.tsx:1470
+#: src/components/settings/PluginsSettingsTab.tsx:1479
 msgid "Yes"
 msgstr "Yes"
 
@@ -13056,6 +13084,10 @@ msgstr "Your models called. They want to be sliced."
 #: src/components/layout/FirstRunOnboarding.tsx:318
 msgid "Your printer is ready. Drag a model in to start preparing your first print."
 msgstr "Your printer is ready. Drag a model in to start preparing your first print."
+
+#: src/components/settings/PluginReadPermissionControl.tsx:47
+msgid "Your scene reading setting stays the same. The new “May read model meshes” switch is off."
+msgstr "Your scene reading setting stays the same. The new “May read model meshes” switch is off."
 
 #: src/features/hollowing/HollowingPanel.tsx:329
 msgid "Z Max"

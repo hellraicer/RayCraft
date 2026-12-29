@@ -24,7 +24,7 @@ import { quaternionFromGlobalEuler } from '@/utils/rotation';
  * and the printer's network settings are never part of the snapshot.
  */
 
-export type SceneReadErrorCode = 'no-scene' | 'geometry-pending' | 'internal';
+export type SceneReadErrorCode = 'stale-revision' | 'unknown-model' | 'no-scene' | 'geometry-pending' | 'internal';
 
 export class SceneReadError extends Error {
   constructor(readonly code: SceneReadErrorCode, message: string) {

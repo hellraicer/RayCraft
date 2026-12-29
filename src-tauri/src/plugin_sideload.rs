@@ -62,8 +62,8 @@ struct ReadPermission {
     granted_at: String,
 }
 
-/// `hostApi` level this build serves: 1 = scene only (beta.10).
-pub const HOST_API_LEVEL: u32 = 1;
+/// `hostApi` level this build serves: 2 = scene and model meshes.
+pub const HOST_API_LEVEL: u32 = 2;
 
 /// Serializes read-modify-write of `settings.json`.
 fn settings_lock() -> &'static std::sync::Mutex<()> {
@@ -255,6 +255,10 @@ pub struct ReadPermissionView {
 /// Evaluates plugin `id`'s read permission from disk. Anything unreadable or
 /// missing (settings, manifest, install state) means off.
 pub(crate) fn read_permission(root: &Path, id: &str) -> ReadPermissionView {
+    permission_for(root, id, "sceneRead")
+}
+
+pub(crate) fn permission_for(root: &Path, id: &str, capability: &str) -> ReadPermissionView {
     let mut view = ReadPermissionView {
         plugin_id: id.to_string(),
         granted: false,
@@ -267,7 +271,7 @@ pub(crate) fn read_permission(root: &Path, id: &str) -> ReadPermissionView {
     };
     view.capabilities = read_capability_names(&manifest);
     view.applicable = manifest.entry.proto >= 3
-        && !view.capabilities.is_empty()
+        && view.capabilities.iter().any(|name| name == capability)
         && startup_block(&manifest).is_none();
     let Some(stored) = read_settings(root).read_permissions.get(id).cloned() else {
         return view;
@@ -277,10 +281,12 @@ pub(crate) fn read_permission(root: &Path, id: &str) -> ReadPermissionView {
     };
     if stored.publisher_fingerprint != fingerprint {
         view.revoked_because = Some("keyChanged".to_string());
-    } else if !view.capabilities.iter().all(|name| stored.capabilities.contains(name)) {
-        view.revoked_because = Some("newCapability".to_string());
-    } else {
-        view.granted = view.applicable;
+    } else if stored.capabilities.iter().any(|name| name == "sceneRead") {
+        // Old settings can contain a lone mesh grant. Never revive it, even
+        // when the user subsequently enables scene access.
+        view.granted = view.applicable
+            && view.capabilities.iter().any(|name| name == "sceneRead")
+            && stored.capabilities.iter().any(|name| name == capability);
     }
     view
 }
@@ -294,6 +300,13 @@ pub fn read_permitted(root: &Path, id: &str) -> bool {
 /// Grants or withdraws plugin `id`'s read permission. Granting records the
 /// current key and capabilities; withdrawing deletes the entry.
 pub(crate) fn set_read_permission(root: &Path, id: &str, granted: bool) -> Result<ReadPermissionView, String> {
+    set_permission_for(root, id, "sceneRead", granted)
+}
+
+fn set_permission_for(root: &Path, id: &str, capability: &str, granted: bool) -> Result<ReadPermissionView, String> {
+    if !matches!(capability, "sceneRead" | "meshRead") {
+        return Err("Unknown read capability".into());
+    }
     let _guard = settings_lock()
         .lock()
         .map_err(|_| "Plugin settings lock poisoned.".to_string())?;
@@ -301,7 +314,7 @@ pub(crate) fn set_read_permission(root: &Path, id: &str, granted: bool) -> Resul
     if granted {
         let manifest = installed_manifest(root, id).ok_or_else(|| format!("plugin '{id}' is not installed"))?;
         let capabilities = read_capability_names(&manifest);
-        if capabilities.is_empty() || manifest.entry.proto < 3 {
+        if !capabilities.iter().any(|c| c == capability) || manifest.entry.proto < 3 {
             return Err(format!("plugin '{id}' does not read scene data"));
         }
         if let Some(reason) = startup_block(&manifest) {
@@ -309,6 +322,18 @@ pub(crate) fn set_read_permission(root: &Path, id: &str, granted: bool) -> Resul
         }
         let publisher_fingerprint =
             installed_fingerprint(root, id).ok_or_else(|| format!("plugin '{id}' has no readable install state"))?;
+        let scene_granted = capabilities.iter().any(|name| name == "sceneRead")
+            && settings.read_permissions.get(id).is_some_and(|old| {
+                old.publisher_fingerprint == publisher_fingerprint
+                    && old.capabilities.iter().any(|name| name == "sceneRead")
+            });
+        if capability == "meshRead" && !scene_granted {
+            return Err("meshRead requires sceneRead".into());
+        }
+        let capabilities = capabilities.into_iter().filter(|name| name == capability || scene_granted &&
+            settings.read_permissions.get(id).is_some_and(|old|
+                old.publisher_fingerprint == publisher_fingerprint && old.capabilities.contains(name)
+            )).collect();
         let granted_at = time::OffsetDateTime::now_utc()
             .format(&time::format_description::well_known::Rfc3339)
             .unwrap_or_default();
@@ -320,11 +345,16 @@ pub(crate) fn set_read_permission(root: &Path, id: &str, granted: bool) -> Resul
                 granted_at,
             },
         );
-    } else {
+    } else if capability == "sceneRead" {
         settings.read_permissions.remove(id);
+    } else if let Some(old) = settings.read_permissions.get_mut(id) {
+        old.capabilities.retain(|name| name != capability);
+        if old.capabilities.is_empty() {
+            settings.read_permissions.remove(id);
+        }
     }
     write_settings(root, &settings)?;
-    Ok(read_permission(root, id))
+    Ok(permission_for(root, id, capability))
 }
 
 /// Drops plugin `id`'s read permission, if any. Used on removal.
@@ -938,10 +968,11 @@ fn image_mime(path: &Path) -> Option<&'static str> {
 pub async fn plugin_read_permission_get<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     plugin_id: String,
+    capability: Option<String>,
 ) -> Result<ReadPermissionView, String> {
     let root = root_dir(&app)?;
     installed_dir(&root, &plugin_id)?;
-    Ok(read_permission(&root, &plugin_id))
+    Ok(permission_for(&root, &plugin_id, capability.as_deref().unwrap_or("sceneRead")))
 }
 
 /// Turns one plugin's read permission on or off. Off takes effect at the
@@ -951,9 +982,13 @@ pub async fn plugin_read_permission_set<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     plugin_id: String,
     granted: bool,
+    capability: Option<String>,
 ) -> Result<ReadPermissionView, String> {
     let root = root_dir(&app)?;
-    set_read_permission(&root, &plugin_id, granted)
+    match capability {
+        None => set_read_permission(&root, &plugin_id, granted),
+        Some(name) => set_permission_for(&root, &plugin_id, &name, granted),
+    }
 }
 
 #[tauri::command]
@@ -1418,6 +1453,33 @@ mod tests {
     }
 
     #[test]
+    fn mesh_requires_scene_in_both_orders_and_after_upgrade() {
+        let root = temp_root("mesh-dependency");
+        let id = "a.reader";
+        let mesh = || permission_for(&root, id, "meshRead");
+        fake_installed(&root, id, &["sceneRead"], 3, "fp");
+        set_read_permission(&root, id, true).unwrap();
+        fake_installed(&root, id, &["sceneRead", "meshRead"], 3, "fp");
+        assert!(read_permitted(&root, id) && !mesh().granted);
+        assert!(set_permission_for(&root, id, "meshRead", true).unwrap().granted);
+        set_permission_for(&root, id, "meshRead", false).unwrap();
+        assert!(read_permitted(&root, id) && !mesh().granted);
+        set_permission_for(&root, id, "meshRead", true).unwrap();
+        let both = read_settings(&root);
+        let off = set_read_permission(&root, id, false).unwrap();
+        assert!(!off.granted && off.revoked_because.is_none() && !mesh().granted);
+        assert!(set_permission_for(&root, id, "meshRead", true).is_err());
+        assert!(!read_settings(&root).read_permissions.contains_key(id));
+        let mut legacy = both;
+        legacy.read_permissions.get_mut(id).unwrap().capabilities.retain(|c| c == "meshRead");
+        write_settings(&root, &legacy).unwrap();
+        assert!(!mesh().granted && read_permission(&root, id).revoked_because.is_none());
+        assert!(set_read_permission(&root, id, true).unwrap().granted);
+        assert!(!mesh().granted);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
     fn read_permission_is_off_by_default_and_bound_to_key_and_capabilities() {
         let root = temp_root("read-permission");
         fake_installed(&root, "a.reader", &["sceneRead"], 3, "fp-1");
@@ -1451,7 +1513,12 @@ mod tests {
         assert!(read_permitted(&root, "a.reader"));
         fake_installed(&root, "a.reader", &["sceneRead", "meshRead"], 3, "fp-1");
         let view = read_permission(&root, "a.reader");
-        assert!(!view.granted, "meshRead needs hostApi 2 and a new yes");
+        assert!(view.granted);
+        assert!(!permission_for(&root, "a.reader", "meshRead").granted);
+        assert!(set_permission_for(&root, "a.reader", "meshRead", true).unwrap().granted);
+        assert!(read_permitted(&root, "a.reader"));
+        assert!(!set_permission_for(&root, "a.reader", "meshRead", false).unwrap().granted);
+        assert!(read_permitted(&root, "a.reader"));
 
         // Withdraw deletes the entry; removal deletes it too.
         fake_installed(&root, "a.reader", &["sceneRead"], 3, "fp-1");
@@ -1483,8 +1550,10 @@ mod tests {
         manifest.entry.proto = 3;
         manifest.capabilities = vec![package::Capability::SceneRead, package::Capability::MeshRead];
         manifest.host_api = Some(2);
-        let reason = startup_block(&manifest).expect("hostApi 2 refused");
-        assert!(reason.contains("hostApi 2") && reason.contains("newer RayCraft"), "{reason}");
+        assert_eq!(startup_block(&manifest), None);
+        manifest.host_api = Some(3);
+        let reason = startup_block(&manifest).expect("hostApi 3 refused");
+        assert!(reason.contains("hostApi 3") && reason.contains("newer RayCraft"), "{reason}");
         manifest.capabilities = vec![package::Capability::SceneRead];
         manifest.host_api = Some(1);
         assert_eq!(startup_block(&manifest), None);
@@ -1494,15 +1563,21 @@ mod tests {
         manifest.host_api = Some(7);
         assert_eq!(startup_block(&manifest), None);
 
-        // At import: a hostApi-2 package is refused with a clear message.
+        // At import only a future hostApi is refused.
         let root = temp_root("host-api-import");
         let bytes = package_with(5, |m| {
             m.entry.proto = 3;
             m.capabilities = vec![package::Capability::SceneRead, package::Capability::MeshRead];
             m.host_api = Some(2);
         });
+        inspect_path(&root, &bytes).expect("hostApi 2 accepted");
+        let bytes = package_with(5, |m| {
+            m.entry.proto = 3;
+            m.capabilities = vec![package::Capability::SceneRead, package::Capability::MeshRead];
+            m.host_api = Some(3);
+        });
         let error = inspect_path(&root, &bytes).expect_err("refused");
-        assert!(error.contains("cannot be used with this RayCraft") && error.contains("hostApi 2"), "{error}");
+        assert!(error.contains("cannot be used with this RayCraft") && error.contains("hostApi 3"), "{error}");
         let old = package_with(5, |m| {
             m.entry.proto = 2;
             m.host_api = Some(7);

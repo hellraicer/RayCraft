@@ -241,6 +241,9 @@ export function PluginAnalysisCard({ store = pluginAnalysisStore }: { store?: Pl
 
         <p className="text-[10px] leading-snug" style={{ color: 'var(--text-muted)' }}>
           <Trans>The plugin receives a description of the scene: models, positions, plates, printer and resin settings. No file paths and no printer network access.</Trans>
+          {plugins.find((plugin) => plugin.id === selectedId)?.meshes && (
+            <> <Trans>With your separate permission, RayCraft also shares model meshes.</Trans></>
+          )}
         </p>
       </div>
     </Card>

@@ -1,3 +1,5 @@
+import { uploadMesh, type MeshRequest } from './meshReadUpload';
+import type { BufferGeometry } from 'three';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
@@ -54,14 +56,31 @@ export const tauriPluginJobHost: PluginJobHost = {
 export async function startSceneReadBridge(
   build: () => SceneReadSnapshot,
   host: PluginJobHost = tauriPluginJobHost,
+  geometryOf: (id: string) => BufferGeometry | undefined = () => undefined,
 ): Promise<() => void> {
-  return host.listen<SceneRequest>(SCENE_REQUEST_EVENT, (request) => {
+  const active = new Map<string, AbortController>();
+  const stopCancel = await host.listen<string>('dragonfruit://plugin-mesh-cancel', (job) => active.get(job)?.abort());
+  const stop = await host.listen<SceneRequest | MeshRequest>(SCENE_REQUEST_EVENT, (request) => {
     if (!request || typeof request.requestId !== 'string') return;
+    if (request.want === 'mesh') {
+      const controller = new AbortController();
+      active.set(request.jobId, controller);
+      void uploadMesh(request, build, geometryOf, controller.signal, (payload) =>
+        host.invoke<string>('plugin_scene_answer', { requestId: request.requestId, payload }))
+        .catch((error) => console.warn('[plugin-job] mesh answer failed', error))
+        .finally(() => { if (active.get(request.jobId) === controller) active.delete(request.jobId); });
+      return;
+    }
     const payload = sceneAnswerPayload(request.want === 'fingerprint' ? 'fingerprint' : 'scene', build);
     void host.invoke('plugin_scene_answer', { requestId: request.requestId, payload }).catch((error) => {
       console.warn('[plugin-job] scene answer failed', error);
     });
-  });
+  }).catch((error) => { stopCancel(); throw error; });
+  return () => {
+    stop();
+    stopCancel();
+    for (const controller of active.values()) controller.abort();
+  };
 }
 
 // ------------------------------------------------------------ job state ----
@@ -91,7 +110,7 @@ export type JobResultEvent = {
   failure?: { kind: string; message: string };
 };
 
-export type AnalysisPlugin = { id: string; name: string; disabledReason?: string };
+export type AnalysisPlugin = { meshes?: boolean; id: string; name: string; disabledReason?: string };
 
 export type RunningJob = {
   jobId: string;
@@ -189,6 +208,7 @@ export class PluginAnalysisStore {
       .map((plugin) => ({
         id: plugin.manifest.id,
         name: plugin.manifest.name,
+        ...(plugin.manifest.capabilities.includes('meshRead') ? { meshes: true } : {}),
         ...(plugin.disabledReason ? { disabledReason: plugin.disabledReason } : {}),
       }))
       .sort((left, right) => left.name.localeCompare(right.name));
