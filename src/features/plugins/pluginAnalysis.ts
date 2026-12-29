@@ -253,8 +253,15 @@ export class PluginAnalysisStore {
     else this.set({ access: null });
   }
 
-  /** Reads the selected plugin's read permissions; leaves ccess empty when the host cannot say. */
+  /** Reads the selected plugin's read permissions; leaves access empty when the host cannot say. */
   async refreshAccess(pluginId: string): Promise<void> {
+    // A plugin the host blocks cannot read anything; do not ask the host about it.
+    if (this.state.plugins.find((plugin) => plugin.id === pluginId)?.disabledReason) {
+      if (selectedAnalysisPlugin(this.state)?.id === pluginId) {
+        this.set({ access: { pluginId, scene: false, meshes: null, applicable: false } });
+      }
+      return;
+    }
     try {
       const scene = await this.host.invoke<PluginReadPermission>('plugin_read_permission_get', { pluginId });
       let meshes: boolean | null = null;
