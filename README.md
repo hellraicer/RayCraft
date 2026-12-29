@@ -41,6 +41,7 @@
   <a href="https://discord.gg/KUAX4QYZC"><img src="https://img.shields.io/badge/Discord-Bug%20report-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord: Bug report" /></a>
   <a href="https://discord.gg/JJ3pHgDyQ"><img src="https://img.shields.io/badge/Discord-Feedback-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord: Feedback" /></a>
 </p>
+
 **English** · [Deutsch](README.de.md)
 
 </div>
