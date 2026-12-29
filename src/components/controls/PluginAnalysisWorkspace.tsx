@@ -341,7 +341,7 @@ function AccessSection({ plugin }: { plugin: AnalysisPlugin | null }) {
   return (
     <div className="space-y-2" data-testid="plugin-analysis-access">
       {plugin && <PluginReadPermissionControl key={plugin.id} pluginId={plugin.id} pluginName={plugin.name} />}
-      <Button variant="secondary" size="sm" className="w-full" onClick={() => openSettingsModal('plugins')}>
+      <Button variant="secondary" size="sm" className="w-full gap-1.5" onClick={() => openSettingsModal('plugins')}>
         <Settings className="h-3.5 w-3.5" />
         <Trans>Open plugin settings</Trans>
       </Button>
