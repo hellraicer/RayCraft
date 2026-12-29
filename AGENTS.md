@@ -122,6 +122,13 @@ precisely because they were removed — go in
 
 RayCraft has no documentation website; the Markdown in `docs/` is read in the repository. (The original project's site, `website/`, was removed from this fork.)
 
+## Languages — English first, German second
+
+- English is the main language, German the second, everywhere: `README.md` is English, `README.de.md` is the German version (each links to the other at the top), and the project page `index.html` opens in English.
+- Release notes (`RELEASE_NOTES.md`, the GitHub release text and the `notes` of the update feed `latest.json`, which come from the same file): `# RayCraft <version>`, then `## English` with bullet points, then `## Deutsch` with the same bullet points. `scripts/update-index.mjs` reads exactly these two sections; it fails if one is missing or empty.
+- Discord gets one message per release, in English: `.github/workflows/discord-release.yml` posts the release text. No other workflow posts to Discord.
+- The project page is filled from the published release by `.github/workflows/update-site.yml` (`scripts/update-index.mjs`: version, download link, size, SHA-256, date, "New in" notes in both languages). The rest of the page (feature cards, test status) is written by hand.
+
 ## Lint
 
 The repo still carries thousands of pre-existing ESLint problems, so
@@ -192,7 +199,7 @@ the question.
 | `src/**/AGENTS.md` | Directory-scoped notes. Gitignored — local working aids, may not exist | no |
 
 Documentation goes under `docs/`, never beside the code it describes. The only
-Markdown elsewhere is what has to be elsewhere: the root files (`README.md`,
+Markdown elsewhere is what has to be elsewhere: the root files (`README.md`, `README.de.md`,
 `AGENTS.md`/`CLAUDE.md`, `CONTEXT.md`, `CODE_OF_CONDUCT.md`), GitHub's issue
 templates and instructions under `.github/`, each plugin's own `README.md` (the
 app serves `plugins/<id>/README.md` to the Plugin Studio at runtime), and the

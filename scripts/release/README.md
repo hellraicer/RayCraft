@@ -10,7 +10,8 @@ Installers: `https://github.com/hellraicer/RayCraft/releases/download/v<version>
 2. Signiert bauen: `createUpdaterArtifacts: true`, Schlüssel **nur** über
    `TAURI_SIGNING_PRIVATE_KEY` (Pfad) und `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (aus der Passwortdatei gelesen).
    Der Privatschlüssel liegt nie im Repo.
-3. `node scripts/release/updateFeed.mjs build --installer <exe> --sig <exe>.sig --notes-file notes.md --previous-feed <altes latest.json> --out latest.json`
+3. Release-Text (`notes.md`, derselbe Text für das GitHub-Release und den Feed): zuerst `## English`, darunter `## Deutsch` (siehe `AGENTS.md`, „Languages“).
+   `node scripts/release/updateFeed.mjs build --installer <exe> --sig <exe>.sig --notes-file notes.md --previous-feed <altes latest.json> --out latest.json`
    prüft Version, Dateiname, https-Adresse, kein Downgrade und die Signatur gegen den pubkey in `tauri.conf.json`.
 4. Erst das Release mit Installer + `.sig` veröffentlichen, **danach** `latest.json` auf den Branch `update-feed` legen.
 5. Gegenprobe: `node scripts/release/updateFeed.mjs check --feed latest.json --installer <exe>`.
@@ -18,7 +19,8 @@ Installers: `https://github.com/hellraicer/RayCraft/releases/download/v<version>
 ## EN – per release
 Bump the version, build with `createUpdaterArtifacts: true` and the signing key passed only through
 `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, run `updateFeed.mjs build …`, publish
-the release assets first and the feed file last, then `updateFeed.mjs check …`.
+the release assets first and the feed file last, then `updateFeed.mjs check …`. Release notes (one file for
+the GitHub release and the feed): `## English` first, `## Deutsch` below (see `AGENTS.md`, "Languages").
 
 ## Local test feed (test builds only)
 - Build with `--features updater-test-feed` (Cargo) and `--config scripts/release/updater-test-feed.conf.json`

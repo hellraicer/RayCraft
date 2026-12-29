@@ -22,7 +22,7 @@ import path from 'node:path';
 
 const projectRoot = process.cwd();
 
-const DEFAULT_DOC_FILES = ['AGENTS.md', 'CONTEXT.md', 'README.md'];
+const DEFAULT_DOC_FILES = ['AGENTS.md', 'CONTEXT.md', 'README.md', 'README.de.md'];
 const DEFAULT_DOC_DIRS = ['docs'];
 
 const CODE_ROOTS = ['src', 'src-tauri', 'rust', 'plugins', 'scripts', 'profiles', 'website', '.github', 'infra'];

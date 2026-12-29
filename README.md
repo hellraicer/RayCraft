@@ -1,98 +1,99 @@
-# RayCraft – Slicer für Resin-3D-Drucker
+# RayCraft – slicer for resin 3D printers
 
-**Deutsch** · [English](README.en.md)
+**English** · [Deutsch](README.de.md)
 
-RayCraft ist eine geänderte Fassung von [DragonFruit](https://github.com/Open-Resin-Alliance/DragonFruit)
-(Open Resin Alliance), Basis **DragonFruit 0.3.3** (Commit `968a73d9`). RayCraft ist **nicht** das Original
-und wird von der Open Resin Alliance weder herausgegeben noch unterstützt. Fragen und Fehler zu RayCraft
-bitte nur hier melden: <https://github.com/hellraicer/RayCraft/issues>.
+RayCraft is a modified version of [DragonFruit](https://github.com/Open-Resin-Alliance/DragonFruit)
+(Open Resin Alliance), based on **DragonFruit 0.3.3** (commit `968a73d9`). RayCraft is **not** the original
+and is neither published nor supported by the Open Resin Alliance. Please report RayCraft questions and bugs
+only here: <https://github.com/hellraicer/RayCraft/issues>.
 
-> **Beta:** Version `0.4.0-beta.13`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
-> sind mit Tests und Dateivergleichen geprüft, aber **noch nicht im echten Druck erprobt**. Bitte zuerst mit
-> einem Testteil drucken.
+> **Beta:** version `0.4.0-beta.13`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
+> Hive infill) are covered by tests and file comparisons but have **not yet been tried in real prints**.
+> Please start with a test part.
 
-## Was RayCraft bietet
-- Eigener Name, eigene Kennung `io.github.hellraicer.raycraft`: eigener Daten-/Einstellungsordner, eigener
-  Eintrag „Programme und Features“; eine vorhandene Installation des Originals bleibt unberührt.
-- Eigene Updates aus `github.com/hellraicer/RayCraft` (signiert), nur nach Zustimmung im Dialog.
-- GOO-/CTB-Export-Korrekturen, Maßausgleich, Fuß-/Erosionsausgleich, Hive-Infill (aus Encrust, Standard aus).
-- Neu in `0.4.0-beta.7`: Oberflächengröße 80–200 % (*Einstellungen → Allgemein*), Netzwerk-Upload an
-  SDCP-Drucker mit MD5-Prüfung und Bestätigung über die Dateiliste, bevor der Druck startet; GOO-Dateien nennen
-  RayCraft als erzeugendes Programm.
-- Neu in `0.4.0-beta.8`: zusätzliche Elegoo-Profile (**GOO V3.0** für Saturn 3 Ultra, Saturn 4 Ultra und Mars 5 Ultra;
-  **LUMEN** „· LUMEN (experimentell)“ ohne Netzwerk-Upload für Saturn 4 Ultra 16K, Saturn 4 Ultra, Saturn 4, Saturn 3 Ultra,
-  Mars 5 und Mars 5 Ultra); Mars 5 (GOO) Bauhöhe 150 statt 165 mm; GOO-Rückzug bei V1.2 fährt den ganzen Hub zurück
-  (Saturn 4, Mars 5, Mars 4, Mars 4 DLP, Mars 4 Max) mit neuem Feld „Retract Distance 2“; Kantenglättung „Balanced“
-  ohne Z-Blur bei feinen Displays (Pixelkante ≤ 20 µm); Korrektur beim Zurückstellen des Ausgabeformats; Harz-Import
-  behält Bodentoleranz, Verlauf, Fußausgleich und Farbe; schnellerer, genau einmal gesendeter Druckstart (SDCP).
-  **Ehrlich zum Stand:** Der Saturn 4 Ultra 16K nimmt GOO V3.0 per Netzwerk an, ein **fertiger Druck** mit dieser Version
-  steht noch aus. Der neue Druckstart ist nur gegen einen simulierten Drucker getestet. Die anderen Drucker und LUMEN
-  sind am Gerät **nicht geprüft**. Einzelheiten: Release-Text.
-- Neu in `0.4.0-beta.9`: Plugins bekommen einen eigenen Datenordner, der bei Plugin-Updates erhalten bleibt (beim Entfernen
-  wird gefragt, ob die Daten behalten oder gelöscht werden); Nachfrage beim Import einer älteren Plugin-Version; Plugins, die
-  RayCraft nicht starten kann, bleiben mit Grund in der Liste; strengere Prüfung von Plugin-Kennungen; Korrektur: In einigen
-  Dialogen standen Kürzel statt Text (schon in beta.8), die Plugin-Dialoge sind auf Deutsch. Slicing und Dateiformate sind
-  unverändert; GOO V3.0 und der neue Druckstart sind weiterhin in keinem fertigen Druck am Gerät erprobt.
-- Neu in `0.4.0-beta.10`: Ein installiertes Plugin kann auf Wunsch die Szene lesen (Modelle, Lage, Drucker- und Harzwerte; noch keine
-  Netze). Das ist **standardmäßig aus** und wird pro Plugin unter *Einstellungen → Plugins* eingeschaltet. Im Modus *Vorbereiten*
-  gibt es dann die Karte „Plugin-Analyse“ mit Fortschritt und Abbruch. Plugins laufen **nicht in einer abgeschirmten Umgebung**
-  (kein Sandboxing): nur Plugins installieren, denen du vertraust. Slicing und Dateiformate sind unverändert.
-- Neu in `0.4.0-beta.13`: LUMEN und Anycubic sind jetzt normale Ordner im Repository (Herkunft und Lizenz bleiben, siehe `plugins/lumen/ORIGIN.md`, `plugins/anycubic/ORIGIN.md` und `NOTICE.md`; Hinweis für bestehende Klone in `docs/dev/contributing.md`). CTB: die angezeigte Druckzeit ist richtig gerechnet; Volumen, Gewicht und Kosten stehen als 0 in der Datei statt falscher Werte; die Bewegung ist unverändert. LUMEN: der Rückzug entspricht jetzt dem Hub (vorher zu kurz); das Format ist unverändert. Anycubic (AFF): Druckzeit korrigiert. NanoDLP: nur Tests, kein geändertes Verhalten. **Am Gerät ungetestet: Anycubic, NanoDLP, LUMEN.** Bekannt: Bei Kippwannen-Druckern ist die CTB-Druckzeit weiter zu kurz (die Kippzeit fehlt).
-- Neu in `0.4.0-beta.12`: Plugins können mit eigener Erlaubnis auch die Modellnetze der Szene lesen (Schalter „Darf Modellnetze lesen“ pro Plugin unter *Einstellungen → Plugins*, **standardmäßig aus**, nur zusammen mit „Darf die Szene lesen“; Plugin-Schnittstelle `hostApi` 2). Plugins laufen mit deinen Benutzerrechten, der Schalter ist **keine Abschirmung**. Slicing und Druckdateien sind unverändert.
-- Neu in `0.4.0-beta.11`: Jupiter 2 (GOO V5.1) fährt beim Rückzug jetzt fast den ganzen Hub zurück (wie CHITUBOX);
-  neue Profile „Saturn 4 · GOO V3.0“ und „Mars 5 · GOO V3.0“ neben den unveränderten V1.2-Profilen; Druckzeit in der GOO-Datei
-  bei zweistufigem Hub genauer (weiter etwa 6–13 % unter CHITUBOX); beim Import und Entfernen von Plugins wird die Szene vor dem
-  Neuladen gesichert und danach zur Wiederherstellung angeboten (sonst fragt RayCraft vorher); Hinweis, wenn sehr große STL-Dateien
-  verkleinert geladen werden; mehr deutsche Texte (u. a. Profilfenster), die Hauptansicht ist noch englisch. Jupiter 2 und die
-  beiden V3.0-Profile sind **an keinem Gerät getestet**; beim Mars 5 „Retract Distance 2“ von Hand auf 2,0 mm stellen.
-- Protokoll mit Fehlerbericht (*Einstellungen → Protokoll*): Der Bericht wird nur lokal als Datei gespeichert,
-  nichts wird gesendet; Pfade, Adressen und Namen werden dabei automatisch unkenntlich gemacht, die Ersetzung ist aber
-  nicht vollständig – die Datei vor dem Weitergeben ansehen.
-- Liste aller Änderungen: `git log 968a73d9..HEAD`, Herkunft und Lizenzen: [NOTICE.md](NOTICE.md).
+## What RayCraft offers
+- Own name and app identifier `io.github.hellraicer.raycraft`: own data/settings folder and own entry in
+  "Apps & features"; an existing installation of the original is left alone.
+- Own signed updates from `github.com/hellraicer/RayCraft`, installed only after you confirm a dialog.
+- GOO/CTB export fixes, dimensional compensation, elephant-foot/erosion compensation, Hive infill (from
+  Encrust, off by default).
+- New in `0.4.0-beta.7`: interface size 80–200 % (*Settings → General*), network upload to SDCP printers with
+  MD5 check and confirmation via the printer's file list before printing starts; GOO files name RayCraft as
+  the creating program.
+- New in `0.4.0-beta.8`: additional Elegoo profiles (**GOO V3.0** for Saturn 3 Ultra, Saturn 4 Ultra and Mars 5 Ultra;
+  **LUMEN** "· LUMEN (experimentell)", no network upload, for Saturn 4 Ultra 16K, Saturn 4 Ultra, Saturn 4, Saturn 3 Ultra,
+  Mars 5 and Mars 5 Ultra); Mars 5 (GOO) build height 150 instead of 165 mm; the GOO V1.2 retract now travels the whole
+  lift (Saturn 4, Mars 5, Mars 4, Mars 4 DLP, Mars 4 Max) with a new field "Retract Distance 2"; edge smoothing "Balanced"
+  without Z blur on fine displays (pixel edge ≤ 20 µm); fix when switching the output format back; resin import keeps
+  bottom tolerance, taper, foot compensation and colour; faster print start (SDCP), command sent exactly once.
+  **Honest status:** the Saturn 4 Ultra 16K accepts GOO V3.0 over the network, a **finished print** with this version is
+  still pending. The new print start has only been tested against a simulated printer. The other printers and LUMEN are
+  **not verified** on the device. Details: release notes.
+- New in `0.4.0-beta.9`: plugins get their own data folder that survives plugin updates (removing a plugin asks whether to
+  keep or delete the data); prompt when importing an older plugin version; plugins RayCraft cannot start stay in the list
+  with the reason; stricter plugin-id checks; fix: some dialogs showed codes instead of text (already in beta.8), the plugin
+  dialogs are translated into German. Slicing and file formats are unchanged; GOO V3.0 and the new print start are still not
+  tried in a finished print on a device.
+- New in `0.4.0-beta.10`: an installed plugin can read the scene on request (models, placement, printer and resin values; no
+  meshes yet). This is **off by default** and is switched on per plugin under *Settings → Plugins*. In *Prepare* mode a
+  "Plugin Analysis" card then offers progress and cancel. Plugins do **not run in a sandbox**: only install plugins you trust.
+  Slicing and file formats are unchanged.
+- New in `0.4.0-beta.13`: LUMEN and Anycubic are now normal folders in the repository (origin and licence stay, see `plugins/lumen/ORIGIN.md`, `plugins/anycubic/ORIGIN.md` and `NOTICE.md`; note for existing clones in `docs/dev/contributing.md`). CTB: the displayed print time is now calculated correctly; volume, weight and cost are written as 0 instead of wrong values; motion is unchanged. LUMEN: retract now equals the lift (it was too short before); the format is unchanged. Anycubic (AFF): print time corrected. NanoDLP: tests only, no behaviour change. **Not tested on a device: Anycubic, NanoDLP, LUMEN.** Known: on tilting-vat printers the CTB print time is still too short (tilt time is missing).
+- New in `0.4.0-beta.12`: plugins can, with their own permission, also read the scene's model meshes (per-plugin switch "May read model meshes" under *Settings → Plugins*, **off by default**, only together with "May read the scene"; plugin interface `hostApi` 2). Plugins run with your user rights; the switch is **not a sandbox**. Slicing and print files are unchanged.
+- New in `0.4.0-beta.11`: Jupiter 2 (GOO V5.1) now retracts almost the whole lift (like CHITUBOX); new profiles
+  "Saturn 4 · GOO V3.0" and "Mars 5 · GOO V3.0" next to the unchanged V1.2 profiles; more accurate print time in the GOO file
+  for two-stage motion (still about 6–13 % below CHITUBOX); on plugin import and removal the scene is saved before the reload and
+  offered for restore afterwards (otherwise RayCraft asks first); notice when very large STL files are loaded reduced; more German
+  texts (e.g. the profiles window), the main view is still English. Jupiter 2 and both V3.0 profiles are **not tested on any
+  device**; for the Mars 5 set "Retract Distance 2" to 2.0 mm by hand.
+- Log with bug report (*Settings → Logging*): the report is only saved as a local file, nothing is sent; paths,
+  addresses and names are masked automatically, but the masking is not complete – look at the file before you share it.
+- All changes: `git log 968a73d9..HEAD`; origin and licences: [NOTICE.md](NOTICE.md).
 
-## VOXL-Kompatibilität
-RayCraft liest und schreibt `.voxl`-Szenen im **gleichen Format** wie das Original (MIME
-`application/vnd.dragonfruit.voxl+json` unverändert). Szenen lassen sich in beide Richtungen öffnen; neue
-Einstellungen von RayCraft (z. B. Fußausgleich, Hive) kennt das Original nicht; sie werden dort voraussichtlich übergangen (nicht geprüft). Der Installer
-übernimmt die `.voxl`-Zuordnung und gibt sie beim Deinstallieren an das vorherige Programm zurück.
+## VOXL compatibility
+RayCraft reads and writes `.voxl` scenes in the **same format** as the original (MIME
+`application/vnd.dragonfruit.voxl+json` unchanged). Scenes open in both directions; settings that only
+RayCraft has (e.g. elephant-foot compensation, Hive) are unknown to the original and are expected to be
+ignored there (not tested). The installer takes over the `.voxl` association and hands it back to the
+previous program on uninstall.
 
-## Installation (Windows)
-Installer `RayCraft_<version>_x64-setup.exe` von den [Releases](https://github.com/hellraicer/RayCraft/releases)
-(RayCraft-Versionen sind derzeit Vorabversionen; bitte den neuesten Eintrag der Liste nehmen).
-Der Installer ist **nicht signiert** (kein Code-Signing-Zertifikat). Windows SmartScreen zeigt deshalb
-„Der Computer wurde durch Windows geschützt“. Prüfe die SHA-256-Prüfsumme aus dem Release-Text
-(`Get-FileHash .\RayCraft_<version>_x64-setup.exe`) und wähle dann „Weitere Informationen → Trotzdem ausführen“.
+## Installing (Windows)
+Download `RayCraft_<version>_x64-setup.exe` from the [releases](https://github.com/hellraicer/RayCraft/releases)
+(RayCraft versions are currently pre-releases; please take the newest entry in the list).
+The installer is **not code-signed** (no certificate), so Windows SmartScreen shows "Windows protected your
+PC". Compare the SHA-256 checksum from the release notes (`Get-FileHash .\RayCraft_<version>_x64-setup.exe`),
+then choose "More info → Run anyway".
 
-Der Installer ist auf deutschem Windows deutsch, sonst englisch. Ist RayCraft schon installiert, empfiehlt er das
-Darüberinstallieren (Einstellungen und Daten bleiben). Updates kommen aus RayCraft heraus, nur nach Zustimmung.
-Ab `0.4.0-beta.3` zeigt ein solches Update nur den Fortschritt und startet RayCraft danach neu; ein Update von
-einer älteren Version zeigt noch alle Installer-Seiten (einfach mit „Weiter“ durchgehen). Das Update von beta.3 auf
-beta.4 aus der App heraus wurde einmal ausprobiert und lief durch (27.12.2026); welche Seiten erschienen und ob
-RayCraft selbst neu startete, wurde nicht festgehalten.
+The installer is German on German Windows, otherwise English. If RayCraft is already installed, it recommends
+installing over it (settings and data are kept). Updates come from within RayCraft, only after you confirm.
+From `0.4.0-beta.3` on, such an update only shows its progress and restarts RayCraft afterwards; an update from
+an older version still shows all installer pages (just click "Next"). The update from beta.3 to beta.4 from within
+the app was tried once and went through (27 Dec 2026); which pages appeared and whether RayCraft restarted by
+itself was not recorded.
 
-Bekannte Probleme: Bei der Installation von Hand reagiert „Weiter“ vereinzelt nicht auf den ersten Klick (dann
-noch einmal klicken). Bis `0.4.0-beta.3` blieb nach der Deinstallation ein leerer Registry-Schlüssel der
-Dateizuordnung (`VoxlFile`) zurück; ab `0.4.0-beta.4` räumt der Installer ihn mit auf (auf einem echten Windows-System
-geprüft). Der SDCP-Netzwerk-Upload ist am Saturn 4 Ultra 16K getestet, andere SDCP-Drucker sind ungetestet; der neue Druckstart (seit beta.8) ist nur simuliert getestet, nicht am Drucker; die neuen Profile und LUMEN sind am Gerät ungeprüft;
-eine gleichnamige ältere Datei auf dem Drucker gilt als Bestätigung. Das automatische Entfernen privater Daten im Protokoll und im Fehlerbericht ist nicht vollständig.
+Known issues: during a manual installation "Next" occasionally does not react to the first click (click again).
+Up to `0.4.0-beta.3`, uninstalling left an empty registry key of the file association (`VoxlFile`) behind; from
+`0.4.0-beta.4` the installer removes it as well (checked on a real Windows system). The SDCP network upload has been tested on the Saturn 4 Ultra 16K, other SDCP printers are untested; the new print start (since beta.8) was only tested in simulation, not on a printer; the new profiles and LUMEN are unverified on the device;
+an older file of the same name on the printer counts as
+confirmation. The automatic removal of private data in the log and in the bug report is not complete.
 
-## MCP und API (ohne Fenster)
-Der Windows-Installer bringt einen **MCP-Server** (stdio, z. B. für Claude Desktop) und eine **lokale HTTP-API** mit
-(Ordner `headless\` der Installation, eigene Node-Laufzeit, keine weitere Installation nötig). Damit lassen sich
-Modelle prüfen, reparieren, aushöhlen und als GOO/CTB slicen. **Nichts startet von allein**, nichts kann an einen
-Drucker senden; die API ist standardmäßig aus und hört nur auf `127.0.0.1` mit Token.
-Den fertigen Eintrag für Claude Desktop (mit dem richtigen Installationspfad) zeigt **Einstellungen → MCP und API**
-zum Kopieren; RayCraft trägt ihn nicht selbst ein. Modelle und Ergebnisse liegen in
-`%APPDATA%\io.github.hellraicer.raycraft\headless\arbeit`. Läuft der Server bei einem Update oder der Deinstallation,
-fragt der Installer, ob er beendet werden soll. Details: [docs/reference/headless-mcp-api.md](docs/reference/headless-mcp-api.md).
-## Selbst bauen (Windows 10/11, x64)
-Voraussetzungen (einmalig):
-1. [Git](https://git-scm.com/), [Node.js 24](https://nodejs.org/) (Version siehe `.nvmrc`).
-2. [rustup](https://rustup.rs/); die Rust-Version 1.97.1 holt rustup selbst (`rust-toolchain.toml`).
-3. Visual Studio Build Tools 2022 oder neuer mit „Desktopentwicklung mit C++“ (MSVC, Windows SDK, CMake).
-4. WebView2 (in Windows 11 enthalten).
+## MCP and API (no window)
+The Windows installer includes an **MCP server** (stdio, e.g. for Claude Desktop) and a **local HTTP API**
+(folder `headless\` of the installation, with its own Node.js runtime, nothing else to install). They check, repair,
+hollow and slice models to GOO/CTB. **Nothing starts by itself** and nothing can send to a printer; the API is off by
+default and listens on `127.0.0.1` only, with a token.
+**Settings → MCP and API** shows the ready entry for Claude Desktop (with the right install path) to copy; RayCraft
+does not write it. Models and results go to `%APPDATA%\io.github.hellraicer.raycraft\headless\arbeit`. If the server
+runs during an update or the uninstall, the installer asks before ending it. Details:
+[docs/reference/headless-mcp-api.md](docs/reference/headless-mcp-api.md).
+## Building (Windows 10/11, x64)
+Prerequisites (once):
+1. [Git](https://git-scm.com/), [Node.js 24](https://nodejs.org/) (version in `.nvmrc`).
+2. [rustup](https://rustup.rs/); rustup fetches Rust 1.97.1 by itself (`rust-toolchain.toml`).
+3. Visual Studio Build Tools 2022 or newer with "Desktop development with C++" (MSVC, Windows SDK, CMake).
+4. WebView2 (part of Windows 11).
 
-Bauen (Eingabeaufforderung oder **Windows PowerShell 5.1**; in PowerShell 7 siehe Hinweis unten):
+Build (Command Prompt or **Windows PowerShell 5.1**; for PowerShell 7 see the note below):
 ```
 git clone --recurse-submodules https://github.com/hellraicer/RayCraft.git
 cd RayCraft
@@ -101,19 +102,18 @@ npm ci
 npm run generate:plugin-registry
 npm run tauri:bundle:windows -- --config build-config/local-unsigned.conf.json
 ```
-Ergebnis: `src-tauri/target/x86_64-pc-windows-msvc/release/RayCraft.exe` und der Installer unter
-`…/release/bundle/nsis/`. `build-config/local-unsigned.conf.json` schaltet die Update-Signatur ab (die braucht
-den privaten Schlüssel des Herausgebers). Der Bau lädt das NSIS-Werkzeug und das InetC-Plug-in (mit
-festgelegter Prüfsumme) aus dem Netz.
+Output: `src-tauri/target/x86_64-pc-windows-msvc/release/RayCraft.exe` and the installer in
+`…/release/bundle/nsis/`. `build-config/local-unsigned.conf.json` turns off the update signature (that needs
+the publisher's private key). The build downloads the NSIS tool and the InetC plug-in (checksum-pinned).
 
-Hinweise:
-- Unter PowerShell 7 vorher `$env:PSModulePath = "$env:windir\system32\WindowsPowerShell\v1.0\Modules"` setzen,
-  sonst fehlt den Windows-PowerShell-Skripten des Baus `Get-FileHash`.
-- Bei wenig Arbeitsspeicher: `set CARGO_BUILD_JOBS=4`.
-- Werkzeuge ohne Fenster (optional): `cargo build --release --manifest-path rust/dragonfruit-cli/Cargo.toml`,
-  ebenso `rust/dragonfruit-mesh-repair` (`--features manifold`) und `rust/dragonfruit-hive-infill`.
+Notes:
+- In PowerShell 7 first run `$env:PSModulePath = "$env:windir\system32\WindowsPowerShell\v1.0\Modules"`,
+  otherwise the Windows PowerShell scripts of the build miss `Get-FileHash`.
+- Low on memory: `set CARGO_BUILD_JOBS=4`.
+- Headless tools (optional): `cargo build --release --manifest-path rust/dragonfruit-cli/Cargo.toml`, likewise
+  `rust/dragonfruit-mesh-repair` (`--features manifold`) and `rust/dragonfruit-hive-infill`.
 
-Nur Oberfläche im Browser: `npm ci`, dann `npm run dev` und <http://localhost:3005> öffnen.
+User interface in a browser only: `npm ci`, then `npm run dev` and open <http://localhost:3005>.
 
 ## Tests
 ```
@@ -123,14 +123,14 @@ npm run test:dom
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-## Mitmachen
-Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Die Projektregeln des Originals stehen weiter in `AGENTS.md`,
-`docs/` und `CODE_OF_CONDUCT.md`; Adressen darin (Discord, Übersetzung, Spenden, Website) gehören zum
-Original-Projekt, nicht zu RayCraft.
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md). The original project's rules remain in `AGENTS.md`, `docs/` and
+`CODE_OF_CONDUCT.md`; addresses in them (Discord, translation, donations, website) belong to the
+original project, not to RayCraft.
 
-## Lizenz
-Eigener RayCraft-Code: **AGPL-3.0-or-later**; der Hive-Teil (Encrust) ist **AGPL-3.0-only**. Das Gesamtprogramm
-steht deshalb unter der **GNU Affero General Public License, Version 3** – [LICENSE](LICENSE). Herkunft, fremder Code, Änderungen:
-[NOTICE.md](NOTICE.md). Drittanbieter-Lizenzen: [public/licenses/THIRD_PARTY_LICENSES.txt](public/licenses/THIRD_PARTY_LICENSES.txt),
-in der App unter *Einstellungen → Info*. Urheberrechtsvermerke der DragonFruit-Autoren bleiben unverändert.
-Drucker- und Herstellernamen dienen nur der Beschreibung der Kompatibilität.
+## Licence
+RayCraft's own code: **AGPL-3.0-or-later**; the Hive part (Encrust) is **AGPL-3.0-only**. The combined program is
+therefore under the **GNU Affero General Public License, version 3** – [LICENSE](LICENSE). Origin, third-party code, modifications:
+[NOTICE.md](NOTICE.md). Third-party licences: [public/licenses/THIRD_PARTY_LICENSES.txt](public/licenses/THIRD_PARTY_LICENSES.txt),
+in the app under *Settings → About*. Copyright notices of the DragonFruit authors are kept unchanged.
+Printer and manufacturer names are used only to describe compatibility.
