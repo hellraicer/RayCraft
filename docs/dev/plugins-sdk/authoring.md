@@ -94,6 +94,17 @@ satisfied; then the passphrase, the payload hash, and finally the handshake.
 
 `id` must be lowercase `a-z0-9._-`. Extensions must start with a dot.
 
+### Optional: an actions menu (read plugins)
+
+A protocol-3 read plugin can add the field `actions` (contract v2, see
+[Actions in protocol.md](protocol.md#actions-contract-v2-feature-actions2)). It
+lists menu groups and actions with typed options; RayCraft draws the menu and
+the forms itself. Pack it with `pack --actions <file>`, which refuses a menu
+RayCraft would hide. Keep answering the v1 `analyze` job: hosts without
+`actions2` still send it. Start from
+`rust/dragonfruit-plugin-sdk/examples/read_plugin_actions.json` and send blocks
+with `HostLink::send_block`, which checks each block before it leaves.
+
 ## 4. Packing
 
 `rust/dragonfruit-plugin-package` writes the format: it zips the payload,

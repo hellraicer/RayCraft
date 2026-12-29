@@ -18,6 +18,16 @@ Stand 28.12.2026, RayCraft 0.4.0-beta.10 (Schritt 1). Vertrag: `uebergabe/20_les
 - Unbekannte Felder ignorieren. Fehlercodes: 9 Lesecodes (`read::codes`) unverändert in `jobDone.code`,
   eigene: `unsupported-scope`, `no-models`, `analysis-failed`.
 
+## Aktionsvertrag v2 (`actions2`, Schritt 3 des AI-Reiters)
+Vertrag: `uebergabe/25_vertrag_v2_ai_reiter.md` (v2.0), englisch in `docs/dev/plugins-sdk/protocol.md` („Actions“).
+- Manifest-Feld `actions` (Menü, Optionen); `proto`, Fähigkeiten, `hostApi` bleiben. Host bietet `actions2` an,
+  nur dann kommen `kind:"action"`/`"choices"` und darf das Plugin `resultBlock` senden. Ohne `actions2`: v1 unverändert.
+- SDK: `src/actions.rs` (`parse_menu`, `check_options`, `check_block`, `BlockBudget`, `limits`, `codes`),
+  `HostLink::send_block`, `JobRequest::action/options/locale/attachments/sceneless`, `JobScope::NoScene`.
+- Test-Host: `--actions <datei> [--action <id> --options <json> --locale de] [--choices <aktion>:<option>]`,
+  mit `--suite` alle Aktionen. Referenz: `read_plugin` + `examples/read_plugin_actions.json`.
+- Gemeinsame Testdaten: `docs/dev/plugins-sdk/fixtures/actions2/index.json` (in der Kopie: `fixtures/actions2/`).
+
 ## Mit SDK
 ```rust
 impl PluginCapabilities for MeinPlugin {

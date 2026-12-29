@@ -207,6 +207,76 @@ effect.
 Contract text, data fields and test host: `rust/dragonfruit-plugin-sdk/LESEVERTRAG_TESTHOST.md`
 (`read_plugin` is the reference plugin, `test_host` plays RayCraft's side).
 
+### Actions (contract v2, feature `actions2`)
+
+A read plugin may describe a **menu of actions** with typed options in its
+manifest; RayCraft draws the menu and the option forms, starts one action per
+job and shows typed **result blocks**. The plugin suggests, RayCraft draws and
+acts with its own functions; a plugin never sends HTML, code, paths or links,
+and every text is plain text in English and German (`{"en": "…", "de": "…"}`).
+
+**Negotiation, backwards compatible both ways.** The package keeps `proto: 3`,
+its capabilities and its `hostApi`; the menu is the optional manifest field
+`actions` (`contractVersion: 2`), which older hosts ignore. A host that serves
+the contract adds `actions2` to `hello.features` when the field checks out
+(`parse_menu` in `rust/dragonfruit-plugin-sdk/src/actions.rs`). Only then does
+it send `kind: "action"` or `kind: "choices"`, and only then may the plugin send
+`resultBlock`. Without `actions2` everything stays as in "Read job" above, so a
+v2 plugin must keep answering `analyze`. An unusable field never refuses a
+package: the menu is hidden (`actions-manifest-invalid`) and the v1 job stays.
+
+```json
+→ {"type":"hello","proto":3,"transport":"pipe","appVersion":"…","features":["sceneRead","actions2"]}
+→ {"type":"job","id":7,"jobId":"…","kind":"action","params":{"action":"geometry.check",
+   "options":{"detail":"normal"},"scope":{"kind":"all"},"includeHidden":false,
+   "sceneRevisionAtStart":42,"hostSessionId":"…","locale":"de","attachments":[]}}
+← {"type":"resultBlock","id":7,"block":{"type":"metrics","id":"m1","items":[…]}}
+← {"type":"jobDone","id":7,"sceneRevision":42,"summary":{…}}
+```
+
+- **Menu.** Groups and actions with id, order, icon from a fixed list, title
+  and subtitle, `category` (`analysis`, `proposal`, `history`, `input`),
+  `requires` (`sceneRead`, `meshRead`, `pluginData`), `scopes`, `timeoutS`
+  (10–1800), `needs` (host features such as `actions2.preview`; an action whose
+  needs the host lacks is not shown), optional `confirm` and `accepts`.
+  Unknown icons become `dot`; unknown groups, categories or needs hide the
+  action; an unknown option type locks it.
+- **Options.** `toggle`, `choice`, `number` (unit, min, max, step), `integer`,
+  `text` (`maxLength` ≤ 500), `profile` (`host.printer`/`host.resin` = the
+  active profile only; `plugin.list` = a list from a 15 s `choices` job, kept
+  by the UI until the next `input`/`history` run or a refresh). `visibleIf`
+  names an earlier option; invisible options are not sent. Both sides check
+  with `check_options`; the host refuses a start with `invalid-options`, the
+  plugin answers `failed` with `invalid-options` when its own check fails.
+- **Scope `none`.** For actions that read only the plugin's data folder. The
+  user's scene permission is not needed; the host then offers no reads and
+  answers every `sceneRead`/`meshRead` with `not-permitted`. `jobDone` may name
+  `sceneRevision: null` with any status (`check_job_done_with`).
+- **Language.** Blocks are bilingual; `jobDone` texts stay single-language and
+  follow `params.locale` (`de` or `en`).
+- **Blocks** (step 3): `metrics`, `findings`, `table`, `series`, `text`, and
+  `choices` in a choices job. `markers`, `supports`, `holes`, `orientation` and
+  `proposal` are specified for later steps and hidden until then, like any
+  unknown type. `check_block` checks a block; a broken one is dropped and
+  counted, the job goes on.
+- **Limits.** Manifest field 256 KiB, 16 groups, 64 actions, 32 options, 32
+  choices; one `resultBlock` message 1 MiB, 64 blocks and 8 MiB per job (a
+  breach fails the job with `result-too-large` or `too-many-blocks`); see
+  `limits` in `actions.rs`.
+- **Attachments.** Only `printSettings` (printer and resin as in `sceneRead`),
+  only for actions that list it in `accepts`, only after the user's click.
+- **To the UI.** `plugin_actions_menu`, `plugin_action_start` and
+  `plugin_choices_start` (`src-tauri/src/plugin_read_session.rs`); each shown
+  block is one `dragonfruit://plugin-job-block` event before the job result,
+  which then carries `blocks: {shown, hidden, invalid}`. Types for the renderer:
+  `src/features/plugins/pluginActions.ts`.
+- **Shared test data.** `docs/dev/plugins-sdk/fixtures/actions2/` (written by
+  `make_fixtures.py`; `index.json` lists each case and its expected answer,
+  limits ±1). The SDK, the renderer and a plugin test against the same files.
+  `test_host --actions <file>` offers `actions2`, runs `--action <id>` or, with
+  `--suite`, every action; `read_plugin` answers the example menu
+  `rust/dragonfruit-plugin-sdk/examples/read_plugin_actions.json`.
+
 ## Errors
 
 ```json
