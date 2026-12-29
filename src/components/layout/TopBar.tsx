@@ -183,7 +183,8 @@ export function TopBar({
   warnBeforeProfileSettingsOpen = false,
   hideWorkflowControls = false,
 }: TopBarProps) {
-  const { _ } = useLingui();
+  const { _, i18n } = useLingui();
+  const locale = i18n.locale;
   const sceneFileAccept = useSceneFileInputAccept();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabKey>('general');
@@ -614,8 +615,13 @@ export function TopBar({
       const gapPx = 4;
       const perButton = (entry.contentRect.width - (stepCount - 1) * gapPx) / stepCount;
       setHideBadges(perButton < 120);
-      // Below this a step shows its icon instead of a clipped or wrapped label.
-      setIconOnlySteps((previous) => (previous ? perButton < 84 : perButton < 76));
+      // Labels stay mounted (invisible in icon mode), so their natural width is
+      // measured in CSS px, the same unit as the bar, whatever the zoom is.
+      let widest = 0;
+      el.querySelectorAll<HTMLElement>('[data-step-label]').forEach((label) => { widest = Math.max(widest, label.scrollWidth); });
+      const needed = widest + 20;
+      // Icons only when the label really does not fit; coming back needs a bit more room so it cannot flip-flop.
+      setIconOnlySteps((previous) => (previous ? perButton < needed + 8 : perButton < needed));
       setShowViewModeLabel((previous) => (previous ? perButton >= 130 : perButton >= 155));
     });
     ro.observe(el);
@@ -623,7 +629,7 @@ export function TopBar({
     // The steps container is unmounted while the workflow controls are hidden
     // (onboarding), so re-observe it when they come back to avoid measuring a
     // detached node (which pinned the icons hidden).
-  }, [hideWorkflowControls, stepCount]);
+  }, [hideWorkflowControls, stepCount, locale]);
 
   const steps: Array<{
     mode: SupportMode;
@@ -1017,7 +1023,7 @@ export function TopBar({
       )}
 
       {!hideWorkflowControls && (
-      <div className="flex min-w-0 flex-1 justify-center px-2">
+      <div className="flex min-w-0 flex-1 justify-center px-2 min-[1000px]:flex-[1.5]">
         <div
           className={`relative w-full transition-opacity ${topbarActionsDisabled ? 'opacity-45' : ''}`}
           aria-disabled={topbarActionsDisabled}
@@ -1088,14 +1094,13 @@ export function TopBar({
                     {item.icon}
                   </span>
 
-                  {!iconOnlySteps && (
                   <span
+                    data-step-label
                     className="absolute left-1/2 max-w-[calc(100%-0.75rem)] -translate-x-1/2 overflow-hidden text-ellipsis whitespace-nowrap text-center text-xs font-bold leading-none tracking-[0.01em]"
-                    style={{ color: active ? 'var(--text-strong)' : 'var(--text-strong)' }}
+                    style={{ color: 'var(--text-strong)', visibility: iconOnlySteps ? 'hidden' : undefined }}
                   >
                     {item.label}
                   </span>
-                  )}
 
                   {printingLocked && !hideBadges && !iconOnlySteps && (
                     <Lock className="h-3 w-3 ml-auto flex-shrink-0" style={{ color: 'var(--text-muted)' }} />

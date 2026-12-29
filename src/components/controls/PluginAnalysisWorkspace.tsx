@@ -442,7 +442,7 @@ function ResultBody({ result, plugin, state, store }: {
   return (
     <>
       {summary && (summary.modelsTotal !== null || duration !== null || showPluginReport) && (
-        <div className="grid grid-cols-2 gap-1.5" data-testid="plugin-analysis-metrics">
+        <div className="flex flex-wrap gap-1.5" data-testid="plugin-analysis-metrics">
           {summary.modelsTotal !== null && (
             <MetricTile label={_(MODELS_LABEL)} value={_(modelsOfMessage(summary.modelsProcessed, summary.modelsTotal))} testId="plugin-analysis-metric-models" />
           )}
@@ -451,7 +451,7 @@ function ResultBody({ result, plugin, state, store }: {
         </div>
       )}
       {!summary && duration !== null && (
-        <div className="grid grid-cols-2 gap-1.5" data-testid="plugin-analysis-metrics">
+        <div className="flex flex-wrap gap-1.5" data-testid="plugin-analysis-metrics">
           <MetricTile label={_(DURATION_LABEL)} value={formatDuration(i18n, _, duration)} testId="plugin-analysis-metric-duration" />
         </div>
       )}
@@ -627,7 +627,7 @@ export function PluginAnalysisDetailPanel({ store = pluginAnalysisStore }: { sto
   const Icon = current.icon;
 
   return (
-    <Card>
+    <Card className="flex flex-col overflow-hidden" style={{ maxHeight: "calc(100vh - var(--topbar-height) - 12px)" }}>
       <CardHeader
         left={(
           <h3 className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: 'var(--text-strong)' }}>
@@ -636,7 +636,7 @@ export function PluginAnalysisDetailPanel({ store = pluginAnalysisStore }: { sto
           </h3>
         )}
       />
-      <div className="space-y-2 px-2.5 pt-2 pb-3" data-testid="plugin-analysis-detail" data-entry={current.id}>
+      <div className="custom-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto px-2.5 pt-2 pb-3" data-testid="plugin-analysis-detail" data-entry={current.id}>
         {current.id === 'access'
           ? <AccessSection store={store} state={state} plugin={plugin} />
           : <AnalyzeSection store={store} state={state} plugin={plugin} />}

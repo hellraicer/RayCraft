@@ -296,6 +296,10 @@ test('done without warnings: Done, models and duration measured by RayCraft, no 
   assert.equal(statusWord(), 'Done');
   assert.ok(document.body.querySelector('[data-testid="plugin-analysis-metric-models"]')?.textContent?.includes('3 of 3'));
   assert.ok(document.body.querySelector('[data-testid="plugin-analysis-metric-duration"]')?.textContent?.includes('2.5 s'));
+  const metrics = document.body.querySelector('[data-testid="plugin-analysis-metrics"]')!;
+  assert.equal(metrics.children.length, 3, 'models, warnings and duration share one wrapping row');
+  assert.ok(metrics.className.includes('flex-wrap'));
+  assert.ok(document.body.querySelector('[data-testid="plugin-analysis-detail"]')!.className.includes('custom-scrollbar'), 'the body scrolls inside the card');
   assert.equal(document.body.querySelector('[data-testid="plugin-analysis-warnings"]'), null);
   assert.equal(document.body.querySelector('[data-testid="plugin-analysis-badge-analyze"]')?.textContent, 'Done');
   await tree.unmount();

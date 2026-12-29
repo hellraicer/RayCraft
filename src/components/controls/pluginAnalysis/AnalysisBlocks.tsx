@@ -116,13 +116,13 @@ export function MetricTile({ label, value, sub, tone = 'neutral', testId }: {
 }) {
   return (
     <div
-      className="min-w-0 rounded-[var(--radius-sm)] border px-2.5 py-2"
+      className="min-w-[84px] flex-1 basis-[84px] rounded-[var(--radius-sm)] border px-2 py-1.5"
       style={{ background: 'var(--surface-1)', borderColor: 'var(--border-subtle)' }}
       data-testid={testId}
     >
       <div className="truncate text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>{label}</div>
       <div
-        className="mt-0.5 truncate text-xl font-semibold leading-tight tabular-nums"
+        className="truncate text-base font-semibold leading-tight tabular-nums"
         style={{ color: tone === 'neutral' ? 'var(--text-strong)' : TONE_COLOR[tone] }}
       >
         {value}
