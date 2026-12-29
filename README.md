@@ -46,7 +46,7 @@
 
 </div>
 
-> **Beta:** version `0.4.0-beta.13`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
+> **Beta:** version `0.4.0-beta.14`. The changes (GOO/CTB export, dimensional and elephant-foot compensation,
 > Hive infill) are covered by tests and file comparisons but have **not yet been tried in real prints**.
 > Please start with a test part.
 
@@ -153,6 +153,12 @@ The update from beta.3 to beta.4 from within the app was tried once and went thr
 appeared and whether RayCraft restarted by itself was not recorded.
 
 </details>
+
+## New in 0.4.0-beta.14
+- AI Analysis tab: an installed analysis plug-in can describe its own menu (groups, actions, options). RayCraft shows
+  the options form, checks the values, remembers the last ones and shows the results as figures, findings, tables,
+  curves and text. RayCraft only shows the results; nothing in the scene is changed. Plug-ins without a menu work as before.
+- **Not yet tested with a real plug-in in the app.**
 
 ## New in 0.4.0-beta.13
 - LUMEN and Anycubic are now normal folders in the repository (origin and licence stay, see `plugins/lumen/ORIGIN.md`,

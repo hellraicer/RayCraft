@@ -46,7 +46,7 @@
 
 </div>
 
-> **Beta:** Version `0.4.0-beta.13`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
+> **Beta:** Version `0.4.0-beta.14`. Die Änderungen (GOO/CTB-Export, Maß- und Fußausgleich, Hive-Infill)
 > sind mit Tests und Dateivergleichen geprüft, aber **noch nicht im echten Druck erprobt**. Bitte zuerst mit
 > einem Testteil drucken.
 
@@ -153,6 +153,13 @@ Das Update von beta.3 auf beta.4 aus der App heraus wurde einmal ausprobiert und
 Seiten erschienen und ob RayCraft selbst neu startete, wurde nicht festgehalten.
 
 </details>
+
+## Neu in 0.4.0-beta.14
+- Reiter AI Analyse: ein installiertes Analyse-Plug-in kann sein eigenes Menü beschreiben (Gruppen, Aktionen, Optionen).
+  RayCraft zeigt die Optionsmaske, prüft die Werte, merkt sich die letzten und zeigt die Ergebnisse als Kennzahlen,
+  Befunde, Tabellen, Kurven und Text. RayCraft zeigt nur an; an der Szene ändert sich nichts. Plug-ins ohne Menü
+  funktionieren wie bisher.
+- **Noch nicht mit einem echten Plug-in in der App getestet.**
 
 ## Neu in 0.4.0-beta.13
 - LUMEN und Anycubic sind jetzt normale Ordner im Repository (Herkunft und Lizenz bleiben, siehe `plugins/lumen/ORIGIN.md`,
