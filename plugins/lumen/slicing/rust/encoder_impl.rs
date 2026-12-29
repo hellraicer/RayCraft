@@ -582,6 +582,147 @@ mod tests {
         );
     }
 
+    /// The LUMEN settings page's motion defaults as the job carries them: lift 1+4 mm,
+    /// burn-in lift 3+4 mm, retract speeds but no retract distances.
+    const STANDARD_MOTION: &str = r#"{"lumen":{
+        "liftDistanceMm":1,"liftSpeedMmMin":60,"liftDistance2Mm":4,"liftSpeed2MmMin":240,
+        "retractSpeedMmMin":240,"retractSpeed2MmMin":60,
+        "bottomLiftDistanceMm":3,"bottomLiftSpeedMmMin":60,"bottomLiftDistance2Mm":4,"bottomLiftSpeed2MmMin":180,
+        "bottomRetractSpeedMmMin":180,"bottomRetractSpeed2MmMin":60,
+        "normalExposureSec":2.5,"bottomExposureSec":30,"bottomLayerCount":1}}"#;
+
+    /// Write the job, read the file back with the reference crate (strict), and
+    /// resolve a burn-in layer and a normal layer the way a printer would:
+    /// (lift slow, lift fast, retract fast, retract slow) distances in um, then the
+    /// two retract speeds.
+    fn written_motion(metadata_json: &str) -> [[u32; 6]; 2] {
+        let job = SliceJobV3 {
+            metadata_json: metadata_json.to_string(),
+            ..test_job(None)
+        };
+        let bytes = slice_one_layer(&job);
+        let file = LumenFile::open(&bytes, lumen::Level::Strict).unwrap();
+        [0u32, 5].map(|layer| {
+            let r = lumen::timing::resolve(file.meta(), None, None, layer, 0).unwrap();
+            [
+                r.lift_slow_distance_um,
+                r.lift_fast_distance_um,
+                r.retract_fast_distance_um,
+                r.retract_slow_distance_um,
+                r.retract_fast_speed_um_min,
+                r.retract_slow_speed_um_min,
+            ]
+        })
+    }
+
+    /// The job that cannot be written, with the encoder's reason.
+    fn refused(metadata_json: &str) -> String {
+        let job = SliceJobV3 {
+            metadata_json: metadata_json.to_string(),
+            ..test_job(None)
+        };
+        match LumenPluginEncoder.create_rle_stream_encoder(&job) {
+            Err(error) => error.to_string(),
+            Ok(_) => panic!("the encoder wrote a retract that does not answer the lift"),
+        }
+    }
+
+    /// `STANDARD_MOTION` with keys added at the end of the `lumen` node, where they
+    /// win over a key of the same name (the last duplicate is the one JSON keeps).
+    fn with(extra: &str) -> String {
+        let open = STANDARD_MOTION.strip_suffix("}}").unwrap();
+        format!("{open},{extra}}}}}")
+    }
+
+    /// Before R21 S3 this job was written as retract 1 + 0 mm after a 5 mm lift (and
+    /// after the 7 mm burn-in lift): the retract was only the first lift segment.
+    #[test]
+    fn a_two_stage_lift_is_retracted_in_full_with_the_last_part_slow() {
+        let [bottom, normal] = written_motion(STANDARD_MOTION);
+        // Lift 1 + 4 mm; retract 3.5 mm fast (240 mm/min) + 1.5 mm slow (60 mm/min).
+        assert_eq!(normal, [1000, 4000, 3500, 1500, 240_000, 60_000]);
+        // Burn-in lift 3 + 4 mm; retract 5.5 mm fast (180 mm/min) + 1.5 mm slow (60).
+        assert_eq!(bottom, [3000, 4000, 5500, 1500, 180_000, 60_000]);
+    }
+
+    #[test]
+    fn a_single_stage_lift_keeps_its_single_stage_retract() {
+        // Second lift segment 0, absent, or at speed 0 (not performed, section 5).
+        for extra in [
+            r#""liftDistance2Mm":0,"bottomLiftDistance2Mm":0"#,
+            r#""liftSpeed2MmMin":0,"bottomLiftSpeed2MmMin":0"#,
+        ] {
+            let [bottom, normal] = written_motion(&with(extra));
+            assert_eq!(normal[2..4], [1000, 0], "{extra}");
+            assert_eq!(bottom[2..4], [3000, 0], "{extra}");
+        }
+        let absent = STANDARD_MOTION
+            .replace(r#""liftDistance2Mm":4,"#, "")
+            .replace(r#""bottomLiftDistance2Mm":4,"#, "");
+        let [bottom, normal] = written_motion(&absent);
+        assert_eq!(normal[..4], [1000, 0, 1000, 0]);
+        assert_eq!(bottom[..4], [3000, 0, 3000, 0]);
+    }
+
+    #[test]
+    fn the_burn_in_retract_inherits_what_the_job_leaves_out() {
+        // No burn-in motion at all: the burn-in layers lift and retract like the rest.
+        let normal_only = r#"{"lumen":{"liftDistanceMm":2,"liftSpeedMmMin":60,"liftDistance2Mm":5,
+            "liftSpeed2MmMin":240,"retractSpeedMmMin":240,"retractSpeed2MmMin":60,
+            "normalExposureSec":2.5,"bottomExposureSec":30,"bottomLayerCount":1}}"#;
+        let [bottom, normal] = written_motion(normal_only);
+        assert_eq!(normal, [2000, 5000, 5500, 1500, 240_000, 60_000]);
+        assert_eq!(bottom, normal);
+    }
+
+    #[test]
+    fn derived_segments_follow_the_speeds_the_job_gives() {
+        // No slow retract speed: one fast segment over the whole lift.
+        let [bottom, normal] = written_motion(&with(r#""retractSpeed2MmMin":0,"bottomRetractSpeed2MmMin":0"#));
+        assert_eq!(normal[2..4], [5000, 0]);
+        assert_eq!(bottom[2..4], [7000, 0]);
+        // No fast retract speed: the fast segment would not be performed, so the whole
+        // retract is the slow one.
+        let [bottom, normal] = written_motion(&with(r#""retractSpeedMmMin":0,"bottomRetractSpeedMmMin":0"#));
+        assert_eq!(normal[2..4], [0, 5000]);
+        assert_eq!(bottom[2..4], [0, 7000]);
+        // A lift no longer than the slow segment: no slow segment.
+        let short = with(r#""liftDistanceMm":0.5,"liftDistance2Mm":1"#);
+        assert_eq!(written_motion(&short)[1][2..4], [1500, 0]);
+    }
+
+    #[test]
+    fn retract_values_the_profile_sets_are_kept_when_they_answer_the_lift() {
+        // Both set, adding up to the lift (5 mm, burn-in 7 mm).
+        let [bottom, normal] = written_motion(&with(
+            r#""retractDistanceMm":3,"retractDistance2Mm":2,"bottomRetractDistanceMm":7,"bottomRetractHeight2Mm":0"#,
+        ));
+        assert_eq!(normal[2..4], [3000, 2000]);
+        assert_eq!(bottom[2..4], [7000, 0]);
+        // Only the slow segment set: the fast one takes the rest.
+        let [bottom, normal] = written_motion(&with(r#""retractDistance2Mm":2,"bottomRetractHeight2Mm":1"#));
+        assert_eq!(normal[2..4], [3000, 2000]);
+        assert_eq!(bottom[2..4], [6000, 1000]);
+        // A slow segment longer than the lift is capped to it, as in GOO.
+        assert_eq!(written_motion(&with(r#""retractDistance2Mm":9"#))[1][2..4], [0, 5000]);
+        // Only the fast segment set, equal to the lift: single-stage retract.
+        assert_eq!(written_motion(&with(r#""retractDistanceMm":5"#))[1][2..4], [5000, 0]);
+    }
+
+    #[test]
+    fn a_retract_shorter_or_longer_than_the_lift_is_refused_not_written() {
+        for (extra, key) in [
+            (r#""retractDistanceMm":1"#, "retractDistanceMm = 1 mm"),
+            (r#""retractDistanceMm":4,"retractDistance2Mm":2"#, "travels 6 mm"),
+            (r#""bottomRetractDistanceMm":2"#, "bottomRetractDistanceMm = 2 mm"),
+            (r#""bottomRetractDistanceMm":6,"bottomRetractHeight2Mm":3"#, "travels 9 mm"),
+        ] {
+            let reason = refused(&with(extra));
+            assert!(reason.contains(key), "{extra}: {reason}");
+        }
+        assert!(refused(&with(r#""retractDistanceMm":4,"retractDistance2Mm":2"#)).contains("lift travels 5 mm"));
+    }
+
     #[test]
     fn a_job_without_a_usable_capture_writes_no_preview() {
         // No thumbnail at all.

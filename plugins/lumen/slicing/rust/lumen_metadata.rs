@@ -20,7 +20,8 @@
 //! rounded to the nearest unit here rather than truncated. The app's own settings
 //! already speak LUMEN's motion model - `liftDistanceMm`/`liftDistance2Mm` are the two
 //! segments of the peel, and the retract has its own pair - so the conversion is a unit
-//! change and not a reshuffle.
+//! change and not a reshuffle. The one derived value is the retract a profile leaves
+//! out: it is the whole lift back, split like the GOO encoder's (see `resolve_retract`).
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -243,6 +244,109 @@ fn override_wait_ms(values: &Values, keys: &[&str]) -> Option<u32> {
     })
 }
 
+/// The slow retract segment a derived two-stage retract ends with: the last 1.5 mm of
+/// the return at the slow retract speed, the split RayCraft's GOO encoder derives for
+/// CHITUBOX two-stage printers (`GOO_V30_TWOSTAGE_RETRACT2_MM`).
+const DERIVED_RETRACT_SLOW_UM: u32 = 1500;
+
+/// Retract distances a profile sets itself, in micrometers, with their keys.
+struct ExplicitRetract {
+    /// The fast segment's key and value; only a positive value counts as set, as in
+    /// the GOO encoder, because a page writes `0` for "not set".
+    fast: (&'static str, Option<u32>),
+    /// The slow segment's key and value; any number counts, `0` included, because a
+    /// second segment of zero is how a single-stage retract is spelled.
+    slow: (&'static str, Option<u32>),
+}
+
+/// The retract distances the job carries under these keys.
+fn explicit_retract(values: &Values, fast_key: &'static str, slow_key: &'static str) -> ExplicitRetract {
+    ExplicitRetract {
+        fast: (fast_key, values.number(fast_key).filter(|mm| *mm > 0.0).map(um_from_mm)),
+        slow: (slow_key, values.number(slow_key).map(um_from_mm)),
+    }
+}
+
+/// The travel of a two-segment move, counting only the segments that are performed.
+fn performed_um(segments: [(u32, u32); 2]) -> u64 {
+    segments
+        .iter()
+        .filter(|(distance, speed)| *distance > 0 && *speed > 0)
+        .map(|(distance, _)| u64::from(*distance))
+        .sum()
+}
+
+/// The (fast, slow) retract distances that answer a lift, in micrometers.
+///
+/// Section 5's motion model (`spec/05-meta.md`): "The total travel of a move is the
+/// sum of its two segments. A segment whose distance or speed is `0` is not
+/// performed". A retract returns the platform to where its lift started only when
+/// the segments it performs add up to the segments the lift performs, so that is the
+/// retract derived here. The specification says nothing about the layer height in
+/// this relation, and its own examples retract exactly what they lift (5000 + 3000 um
+/// both ways, burn-in 6000 + 4000 um both ways), so the layer height is not
+/// subtracted.
+///
+/// `lift` is (distance, speed) of the slow then the fast lift segment; `speeds` the
+/// fast then the slow retract speed.
+///
+/// Derived, as the GOO encoder derives a two-stage retract: the last 1.5 mm at the
+/// slow speed, the rest at the fast speed; no slow segment without a slow speed or
+/// when the lift is not longer than 1.5 mm; a single-stage lift (its fast segment not
+/// performed) gets a single-stage retract. Where the GOO pattern would write a
+/// segment the specification says is not performed - a fast segment at speed 0 - the
+/// whole retract goes to the slow segment instead.
+///
+/// Set by the profile, as the GOO encoder treats set values: the slow segment is
+/// capped to the lift and dropped without a slow speed, and a fast segment the
+/// profile does not set takes the rest of the lift. Values that then do not add up
+/// to the lift are refused rather than written: a retract shorter than the lift
+/// leaves the platform higher after every layer, a longer one drives it into the
+/// film, and neither is something to write without the user knowing.
+fn resolve_retract(
+    lift: [(u32, u32); 2],
+    speeds: (u32, u32),
+    explicit: ExplicitRetract,
+) -> Result<(u32, u32), SlicerV3Error> {
+    let lift_total = performed_um(lift).min(u64::from(u32::MAX)) as u32;
+    let (fast_speed, slow_speed) = speeds;
+    let (fast_key, explicit_fast) = explicit.fast;
+    let (slow_key, explicit_slow) = explicit.slow;
+
+    if explicit_fast.is_none() && explicit_slow.is_none() {
+        let two_stage_lift = lift[1].0 > 0 && lift[1].1 > 0;
+        let slow = if two_stage_lift && slow_speed > 0 && lift_total > DERIVED_RETRACT_SLOW_UM {
+            DERIVED_RETRACT_SLOW_UM
+        } else {
+            0
+        };
+        if fast_speed == 0 && slow_speed > 0 {
+            return Ok((0, lift_total));
+        }
+        return Ok((lift_total - slow, slow));
+    }
+
+    let slow = match explicit_slow {
+        Some(slow) if slow_speed > 0 => slow.min(lift_total),
+        _ => 0,
+    };
+    let fast = explicit_fast.unwrap_or(lift_total - slow);
+    let retract_total = performed_um([(fast, fast_speed), (slow, slow_speed)]);
+    if retract_total != u64::from(lift_total) {
+        let mm = |um: u64| um as f64 / 1000.0;
+        return Err(SlicerV3Error::UnsupportedOutput(format!(
+            "LUMEN: the retract this profile sets ({fast_key} = {} mm, {slow_key} = {} mm) travels {} mm, \
+             but the lift travels {} mm, so the platform would not return to where the lift started; \
+             set retract distances that add up to the lift, or leave them out to have them derived",
+            mm(u64::from(explicit_fast.unwrap_or(0))),
+            mm(u64::from(explicit_slow.unwrap_or(0))),
+            mm(retract_total),
+            mm(u64::from(lift_total)),
+        )));
+    }
+    Ok((fast, slow))
+}
+
 /// `HEAD` and `META` for this job.
 pub fn build(job: &SliceJobV3) -> Result<LumenMetadata, SlicerV3Error> {
     // The engine hands the encoder runs at the source raster resolution, one run
@@ -320,15 +424,21 @@ pub fn build(job: &SliceJobV3) -> Result<LumenMetadata, SlicerV3Error> {
     timing.lift_fast_distance_um = Some(um_from_mm(values.number("liftDistance2Mm").unwrap_or(0.0)));
     timing.lift_fast_speed_um_min = Some(um_from_mm(values.number("liftSpeed2MmMin").unwrap_or(0.0)));
 
-    let lift_distance_mm = values.number("liftDistanceMm").unwrap_or(0.0);
-    let retract_distance_mm = values
-        .number("retractDistanceMm")
-        .filter(|value| *value > 0.0)
-        .unwrap_or(lift_distance_mm);
-    timing.retract_fast_distance_um = Some(um_from_mm(retract_distance_mm));
     timing.retract_fast_speed_um_min = Some(um_from_mm(values.number("retractSpeedMmMin").unwrap_or(0.0)));
-    timing.retract_slow_distance_um = Some(um_from_mm(values.number("retractDistance2Mm").unwrap_or(0.0)));
     timing.retract_slow_speed_um_min = Some(um_from_mm(values.number("retractSpeed2MmMin").unwrap_or(0.0)));
+    let (retract_fast_um, retract_slow_um) = resolve_retract(
+        [
+            (timing.lift_slow_distance_um.unwrap_or(0), timing.lift_slow_speed_um_min.unwrap_or(0)),
+            (timing.lift_fast_distance_um.unwrap_or(0), timing.lift_fast_speed_um_min.unwrap_or(0)),
+        ],
+        (
+            timing.retract_fast_speed_um_min.unwrap_or(0),
+            timing.retract_slow_speed_um_min.unwrap_or(0),
+        ),
+        explicit_retract(&values, "retractDistanceMm", "retractDistance2Mm"),
+    )?;
+    timing.retract_fast_distance_um = Some(retract_fast_um);
+    timing.retract_slow_distance_um = Some(retract_slow_um);
 
     // The bottom motion is where section 8's rule bites, and it is the one rule in
     // this module that a plain `unwrap_or(0.0)` breaks: a `bottom_*` field that is
@@ -342,13 +452,35 @@ pub fn build(job: &SliceJobV3) -> Result<LumenMetadata, SlicerV3Error> {
     timing.bottom_lift_slow_speed_um_min = values.number("bottomLiftSpeedMmMin").map(um_from_mm);
     timing.bottom_lift_fast_distance_um = values.number("bottomLiftDistance2Mm").map(um_from_mm);
     timing.bottom_lift_fast_speed_um_min = values.number("bottomLiftSpeed2MmMin").map(um_from_mm);
-    timing.bottom_retract_fast_distance_um = values.number("bottomRetractDistanceMm").map(um_from_mm);
     timing.bottom_retract_fast_speed_um_min = values.number("bottomRetractSpeedMmMin").map(um_from_mm);
+    timing.bottom_retract_slow_speed_um_min = values.number("bottomRetractSpeed2MmMin").map(um_from_mm);
+    // The burn-in retract answers the burn-in lift, which is usually longer than the
+    // normal one, so its distances are always written: left out, they would resolve to
+    // the normal retract and return the platform short of where the burn-in lift
+    // started. Each value the derivation needs resolves the way a reader resolves it
+    // (an absent `bottom_*` field is its normal counterpart).
     // ChiTuBox's second retract *height* is the same quantity as LUMEN's slow retract
     // *distance* - a distance the platform travels, named for where it ends - bottom or
-    // not, which is why this key maps here beside the normal-lift one above.
-    timing.bottom_retract_slow_distance_um = values.number("bottomRetractHeight2Mm").map(um_from_mm);
-    timing.bottom_retract_slow_speed_um_min = values.number("bottomRetractSpeed2MmMin").map(um_from_mm);
+    // not, which is why `bottomRetractHeight2Mm` is the burn-in slow segment's key.
+    let (bottom_retract_fast_um, bottom_retract_slow_um) = resolve_retract(
+        [
+            (
+                timing.bottom_lift_slow_distance_um.or(timing.lift_slow_distance_um).unwrap_or(0),
+                timing.bottom_lift_slow_speed_um_min.or(timing.lift_slow_speed_um_min).unwrap_or(0),
+            ),
+            (
+                timing.bottom_lift_fast_distance_um.or(timing.lift_fast_distance_um).unwrap_or(0),
+                timing.bottom_lift_fast_speed_um_min.or(timing.lift_fast_speed_um_min).unwrap_or(0),
+            ),
+        ],
+        (
+            timing.bottom_retract_fast_speed_um_min.or(timing.retract_fast_speed_um_min).unwrap_or(0),
+            timing.bottom_retract_slow_speed_um_min.or(timing.retract_slow_speed_um_min).unwrap_or(0),
+        ),
+        explicit_retract(&values, "bottomRetractDistanceMm", "bottomRetractHeight2Mm"),
+    )?;
+    timing.bottom_retract_fast_distance_um = Some(bottom_retract_fast_um);
+    timing.bottom_retract_slow_distance_um = Some(bottom_retract_slow_um);
 
     // Waits. LUMEN has no light-off field because the quantity is already here under
     // its own name: a light-off delay is the pause after the cure, which is
