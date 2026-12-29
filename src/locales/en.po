@@ -264,6 +264,7 @@ msgstr "{minutes} min"
 #: src/app/page.tsx:522
 #: src/app/page.tsx:600
 #: src/components/controls/ModelStatsCard.tsx:56
+#: src/components/controls/PluginAnalysisWorkspace.tsx:91
 msgid "{minutes} min {seconds} s"
 msgstr "{minutes} min {seconds} s"
 
@@ -316,15 +317,23 @@ msgstr "{pixels}px XY · {layers}L Z"
 msgid "{plateName} is locked."
 msgstr "{plateName} is locked."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:43
+#: src/components/controls/PluginAnalysisWorkspace.tsx:79
 msgid "{pluginName} cannot read the scene with this RayCraft version."
 msgstr "{pluginName} cannot read the scene with this RayCraft version."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:45
+#: src/components/controls/PluginAnalysisWorkspace.tsx:83
+msgid "{pluginName} checks the models in the scene and reports problems before you print. Nothing in the scene is changed."
+msgstr "{pluginName} checks the models in the scene and reports problems before you print. Nothing in the scene is changed."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:81
 msgid "{pluginName} could not be started: {detail}"
 msgstr "{pluginName} could not be started: {detail}"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:41
+#: src/components/controls/PluginAnalysisWorkspace.tsx:73
+msgid "{pluginName} is reading the scene…"
+msgstr "{pluginName} is reading the scene…"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:77
 msgid "{pluginName} may not read the scene yet. Turn on “May read the scene” under Access, then try again."
 msgstr "{pluginName} may not read the scene yet. Turn on “May read the scene” under Access, then try again."
 
@@ -345,9 +354,9 @@ msgstr "{presetName} copy"
 msgid "{printer} is offline"
 msgstr "{printer} is offline"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:47
-msgid "{processed} of {total} models processed"
-msgstr "{processed} of {total} models processed"
+#: src/components/controls/PluginAnalysisWorkspace.tsx:89
+msgid "{processed} of {total}"
+msgstr "{processed} of {total}"
 
 #: src/features/slicing/components/SlicingPanel.tsx:275
 msgid "{rate} layers/s"
@@ -363,6 +372,7 @@ msgid "{saved, plural, one {# saved} other {# saved}} • {online, plural, one {
 msgstr "{saved, plural, one {# saved} other {# saved}} • {online, plural, one {# online} other {# online}}"
 
 #: src/components/controls/ModelStatsCard.tsx:60
+#: src/components/controls/PluginAnalysisWorkspace.tsx:90
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
@@ -699,6 +709,10 @@ msgstr "A left column or a bar centred under the app bar."
 msgid "A model dropped on another bed makes that bed the one you work on."
 msgstr "A model dropped on another bed makes that bed the one you work on."
 
+#: src/features/plugins/pluginAnalysisView.ts:161
+msgid "A model was still loading. Analyze again when it has loaded."
+msgstr "A model was still loading. Analyze again when it has loaded."
+
 #: src/components/settings/ProfileSettingsModal.tsx:4910
 msgid "A network printer is configured, but it is not responding right now. Reconnect it in Fleet Management, then refresh to load on-device materials."
 msgstr "A network printer is configured, but it is not responding right now. Reconnect it in Fleet Management, then refresh to load on-device materials."
@@ -733,10 +747,22 @@ msgstr "About"
 msgid "About material presets"
 msgstr "About material presets"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:86
+#: src/components/controls/PluginAnalysisWorkspace.tsx:132
+msgid "Access"
+msgstr "Access"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:159
 msgctxt "AI Analysis menu entry: read permissions"
 msgid "Access"
 msgstr "Access"
+
+#: src/features/plugins/pluginAnalysisView.ts:113
+msgid "Access not allowed"
+msgstr "Access not allowed"
+
+#: src/features/plugins/pluginAnalysisView.ts:132
+msgid "Access to model shapes is already on. Analyze again to include them."
+msgstr "Access to model shapes is already on. Analyze again to include them."
 
 #. Badge next to the currently-selected printer in the fleet list (adjective describing the device, e.g. "the active one").
 #: src/components/controls/IslandListCard.tsx:129
@@ -989,7 +1015,7 @@ msgstr "After updating .env, restart the app, then click “I configured it”."
 
 #. Title of the plugin menu panel in the AI Analysis workspace; same as the top bar step.
 #. Workflow step in the top bar, right of Printing. Opens the workspace where an installed analysis plugin checks the scene. Keep it short.
-#: src/components/controls/PluginAnalysisWorkspace.tsx:70
+#: src/components/controls/PluginAnalysisWorkspace.tsx:123
 #: src/components/layout/TopBar.tsx:671
 msgid "AI Analysis"
 msgstr "AI Analysis"
@@ -1010,6 +1036,10 @@ msgstr "All Plates"
 #: src/features/slicing/components/SlicingPanel.tsx:1912
 msgid "All visible models are outside the build volume."
 msgstr "All visible models are outside the build volume."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:392
+msgid "Allow access to models"
+msgstr "Allow access to models"
 
 #: src/components/controls/ArrangePanel.tsx:321
 msgid "Allow auto-arrange to rotate models by 90° on Z when beneficial"
@@ -1063,26 +1093,31 @@ msgstr "Analysing supports"
 msgid "Analysis"
 msgstr "Analysis"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:85
+#: src/components/controls/PluginAnalysisWorkspace.tsx:153
 msgctxt "AI Analysis menu entry"
 msgid "Analysis"
 msgstr "Analysis"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:128
+msgid "Analysis progress"
+msgstr "Analysis progress"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:397
+#: src/components/controls/PluginAnalysisWorkspace.tsx:506
+msgid "Analyze again"
+msgstr "Analyze again"
 
 #: src/components/layout/TopBar.tsx:674
 msgid "Analyze the scene with an installed plugin"
 msgstr "Analyze the scene with an installed plugin"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:313
+#: src/components/controls/PluginAnalysisWorkspace.tsx:353
 msgid "Analyze with plugin"
 msgstr "Analyze with plugin"
 
 #: src/app/page.tsx:11491
 msgid "Analyzing Model Islands & Minima"
 msgstr "Analyzing Model Islands & Minima"
-
-#: src/components/controls/PluginAnalysisWorkspace.tsx:38
-msgid "Analyzing with {pluginName}…"
-msgstr "Analyzing with {pluginName}…"
 
 #: src/components/controls/AutoRotationPanel.tsx:240
 msgid "Analyzing…"
@@ -1290,6 +1325,10 @@ msgstr "Assign scene materials to tanks"
 #: src/components/modals/SceneMaterialReassignModal.tsx:118
 msgid "Assign to matching tanks"
 msgstr "Assign to matching tanks"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:88
+msgid "at {time}"
+msgstr "at {time}"
 
 #: src/features/updater/UpdatesSettingsTab.tsx:39
 msgid "At start and every few hours RayCraft reads its update feed on GitHub. It only shows a notice; downloading and installing always need your confirmation."
@@ -1854,6 +1893,10 @@ msgstr "Build plate and resin vat are properly seated and secured."
 msgid "Build plate is clean and clear, and the printer cover is fully closed."
 msgstr "Build plate is clean and clear, and the printer cover is fully closed."
 
+#: src/features/plugins/pluginAnalysisView.ts:98
+msgid "Build plate not found"
+msgstr "Build plate not found"
+
 #: src/components/settings/ProfileSettingsModal.tsx:5745
 msgid "Build Volume"
 msgstr "Build Volume"
@@ -1935,7 +1978,7 @@ msgstr "Can't open this scene"
 #: src/components/controls/IslandScanCard.tsx:187
 #: src/components/controls/IslandsPanel.tsx:304
 #: src/components/controls/ModelManagerPanel.tsx:871
-#: src/components/controls/PluginAnalysisWorkspace.tsx:302
+#: src/components/controls/PluginAnalysisWorkspace.tsx:533
 #: src/components/modals/DestructiveTransformModal.tsx:44
 #: src/components/organisms/modals/PrintingModals.tsx:552
 #: src/components/organisms/modals/PrintingModals.tsx:794
@@ -2039,11 +2082,16 @@ msgstr "Canceling…"
 msgid "Cancelled"
 msgstr "Cancelled"
 
+#: src/features/plugins/pluginAnalysisView.ts:31
+msgctxt "AI Analysis status"
+msgid "Cancelled"
+msgstr "Cancelled"
+
 #: src/features/slicing/components/SlicingPanel.tsx:200
 msgid "Cancelling"
 msgstr "Cancelling"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:302
+#: src/components/controls/PluginAnalysisWorkspace.tsx:533
 msgid "Cancelling…"
 msgstr "Cancelling…"
 
@@ -2157,6 +2205,11 @@ msgstr "Check for Updates"
 #: src/features/updater/UpdatesSettingsTab.tsx:48
 msgid "Check for updates automatically"
 msgstr "Check for updates automatically"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:154
+msgctxt "AI Analysis menu entry subline"
+msgid "Check the scene"
+msgstr "Check the scene"
 
 #: src/components/scene/scanProgressMessages.ts:36
 msgid "Checking coverage"
@@ -3837,10 +3890,6 @@ msgstr "Discovery failed"
 msgid "Dismiss"
 msgstr "Dismiss"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:69
-msgid "Dismiss result"
-msgstr "Dismiss result"
-
 #: src/components/controls/IslandsPanel.tsx:322
 #: src/components/settings/ProfileSettingsModal.tsx:5861
 msgid "Display"
@@ -3901,6 +3950,11 @@ msgstr "Don't show again"
 #: src/components/settings/profileFormAtoms.tsx:951
 #: src/components/settings/ProfileSettingsModal.tsx:6059
 #: src/features/hollowing/HollowingPanel.tsx:374
+msgid "Done"
+msgstr "Done"
+
+#: src/features/plugins/pluginAnalysisView.ts:28
+msgctxt "AI Analysis status"
 msgid "Done"
 msgstr "Done"
 
@@ -3988,6 +4042,10 @@ msgstr "Duplicate this material profile as a new editable copy"
 msgctxt "Mesh analysis row"
 msgid "Duplicate tris"
 msgstr "Duplicate tris"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:127
+msgid "Duration"
+msgstr "Duration"
 
 #: src/components/settings/MultiPlateSettingsTab.tsx:84
 msgctxt "Plate ordering mode: a grid that grows to stay square."
@@ -4220,6 +4278,11 @@ msgstr "Entire Plate"
 msgid "Env config required"
 msgstr "Env config required"
 
+#: src/features/plugins/pluginAnalysisView.ts:30
+msgctxt "AI Analysis status"
+msgid "Error"
+msgstr "Error"
+
 #: src/components/settings/LoggingSettingsTab.tsx:174
 msgctxt "Log level"
 msgid "Error"
@@ -4409,11 +4472,6 @@ msgstr "Factory presets will be reset and user presets will be unpinned."
 
 #: src/features/slicing/components/SlicingPanel.tsx:201
 #: src/features/slicing/components/SlicingPanel.tsx:3148
-msgid "Failed"
-msgstr "Failed"
-
-#: src/components/controls/PluginAnalysisWorkspace.tsx:56
-msgctxt "plugin analysis status"
 msgid "Failed"
 msgstr "Failed"
 
@@ -4734,6 +4792,10 @@ msgstr "Format Version"
 #: src/components/settings/UvToolsSettingsTab.tsx:176
 msgid "Found!"
 msgstr "Found!"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:94
+msgid "From {pluginName}:"
+msgstr "From {pluginName}:"
 
 #: src/components/layout/FirstRunOnboarding.tsx:180
 msgid "From the community, for the community. Free to use, open to contribute, and shaped by the people who print with it."
@@ -5111,6 +5173,14 @@ msgstr "Hollowing failed: {message}"
 #: src/features/hollowing/hollowingMessages.ts:13
 msgid "Hollowing is available in RayCraft Desktop only."
 msgstr "Hollowing is available in RayCraft Desktop only."
+
+#: src/features/plugins/pluginAnalysisView.ts:94
+msgid "Hollowing is only added at export, so the plugin checked the model without its cavity."
+msgstr "Hollowing is only added at export, so the plugin checked the model without its cavity."
+
+#: src/features/plugins/pluginAnalysisView.ts:93
+msgid "Hollowing not included"
+msgstr "Hollowing not included"
 
 #: src/features/hollowing/hollowingMessages.ts:25
 msgid "Hollowing preview failed: {message}"
@@ -6521,11 +6591,11 @@ msgstr "Maximum autosave interval"
 msgid "Maximum verbosity — may impact performance"
 msgstr "Maximum verbosity — may impact performance"
 
-#: src/components/settings/PluginReadPermissionControl.tsx:139
+#: src/components/settings/PluginReadPermissionControl.tsx:143
 msgid "May read model meshes"
 msgstr "May read model meshes"
 
-#: src/components/settings/PluginReadPermissionControl.tsx:139
+#: src/components/settings/PluginReadPermissionControl.tsx:143
 msgid "May read the scene"
 msgstr "May read the scene"
 
@@ -6747,6 +6817,14 @@ msgstr "Model details"
 msgid "Model Load Cap"
 msgstr "Model Load Cap"
 
+#: src/features/plugins/pluginAnalysisView.ts:103
+msgid "Model not found"
+msgstr "Model not found"
+
+#: src/features/plugins/pluginAnalysisView.ts:82
+msgid "Model shapes not shared"
+msgstr "Model shapes not shared"
+
 #: src/components/controls/autoSupport/AutoSupportRunDiagnostics.tsx:65
 msgid "Model size"
 msgstr "Model size"
@@ -6754,6 +6832,10 @@ msgstr "Model size"
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:176
 msgid "Model Size Cap"
 msgstr "Model Size Cap"
+
+#: src/features/plugins/pluginAnalysisView.ts:119
+msgid "Model still loading"
+msgstr "Model still loading"
 
 #: src/components/modals/ModelSupportsModal.tsx:142
 #: src/components/modals/ModelSupportsModal.tsx:147
@@ -6764,9 +6846,17 @@ msgstr "Model Supports"
 msgid "Model to export"
 msgstr "Model to export"
 
+#: src/features/plugins/pluginAnalysisView.ts:108
+msgid "Model too large to share"
+msgstr "Model too large to share"
+
 #: src/components/controls/autoSupport/AutoSupportRunDiagnostics.tsx:61
 msgid "Model volume"
 msgstr "Model volume"
+
+#: src/features/plugins/pluginAnalysisView.ts:88
+msgid "Model was simplified"
+msgstr "Model was simplified"
 
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:210
 msgid "Model-Scale Sizing"
@@ -6785,6 +6875,10 @@ msgstr "Models"
 msgctxt "Dialog field"
 msgid "Models"
 msgstr "Models"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:125
+msgid "Models checked"
+msgstr "Models checked"
 
 #: src/components/controls/ModelManagerPanel.tsx:1119
 msgid "Models context menu"
@@ -7396,6 +7490,10 @@ msgctxt "Mesh repair summary"
 msgid "not watertight"
 msgstr "not watertight"
 
+#: src/components/controls/PluginAnalysisWorkspace.tsx:385
+msgid "Note from the plugin"
+msgstr "Note from the plugin"
+
 #: src/features/headless/McpApiSettingsTab.tsx:55
 msgid "Nothing starts by itself, neither with Windows nor with RayCraft. The MCP server is started by the client that uses it. The HTTP API is off; it runs only when you start it, then only on 127.0.0.1 and with a token."
 msgstr "Nothing starts by itself, neither with Windows nor with RayCraft. The MCP server is started by the client that uses it. The HTTP API is off; it runs only when you start it, then only on 127.0.0.1 and with a token."
@@ -7432,6 +7530,11 @@ msgstr "off"
 #: src/components/settings/PerformanceSettingsTab.tsx:226
 #: src/supports/Settings/components/GridSettingsCard.tsx:43
 #: src/supports/Settings/components/RaftSettingsCard.tsx:118
+msgid "Off"
+msgstr "Off"
+
+#: src/features/plugins/pluginAnalysisView.ts:179
+msgctxt "AI Analysis access level"
 msgid "Off"
 msgstr "Off"
 
@@ -7535,11 +7638,6 @@ msgid "Offset"
 msgstr "Offset"
 
 #: src/components/modals/ObsoleteVoxlVersionModal.tsx:49
-msgid "OK"
-msgstr "OK"
-
-#: src/components/controls/PluginAnalysisWorkspace.tsx:54
-msgctxt "plugin analysis status"
 msgid "OK"
 msgstr "OK"
 
@@ -7692,6 +7790,11 @@ msgstr "Opaque starts at 55% and ramps to 90%."
 msgid "Open <0>Settings → System → Display → Graphics</0>."
 msgstr "Open <0>Settings → System → Display → Graphics</0>."
 
+#: src/components/controls/PluginAnalysisWorkspace.tsx:392
+#: src/components/controls/PluginAnalysisWorkspace.tsx:549
+msgid "Open Access"
+msgstr "Open Access"
+
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:412
 msgid "Open Autosave Location"
 msgstr "Open Autosave Location"
@@ -7756,7 +7859,7 @@ msgstr "Open Monitor"
 msgid "Open Network Settings"
 msgstr "Open Network Settings"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:343
+#: src/components/controls/PluginAnalysisWorkspace.tsx:613
 msgid "Open plugin settings"
 msgstr "Open plugin settings"
 
@@ -7849,9 +7952,10 @@ msgstr "Original project"
 msgid "Other Printers"
 msgstr "Other Printers"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:198
-msgid "Out of date: the scene has changed since the plugin read it."
-msgstr "Out of date: the scene has changed since the plugin read it."
+#: src/features/plugins/pluginAnalysisView.ts:32
+msgctxt "AI Analysis status"
+msgid "Out of date"
+msgstr "Out of date"
 
 #: src/features/slicing/components/SlicingPanel.tsx:3275
 msgid "Out-of-bounds models will be excluded"
@@ -7978,8 +8082,12 @@ msgstr "Parent-child merges across detected islands"
 msgid "Part {0}: {1} triangles"
 msgstr "Part {0}: {1} triangles"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:55
-msgctxt "plugin analysis status"
+#: src/components/controls/PluginAnalysisWorkspace.tsx:108
+msgid "Part of the scene could not be checked. The warnings below say why."
+msgstr "Part of the scene could not be checked. The warnings below say why."
+
+#: src/features/plugins/pluginAnalysisView.ts:29
+msgctxt "AI Analysis status"
 msgid "Partial"
 msgstr "Partial"
 
@@ -8230,7 +8338,7 @@ msgstr "Please wait."
 msgid "Please wait…"
 msgstr "Please wait…"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:68
+#: src/components/controls/PluginAnalysisWorkspace.tsx:122
 msgid "Plugin"
 msgstr "Plugin"
 
@@ -8252,7 +8360,7 @@ msgstr "Plugin import experimental warning"
 msgid "Plugin Import is Experimental"
 msgstr "Plugin Import is Experimental"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:71
+#: src/components/controls/PluginAnalysisWorkspace.tsx:124
 msgid "Plugin menu"
 msgstr "Plugin menu"
 
@@ -8714,7 +8822,7 @@ msgstr "RayCraft app menu"
 msgid "RayCraft can check, repair, hollow and slice models without a window: through an MCP server for AI clients such as Claude Desktop, or through a local HTTP API. Neither can send anything to a printer."
 msgstr "RayCraft can check, repair, hollow and slice models without a window: through an MCP server for AI clients such as Claude Desktop, or through a local HTTP API. Neither can send anything to a printer."
 
-#: src/components/settings/PluginReadPermissionControl.tsx:150
+#: src/components/settings/PluginReadPermissionControl.tsx:154
 msgid "RayCraft can share model geometry when you enable this switch. This only controls what RayCraft shares."
 msgstr "RayCraft can share model geometry when you enable this switch. This only controls what RayCraft shares."
 
@@ -8730,7 +8838,15 @@ msgstr "RayCraft closes now. Follow the steps in the installer window."
 msgid "RayCraft could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow."
 msgstr "RayCraft could not fully repair this mesh — it is still not a valid manifold and may cause problems later in your workflow."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:60
+#: src/features/plugins/pluginAnalysisView.ts:159
+msgid "RayCraft did not share the scene because the permission is off."
+msgstr "RayCraft did not share the scene because the permission is off."
+
+#: src/features/plugins/pluginAnalysisView.ts:114
+msgid "RayCraft did not share this data because the permission is off."
+msgstr "RayCraft did not share this data because the permission is off."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:114
 msgid "RayCraft did not start the plugin."
 msgstr "RayCraft did not start the plugin."
 
@@ -8757,6 +8873,10 @@ msgstr "RayCraft is based on DragonFruit (AGPL-3.0)"
 #: src/components/settings/RayCraftLicenseSection.tsx:72
 msgid "RayCraft is free software under the GNU Affero General Public License v3 (AGPL-3.0)."
 msgstr "RayCraft is free software under the GNU Affero General Public License v3 (AGPL-3.0)."
+
+#: src/features/plugins/pluginAnalysisView.ts:89
+msgid "RayCraft loaded this very large model with fewer triangles. The plugin checked the simplified mesh, the same one that is sliced."
+msgstr "RayCraft loaded this very large model with fewer triangles. The plugin checked the simplified mesh, the same one that is sliced."
 
 #: src/components/modals/GpuPerformanceWarningModal.tsx:83
 msgid "RayCraft may run slowly"
@@ -8831,6 +8951,11 @@ msgstr "Reading the RayCraft update feed"
 
 #: src/features/slicing/components/SlicingPanel.tsx:197
 #: src/features/slicing/components/SlicingPanel.tsx:3145
+msgid "Ready"
+msgstr "Ready"
+
+#: src/features/plugins/pluginAnalysisView.ts:26
+msgctxt "AI Analysis status"
 msgid "Ready"
 msgstr "Ready"
 
@@ -9371,6 +9496,10 @@ msgctxt "Undo history entry"
 msgid "Replace supports"
 msgstr "Replace supports"
 
+#: src/components/controls/PluginAnalysisWorkspace.tsx:84
+msgid "Report from {pluginName}"
+msgstr "Report from {pluginName}"
+
 #: src/components/settings/BackupsSettingsTab.tsx:1133
 #: src/components/settings/PluginsSettingsTab.tsx:1196
 #: src/components/settings/PluginsSettingsTab.tsx:1656
@@ -9574,10 +9703,6 @@ msgstr "Restore window"
 msgid "Restored {modelName}"
 msgstr "Restored {modelName}"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:46
-msgid "Result from {pluginName}"
-msgstr "Result from {pluginName}"
-
 #: src/components/organisms/modals/PrintingModals.tsx:1871
 msgid "Resume"
 msgstr "Resume"
@@ -9732,6 +9857,11 @@ msgid "Run TypeScript scanline scan"
 msgstr "Run TypeScript scanline scan"
 
 #: src/features/slicing/components/SlicingPanel.tsx:3143
+msgid "Running"
+msgstr "Running"
+
+#: src/features/plugins/pluginAnalysisView.ts:27
+msgctxt "AI Analysis status"
 msgid "Running"
 msgstr "Running"
 
@@ -9996,6 +10126,11 @@ msgctxt "plugin capability"
 msgid "Scene"
 msgstr "Scene"
 
+#: src/features/plugins/pluginAnalysisView.ts:177
+msgctxt "AI Analysis access level"
+msgid "Scene and models"
+msgstr "Scene and models"
+
 #: src/components/settings/SceneAutosaveSettingsTab.tsx:180
 #: src/components/settings/SettingsModal.tsx:1299
 msgid "Scene Autosave"
@@ -10013,6 +10148,10 @@ msgstr "Scene built for another printer"
 msgctxt "Undo history entry"
 msgid "Scene change"
 msgstr "Scene change"
+
+#: src/features/plugins/pluginAnalysisView.ts:125
+msgid "Scene changed during the analysis"
+msgstr "Scene changed during the analysis"
 
 #: src/features/scene/sceneImportMessages.ts:330
 msgid "Scene import failed:\n"
@@ -10052,6 +10191,11 @@ msgstr "Scene Modified"
 #: src/components/settings/PerformanceSettingsTab.tsx:144
 msgid "Scene mood overlay in thumbnail"
 msgstr "Scene mood overlay in thumbnail"
+
+#: src/features/plugins/pluginAnalysisView.ts:178
+msgctxt "AI Analysis access level"
+msgid "Scene only"
+msgstr "Scene only"
 
 #: src/components/organisms/modals/SceneFileModals.tsx:413
 msgid "Scene was hollowed before export"
@@ -10495,6 +10639,10 @@ msgstr "Shortest Print Time"
 msgid "Show"
 msgstr "Show"
 
+#: src/components/controls/PluginAnalysisWorkspace.tsx:92
+msgid "Show {count} more"
+msgstr "Show {count} more"
+
 #: src/features/scene/sceneHistoryLabels.ts:109
 msgctxt "Undo history entry"
 msgid "Show {modelName}"
@@ -10519,6 +10667,10 @@ msgstr "Show already-supported islands"
 #: src/components/controls/IslandListCard.tsx:142
 msgid "Show child islands"
 msgstr "Show child islands"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:131
+msgid "Show fewer"
+msgstr "Show fewer"
 
 #: src/components/settings/PluginsSettingsTab.tsx:1678
 msgid "Show fewer capabilities"
@@ -11029,9 +11181,13 @@ msgstr "Starting print…"
 msgid "Status unavailable"
 msgstr "Status unavailable"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:39
+#: src/components/controls/PluginAnalysisWorkspace.tsx:74
 msgid "Step {done} of {total}"
 msgstr "Step {done} of {total}"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:75
+msgid "Step {done} of {total} · {percent} %"
+msgstr "Step {done} of {total} · {percent} %"
 
 #: src/components/scene/scanProgressMessages.ts:58
 msgid "Step {phaseNumber} of {phaseCount}"
@@ -11301,6 +11457,7 @@ msgstr "Target material (matching sliced layer height)"
 msgid "Target printer"
 msgstr "Target printer"
 
+#: src/components/controls/PluginAnalysisWorkspace.tsx:129
 #: src/components/scene/MeshRepairReportModal.tsx:496
 #: src/features/updater/UpdateCheckerSection.tsx:505
 msgid "Technical details"
@@ -11366,11 +11523,11 @@ msgstr "Text file"
 msgid "The \"{pluginName}\" plugin is missing."
 msgstr "The \"{pluginName}\" plugin is missing."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:67
+#: src/components/controls/PluginAnalysisWorkspace.tsx:121
 msgid "The analysis failed."
 msgstr "The analysis failed."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:138
+#: src/components/controls/PluginAnalysisWorkspace.tsx:109
 msgid "The analysis was cancelled."
 msgstr "The analysis was cancelled."
 
@@ -11479,6 +11636,10 @@ msgstr "The licence file could not be loaded."
 msgid "The minimum log level applies <0>immediately</0> and is also saved for next launch. The viewer filter and noise suppression are local-only — they do not affect what is written to disk."
 msgstr "The minimum log level applies <0>immediately</0> and is also saved for next launch. The viewer filter and noise suppression are local-only — they do not affect what is written to disk."
 
+#: src/features/plugins/pluginAnalysisView.ts:120
+msgid "The model was still being imported while the plugin read the scene."
+msgstr "The model was still being imported while the plugin read the scene."
+
 #: src/app/page.tsx:11631
 msgid "The models on this plate are deleted with it."
 msgstr "The models on this plate are deleted with it."
@@ -11549,19 +11710,43 @@ msgstr "the part does not continue the file the printer is holding"
 msgid "The passes after placement"
 msgstr "The passes after placement"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:61
+#: src/features/plugins/pluginAnalysisView.ts:99
+msgid "The plugin asked for a build plate that is not in the scene."
+msgstr "The plugin asked for a build plate that is not in the scene."
+
+#: src/features/plugins/pluginAnalysisView.ts:104
+msgid "The plugin asked for a model that is no longer in the scene."
+msgstr "The plugin asked for a model that is no longer in the scene."
+
+#: src/features/plugins/pluginAnalysisView.ts:157
+msgid "The plugin cannot check this selection."
+msgstr "The plugin cannot check this selection."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:93
+msgid "The plugin checked the scene and reported {count} warnings."
+msgstr "The plugin checked the scene and reported {count} warnings."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:107
+msgid "The plugin checked the scene and reported no problems."
+msgstr "The plugin checked the scene and reported no problems."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:115
 msgid "The plugin could not be started."
 msgstr "The plugin could not be started."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:63
+#: src/features/plugins/pluginAnalysisView.ts:158
+msgid "The plugin could not finish the analysis."
+msgstr "The plugin could not finish the analysis."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:117
 msgid "The plugin did not answer in time and was stopped."
 msgstr "The plugin did not answer in time and was stopped."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:65
+#: src/components/controls/PluginAnalysisWorkspace.tsx:119
 msgid "The plugin did not follow the protocol and was stopped."
 msgstr "The plugin did not follow the protocol and was stopped."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:62
+#: src/components/controls/PluginAnalysisWorkspace.tsx:116
 msgid "The plugin ended unexpectedly."
 msgstr "The plugin ended unexpectedly."
 
@@ -11569,19 +11754,31 @@ msgstr "The plugin ended unexpectedly."
 msgid "The plugin list has changed, RayCraft has to reload."
 msgstr "The plugin list has changed, RayCraft has to reload."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:328
+#: src/components/controls/PluginAnalysisWorkspace.tsx:579
+msgid "The plugin may not read anything. Turn on “May read the scene” to analyze."
+msgstr "The plugin may not read anything. Turn on “May read the scene” to analyze."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:577
+msgid "The plugin may read the scene description and the shapes of the models."
+msgstr "The plugin may read the scene description and the shapes of the models."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:578
+msgid "The plugin may read the scene description, but not the shapes of the models."
+msgstr "The plugin may read the scene description, but not the shapes of the models."
+
+#: src/features/plugins/pluginAnalysisView.ts:83
+msgid "The plugin only saw the scene description, not the shapes of the models. Checks that need the geometry are missing."
+msgstr "The plugin only saw the scene description, not the shapes of the models. Checks that need the geometry are missing."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:566
 msgid "The plugin receives a description of the scene: models, positions, plates, printer and resin settings. No file paths and no printer network access."
 msgstr "The plugin receives a description of the scene: models, positions, plates, printer and resin settings. No file paths and no printer network access."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:50
+#: src/components/controls/PluginAnalysisWorkspace.tsx:86
 msgid "The plugin reported an error RayCraft does not know ({code}). Its own description follows."
 msgstr "The plugin reported an error RayCraft does not know ({code}). Its own description follows."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:174
-msgid "The plugin reports:"
-msgstr "The plugin reports:"
-
-#: src/components/controls/PluginAnalysisWorkspace.tsx:64
+#: src/components/controls/PluginAnalysisWorkspace.tsx:118
 msgid "The plugin stopped reading RayCraft's messages and was stopped."
 msgstr "The plugin stopped reading RayCraft's messages and was stopped."
 
@@ -11706,9 +11903,17 @@ msgstr "The restore prompt is turned off in the autosave settings, so the scene 
 msgid "The saved run policy the settings below are. Selecting one applies it immediately; the rest of the dialog stays staged until you save."
 msgstr "The saved run policy the settings below are. Selecting one applies it immediately; the rest of the dialog stays staged until you save."
 
+#: src/features/plugins/pluginAnalysisView.ts:126
+msgid "The scene changed while the plugin was reading it."
+msgstr "The scene changed while the plugin was reading it."
+
 #: src/components/settings/SideloadedPluginDialogs.tsx:126
 msgid "The scene could not be autosaved: autosave is turned off or writing failed."
 msgstr "The scene could not be autosaved: autosave is turned off or writing failed."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:110
+msgid "The scene has changed since this result. Analyze again for a current one."
+msgstr "The scene has changed since this result. Analyze again for a current one."
 
 #: src/app/page.tsx:4454
 msgid "The scene importer rejected or could not parse the autosave data."
@@ -11802,6 +12007,14 @@ msgstr "Theme and custom UI token customization"
 #: src/components/settings/SettingsModal.tsx:2022
 msgid "Theme name"
 msgstr "Theme name"
+
+#: src/features/plugins/pluginAnalysisView.ts:160
+msgid "There was no scene to read."
+msgstr "There was no scene to read."
+
+#: src/features/plugins/pluginAnalysisView.ts:156
+msgid "There were no models to check."
+msgstr "There were no models to check."
 
 #: src/features/headless/McpApiSettingsTab.tsx:104
 msgid "These are the folders without extra settings. Variables such as RAYCRAFT_HEADLESS_DATA, RAYCRAFT_HEADLESS_ROOTS or RAYCRAFT_API_TOKEN_FILE in the \"env\" part of the client's entry replace them; RayCraft cannot see those."
@@ -11909,6 +12122,10 @@ msgstr "This model has severe mesh issues and is likely to need heavy repair."
 msgid "This model is already added."
 msgstr "This model is already added."
 
+#: src/features/plugins/pluginAnalysisView.ts:109
+msgid "This model is larger than RayCraft hands to plugins, so it was skipped."
+msgstr "This model is larger than RayCraft hands to plugins, so it was skipped."
+
 #: src/components/settings/profileFormAtoms.tsx:1039
 msgid "this output format stores PNG layers."
 msgstr "this output format stores PNG layers."
@@ -11945,13 +12162,21 @@ msgstr "This plugin asks to read model meshes. The switches only control what Ra
 msgid "This plugin asks to read the scene. RayCraft hands nothing out until you turn on “May read the scene” for it in the plugin list; it is off after installing."
 msgstr "This plugin asks to read the scene. RayCraft hands nothing out until you turn on “May read the scene” for it in the plugin list; it is off after installing."
 
-#: src/components/settings/PluginReadPermissionControl.tsx:154
+#: src/components/settings/PluginReadPermissionControl.tsx:158
 msgid "This plugin cannot read the scene with this RayCraft version, so the switch stays off."
 msgstr "This plugin cannot read the scene with this RayCraft version, so the switch stays off."
 
 #: src/components/settings/SideloadedPluginDialogs.tsx:107
 msgid "This plugin has stored its own data, for example settings or history. If you keep it, a later reinstall picks it up again."
 msgstr "This plugin has stored its own data, for example settings or history. If you keep it, a later reinstall picks it up again."
+
+#: src/features/plugins/pluginAnalysisView.ts:131
+msgid "This plugin package cannot read model shapes. A newer package of the plugin would be needed."
+msgstr "This plugin package cannot read model shapes. A newer package of the plugin would be needed."
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:608
+msgid "This plugin package does not ask for the shapes of the models, so there is no switch for them."
+msgstr "This plugin package does not ask for the shapes of the models, so there is no switch for them."
 
 #: src/components/printers/PrinterVariantPickerModal.tsx:504
 msgid "This printer can only be used over the network, and the plugin that provides it offers no network setup."
@@ -12202,11 +12427,11 @@ msgstr "Trunk Diameter"
 msgid "Trusted sources"
 msgstr "Trusted sources"
 
-#: src/components/settings/PluginReadPermissionControl.tsx:164
+#: src/components/settings/PluginReadPermissionControl.tsx:168
 msgid "Turned off because an update asks for more access than you allowed."
 msgstr "Turned off because an update asks for more access than you allowed."
 
-#: src/components/settings/PluginReadPermissionControl.tsx:159
+#: src/components/settings/PluginReadPermissionControl.tsx:163
 msgid "Turned off because the plugin is now signed with a different key."
 msgstr "Turned off because the plugin is now signed with a different key."
 
@@ -12655,7 +12880,7 @@ msgstr "Version"
 msgid "Version {DRAGONFRUIT_VERSION}"
 msgstr "Version {DRAGONFRUIT_VERSION}"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:51
+#: src/components/controls/PluginAnalysisWorkspace.tsx:87
 #: src/components/layout/EmptySceneState.tsx:117
 #: src/features/updater/updaterMessages.ts:29
 msgid "Version {version}"
@@ -12839,9 +13064,9 @@ msgctxt "Log level"
 msgid "Warn"
 msgstr "Warn"
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:48
-msgid "Warnings ({count})"
-msgstr "Warnings ({count})"
+#: src/components/controls/PluginAnalysisWorkspace.tsx:126
+msgid "Warnings"
+msgstr "Warnings"
 
 #: src/components/settings/LoggingSettingsTab.tsx:181
 msgid "Warnings and errors"
@@ -12937,6 +13162,15 @@ msgstr "What needs support, and how close is too close"
 msgid "What RayCraft repaired"
 msgstr "What RayCraft repaired"
 
+#: src/components/controls/PluginAnalysisWorkspace.tsx:160
+msgctxt "AI Analysis menu entry subline"
+msgid "What the plugin may read"
+msgstr "What the plugin may read"
+
+#: src/components/controls/PluginAnalysisWorkspace.tsx:130
+msgid "What the plugin receives"
+msgstr "What the plugin receives"
+
 #: src/components/controls/autoSupport/autoSupportPanelTabs.ts:62
 msgid "Where contacts land, and how far members fan"
 msgstr "Where contacts land, and how far members fan"
@@ -12979,7 +13213,7 @@ msgstr "Wireframe"
 msgid "With great resin comes great responsibility."
 msgstr "With great resin comes great responsibility."
 
-#: src/components/controls/PluginAnalysisWorkspace.tsx:330
+#: src/components/controls/PluginAnalysisWorkspace.tsx:568
 msgid "With your separate permission, RayCraft also shares model meshes."
 msgstr "With your separate permission, RayCraft also shares model meshes."
 
