@@ -13,11 +13,21 @@
 //! `--slow-ms N` wait N ms per model (cancel test), `--max-chunk N` ask for
 //! chunks of at most N bytes,
 //! `--misbehave crash|hang|no-stdin|second-request|ask-unsolicited|double-done`.
+//!
+//! Actions contract v2 (only when the host offers `actions2`): the menu is
+//! `read_plugin_actions.json` (pack it with `pack --actions`). Actions:
+//! `demo.overview` (scene: metrics, findings, table, series, text),
+//! `demo.notes` (scope none, input: appends to `DF_PLUGIN_DATA/notes.jsonl`),
+//! `demo.history` (scope none: table of the notes) and a `choices` job for its
+//! filter. Faults for host tests: `--misbehave bad-block|huge-block|many-blocks|
+//! unknown-block|read-in-none`. Without `actions2` the plugin answers `analyze`
+//! exactly as before.
 
 use std::collections::{BTreeMap, HashMap};
 use std::io::Write;
 use std::time::Duration;
 
+use dragonfruit_plugin_sdk::actions::{self, FEATURE_ACTIONS, JOB_KIND_ACTION, JOB_KIND_CHOICES};
 use dragonfruit_plugin_sdk::frame::{read_frame, write_frame, FrameKind};
 use dragonfruit_plugin_sdk::read::{codes, JobScope, FEATURE_MESH_READ, JOB_KIND_ANALYZE};
 use dragonfruit_plugin_sdk::{
@@ -339,8 +349,175 @@ fn write_result(job: &JobRequest, scene: &SceneReadResult, models: &BTreeMap<Str
     Some(id)
 }
 
+/// The menu this plugin declares, checked like the host checks it.
+const ACTIONS: &str = include_str!("read_plugin_actions.json");
+
+fn say<'a>(job: &JobRequest, en: &'a str, de: &'a str) -> &'a str {
+    if job.locale() == "de" { de } else { en }
+}
+
+fn t(en: &str, de: &str) -> Value {
+    json!({ "en": en, "de": de })
+}
+
+fn notes_file() -> Option<std::path::PathBuf> {
+    Some(data_dir()?.join("notes.jsonl"))
+}
+
+impl ReadPlugin {
+    fn menu(&self) -> actions::Menu {
+        let caps: &[&str] = if self.with_mesh { &["sceneRead", "meshRead"] } else { &["sceneRead"] };
+        actions::parse_menu(&serde_json::from_str(ACTIONS).expect("actions json"), caps, &[FEATURE_ACTIONS]).expect("own menu")
+    }
+
+    /// `kind: "action"` and `kind: "choices"`.
+    fn action(&self, job: &JobRequest, link: &mut HostLink<'_>) -> JobOutcome {
+        let menu = self.menu();
+        let Some(action) = job.action().and_then(|id| menu.action(id)) else {
+            return failed(None, actions::codes::UNKNOWN_ACTION, say(job, "Unknown action", "Unbekannte Aktion"), job.action().unwrap_or(""));
+        };
+        if job.kind == JOB_KIND_CHOICES {
+            let block = json!({"type":"choices","id":"choices","items":[
+                {"value":"good","label":t("Good","Gut")},{"value":"failed","label":t("Failed","Fehlgeschlagen")}]});
+            if let Err(error) = link.send_block(block) {
+                return failed(None, codes::ANALYSIS_FAILED, "choices", &error.to_string());
+            }
+            return JobOutcome::Done { scene_revision: None, summary: JobSummary::ok(say(job, "List ready", "Liste bereit"), "2") };
+        }
+        // The host checked them already; the plugin checks again (contract §3.3).
+        let options = match actions::check_options(action, job.options()) {
+            Ok(options) => options,
+            Err(problems) => return failed(None, actions::codes::INVALID_OPTIONS, say(job, "Invalid options", "Ungültige Optionen"), &problems.join("; ")),
+        };
+        self.faults(job);
+        match action.id.as_str() {
+            "demo.overview" => self.overview(job, link, &options),
+            "demo.notes" => self.notes(job, link, &options),
+            "demo.history" => self.history(job, link, &options),
+            _ => failed(None, actions::codes::UNKNOWN_ACTION, say(job, "Unknown action", "Unbekannte Aktion"), &action.id),
+        }
+    }
+
+    /// Wire faults the SDK would refuse to send, for host tests.
+    fn faults(&self, job: &JobRequest) {
+        let block = |block: Value| raw_frame(json!({"type":"resultBlock","id":job.id,"block":block}));
+        match self.misbehave.as_str() {
+            "bad-block" => block(json!({"type":"metrics","id":"bad","items":[]})),
+            "unknown-block" => block(json!({"type":"hologram","id":"holo","beams":3})),
+            "huge-block" => {
+                let values: Vec<f64> = (0..20_000).map(|i| i as f64 * 1.234_567_8).collect();
+                let lines: Vec<Value> = (0..8).map(|i| json!({"key":format!("l{i}"),"label":t("L","L"),"unit":"mm","values":values})).collect();
+                block(json!({"type":"series","id":"huge","x":{"kind":"index","label":t("i","i")},"lines":lines}));
+            }
+            "many-blocks" => {
+                for i in 0..=actions::limits::MAX_BLOCKS {
+                    block(json!({"type":"text","id":format!("t{i}"),"paragraphs":[t("p","p")]}));
+                }
+            }
+            "read-in-none" if job.sceneless() => {
+                raw_frame(json!({"type":"sceneRead","id":990,"contract":"raycraft.sceneRead","contractVersion":1}));
+                std::thread::sleep(Duration::from_millis(300));
+            }
+            _ => {}
+        }
+    }
+
+    fn overview(&self, job: &JobRequest, link: &mut HostLink<'_>, options: &serde_json::Map<String, Value>) -> JobOutcome {
+        let _ = link.progress(0, 2);
+        let scene = match link.scene_read() {
+            Ok(scene) => scene,
+            Err(ReadFailure::Cancelled) => return JobOutcome::Cancelled,
+            Err(failure) => return failed(None, failure.code(), say(job, "Scene not read", "Szene nicht gelesen"), &failure.to_string()),
+        };
+        let scope = job.scope();
+        let mut warnings = Vec::new();
+        let selected: Vec<SceneModel> = select(&scene, &scope, &mut warnings).into_iter().cloned().collect();
+        if selected.is_empty() {
+            let mut summary = JobSummary::failed(codes::NO_MODELS, say(job, "No models", "Keine Modelle"), say(job, "Nothing left in scope.", "Im Auftrag bleibt kein Modell."));
+            summary.models_total = Some(0);
+            return JobOutcome::Done { scene_revision: Some(scene.scene_revision), summary };
+        }
+        let limit = options.get("limit-count").and_then(Value::as_u64);
+        let total: u64 = selected.iter().map(|m| m.triangle_count).sum();
+        let over: Vec<&SceneModel> = selected.iter().filter(|m| limit.is_some_and(|l| m.triangle_count > l)).collect();
+        let findings: Vec<Value> = over.iter().map(|m| json!({"severity":"warning","code":"over-limit","modelId":m.model_id,
+            "text":t(&format!("{} triangles, above the limit", m.triangle_count), &format!("{} Dreiecke, über der Grenze", m.triangle_count))})).collect();
+        let rows: Vec<Value> = selected.iter().map(|m| json!({"model":m.model_id,"triangles":m.triangle_count,"visible":m.visible})).collect();
+        let resin = options.get("resin").and_then(|r| r.get("id")).and_then(Value::as_str).unwrap_or("-");
+        let blocks = [
+            json!({"type":"metrics","id":"counts","title":t("Scene","Szene"),"items":[
+                {"key":"models","label":t("Models","Modelle"),"value":selected.len(),"unit":"count","decimals":0,"rating":"info"},
+                {"key":"triangles","label":t("Triangles","Dreiecke"),"value":total,"unit":"count","decimals":0,
+                 "rating": if over.is_empty() { "ok" } else { "warn" }}]}),
+            json!({"type":"findings","id":"limits","items":findings}),
+            json!({"type":"table","id":"models","columns":[
+                {"key":"model","label":t("Model","Modell"),"kind":"text"},
+                {"key":"triangles","label":t("Triangles","Dreiecke"),"kind":"number","unit":"count"},
+                {"key":"visible","label":t("Visible","Sichtbar"),"kind":"bool"}],"rows":rows}),
+            json!({"type":"series","id":"curve","x":{"kind":"index","label":t("Model","Modell")},
+                "lines":[{"key":"triangles","label":t("Triangles","Dreiecke"),"unit":"count",
+                    "values":selected.iter().map(|m| m.triangle_count).collect::<Vec<_>>()}]}),
+            json!({"type":"text","id":"about","paragraphs":[t(
+                &format!("Detail: {}. Resin profile: {resin}.", options.get("detail").and_then(Value::as_str).unwrap_or("?")),
+                &format!("Genauigkeit: {}. Harzprofil: {resin}.", options.get("detail").and_then(Value::as_str).unwrap_or("?")))]}),
+        ];
+        for block in blocks {
+            match link.send_block(block) {
+                Ok(()) => {}
+                Err(dragonfruit_plugin_sdk::BlockFailure::Closed) => return JobOutcome::Cancelled,
+                Err(error) => warnings.push(JobWarning::new(codes::ANALYSIS_FAILED, &error.to_string(), None)),
+            }
+            if link.is_cancelled() {
+                return JobOutcome::Cancelled;
+            }
+        }
+        let _ = link.progress(2, 2);
+        let n = selected.len() as u64;
+        let mut summary = JobSummary::ok(&format!("{n} {}", say(job, "models checked", "Modelle geprüft")), say(job, "Overview ready.", "Übersicht fertig."));
+        summary.models_total = Some(n);
+        summary.models_processed = n;
+        summary.warnings = warnings;
+        JobOutcome::Done { scene_revision: Some(scene.scene_revision), summary }
+    }
+
+    fn notes(&self, job: &JobRequest, link: &mut HostLink<'_>, options: &serde_json::Map<String, Value>) -> JobOutcome {
+        let Some(path) = notes_file() else {
+            return failed(None, codes::ANALYSIS_FAILED, say(job, "No data folder", "Kein Datenordner"), "DF_PLUGIN_DATA");
+        };
+        let printer = job.attachments().iter().find(|a| a["kind"] == "printSettings").and_then(|a| a["printer"]["name"].as_str());
+        let line = json!({"jobId":job.job_id,"rating":options.get("rating"),"note":options.get("note"),"printer":printer});
+        let written = std::fs::OpenOptions::new().create(true).append(true).open(&path)
+            .and_then(|mut file| writeln!(file, "{line}"));
+        if let Err(error) = written {
+            return failed(None, codes::ANALYSIS_FAILED, say(job, "Not saved", "Nicht gespeichert"), &error.to_string());
+        }
+        let _ = link.send_block(json!({"type":"text","id":"saved","paragraphs":[t("Note saved in the plugin's data folder.","Notiz im Datenordner des Plugins gespeichert.")]}));
+        JobOutcome::Done { scene_revision: None, summary: JobSummary::ok(say(job, "Saved", "Gespeichert"), say(job, "Note saved.", "Notiz gespeichert.")) }
+    }
+
+    fn history(&self, job: &JobRequest, link: &mut HostLink<'_>, options: &serde_json::Map<String, Value>) -> JobOutcome {
+        let text = notes_file().and_then(|path| std::fs::read_to_string(path).ok()).unwrap_or_default();
+        let filter = options.get("rating").and_then(|r| r.get("id")).and_then(Value::as_str);
+        let rows: Vec<Value> = text.lines().filter_map(|line| serde_json::from_str::<Value>(line).ok())
+            .filter(|note| filter.is_none_or(|f| note["rating"] == f))
+            .map(|note| json!({"rating":note["rating"],"note":note["note"].as_str().map(|n| n.replace('\n', " ").chars().take(200).collect::<String>())}))
+            .take(actions::limits::MAX_ROWS)
+            .collect();
+        if text.is_empty() {
+            return failed(None, actions::codes::NO_HISTORY, say(job, "No notes yet", "Noch keine Notizen"), say(job, "Save a note first.", "Zuerst eine Notiz speichern."));
+        }
+        let _ = link.send_block(json!({"type":"table","id":"notes","columns":[
+            {"key":"rating","label":t("Result","Ergebnis"),"kind":"text"},{"key":"note","label":t("Note","Notiz"),"kind":"text"}],"rows":rows}));
+        JobOutcome::Done { scene_revision: None, summary: JobSummary::ok(say(job, "Notes", "Notizen"), &rows.len().to_string()) }
+    }
+}
+
 impl PluginCapabilities for ReadPlugin {
     fn job(&self, job: &JobRequest, link: &mut HostLink<'_>) -> JobOutcome {
+        let v2 = link.host_offers(FEATURE_ACTIONS);
+        if v2 && (job.kind == JOB_KIND_ACTION || job.kind == JOB_KIND_CHOICES) {
+            return self.action(job, link);
+        }
         self.analyze(job, link)
     }
 }

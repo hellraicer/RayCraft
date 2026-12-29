@@ -14,6 +14,13 @@
 //!           [--expect-outcome <outcome>] [--job-timeout-s N] [--handshake-timeout-s N]
 //!           [--ui-delay-ms N] [--work <dir>] [-- <plugin args>]
 //! ```
+//! Actions contract v2: `--actions <actions.json>` (the manifest field) also
+//! offers `actions2`; `--action <id> [--options <json>] [--locale de|en]`
+//! runs one action instead of `analyze`, `--choices <action>:<option>` one
+//! choices job. With `--suite` every visible action (default options) and every
+//! `plugin.list` option run after the faults. Blocks are checked like RayCraft
+//! checks them.
+//!
 //! Faults: none, permission-off, no-scene, ui-timeout, contract-v2, scene-changed,
 //! cancel, cancel-after-read, proto4, proto2.
 //! Outcomes: done, cancelled, refused-protocol, ready-ok, crash, timeout, violation.
@@ -26,7 +33,8 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
 use dragonfruit_plugin_sdk::frame::{read_frame, write_frame, Frame, FrameKind};
-use dragonfruit_plugin_sdk::read::{check_job_done, limits};
+use dragonfruit_plugin_sdk::actions::{self, check_block, BlockBudget, BlockContext, BlockVerdict, Menu};
+use dragonfruit_plugin_sdk::read::{check_job_done_with, limits};
 use dragonfruit_plugin_sdk::sha256::sha256_hex;
 use serde_json::{json, Value};
 
@@ -52,6 +60,53 @@ struct Opts {
     handshake_timeout: Duration,
     ui_delay: Duration,
     work: PathBuf,
+    /// Checked menu of `--actions`; offers `actions2` when present.
+    menu: Option<Menu>,
+    /// `analyze`, `action` or `choices`.
+    kind: String,
+    action: Option<String>,
+    options: Value,
+    choice_option: Option<String>,
+    locale: String,
+}
+
+impl Opts {
+    fn sceneless(&self) -> bool {
+        self.kind == actions::JOB_KIND_CHOICES || (self.kind == actions::JOB_KIND_ACTION && self.params["scope"]["kind"] == "none")
+    }
+    fn label(&self) -> String {
+        match self.kind.as_str() {
+            "action" => format!("action {}", self.action.as_deref().unwrap_or("?")),
+            "choices" => format!("choices {}:{}", self.action.as_deref().unwrap_or("?"), self.choice_option.as_deref().unwrap_or("?")),
+            _ => self.fault.clone(),
+        }
+    }
+}
+
+/// Builds `params` for an action or choices job, refusing like RayCraft does.
+fn action_job(opts: &mut Opts) -> Result<(), String> {
+    let Some(menu) = &opts.menu else { return Err("--action/--choices brauchen --actions".into()) };
+    let id = opts.action.clone().unwrap_or_default();
+    let action = menu.action(&id).ok_or_else(|| format!("Aktion '{id}' ist nicht im Menue (oder ausgeblendet)"))?;
+    // Scope: none for sceneless actions, else --scope (default all) when the action allows it.
+    let wanted = opts.params["scope"]["kind"].as_str().unwrap_or("all").to_string();
+    let scope = if action.sceneless() {
+        json!({"kind":"none"})
+    } else if action.scopes.contains(&wanted) {
+        opts.params["scope"].clone()
+    } else {
+        return Err(format!("Aktion '{id}' erlaubt Umfang '{wanted}' nicht ({:?})", action.scopes));
+    };
+    if opts.kind == actions::JOB_KIND_CHOICES {
+        let option = opts.choice_option.clone().unwrap_or_default();
+        let decl = action.options.iter().find(|o| o["id"] == option.as_str() && o["source"] == "plugin.list")
+            .ok_or_else(|| format!("Option '{option}' ist keine plugin.list-Auswahl"))?;
+        opts.params = json!({"scope":{"kind":"none"},"action":id,"option":option,"listId":decl["listId"],"locale":opts.locale});
+        return Ok(());
+    }
+    let options = actions::check_options(action, &opts.options).map_err(|problems| format!("Start abgelehnt (invalid-options): {}", problems.join("; ")))?;
+    opts.params = actions::action_params(&id, options, scope, false, Some(42), "testhost-session", &opts.locale, Vec::new());
+    Ok(())
 }
 
 fn usage(message: &str) -> ! {
@@ -95,7 +150,33 @@ fn parse() -> (Opts, bool) {
         handshake_timeout: secs("--handshake-timeout-s", 10),
         ui_delay: Duration::from_millis(value("--ui-delay-ms").map(|v| v.parse().unwrap_or_else(|_| usage("--ui-delay-ms"))).unwrap_or(15_000)),
         work: value("--work").map(PathBuf::from).unwrap_or_else(|| std::env::current_dir().unwrap().join("testhost-work")),
+        menu: value("--actions").map(|path| {
+            let text = std::fs::read_to_string(&path).unwrap_or_else(|_| usage(&format!("{path} nicht lesbar")));
+            let field: Value = serde_json::from_str(&text).unwrap_or_else(|_| usage("--actions ist kein JSON"));
+            let caps: &[&str] = if flag("--mesh-read") { &["sceneRead", "meshRead"] } else { &["sceneRead"] };
+            actions::parse_menu(&field, caps, &[actions::FEATURE_ACTIONS])
+                .unwrap_or_else(|problems| usage(&format!("actions-manifest-invalid: {}", problems.join("; "))))
+        }),
+        kind: "analyze".into(),
+        action: value("--action"),
+        options: value("--options").map(|text| serde_json::from_str(&text).unwrap_or_else(|_| usage("--options ist kein JSON"))).unwrap_or(json!({})),
+        choice_option: None,
+        locale: value("--locale").unwrap_or_else(|| "en".into()),
     };
+    let mut opts = opts;
+    if let Some(pair) = value("--choices") {
+        let (action, option) = pair.split_once(':').unwrap_or_else(|| usage("--choices <aktion>:<option>"));
+        opts.kind = actions::JOB_KIND_CHOICES.into();
+        opts.action = Some(action.into());
+        opts.choice_option = Some(option.into());
+    } else if opts.action.is_some() {
+        opts.kind = actions::JOB_KIND_ACTION.into();
+    }
+    if opts.kind != "analyze" {
+        if let Err(error) = action_job(&mut opts) {
+            usage(&error);
+        }
+    }
     (opts, flag("--suite"))
 }
 
@@ -269,6 +350,8 @@ struct Session<'a> {
     mesh_reads: u32,
     scene_reads: u32,
     progress_seen: bool,
+    blocks: BlockBudget,
+    shown: Vec<String>,
 }
 
 impl Session<'_> {
@@ -311,7 +394,10 @@ impl Session<'_> {
         self.hold(Duration::from_millis(100));
         let fault = self.opts.fault.as_str();
         let contract = "raycraft.sceneRead";
-        let answer = if raw_len > limits::MAX_REQUEST_BYTES {
+        let answer = if self.opts.sceneless() {
+            // Scope none / choices: no scene data, whatever the plugin asks.
+            read_error(id, contract, "not-permitted", "this job needs no scene", false, json!({}))
+        } else if raw_len > limits::MAX_REQUEST_BYTES {
             read_error(id, contract, "invalid-request", "request above 64 KiB", false, json!({}))
         } else if request["contract"] != contract {
             read_error(id, contract, "invalid-request", "contract must be raycraft.sceneRead", false, json!({}))
@@ -441,6 +527,10 @@ impl Session<'_> {
                 self.report.check(revision == Some(self.revision - 1), "sceneRevision nennt die gelesene Revision (Host meldet veraltet)");
             }
         }
+        if self.opts.kind != "analyze" {
+            println!("      Bloecke angezeigt: {:?}", self.shown);
+            return;
+        }
         if !self.opts.mesh && status != "failed" {
             self.report.check(status == "partial" && warnings.contains(&"geometry-unavailable"),
                 "ohne Netze: partial mit Warnung geometry-unavailable (Vertrag 20)");
@@ -531,8 +621,18 @@ fn run_once(opts: &Opts, data: &Data) -> bool {
         "proto2" => 2,
         _ => opts.proto,
     };
-    println!("\n=== Fall '{}' | proto {proto} | Angebot: {} | Plugin: {}", opts.fault,
-        if proto >= 3 { if opts.mesh { "sceneRead, meshRead" } else { "sceneRead" } } else { "-" }, opts.plugin.display());
+    let mut features: Vec<&str> = Vec::new();
+    if proto >= 3 && !opts.sceneless() {
+        features.push("sceneRead");
+        if opts.mesh {
+            features.push("meshRead");
+        }
+    }
+    if proto >= 3 && opts.menu.is_some() {
+        features.push(actions::FEATURE_ACTIONS);
+    }
+    println!("\n=== Fall '{}' | proto {proto} | Angebot: {} | Plugin: {}", opts.label(),
+        if features.is_empty() { "-".to_string() } else { features.join(", ") }, opts.plugin.display());
     let data_dir = opts.work.join("plugin-data");
     let _ = std::fs::create_dir_all(&data_dir);
     let plugin = match Plugin::start(opts, &data_dir.canonicalize().unwrap_or(data_dir.clone())) {
@@ -546,10 +646,11 @@ fn run_once(opts: &Opts, data: &Data) -> bool {
         opts, data, plugin: &plugin,
         report: Report { outcome: "pending".into(), checks: Vec::new() },
         revision: 42, pending: Vec::new(), cancel_sent: None, mesh_reads: 0, scene_reads: 0, progress_seen: false,
+        blocks: BlockBudget::default(), shown: Vec::new(),
     };
     let mut hello = json!({"type":"hello","proto":proto,"transport":opts.transport,"appVersion":"0.4.0-beta.10+testhost"});
     if proto >= 3 {
-        hello["features"] = if opts.mesh { json!(["sceneRead","meshRead"]) } else { json!(["sceneRead"]) };
+        hello["features"] = json!(features);
     }
     println!("  -> {hello}");
     plugin.send_json(&hello);
@@ -636,7 +737,7 @@ fn run_session(s: &mut Session<'_>, proto: u32) {
         }
         s.pending.push(event);
     }
-    let job = json!({"type":"job","id":JOB_ID,"jobId":format!("testhost-{}-{}", std::process::id(), s.opts.fault),"kind":"analyze","params":s.opts.params});
+    let job = json!({"type":"job","id":JOB_ID,"jobId":format!("testhost-{}-{}", std::process::id(), s.opts.fault),"kind":s.opts.kind,"params":s.opts.params});
     println!("  -> {job}");
     s.plugin.send_json(&job);
     let deadline = Instant::now() + s.opts.job_timeout;
@@ -706,6 +807,32 @@ fn run_session(s: &mut Session<'_>, proto: u32) {
             "sceneRead" if done.is_none() => s.answer_scene(&message, raw_len),
             "meshRead" if done.is_none() => s.answer_mesh(&message, raw_len),
             "sceneRead" | "meshRead" => s.report.violation("Anfrage nach jobDone"),
+            "resultBlock" if done.is_some() => s.report.violation("resultBlock nach jobDone"),
+            "resultBlock" if s.opts.menu.is_none() => s.report.violation("resultBlock ohne Angebot actions2"),
+            "resultBlock" => {
+                if let Err(code) = s.blocks.admit(raw_len) {
+                    s.report.violation(format!("resultBlock: {code} ({raw_len} Bytes, {} Bloecke)", s.blocks.blocks));
+                    continue;
+                }
+                let block = &message["block"];
+                let id = block["id"].as_str().unwrap_or("");
+                if message["id"] != JOB_ID || !s.blocks.claim_id(id) {
+                    s.report.violation(format!("resultBlock mit falscher Auftrags-id oder doppelter Block-id '{id}'"));
+                    continue;
+                }
+                let ctx = BlockContext {
+                    model_ids: Some(s.data.scene["models"].as_array().into_iter().flatten().filter_map(|m| m["modelId"].as_str().map(str::to_string)).collect()),
+                    choices_job: s.opts.kind == actions::JOB_KIND_CHOICES,
+                };
+                match check_block(block, &ctx) {
+                    BlockVerdict::Valid(kind) => {
+                        println!("  <- resultBlock {kind} '{id}' ({raw_len} Bytes)");
+                        s.shown.push(format!("{kind}:{id}"));
+                    }
+                    BlockVerdict::Hidden(kind) => println!("  <- resultBlock {kind} '{id}': ausgeblendet (unbekannt oder spaeterer Schritt)"),
+                    BlockVerdict::Invalid(problems) => s.report.check(false, format!("resultBlock '{id}' ungueltig (invalid-block): {}", problems.join("; "))),
+                }
+            }
             "jobDone" => {
                 println!("  <- jobDone");
                 if done.is_some() {
@@ -715,7 +842,7 @@ fn run_session(s: &mut Session<'_>, proto: u32) {
                 if message["id"] != JOB_ID {
                     s.report.violation(format!("jobDone mit id {} statt {JOB_ID}", message["id"]));
                 }
-                let problems = check_job_done(&message, raw_len);
+                let problems = check_job_done_with(&message, raw_len, s.opts.sceneless());
                 for problem in &problems {
                     s.report.violation(format!("jobDone: {problem}"));
                 }
@@ -758,6 +885,11 @@ fn main() {
     println!("RayCraft-Test-Host, Lesevertrag v1 (proto 3), Daten: {}", opts.data.display());
     let faults: Vec<String> = if suite { FAULTS.iter().map(|f| f.to_string()).collect() } else { vec![opts.fault.clone()] };
     let mut results = Vec::new();
+    if opts.kind != "analyze" && !suite {
+        let ok = run_once(&opts, &data);
+        println!("\nGESAMT: {} von 1 bestanden", ok as u8);
+        std::process::exit(if ok { 0 } else { 1 });
+    }
     for fault in faults {
         let mut run = opts.clone();
         run.fault = fault.clone();
@@ -771,11 +903,40 @@ fn main() {
         let _ = std::fs::remove_dir_all(run.work.join("plugin-data").join("results"));
         results.push((fault, run_once(&run, &data)));
     }
+    // Actions contract v2: every visible action with its defaults, every plugin.list option.
+    if suite {
+        if let Some(menu) = &opts.menu {
+            let mut runs = Vec::new();
+            for action in menu.actions.iter().filter(|a| a.locked.is_none()) {
+                runs.push((action.id.clone(), None));
+                for option in action.options.iter().filter(|o| o["source"] == "plugin.list") {
+                    runs.push((action.id.clone(), option["id"].as_str().map(str::to_string)));
+                }
+            }
+            for (action, option) in runs {
+                let mut run = opts.clone();
+                run.fault = "none".into();
+                run.expect_values = None;
+                run.expect_outcome = None;
+                run.action = Some(action.clone());
+                run.options = json!({});
+                run.kind = if option.is_some() { actions::JOB_KIND_CHOICES } else { actions::JOB_KIND_ACTION }.into();
+                run.choice_option = option;
+                if let Err(error) = action_job(&mut run) {
+                    println!("\n=== {} : {error}", run.label());
+                    results.push((run.label(), false));
+                    continue;
+                }
+                run.work = opts.work.join(format!("action-{}", run.label().replace([' ', ':'], "_")));
+                results.push((run.label(), run_once(&run, &data)));
+            }
+        }
+    }
     let failed = results.iter().filter(|(_, ok)| !ok).count();
     if results.len() > 1 {
         println!("\nUEBERSICHT");
         for (fault, ok) in &results {
-            println!("  {:<18} {}", fault, if *ok { "bestanden" } else { "NICHT BESTANDEN" });
+            println!("  {:<34} {}", fault, if *ok { "bestanden" } else { "NICHT BESTANDEN" });
         }
     }
     println!("\nGESAMT: {} von {} bestanden", results.len() - failed, results.len());

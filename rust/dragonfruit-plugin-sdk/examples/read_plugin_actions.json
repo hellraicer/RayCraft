@@ -1,0 +1,49 @@
+{
+ "contractVersion": 2,
+ "groups": [
+  { "id": "overview", "order": 10, "title": { "en": "Overview", "de": "Übersicht" } },
+  { "id": "history", "order": 20, "title": { "en": "History", "de": "Verlauf" } }
+ ],
+ "items": [
+  {
+   "id": "demo.overview", "group": "overview", "order": 10, "icon": "cube",
+   "title": { "en": "Scene overview", "de": "Szenenübersicht" },
+   "subtitle": { "en": "Counts, findings, table and a curve", "de": "Zahlen, Hinweise, Tabelle und Kurve" },
+   "category": "analysis", "requires": ["sceneRead"], "scopes": ["all", "plates", "models"], "defaultScope": "all",
+   "timeoutS": 120, "needs": [],
+   "options": [
+    { "id": "detail", "type": "choice", "default": "normal", "label": { "en": "Detail", "de": "Genauigkeit" },
+      "choices": [ { "value": "fast", "label": { "en": "Fast", "de": "Schnell" } },
+                   { "value": "normal", "label": { "en": "Normal", "de": "Normal" } } ] },
+    { "id": "limit", "type": "toggle", "default": false, "label": { "en": "Triangle limit", "de": "Dreiecksgrenze" } },
+    { "id": "limit-count", "type": "integer", "min": 1, "max": 100000000, "default": 1000000,
+      "visibleIf": { "option": "limit", "equals": true }, "label": { "en": "Limit", "de": "Grenze" },
+      "help": { "en": "Models above this count get a warning.", "de": "Modelle über dieser Zahl bekommen einen Hinweis." } },
+    { "id": "resin", "type": "profile", "source": "host.resin", "required": false, "label": { "en": "Resin", "de": "Harz" } }
+   ]
+  },
+  {
+   "id": "demo.notes", "group": "history", "order": 10, "icon": "feedback",
+   "title": { "en": "Print note", "de": "Druck-Notiz" },
+   "subtitle": { "en": "Stored only in the plugin's data folder", "de": "Nur im Datenordner des Plugins gespeichert" },
+   "category": "input", "requires": ["pluginData"], "scopes": ["none"], "accepts": ["printSettings"],
+   "confirm": { "en": "Save this note?", "de": "Notiz speichern?" },
+   "options": [
+    { "id": "rating", "type": "choice", "default": "good", "label": { "en": "Result", "de": "Ergebnis" },
+      "choices": [ { "value": "good", "label": { "en": "Good", "de": "Gut" } },
+                   { "value": "failed", "label": { "en": "Failed", "de": "Fehlgeschlagen" } } ] },
+    { "id": "note", "type": "text", "maxLength": 500, "multiline": true, "default": "", "remember": false,
+      "label": { "en": "Note", "de": "Notiz" } }
+   ]
+  },
+  {
+   "id": "demo.history", "group": "history", "order": 20, "icon": "history",
+   "title": { "en": "Saved notes", "de": "Gespeicherte Notizen" },
+   "category": "history", "requires": ["pluginData"], "scopes": ["none"],
+   "options": [
+    { "id": "rating", "type": "profile", "source": "plugin.list", "listId": "ratings", "required": false,
+      "label": { "en": "Filter", "de": "Filter" } }
+   ]
+  }
+ ]
+}
