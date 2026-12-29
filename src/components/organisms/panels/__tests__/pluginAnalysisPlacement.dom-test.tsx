@@ -178,6 +178,6 @@ test('a running job and its result survive leaving AI Analysis and coming back',
   await act(async () => { fake.fire(JOB_RESULT_EVENT, jobResult('job-1', { stale: true })); });
   tree = await renderWithProviders(workspace());
   assert.ok(document.body.querySelector('[data-testid="plugin-analysis-result"]'), 'result kept while away');
-  assert.ok(document.body.querySelector('[data-testid="plugin-analysis-stale"]'), 'stale hint kept');
+  assert.equal(document.body.querySelector('[data-testid="plugin-analysis-status"] [data-role="status-word"]')?.textContent, 'Out of date', 'stale status kept');
   await tree.unmount();
 });

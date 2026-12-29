@@ -118,6 +118,9 @@ export type RunningJob = {
   pluginName: string;
   progress: { done: number; total: number } | null;
   cancelling: boolean;
+  /** When RayCraft started it (ms since epoch); 
+ull for a job picked up after a reload. */
+  startedAt: number | null;
 };
 
 /** Why a start did not happen; shown next to the button. */
@@ -126,7 +129,18 @@ export type StartNotice =
   | { kind: 'notApplicable'; pluginName: string; reason?: string }
   | { kind: 'startFailed'; pluginName: string; detail: string };
 
-export type FinishedJob = JobResultEvent & { pluginName: string };
+/** A finished job, with the times RayCraft measured itself (never taken from the plugin). */
+export type FinishedJob = JobResultEvent & { pluginName: string; startedAt: number | null; finishedAt: number };
+
+/** What the user allowed the selected plugin to read, as the host reports it. */
+export type AnalysisAccess = {
+  pluginId: string;
+  scene: boolean;
+  /** 
+ull when the plugin does not ask for meshes. */
+  meshes: boolean | null;
+  applicable: boolean;
+};
 
 export type PluginAnalysisState = {
   plugins: AnalysisPlugin[];
@@ -138,6 +152,9 @@ export type PluginAnalysisState = {
   selectedPluginId: string | null;
   /** The workspace menu entry shown on the right; kept here so it survives a mode switch. */
   activeEntryId: string;
+  /** Read permissions of the selected plugin; 
+ull until the host answered. */
+  access: AnalysisAccess | null;
 };
 
 export const DEFAULT_ANALYSIS_ENTRY = 'analyze';
@@ -150,6 +167,7 @@ const INITIAL_STATE: PluginAnalysisState = {
   result: null,
   selectedPluginId: null,
   activeEntryId: DEFAULT_ANALYSIS_ENTRY,
+  access: null,
 };
 
 /** The plugin the workspace works with: the chosen one while it is installed, else the first. */
@@ -163,7 +181,10 @@ export class PluginAnalysisStore {
   private readonly listeners = new Set<() => void>();
   private unlisten: Array<() => void> = [];
 
-  constructor(private readonly host: PluginJobHost = tauriPluginJobHost) {}
+  constructor(
+    private readonly host: PluginJobHost = tauriPluginJobHost,
+    private readonly now: () => number = () => Date.now(),
+  ) {}
 
   getState = (): PluginAnalysisState => this.state;
 
@@ -192,7 +213,7 @@ export class PluginAnalysisStore {
       const active = await this.host.invoke<{ jobId: string; pluginId: string } | null>('plugin_job_active');
       if (active && !this.state.job) {
         this.set({
-          job: { jobId: active.jobId, pluginId: active.pluginId, pluginName: this.nameOf(active.pluginId), progress: null, cancelling: false },
+          job: { jobId: active.jobId, pluginId: active.pluginId, pluginName: this.nameOf(active.pluginId), progress: null, cancelling: false, startedAt: null },
         });
       }
     } catch {
@@ -227,6 +248,25 @@ export class PluginAnalysisStore {
       }))
       .sort((left, right) => left.name.localeCompare(right.name));
     this.set({ plugins, pluginsLoaded: true });
+    const selected = selectedAnalysisPlugin(this.state);
+    if (selected) await this.refreshAccess(selected.id);
+    else this.set({ access: null });
+  }
+
+  /** Reads the selected plugin's read permissions; leaves ccess empty when the host cannot say. */
+  async refreshAccess(pluginId: string): Promise<void> {
+    try {
+      const scene = await this.host.invoke<PluginReadPermission>('plugin_read_permission_get', { pluginId });
+      let meshes: boolean | null = null;
+      if (scene.capabilities.includes('meshRead')) {
+        const mesh = await this.host.invoke<PluginReadPermission>('plugin_read_permission_get', { pluginId, capability: 'meshRead' });
+        meshes = scene.granted && mesh.granted;
+      }
+      if (selectedAnalysisPlugin(this.state)?.id !== pluginId) return;
+      this.set({ access: { pluginId, scene: scene.granted, meshes, applicable: scene.applicable } });
+    } catch {
+      if (selectedAnalysisPlugin(this.state)?.id === pluginId) this.set({ access: null });
+    }
   }
 
   /** Starts a job, or says why it does not; never throws. */
@@ -254,7 +294,7 @@ export class PluginAnalysisStore {
       return;
     }
     // Reserve the slot before the await so a second click cannot start twice.
-    this.set({ notice: null, result: null, job: { jobId: '', pluginId, pluginName, progress: null, cancelling: false } });
+    this.set({ notice: null, result: null, job: { jobId: '', pluginId, pluginName, progress: null, cancelling: false, startedAt: this.now() } });
     try {
       const started = await this.host.invoke<{ jobId: string; hostSessionId: string }>('plugin_job_start', { pluginId });
       // Read afresh: the narrowing from the guard above no longer holds after the await.
@@ -295,7 +335,7 @@ export class PluginAnalysisStore {
       return;
     }
     if (!job || job.jobId !== event.jobId) return;
-    this.set({ job: null, result: { ...event, pluginName: job.pluginName } });
+    this.set({ job: null, result: { ...event, pluginName: job.pluginName, startedAt: job.startedAt, finishedAt: this.now() } });
   }
 
   dismissResult(): void {
@@ -305,7 +345,8 @@ export class PluginAnalysisStore {
   /** Chooses the plugin; ignored while a job runs (the result belongs to the running one). */
   selectPlugin(pluginId: string): void {
     if (this.state.job || this.state.selectedPluginId === pluginId) return;
-    this.set({ selectedPluginId: pluginId, notice: null });
+    this.set({ selectedPluginId: pluginId, notice: null, access: null });
+    void this.refreshAccess(pluginId);
   }
 
   selectEntry(entryId: string): void {

@@ -66,11 +66,14 @@ export function PluginReadPermissionControl({
   pluginName,
   api = hostApi,
   meshPermissionApi = meshApi,
+  onChanged,
 }: {
   pluginId: string;
   pluginName: string;
   api?: ReadPermissionApi;
   meshPermissionApi?: ReadPermissionApi;
+  /** Called after a switch was changed successfully (for example to refresh a status elsewhere). */
+  onChanged?: () => void;
 }) {
   const { _ } = useLingui();
   const [scene, setScene] = React.useState<PluginReadPermission | null>(null);
@@ -108,6 +111,7 @@ export function PluginReadPermissionControl({
           setScene(next);
           if (!next.granted) setMeshPermission((old) => old && { ...old, granted: false });
         }
+        onChanged?.();
       }, (problem: unknown) => setError(String(problem)))
       .then(() => setBusy(false));
   };
